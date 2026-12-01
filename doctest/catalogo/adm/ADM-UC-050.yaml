@@ -2,7 +2,8 @@ id: ADM-UC-050
 modulo: ADM
 titulo: Administrar los planes de Trazalog
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-01
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -76,14 +77,9 @@ datos_prueba:
   planes: "Free, Team, Starter, Prueba Business (fixture dnato_v3_base de 03_CASOS_DE_PRUEBA.md)"
   empresa_en_free: "una empresa de prueba con plan_id de Free cargado a mano en la base de prueba (M-3 es REQ-016)"
   administrador_no_super: "el administrador de la empresa DocTest del ambiente"
-dudas:
-  - "El precio está dos veces: RF-10 lo pone en el plan y RF-33/RF-102 como variable precio_plan_{codigo}; REQ-004 creó las dos cosas. Propuesta: un solo lugar, la variable de sistema (tiene historial); el campo 'Precio' del formulario la escribe y la columna de precio no se crea."
-  - "¿El código del plan se puede cambiar después de creado? La variable de precio usa el código en su clave. Propuesta: no se cambia; si hace falta otro código, se duplica el plan."
-  - "¿Qué datos lleva la copia? La especificación solo dice 'copia'. Propuesta: todo (datos y matriz) salvo la marca de plan base, con nombre '<nombre> (copia)' y un código nuevo que pide la pantalla."
-  - "La maqueta pone a Prueba Business con orden 2 y el fixture de pruebas con '3b'. Propuesta: el orden es un número entero; Prueba Business queda con el orden que le dé el superusuario, y para el plan de menor orden (RF-14) se usa ese número."
-  - "¿El plan base tiene que ser gratuito? La especificación dice que el base es el preseleccionado del registro y Freemium es gratuito, pero no lo exige. Propuesta: no se exige; el registro (REQ-010) decide qué hacer si el base no es gratuito."
-  - "¿Qué día de renovación se permite para planes mensuales? Propuesta: del 1 al 28, para que exista en todos los meses."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-050.planes-administrar.spec.ts
 notas:
   - "Cubre CP-10, CP-11, CP-12, la parte de CP-17 que es del plan (campo y columna) y la parte de CP-43 sobre planes."
   - "Hasta M-3 (REQ-016) ninguna empresa tiene plan; para probar 'Plan en uso' se carga plan_id a mano en la base de prueba."

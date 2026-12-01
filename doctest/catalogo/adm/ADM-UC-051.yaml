@@ -2,7 +2,8 @@ id: ADM-UC-051
 modulo: ADM
 titulo: Definir qué trae cada plan
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-01
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -71,13 +72,9 @@ validaciones:
 datos_prueba:
   empresa: "empresa de prueba con plan_id de Free cargado a mano (M-3 es REQ-016) y 5 membresías que no están de baja"
   correo_admin: "buzón de prueba del ambiente, nunca un correo real de cliente"
-dudas:
-  - "¿Qué opciones del catálogo son columnas? El catálogo tiene opciones raíz sin dirección (por ejemplo MAN / mantenimiento) que hoy son las que el alta de empresa asigna a los roles. Propuesta: son columnas solo las opciones con dirección y las de tipo tool_mcp; las raíz sin dirección son agrupadores y no se venden por plan."
-  - "¿Cambiar el período (semana / mes) o el día de renovación de un plan con empresas cuenta como restricción? La especificación solo nombra funcionalidad, tope y cuota. Propuesta: no avisa; se audita y rige desde el próximo período (REQ-011)."
-  - "¿A quién se manda el correo: a todos los administradores de la empresa o al contacto_admin de core.empresas? Propuesta: a todos los administradores con membresía activa (la definición única de REQ-004); contacto_admin queda para los mensajes de suspensión."
-  - "La maqueta muestra 'Preventivos ⏳' como columna atenuada y CP-40 dice que al publicar 'aparece como columna'. Propuesta: la columna se ve atenuada y sin casillas mientras no esté publicada, como la maqueta; recién publicada tiene casillas."
-  - "Hasta M-3 (REQ-016) ninguna empresa tiene plan, así que ninguna restricción avisa. Propuesta: aceptarlo; la prueba carga plan_id a mano en la base de prueba."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-051.matriz-restriccion.spec.ts
 notas:
   - "Cubre CP-13 y CP-16 (menos el aviso en el Inicio del Portal, que es REQ-013, y 'MinTest_SJ la ve como sin activar', que es REQ-006)."
   - "El efecto del plan en lo que ve cada empresa no es de este caso: lo calcula REQ-006 y lo dibuja el menú resuelto (REQ-009)."
