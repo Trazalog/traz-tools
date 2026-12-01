@@ -539,14 +539,14 @@
    </query>
    <!-- Accesos por rol (funcionalidades activas). -->
    <query id="getRolAccesos" useConfig="ToolsDataSource">
-      <sql>select m.modulo, m.opcion, m.texto, case when exists (select 1 from seg.memberships_menues mm where mm.modulo = m.modulo and mm.opcion = m.opcion and mm."group" = e.nombre and (mm.role = :rol or mm.role is null or mm.role = '') and mm.eliminado = 0) then 'true' else 'false' end as marcada from seg.menues m join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false where m.publicacion = 'publicada' and (coalesce(m.url,'') != '' or m.tipo = 'tool_mcp') and exists (select 1 from seg.empresas_funcionalidades ef where ef.empr_id = e.empr_id and ef.modulo = m.modulo and ef.opcion = m.opcion and ef.activa = true) order by m.modulo, m.orden</sql>
-      <result outputType="json">{"accesos":{"acceso":[{"modulo":"$modulo","opcion":"$opcion","texto":"$texto","marcada":"$marcada"}]}}</result>
+      <sql>select m.modulo, m.opcion, m.texto, coalesce(m.opcion_padre,'') as opcion_padre, case when ( exists (select 1 from seg.memberships_menues mm where mm.modulo = m.modulo and mm.opcion = m.opcion and mm."group" = e.nombre and mm.role = r.rol and mm.eliminado = 0) or ( coalesce(m.opcion_padre,'') != '' and exists (select 1 from seg.memberships_menues mp where mp.modulo = m.modulo and mp.opcion = m.opcion_padre and mp."group" = e.nombre and mp.role = r.rol and mp.eliminado = 0) and not exists (select 1 from seg.memberships_menues mh join seg.menues h on h.modulo = mh.modulo and h.opcion = mh.opcion where h.modulo = m.modulo and h.opcion_padre = m.opcion_padre and mh."group" = e.nombre and mh.role = r.rol and mh.eliminado = 0) ) ) then 'true' else 'false' end as marcada from seg.menues m join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false cross join (select :rol as rol) r where m.publicacion = 'publicada' and (coalesce(m.url,'') != '' or m.tipo = 'tool_mcp') and exists (select 1 from seg.empresas_funcionalidades ef where ef.empr_id = e.empr_id and ef.modulo = m.modulo and ef.opcion = m.opcion and ef.activa = true) order by m.modulo, m.orden</sql>
+      <result outputType="json">{"accesos":{"acceso":[{"modulo":"$modulo","opcion":"$opcion","texto":"$texto","opcion_padre":"$opcion_padre","marcada":"$marcada"}]}}</result>
       <param name="empr_id" sqlType="STRING"/>
       <param name="rol" sqlType="STRING"/>
    </query>
    <query id="setRolAcceso" useConfig="ToolsDataSource">
-      <sql>update seg.memberships_menues set eliminado = case when :marcar = 'true' then 0 else 1 end where modulo = :modulo and opcion = :opcion and "group" = :grupo and role = :rol</sql>
-      <result outputType="json">{"respuesta":{"resultado":"ok"}}</result>
+      <sql>select seg.rol_acceso(:modulo, :opcion, :grupo, :rol, cast(:marcar as boolean)) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="modulo" sqlType="STRING"/>
       <param name="opcion" sqlType="STRING"/>
       <param name="grupo" sqlType="STRING"/>
