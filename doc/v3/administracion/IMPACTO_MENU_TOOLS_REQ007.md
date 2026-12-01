@@ -115,3 +115,15 @@ Riesgos:
   pantalla de accesos no puede quitar una opción del menú. Se propone **arreglar la vista** (una línea) y
   mantener la escritura de solo el cambio.
 - La barra de Tools se cambia **con resguardo** para cuando el módulo no está montado.
+
+## 6. Estado
+
+- **Recomendación aprobada por Pablo** (2026-12-01) y **aplicada en DEV**:
+  - La vista `seg.menues_users_vw` **ya filtra `eliminado`** (`REQ-007-fix-vista-menues.sql` + vuelta atrás).
+  - "Roles y accesos" escribe con `seg.rol_acceso` (crea la fila o la da de baja) y aplica la **regla del
+    padre**; al desmarcar una hija que venía por el padre, escribe explícitas las hermanas
+    (`REQ-007-funciones.sql` + vuelta atrás).
+- Resultado del arreglo de la vista en DEV: **3.029 → 3.020 filas**; **9 → 0 filas dadas de baja visibles**.
+- La vuelta atrás de la vista y de la función fue probada (deja todo como estaba).
+- Pendiente: re-desplegar el `ADMDataService.dbs` en el MI para que la app use la nueva lógica de accesos.
+
