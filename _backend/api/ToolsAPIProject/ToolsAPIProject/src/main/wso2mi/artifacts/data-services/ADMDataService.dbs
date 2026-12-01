@@ -358,4 +358,78 @@
          <with-param name="quien" query-param="quien"/>
       </call-query>
    </resource>
+   <!-- ===== REQ-006 · Funcionalidades de la empresa ===== -->
+   <!-- Plan de la empresa (para la cabecera del Portal). -->
+   <query id="getEmpresaPlan" useConfig="ToolsDataSource">
+      <sql>select p.plan_id, p.codigo, p.nombre, p.icono, p.orden, e.estado_plan from core.empresas e left join seg.planes p on p.plan_id = e.plan_id where e.empr_id = cast(:empr_id as integer) and e.eliminado = false</sql>
+      <result outputType="json">{"plan":{"plan_id":"$plan_id","codigo":"$codigo","nombre":"$nombre","icono":"$icono","orden":"$orden","estado_plan":"$estado_plan"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- R1: estado de cada funcionalidad publicada para la empresa. -->
+   <query id="getEmpresaFuncionalidades" useConfig="ToolsDataSource">
+      <sql>select m.modulo, m.opcion, m.texto, m.tipo, case when e.estado_plan = 'vencido' then 'otros' when e.plan_id is null then (case when coalesce(ef.activa, false) then 'activa' else 'sin_activar' end) when pf.plan_id is not null then (case when coalesce(ef.activa, false) then 'activa' else 'sin_activar' end) else 'otros' end as grupo, pmin.nombre as plan_minimo, pmin.icono as plan_icono, coalesce(ef.orden, m.orden) as orden_empresa from seg.menues m join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false left join seg.planes_funcionalidades pf on pf.plan_id = e.plan_id and pf.modulo = m.modulo and pf.opcion = m.opcion left join seg.empresas_funcionalidades ef on ef.empr_id = e.empr_id and ef.modulo = m.modulo and ef.opcion = m.opcion left join lateral ( select p2.nombre, p2.icono from seg.planes p2 join seg.planes_funcionalidades pf2 on pf2.plan_id = p2.plan_id where pf2.modulo = m.modulo and pf2.opcion = m.opcion and p2.activo = true and (case when e.estado_plan = 'vencido' then p2.gratuito = false else true end) order by p2.orden limit 1 ) pmin on true where m.publicacion = 'publicada' and (coalesce(m.url,'') != '' or m.tipo = 'tool_mcp') order by m.modulo, m.orden, m.opcion</sql>
+      <result outputType="json">{"funcionalidades":{"funcionalidad":[{"modulo":"$modulo","opcion":"$opcion","texto":"$texto","tipo":"$tipo","grupo":"$grupo","plan_minimo":"$plan_minimo","plan_icono":"$plan_icono","orden":"$orden_empresa"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Activar / desactivar (fila de la empresa + auditoría en una operación). -->
+   <query id="setEmpresaFuncionalidad" useConfig="ToolsDataSource">
+      <sql>select seg.funcionalidad_empresa(cast(:empr_id as integer), :modulo, :opcion, cast(:activa as boolean), :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+      <param name="activa" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <!-- Guardar el orden de las activas. -->
+   <query id="setEmpresaFuncionalidadOrden" useConfig="ToolsDataSource">
+      <sql>select seg.funcionalidad_orden(cast(:empr_id as integer), :opciones, :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="opciones" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <!-- R2: ¿esta funcionalidad es visible para esta persona? -->
+   <query id="getFuncionalidadVisible" useConfig="ToolsDataSource">
+      <sql>select case when not (coalesce(e.estado,'') != 'suspendida' and exists (select 1 from seg.membresias_estado me where lower(me.email) = lower(:email) and me."group" = e.nombre and me.estado = 'activo')) then 'sin_acceso' when e.estado_plan = 'vencido' then 'fuera_plan' when e.plan_id is not null and not exists (select 1 from seg.planes_funcionalidades pf where pf.plan_id = e.plan_id and pf.modulo = m.modulo and pf.opcion = m.opcion) then 'fuera_plan' when not coalesce((select ef.activa from seg.empresas_funcionalidades ef where ef.empr_id = e.empr_id and ef.modulo = m.modulo and ef.opcion = m.opcion), false) then 'sin_activar' when not ( exists (select 1 from seg.memberships_menues mm where mm.modulo = m.modulo and mm.opcion = m.opcion and mm."group" = e.nombre and mm.eliminado = 0 and mm.role in (select mu.role from seg.memberships_users mu where lower(mu.email) = lower(:email) and mu."group" = e.nombre)) or ( coalesce(m.opcion_padre,'') != '' and exists (select 1 from seg.memberships_menues mm where mm.modulo = m.modulo and mm.opcion = m.opcion_padre and mm."group" = e.nombre and mm.eliminado = 0 and mm.role in (select mu.role from seg.memberships_users mu where lower(mu.email) = lower(:email) and mu."group" = e.nombre)) and not exists (select 1 from seg.memberships_menues mm join seg.menues h on h.modulo = mm.modulo and h.opcion = mm.opcion where h.modulo = m.modulo and h.opcion_padre = m.opcion_padre and h.publicacion = 'publicada' and mm."group" = e.nombre and mm.eliminado = 0 and mm.role in (select mu.role from seg.memberships_users mu where lower(mu.email) = lower(:email) and mu."group" = e.nombre)) ) ) then 'sin_permiso' else 'visible' end as resultado from seg.menues m join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false where m.modulo = :modulo and m.opcion = :opcion and m.publicacion = 'publicada' and (coalesce(m.url,'') != '' or m.tipo = 'tool_mcp')</sql>
+      <result outputType="json">{"visible":{"resultado":"$resultado"}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+   </query>
+   <resource method="GET" path="/empresa/{empr_id}/plan">
+      <call-query href="getEmpresaPlan">
+         <with-param name="empr_id" query-param="empr_id"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/funcionalidades">
+      <call-query href="getEmpresaFuncionalidades">
+         <with-param name="empr_id" query-param="empr_id"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/empresa/funcionalidad">
+      <call-query href="setEmpresaFuncionalidad">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="modulo" query-param="modulo"/>
+         <with-param name="opcion" query-param="opcion"/>
+         <with-param name="activa" query-param="activa"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/empresa/funcionalidades/orden">
+      <call-query href="setEmpresaFuncionalidadOrden">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="opciones" query-param="opciones"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/funcionalidad-visible/{email}/empresa/{empr_id}/{modulo}/{opcion}">
+      <call-query href="getFuncionalidadVisible">
+         <with-param name="email" query-param="email"/>
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="modulo" query-param="modulo"/>
+         <with-param name="opcion" query-param="opcion"/>
+      </call-query>
+   </resource>
 </data>
