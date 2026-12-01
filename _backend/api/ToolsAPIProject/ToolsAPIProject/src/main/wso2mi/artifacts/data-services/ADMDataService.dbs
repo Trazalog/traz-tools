@@ -162,8 +162,8 @@
    <!-- REQ-005 · Catálogo y estructura del menú                          -->
    <!-- ================================================================ -->
    <query id="getCatalogo" useConfig="ToolsDataSource">
-      <sql>select m.modulo, m.opcion, m.texto, m.tipo, m.publicacion, m.eliminado, m.url, m.opcion_padre, m.url_icono, m.texto_presentacion, m.ayuda, (select count(*) from seg.planes_funcionalidades pf where pf.modulo = m.modulo and pf.opcion = m.opcion) as en_planes, (select count(*) from seg.intereses i where i.modulo = m.modulo and i.opcion = m.opcion) as intereses from seg.menues m order by m.modulo, coalesce(m.opcion_padre, m.opcion), m.orden</sql>
-      <result outputType="json">{"catalogo":{"opcion":[{"modulo":"$modulo","opcion":"$opcion","texto":"$texto","tipo":"$tipo","publicacion":"$publicacion","eliminado":"$eliminado","url":"$url","opcion_padre":"$opcion_padre","url_icono":"$url_icono","texto_presentacion":"$texto_presentacion","ayuda":"$ayuda","en_planes":"$en_planes","intereses":"$intereses"}]}}</result>
+      <sql>select m.modulo, m.opcion, m.texto, m.tipo, m.publicacion, m.eliminado, m.url, m.opcion_padre, m.url_icono, m.texto_presentacion, m.ayuda, m.orden, (select count(*) from seg.planes_funcionalidades pf where pf.modulo = m.modulo and pf.opcion = m.opcion) as en_planes, (select count(*) from seg.intereses i where i.modulo = m.modulo and i.opcion = m.opcion) as intereses from seg.menues m order by m.modulo, coalesce(m.opcion_padre, m.opcion), m.orden</sql>
+      <result outputType="json">{"catalogo":{"opcion":[{"modulo":"$modulo","opcion":"$opcion","texto":"$texto","tipo":"$tipo","publicacion":"$publicacion","eliminado":"$eliminado","url":"$url","opcion_padre":"$opcion_padre","url_icono":"$url_icono","texto_presentacion":"$texto_presentacion","ayuda":"$ayuda","orden":"$orden","en_planes":"$en_planes","intereses":"$intereses"}]}}</result>
    </query>
    <query id="getIconos" useConfig="ToolsDataSource">
       <sql>select icono from core.iconos order by icono</sql>
