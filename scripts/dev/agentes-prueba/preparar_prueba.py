@@ -225,6 +225,13 @@ def sembrar_tools() -> tuple[dict[str, int], int]:
             c.execute('DELETE FROM seg.memberships_users WHERE email = %s', (email,))
             c.execute('INSERT INTO seg.memberships_users ("group", role, usuario_app, email) VALUES (%s,%s,%s,%s)',
                       (grupo, rol, nick, email))
+        # El armado del menú de Tools (application/helpers/menu_helper.php) pierde
+        # los hijos habilitados que vienen DESPUÉS de uno no habilitado (H-16): el
+        # experto no veía "Capturar conocimiento" porque "Feedback del agente" va
+        # primero. Mientras no se corrija, Capturar conocimiento (orden 20) va
+        # primero. Ojo: el menú se ordena como texto ("10" va antes que "5").
+        c.execute("""UPDATE seg.menues SET orden = 30
+                     WHERE modulo = 'CORE' AND opcion = 'agente_feedback' AND orden <> 30""")
         for grupo, rol, opciones in MENUES:
             for modulo, op in opciones:
                 c.execute("""INSERT INTO seg.memberships_menues (modulo, opcion, "group", role, usuario_app)
