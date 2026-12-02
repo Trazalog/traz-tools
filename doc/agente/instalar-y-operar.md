@@ -80,6 +80,8 @@ La lista completa con explicaciones está en `.env.example`. Estas son las que m
 | `AGENTE_PROMPTS_DIR` | Carpeta con un prompt por agente | Casi nunca: por defecto es `prompts/` del repo |
 | `AGENTE_WEB_URL` | URL de SearXNG para la tool `web_buscar` | Vacía = sin búsqueda en internet. Para levantarlo, ver `instalacion.md` §1-ter |
 | `AGENTE_DNATO_TOKEN_URL` · `AGENTE_CLAVE_CREDENCIALES` | Token de máquina de los jobs (ADR-A10): el endpoint de Dnato y la clave con que se cifran los secretos | Sin las dos, los jobs no corren. **La clave no se cambia** sin volver a cargar las credenciales: con otra clave no se pueden descifrar |
+| `AGENTE_EMPRESA_TRAZALOG` | La empresa con la que entran los expertos y curadores de Trazalog a la consola (Faustino y la curaduría) | 9000 por defecto («INTERNA» en DEV). Cambiarla si en otro ambiente la empresa de Trazalog tiene otro número |
+| `AGENTE_DB_CURADOR_USER` · `AGENTE_DB_CURADOR_PASSWORD` | Usuario de base con el rol `agente_curador`. Solo lo usan los recursos de curaduría de la consola de Trazalog para aprobar y para leer el feedback de todas las empresas (cambio a ADR-A4) | Vacías = la curaduría responde 503. **No van en archivos versionados**: en el `.env` del servidor. Antes de usarlas, aplicar `db/agente/037-consola-trazalog.sql` |
 | `AGENTE_SUGERENCIAS_MAX` · `AGENTE_SUGERENCIA_SILENCIO_DIAS` · `AGENTE_SUGERENCIA_DIAS_CERTIFICACION` | El siguiente paso de Quirqui: cuántas propuestas (3), cuántos días no repetir una descartada (7), con cuánta anticipación avisar una certificación (30) | Valores por defecto: ajustarlos con lo que digan los usuarios |
 
 #### Los modelos: cuáles funcionan y cuáles cuestan
