@@ -10,26 +10,78 @@
  *
  *     npm run test:alta-empresa
  *
- * Usa el flujo compartido `registrar-empresa.ts`, que lee el correo de activación
- * por IMAP (Gmail) en vez de depender de una casilla descartable.
+ * Usa `RegistroPage`, que abre la identidad configurada (la copia del módulo
+ * Administración si `DOCTEST_<ambiente>_URL_IDENTIDAD` está seteada). El correo de
+ * activación se lee por IMAP (Gmail), no por una casilla descartable.
  */
 
 import { expect, test } from '@playwright/test';
 
-import { crearCapturador } from '../../fixtures/capturas.ts';
-import { registrarEmpresa } from '../../flows/registrar-empresa.ts';
+import { RegistroPage } from '../../pages/dnato/RegistroPage.ts';
+import { casillaBase, esperarEnlaceActivacion, hayImap, variantePorPuntos } from '../../fixtures/mail-imap.ts';
 
 test.describe('@dnato @alta-empresa @DNATO-UC-002 @DNATO-UC-003 @DNATO-UC-004 @DNATO-UC-005 Alta completa de una empresa', () => {
   test('registra, activa, completa los datos y deja la empresa lista para usar', async ({ page }) => {
     test.setTimeout(600_000);
+    if (!hayImap()) {
+      throw new Error('Falta DOCTEST_MAIL_IMAP_* en .env para leer el correo de activación.');
+    }
 
-    const cap = crearCapturador('dnato-002-005');
-    const empresa = await registrarEmpresa(page, cap);
+    const email = variantePorPuntos(casillaBase(), Math.floor(Math.random() * 2048));
+    const marca = new Date().toISOString().slice(2, 16).replace(/[-:T]/g, '');
+    const razonSocial = `DocTest Alta ${marca}`;
+    const password = 'Doctest2026!';
 
-    expect(empresa.razonSocial).toContain('DocTest');
+    // DNATO-UC-001 — registro
+    const registro = new RegistroPage(page);
+    await registro.abrir();
+    await registro.completar({
+      nombre: 'DocTest',
+      apellido: 'Alta',
+      email,
+      razonSocial,
+      telefono: '+54 92645123456',
+      pais: 'Argentina',
+    });
+    await registro.enviar();
+    await registro.esperarMensaje(/registro exitoso/i);
 
+    // DNATO-UC-002 — activación: el enlace llega por correo y lo lee el propio test
+    const enlace = await esperarEnlaceActivacion(email);
+    await page.goto(enlace, { waitUntil: 'domcontentloaded' });
+    await page.locator('input[name="password"]').fill(password);
+    await page.locator('input[name="passconf"]').fill(password);
+    await page.locator('input[type="submit"]').first().click({ noWaitAfter: true });
+    await page.waitForLoadState('networkidle', { timeout: 180_000 }).catch(() => {});
+
+    // DNATO-UC-003 — información adicional: tres preguntas obligatorias
+    await expect(page.getByText(/informaci[óo]n adicional/i).first()).toBeVisible({ timeout: 60_000 });
+    for (const respuesta of ['Internet', 'Minería', '5 a 20']) {
+      await page.getByText(respuesta, { exact: true }).first().click();
+    }
+    await page.locator('input[type="submit"], button[type="submit"]').first().click({ noWaitAfter: true });
+    await page.waitForLoadState('networkidle', { timeout: 180_000 }).catch(() => {});
+
+    // DNATO-UC-004 — alta de la empresa
+    for (let intento = 0; intento < 3; intento++) {
+      try {
+        await page.goto(page.url().replace(/register\/.*$/, 'register/crearEmpresa'), { waitUntil: 'domcontentloaded' });
+        break;
+      } catch {
+        await page.waitForTimeout(2000);
+      }
+    }
+    const dominio = page.locator('input[name="company_domain"]');
+    if (await dominio.count()) await dominio.fill(`doctest-${marca}.com`);
+    await page.locator('input[name="cuit"]').fill(`30-${marca.slice(-8)}-9`);
+    await page.locator('select[name="prov_id"]').selectOption({ label: 'San Juan' });
+    await page.locator('select[name="loca_id"] option').nth(1).waitFor({ state: 'attached', timeout: 60_000 });
+    await page.locator('select[name="loca_id"]').selectOption({ index: 1 });
+    await page.locator('input[type="submit"], button[type="submit"]').first().click({ noWaitAfter: true });
+
+    // DNATO-UC-005 — bienvenida con los usuarios iniciales
+    await expect(page.getByText(/registro completado/i).first()).toBeVisible({ timeout: 180_000 });
     const texto = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
-    expect(texto).toMatch(/Registro Completado|bienvenid/i);
     for (const alias of ['usuario@', 'almacen@', 'panol@', 'produccion@', 'mantenimiento@']) {
       expect(texto).toContain(alias);
     }
