@@ -23,7 +23,10 @@ Reglas de prudencia:
     Kuntur;
   * un "no me interesa" vale para toda la empresa por unos dias
     (AGENTE_FUNCIONES_SILENCIO_DIAS, 30 por defecto): la funcion es de la
-    empresa, no de un administrador.
+    empresa, no de un administrador;
+  * lo que es la base de una parte de Tools (los depositos) INSISTE: va
+    primero, no tiene "no me interesa" sino "mas tarde", y vuelve al dia
+    siguiente hasta que se cargue (prueba del PM 2026-12-02, F18).
 
 Lo que se cuenta es lo que devuelve cada tool tal cual. Las tools de
 movimientos pueden traer solo un periodo reciente; por eso el texto dice "no
@@ -92,6 +95,10 @@ class Funcion:
     porque: str
     como: str
     ayuda: str | None
+    # Lo que es la base para usar una parte de Tools (los depósitos para el stock):
+    # no se ofrece "No me interesa" sino "Más tarde", y vuelve al día siguiente
+    # (prueba del PM 2026-12-02, F18: «Kuntur debe insistir hasta que cargue sus depósitos»).
+    insiste: bool = False
 
 
 # ------------------------------------------------------------------ reglas
@@ -163,9 +170,12 @@ CATALOGO: tuple[Funcion, ...] = (
     Funcion("movimientos", "almacenes", ("alm_get_stock", "alm_get_movimientos"), 4, _movimientos,
             "Sin movimientos, el stock del sistema se desactualiza y deja de servir para decidir.",
             "Registrá las entregas y los ingresos desde Almacenes.", AYUDA_ALMACENES),
-    Funcion("depositos", "almacenes", ("alm_get_depositos",), 5, _depositos,
+    Funcion("depositos", "almacenes", ("alm_get_depositos",), -1, _depositos,
             "Los depósitos son la base del stock: sin ellos no se puede cargar ni mover nada.",
-            "Pedime \"cargá un depósito\" o hacelo desde la configuración inicial.", AYUDA_CONFIGURACION),
+            "Tools no crea un depósito solo al dar de alta la empresa. Tocá «Cargar uno ahora» y te "
+            "propongo un «Depósito principal» para que lo confirmes. Para sumar otro más adelante, "
+            "pedime \"cargá el depósito <nombre>\" o hacelo desde la configuración inicial.",
+            AYUDA_CONFIGURACION, insiste=True),
     Funcion("panol", "herramientas", ("pan_get_herramientas",), 6, _panol,
             "Saber quién tiene cada herramienta evita pérdidas y búsquedas.",
             "Cargá tus herramientas en Pañol, de a una o con la carga masiva.", AYUDA_HERRAMIENTAS),
@@ -203,7 +213,8 @@ def candidatas(datos: dict, modulos: list[str] | None = None) -> list[Candidata]
         titulo, detalle = r
         salida.append(Candidata(
             clave=f"funcion:{f.clave}", tipo=TIPO, titulo=titulo, detalle=detalle,
-            accion={"texto": f.como, "porque": f.porque, "ayuda": f.ayuda, "funcion": f.clave},
+            accion={"texto": f.como, "porque": f.porque, "ayuda": f.ayuda, "funcion": f.clave,
+                    "insiste": f.insiste},
             prioridad=f.prioridad,
         ))
     salida.sort(key=lambda c: c.prioridad)

@@ -694,13 +694,15 @@ class Orquestador:
             for c in cands:
                 if len(salida) >= maximo:
                     break
+                # Lo que insiste (los depositos, F18) solo se calla hasta el dia siguiente.
+                dias = 1 if (getattr(c, "accion", None) or {}).get("insiste") else silencio
                 await cur.execute(
                     """
                     SELECT 1 FROM agente.propuesta
                     WHERE empr_id = %s AND clave = %s AND (%s OR usuario = %s)
                       AND estado = 'descartada'
                       AND fec_respuesta > now() - make_interval(days => %s)
-                    """, (consulta.empr_id, c.clave, silencio_por_empresa, usuario, silencio))
+                    """, (consulta.empr_id, c.clave, silencio_por_empresa, usuario, dias))
                 if await cur.fetchone():
                     continue
                 await cur.execute(

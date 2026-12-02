@@ -78,6 +78,10 @@ class Pregunta:
     obligatoria: bool = True
     maximo: int | None = None       # para 'varias'
     texto_libre: str | None = None  # etiqueta del campo de texto opcional, si lo hay
+    # Para qué sirve la respuesta, dicho al administrador (prueba del PM 2026-12-02,
+    # F15: «no me queda claro qué configurás con esto»). Tiene que ser verdad: cada
+    # texto describe lo que el código hace hoy con esa respuesta.
+    para_que: str = ""
 
     def a_dict(self, preseleccion=None) -> dict:
         return {
@@ -85,21 +89,33 @@ class Pregunta:
             "opciones": [{"valor": v, "etiqueta": e} for v, e in self.opciones.items()],
             "obligatoria": self.obligatoria, "maximo": self.maximo,
             "texto_libre": self.texto_libre, "preseleccion": preseleccion,
+            "para_que": self.para_que,
         }
 
 
 GUION: tuple[Pregunta, ...] = (
-    Pregunta("industria", "¿En qué industria trabaja tu empresa?", "una", INDUSTRIAS),
-    Pregunta("modulos", "¿Qué partes del sistema usan hoy, o usarían?", "varias", MODULOS),
+    Pregunta("industria", "¿En qué industria trabaja tu empresa?", "una", INDUSTRIAS,
+             para_que="Con esto, Quirqui y Faustino usan el conocimiento de tu rubro "
+                      "y no el de otros."),
+    Pregunta("modulos", "¿Qué partes del sistema usan hoy, o usarían?", "varias", MODULOS,
+             para_que="Con esto, te recomiendo funciones y metas solo de las partes que usás, "
+                      "sin insistir con las demás."),
     Pregunta("operadora", "¿Trabajan para una operadora (la empresa dueña del yacimiento o de la planta)?",
-             "una", {"si": "Sí", "no": "No"}),
+             "una", {"si": "Sí", "no": "No"},
+             para_que="Si trabajás para una operadora, te pregunto qué te exige, "
+                      "para mirarlo primero."),
     Pregunta("operadora_nombre", "¿Para cuál? Si preferís no decirlo, seguí.", "texto", {},
-             obligatoria=False, texto_libre="Nombre de la operadora"),
+             obligatoria=False, texto_libre="Nombre de la operadora",
+             para_que="Es solo para nombrarla cuando te hable de lo que te pide."),
     Pregunta("exigencias", "¿Qué información o qué metas te exige hoy la operadora?", "varias",
              {k: metas.INDICADORES[k][0] for k in sorted(metas.INDICADORES)},
-             obligatoria=False, texto_libre="Otra cosa que te pida (escribila)"),
+             obligatoria=False, texto_libre="Otra cosa que te pida (escribila)",
+             para_que="Es lo primero que miramos juntos para ponerle una meta. Si no se mide en "
+                      "Tools, te lo aviso."),
     Pregunta("preocupaciones", "Y a vos, ¿qué es lo que más te preocupa hoy? (hasta dos)", "varias",
-             PREOCUPACIONES, obligatoria=False, maximo=MAX_PREOCUPACIONES),
+             PREOCUPACIONES, obligatoria=False, maximo=MAX_PREOCUPACIONES,
+             para_que="Después de lo que exige la operadora, es lo primero que miramos juntos "
+                      "para ponerle una meta."),
 )
 _POR_ID = {p.id: p for p in GUION}
 

@@ -264,3 +264,11 @@ def test_el_contador_de_preguntas_no_cambia_a_mitad_de_camino():
          "operadora": {"valores": ["no"], "texto": ""}}
     e = c.estado(None, {"estado": "en_curso", "respuestas": r})
     assert (e["paso"], e["pasos"]) == (4, 4) and e["pregunta"]["id"] == "preocupaciones"
+
+
+def test_cada_pregunta_dice_para_que_sirve():
+    """F15 (prueba del PM 2026-12-02): «no me queda claro qué configurás con esto»."""
+    for p in c.GUION:
+        d = p.a_dict()
+        assert d["para_que"].strip(), f"la pregunta {p.id} no explica para qué sirve"
+        assert len(d["para_que"]) <= 140, f"la explicación de {p.id} es larga para el panel"
