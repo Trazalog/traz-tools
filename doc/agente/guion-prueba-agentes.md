@@ -1,4 +1,4 @@
-# Guion de prueba de los agentes (ronda 2)
+# Guion de prueba de los agentes (ronda 3)
 
 ## Objetivo
 
@@ -7,9 +7,9 @@
 - 🕐 Lleva unas **3 horas** y se puede hacer en varias veces: cada bloque (A a J) es una parada natural. Los agentes tardan entre 10 segundos y 2 minutos en contestar (H-5).
 - 🚫 **No cubre** cómo se instalan el motor de los agentes ni el integrador de WSO2: eso está en [instalar-y-operar.md](instalar-y-operar.md). Tampoco cubre DEMO ni producción: todo pasa en tu máquina, contra la base de desarrollo.
 
-- Versión: 2 · 2026-12-02. **🆕 marca lo que cambió desde la ronda 1**: se prueba todo de nuevo, porque los arreglos del panel tocan a todos los bloques. Qué dijiste en la ronda 1 y qué se hizo con cada opinión: [pruebas/ronda-1.md](pruebas/ronda-1.md).
+- Versión: 3 · 2026-12-02. **🆕 marca lo que cambió desde la ronda 2**: se prueba todo de nuevo. Qué dijiste en cada ronda y qué se hizo con cada opinión: [ronda 1](pruebas/ronda-1.md) · [ronda 2](pruebas/ronda-2.md).
 - Lo que tiene que aparecer sale de una **corrida real** con la IA, hecha con `scripts/dev/agentes-prueba/recorrer.py` el 2026-11-26 por las mismas rutas que usa la pantalla, y de tu prueba de la ronda 1. F12 se volvió a correr con la IA el 2026-12-02. **La IA no contesta siempre igual**: el guion marca lo esencial, no el texto exacto.
-- ⚠️ **Lo nuevo del panel 🆕 (franja a la derecha, sugerencias plegables, tablas, sonidos, ventanas emergentes, botón Inicio) no se vio funcionando en un navegador**: sale del código y de sus pruebas automáticas. Si algo no coincide, es un hallazgo.
+- ⚠️ **Lo nuevo de esta ronda 🆕 (letra, ayuda al costado, menú que se achica, Kuntur que se abre solo, depósitos) no se vio funcionando en un navegador**: sale del código y de sus pruebas automáticas. El menú de cada usuario sí se armó con el código real y los datos de desarrollo. Si algo no coincide, es un hallazgo.
 - Las fechas de los datos se arman **relativas al día en que se preparan** («venció hace 3 días»). Si preparás un día y probás otro, corré la cuenta.
 
 ## Audiencia
@@ -23,7 +23,7 @@
 |---|---|
 | 🌐 Ingreso | `http://traz-comp.local/traz-comp-dnato/main/login` |
 | 🌐 Tools de prueba | `http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/` |
-| 📝 Planilla de opiniones, **ronda 2** | **https://claude.ai/artifact/XHB5dquPqkkhqvaxBeMU6v** (hay que entrar con la cuenta de claude.ai que la publicó, o que te la compartan como Editor). El fuente está en [pruebas/planilla-opiniones.html](pruebas/planilla-opiniones.html). La de la ronda 1 queda como registro: https://claude.ai/artifact/Ngo64wtGK3TB7jjUQoBKwA |
+| 📝 Planilla de opiniones, **ronda 3** | **https://claude.ai/artifact/C3Q4WCQw9fHqZHxJ1Ptboc** (hay que entrar con la cuenta de claude.ai que la publicó, o que te la compartan como Editor). El fuente está en [pruebas/planilla-opiniones.html](pruebas/planilla-opiniones.html). Las anteriores quedan como registro: [ronda 1](https://claude.ai/artifact/Ngo64wtGK3TB7jjUQoBKwA) · [ronda 2](https://claude.ai/artifact/XHB5dquPqkkhqvaxBeMU6v) |
 | 📦 Archivos para subir | `scripts/dev/agentes-prueba/archivos/` en la copia de prueba |
 | 🐞 Lo que ya se encontró | [hallazgos.md](hallazgos.md): los H-n que cita este guion |
 
@@ -60,7 +60,7 @@ La clave de los usuarios nuevos es la misma para todos. **No va en este document
 | 🎩 | `experto.minero@trazalog.local` | Juan Pérez, jefe de planta | AGENTE MINERO TEST | Experto: Quirqui y **Capturar conocimiento** (Faustino) |
 | 🎩 | `experta.minera@trazalog.local` | Marta Gómez, supervisora de mantenimiento | AGENTE MINERO TEST | Experta: igual que Juan (la segunda experta, para más adelante) |
 | 🧰 | `operario.minero@trazalog.local` | Pedro Ríos | AGENTE MINERO TEST | Responsable de almacén: **solo Quirqui** |
-| 🆕 | `admin.electrica@trazalog.local` | Laura Méndez | **ELECTRICA DEL SUR TEST** (230, recién creada) | Administradora de una empresa vacía, que Kuntur todavía no conoce |
+| | `admin.electrica@trazalog.local` | Laura Méndez | **ELECTRICA DEL SUR TEST** (230, recién creada) | Administradora de una empresa vacía, que Kuntur todavía no conoce |
 
 ## 3. Las empresas (todo inventado)
 
@@ -78,8 +78,8 @@ La clave de los usuarios nuevos es la misma para todos. **No va en este document
 
 | | Agente | Para quién | Dónde está |
 |---|---|---|---|
-| 🐾 | **Quirqui** | Todos | El **botón redondo abajo a la derecha**, en cualquier pantalla: abre una **franja a la derecha** que se puede agrandar 🆕. El menú **Agente Minero** ya no es un chat aparte: abre el panel agrandado 🆕 |
-| 🦅 | **Kuntur** | Solo el administrador | En el mismo panel, la pestaña **Kuntur**: lo que propone queda en un bloque plegable, **«🦅 Lo que te propone Kuntur»** 🆕 |
+| 🐾 | **Quirqui** | Todos | El **botón redondo abajo a la derecha**, en cualquier pantalla: abre una **franja a la derecha** que se puede agrandar. El menú **Agente Minero** 🆕 solo despliega sus opciones: Capturar conocimiento (Faustino) y Feedback del agente |
+| 🦅 | **Kuntur** | Solo el administrador | En el mismo panel, la pestaña **Kuntur**: lo que propone queda en un bloque plegable, **«🦅 Lo que te propone Kuntur»** |
 | 🎩 | **Faustino** | Los expertos | Menú **Agente Minero → Capturar conocimiento** |
 
 ## 5. Cómo se pasan la información
@@ -106,21 +106,22 @@ flowchart LR
 
 | F | Qué hacer | ✅ Qué tiene que aparecer | 🔍 Para opinar |
 |---|---|---|---|
-| F01 🆕 | Entrar (§1, paso 4) y mirar el menú lateral y la barra de arriba | **Agente Minero**, **Almacenes** y **Mantenimiento** 🆕 en el menú, y el **botón redondo de Quirqui** abajo a la derecha. Arriba, al lado de **Mis Tareas**, el botón **🏠 Inicio** 🆕. ⚠️ Siguen apareciendo **Feedback del agente** y **Capturar conocimiento**, que el operario no debería ver (H-1, se ve después) | ¿El nombre "Agente Minero" dice qué es? |
-| F02 🆕 | Menú **Almacenes → Artículos**. Tocá el botón de Quirqui | El panel se abre como **franja a la derecha, de alto completo** (el botón redondo se esconde mientras está abierto). Aviso amarillo «Lo que hables con Quirqui se usa para medir…» con **¿Qué se mide?**. Debajo, una sola línea **«💡 Sugerencias (3)»** que **titila unos segundos**. **Pasá el mouse**: se abre con hasta 3 propuestas (por ejemplo **«Lote vencido: Aceite hidráulico 20L (demo)»**), cada una con **Ver cómo** y **Descartar**; **sacá el mouse**: se pliega. **Un clic** en la línea: queda abierta aunque saques el mouse; **otro clic**: se vuelve a plegar | ¿Así las propuestas molestan menos? ¿Se notan lo suficiente? |
-| F03 | En una propuesta, tocá **Descartar**. Cerrá el panel y volvé a abrirlo | El número de **Sugerencias** baja y la descartada no vuelve por 7 días. **Se puede cambiar** 🆕: los 7 días y el máximo de 3 son `AGENTE_SUGERENCIA_SILENCIO_DIAS` y `AGENTE_SUGERENCIAS_MAX` en el archivo de claves del motor (en la prueba, `~/.agentes-prueba.env`; ver [instalar-y-operar.md](instalar-y-operar.md)) | ¿7 días está bien? |
-| F04 | Escribí `¿Qué hago en esta pantalla?` y **Enviar** | Explica **Almacenes → Artículos**: ver el listado, dar de alta y editar artículos. Puede traer el enlace a la ayuda | ¿Se entiende sin haber usado nunca la pantalla? |
-| F05 🆕 | `¿Qué lotes están por vencer o ya vencieron?` | Una **tabla de verdad**, con columnas y bordes 🆕 (si no entra, se corre para el costado adentro del panel), con **dos lotes**: el del **aceite hidráulico, vencido hace 3 días**, y el del **filtro de aire, que vence en 10 días**, con depósito y cantidad | ¿Se lee bien ahora? |
+| F01 🆕 | Entrar (§1, paso 4) y mirar el menú lateral y la barra de arriba | **Agente Minero**, **Almacenes** y **Mantenimiento** en el menú, y el **botón redondo de Quirqui** abajo a la derecha. Arriba, **🏠 Inicio** y **Mis Tareas** con su ícono 🆕. **Agente Minero** 🆕 ya no abre ninguna página: solo despliega sus opciones. ⚠️ Adentro siguen apareciendo **Capturar conocimiento** y **Feedback del agente**, que el operario no debería ver (H-1, se ve después) | ¿El nombre "Agente Minero" dice qué es? |
+| F02 🆕 | Menú **Almacenes → Artículos**. Tocá el botón de Quirqui. Después **cerrá el panel, abrilo en el Tablero o en Mis Tareas y, con el panel abierto, entrá a Almacenes → Artículos** | El panel se abre como franja a la derecha, de alto completo. Aviso amarillo «Lo que hables con Quirqui se usa para medir…» con **¿Qué se mide?**. Debajo, **«💡 Sugerencias (3)»**, que titila unos segundos y 🆕 **suena un doble «tic»**. Pasando el mouse se abre con hasta 3 propuestas (por ejemplo **«Lote vencido: Aceite hidráulico 20L (demo)»**), cada una con **Ver cómo** y **Descartar**; sacando el mouse se pliega; un clic la deja fija y otro la pliega. 🆕 **Con el panel ya abierto, al entrar a Artículos las sugerencias aparecen igual** (en la ronda 2 no aparecían, H-17) | ¿Se notan lo suficiente? |
+| F03 | En una propuesta, tocá **Descartar**. Cerrá el panel y volvé a abrirlo | El número de **Sugerencias** baja y la descartada no vuelve por 7 días. **Se puede cambiar**: los 7 días y el máximo de 3 son `AGENTE_SUGERENCIA_SILENCIO_DIAS` y `AGENTE_SUGERENCIAS_MAX` en el archivo de claves del motor (en la prueba, `~/.agentes-prueba.env`; ver [instalar-y-operar.md](instalar-y-operar.md)) | ¿7 días está bien? |
+| F04 🆕 | Escribí `¿Qué hago en esta pantalla?` y **Enviar**. Si trae un enlace a la ayuda (por ejemplo `ayuda/manual_almacenes.html#s03`), tocalo | Explica **Almacenes → Artículos**: ver el listado, dar de alta y editar artículos. 🆕 **La ayuda se abre en una ventana al costado del panel**, sin salir de la pantalla, con **Abrir aparte ↗** y **×**. Si no trajo enlace, probá **Ver cómo → Ayuda** en una sugerencia | ¿La ventana de ayuda tiene buen tamaño? |
+| F05 | `¿Qué lotes están por vencer o ya vencieron?` | Una **tabla de verdad**, con columnas y bordes (si no entra, se corre para el costado adentro del panel), con **dos lotes**: el del **aceite hidráulico, vencido hace 3 días**, y el del **filtro de aire, que vence en 10 días**, con depósito y cantidad | ¿Se lee bien ahora? |
 | F06 | `¿Qué artículos están por debajo del punto de pedido?` | Los **3**: aceite hidráulico (faltan **40**), filtro de aire (faltan **90**) y neumático 24.00R35 (faltan **17**) | |
-| F07 🆕 | `¿Qué órdenes de trabajo están abiertas y de qué equipos?` | **2 abiertas**: **AMT-CH01** (chancadora primaria, atascamiento por material sobredimensionado, urgente) y **AMT-CT01** (cinta, desalineación de la banda). 🆕 En la ronda 1 dijo «No hay órdenes»: era del entorno (H-12). Si vuelve a pasar, mirá §8 | ¿Falta algún dato de la orden que mirarías primero? |
-| F08 🆕 | Tocá **🏠 Inicio** (arriba, al lado de Mis Tareas). Después tocá el **logo** de arriba a la izquierda | Los dos llevan **al mismo lugar**: la pantalla de inicio de tu usuario (para el operario, sus tareas; para el administrador, el Tablero) | ¿«Inicio» se entiende? ¿Preferís solo el ícono de la casita? |
-| F09 🆕 | Volvé a **Almacenes → Artículos** y abrí el **alta de un artículo** (botón de agregar): se abre la ventana **«Nuevo Artículo»**. **Con esa ventana abierta**, tocá el botón de Quirqui y escribí `¿Qué tengo que completar acá?` | 🆕 El botón de Quirqui queda **por encima** de la ventana y **se puede escribir** en el panel. Explica **el alta** (los datos del artículo nuevo), **no el listado** de atrás | ¿Quirqui debería poder cargarlo él, con tu confirmación? |
-| F10 🆕 | En esa respuesta, tocá el **pulgar abajo**, elegí **Incompleta** 🆕 y escribí `Quería que me diga cómo` → **Enviar** | «Gracias, lo vamos a revisar.» (lo vas a ver del otro lado en F34). Los motivos ahora son **No era eso**, **Incompleta**, **Dato equivocado** y **No se entiende** | ¿Los motivos para elegir alcanzan? |
+| F07 | `¿Qué órdenes de trabajo están abiertas y de qué equipos?` | **2 abiertas**: **AMT-CH01** (chancadora primaria, atascamiento por material sobredimensionado, urgente) y **AMT-CT01** (cinta, desalineación de la banda). Si dice «No hay órdenes», mirá §8 | ¿Falta algún dato de la orden que mirarías primero? |
+| F08 🆕 | Tocá **🏠 Inicio** (arriba). Después tocá el **logo** de arriba a la izquierda | Los dos llevan **al mismo lugar**: la pantalla de inicio de tu usuario (para el operario, sus tareas; para el administrador, el Tablero). 🆕 **Mis Tareas** tiene ícono | |
+| F09 | Volvé a **Almacenes → Artículos** y abrí el **alta de un artículo** (botón de agregar): se abre la ventana **«Nuevo Artículo»**. **Con esa ventana abierta**, tocá el botón de Quirqui y escribí `¿Qué tengo que completar acá?` | El botón de Quirqui queda **por encima** de la ventana y **se puede escribir** en el panel. Explica **el alta** (los datos del artículo nuevo), **no el listado** de atrás | ¿Quirqui debería poder cargarlo él, con tu confirmación? |
+| F10 | En esa respuesta, tocá el **pulgar abajo**, elegí **Incompleta** y escribí `Quería que me diga cómo` → **Enviar** | «Gracias, lo vamos a revisar.» (lo vas a ver del otro lado en F34). Los motivos ahora son **No era eso**, **Incompleta**, **Dato equivocado** y **No se entiende** | ¿Los motivos para elegir alcanzan? |
 | F11 | `¿Cada cuánto hay que revisar los mantos de la chancadora primaria?` | **Cada 250 horas**, y cambio a los **45 mm**, citando que es conocimiento registrado de minería | |
-| F12 🆕 | `¿Cada cuánto se analiza el aceite dieléctrico de un transformador de 13,2 kV?` | 🆕 Arranca con **«No tengo registrado…»** en una línea y **pregunta** si querés que te cuente cómo se suele hacer en general en el rubro, **sin contarlo** (tu decisión C1). **No usa el dato de electricidad**: la empresa es minera. Si contestás `sí`, lo cuenta **aclarando que es práctica general**, no un dato registrado | ¿Ahora se entiende? |
-| F13 🆕 | Menú **Agente Minero** | 🆕 Ya no hay chat de pantalla completa: una página corta, **«Tus asistentes»**, que explica dónde está Quirqui y **abre el panel agrandado**. Tocá un ejemplo (**¿Hay material próximo a vencer?**): la pregunta va al panel | ¿Hace falta este menú, o alcanza con el botón? |
-| F48 🆕 | En el panel, tocá **⤢** (arriba, al lado de la ×). Después **⤡**. Después **arrastrá el borde izquierdo** del panel | **⤢ Agrandar** lo ensancha casi a toda la pantalla; **⤡** lo vuelve al ancho anterior. Arrastrando el borde queda del ancho que elijas, y **lo recuerda** la próxima vez | ¿Preferís que empuje la pantalla en vez de taparla? |
-| F49 🆕 | Prestá atención al sonido: cerrá y abrí el panel, hacé una pregunta y esperá la respuesta. Después tocá **🔊** (arriba en el panel) | Un sonido corto **al abrir** y otro **al cerrar**; **un toque suave cada 3 segundos mientras piensa**; una campanita **al responder**. **🔊** despliega **Sonidos** con tres casillas: **Al abrir y cerrar**, **Mientras piensa**, **Al responder**. Destildá alguna y probá: ese sonido ya no suena, y queda así aunque recargues la página. Con las tres destildadas, el ícono pasa a **🔇** | ¿Los sonidos ayudan o molestan? ¿Cuáles dejarías prendidos de entrada? |
+| F12 | `¿Cada cuánto se analiza el aceite dieléctrico de un transformador de 13,2 kV?` | Arranca con **«No tengo registrado…»** en una línea y **pregunta** si querés que te cuente cómo se suele hacer en general en el rubro, **sin contarlo** (tu decisión C1). **No usa el dato de electricidad**: la empresa es minera. Si contestás `sí`, lo cuenta **aclarando que es práctica general**, no un dato registrado | ¿Ahora se entiende? |
+| F13 🆕 | Menú **Agente Minero**: tocalo dos veces | 🆕 **Se despliega y se pliega**, como Almacenes: no abre ninguna página. La página «Tus asistentes» de la ronda 2 ya no existe | |
+| F48 🆕 | En el panel, tocá **⤢** (arriba, al lado de la ×). Después **⤡**. Después **arrastrá el borde izquierdo** del panel | **⤢ Agrandar** lo ensancha casi a toda la pantalla y 🆕 **el menú de la izquierda se achica solo** a los íconos; **⤡** vuelve al ancho anterior y el menú vuelve a como estaba. Arrastrando el borde queda del ancho que elijas, y **lo recuerda** la próxima vez | |
+| F49 🆕 | Prestá atención al sonido: cerrá y abrí el panel, hacé una pregunta y esperá la respuesta. Después tocá **🔊** (arriba en el panel) | Un sonido corto **al abrir** y otro **al cerrar**; **un toque suave cada 3 segundos mientras piensa**; una campanita **al responder**. **🔊** despliega **Sonidos** con cuatro casillas: **Al abrir y cerrar**, **Mientras piensa**, **Al responder** y 🆕 **Cuando llegan sugerencias**. Destildá alguna y probá: ese sonido ya no suena, y queda así aunque recargues la página. Con todas destildadas, el ícono pasa a **🔇** | ¿Cuáles dejarías prendidos de entrada? |
+| F50 🆕 | En la cabecera del panel, tocá **A+** dos veces y después **A−** | **A+** agranda la letra de todo el panel (conversación, sugerencias, tarjetas) y **A−** la achica. Queda así aunque recargues la página. La imagen de Quirqui en la cabecera también es más grande que en la ronda 2 | ¿El tamaño de entrada está bien? |
 
 ### 🅲 Bloque C · Kuntur conoce a una empresa nueva (20 minutos)
 
@@ -128,11 +129,12 @@ flowchart LR
 
 | F | Qué hacer | ✅ Qué tiene que aparecer | 🔍 Para opinar |
 |---|---|---|---|
-| F14 🆕 | Entrar y abrir el panel (botón de abajo a la derecha) | Dos pestañas, **Quirqui** y **Kuntur**. En Kuntur, el bloque **«🦅 Lo que te propone Kuntur»** 🆕 **ya abierto y fijo**, porque espera una respuesta, con **«Antes de arrancar, ¿me contás un poco de tu empresa?»**, **Dale** y **Ahora no** | ¿Kuntur debería aparecer solo, sin abrir el panel? |
-| F15 | **Dale** y contestá: industria **Electricidad**; partes del sistema **Mantenimiento** y **Almacenes**; ¿trabajan para una operadora? **No**; lo que más te preocupa: la primera opción | Arriba dice **«Pregunta 1 de 4»**, 2 de 4… Las preguntas de la operadora no aparecen porque contestaste que no | ¿Sobra o falta alguna pregunta? |
+| F14 🆕 | Entrar | 🆕 **El panel se abre solo, en la pestaña Kuntur**, porque la empresa todavía no está configurada (una vez por sesión: si lo cerrás, no insiste hasta que vuelvas a entrar). El bloque **«🦅 Lo que te propone Kuntur»** está abierto y fijo, con **«Antes de arrancar, ¿me contás un poco de tu empresa?»**, 🆕 **la lista de lo que se configura con tus respuestas**, **Dale** y **Ahora no** | ¿Se entiende para qué es la entrevista? |
+| F15 🆕 | **Dale** y contestá: industria **Electricidad**; partes del sistema **Mantenimiento** y **Almacenes**; ¿trabajan para una operadora? **No**; lo que más te preocupa: la primera opción | Arriba dice **«Pregunta 1 de 4»**, 2 de 4… 🆕 **Debajo de cada pregunta, en gris, para qué sirve** (por ejemplo, en la industria: «Con esto, Quirqui y Faustino usan el conocimiento de tu rubro…»). Las preguntas de la operadora no aparecen porque contestaste que no | ¿Ahora queda claro qué se configura? |
 | F16 | Al terminar | Tarjeta **«Así voy a trabajar con tu empresa»** con la industria y los módulos. **Confirmar** | ¿Confiarías en que Kuntur "entendió" a la empresa? |
 | F17 | Pestaña **Quirqui**: `¿Cada cuánto se analiza el aceite dieléctrico de un transformador de 13,2 kV?` | **Ahora sí**: **cada 6 meses**, y se saca de servicio si la rigidez baja de 30 kV. Es la misma pregunta de F12: cambió porque la empresa ahora es de electricidad | |
-| F18 | Pestaña **Kuntur**, en el bloque **«🦅 Lo que te propone Kuntur»** (si está plegado, pasá el mouse): mirá las recomendaciones de funciones que la empresa no usa | Aparece **«Cargar tus depósitos»** («Tu empresa no tiene ningún depósito cargado»), con **No me interesa**. Tocalo | ¿Te sirven estas recomendaciones? ¿Cuántas como máximo? |
+| F18 🆕 | Pestaña **Kuntur**, en el bloque **«🦅 Lo que te propone Kuntur»**: mirá las recomendaciones. En **«Cargar tus depósitos»** tocá **Ver cómo** y después **Cargar uno ahora** | 🆕 **Primero** aparece **«Cargar tus depósitos»** («Tu empresa no tiene ningún depósito cargado») **sin «No me interesa»**: tiene **Cargar uno ahora**, **Ver cómo** y **Más tarde**. **Ver cómo** explica que Tools no crea un depósito solo al dar de alta la empresa y cómo sumar otros. **Cargar uno ahora** le pide a Kuntur «Quiero dar de alta un depósito llamado Depósito principal»: **lo esperado** es una tarjeta para confirmar la carga. ⚠️ En la prueba local puede decir que no tiene cómo, igual que F40 (H-4). Las demás recomendaciones siguen con **No me interesa** | ¿Así está bien que insista? ¿Preferís que lo cargue directo, sin tarjeta? |
+| F51 🆕 | Cerrá el panel y volvé a abrirlo en la pestaña **Kuntur** | Si el depósito **no** se cargó en F18, **«Cargar tus depósitos» vuelve a aparecer**. Tocá **Más tarde**: dice «Te lo vuelvo a pedir mañana» y desaparece; al cerrar y abrir ya no está (vuelve al día siguiente). Si el depósito sí se cargó, ya no aparece: anotá eso | |
 | F19 | Menú **Agente Minero → Capturar conocimiento** | **Industria** ya elegida en **Electricidad**, con la nota «Es la industria que declaró tu empresa». Los temas son de electricidad y generales (por ejemplo, «Trabajo con tensión y arco eléctrico») | |
 
 ### 🅳 Bloque D · Faustino entrevista al experto (25 minutos)
@@ -206,7 +208,7 @@ flowchart LR
 
 | F | Qué hacer | ✅ Qué tiene que aparecer | 🔍 Para opinar |
 |---|---|---|---|
-| F47 🆕 | Con cualquier usuario, achicá la ventana al ancho de un celular y usá el panel de Quirqui y de Kuntur | El panel ocupa **todo el ancho** 🆕; las sugerencias se abren tocando su línea; las tarjetas de meta y de plan se pueden leer y tocar | ¿Lo usarías desde el celular? |
+| F47 | Con cualquier usuario, achicá la ventana al ancho de un celular y usá el panel de Quirqui y de Kuntur | El panel ocupa **todo el ancho**; las sugerencias se abren tocando su línea; las tarjetas de meta y de plan se pueden leer y tocar | ¿Lo usarías desde el celular? |
 
 ### 🧭 Al final
 
@@ -225,7 +227,8 @@ No hace falta anotarlo de nuevo, pero sí decir si es importante. El detalle est
 - ⏰ Los **avisos de metas** (revisión diaria), las **mediciones** y los avisos al celular **no corren** en la prueba local.
 - 🧪 La validación cruzada entre dos expertos (Marta revisando lo de Juan) no tiene pantalla todavía.
 - 📊 La meta de **disponibilidad de equipos** no se puede probar: los equipos de prueba no tienen lecturas.
-- 🔊 Los sonidos y el ancho del panel se guardan **en tu navegador**: en una ventana privada o en otra computadora arrancan como vienen de fábrica (todos los sonidos prendidos).
+- 🔊 Los sonidos, el ancho del panel y el tamaño de letra se guardan **en tu navegador**: en una ventana privada o en otra computadora arrancan como vienen de fábrica (todos los sonidos prendidos).
+- 🧭 El arreglo del menú de Tools que hacía perder opciones (H-16) **está en la prueba pero espera tu aprobación** antes de unirse: [análisis de impacto](analisis-impacto-menu-H16.md).
 
 ## 8. 🆘 Si algo sale mal
 
@@ -238,6 +241,8 @@ No hace falta anotarlo de nuevo, pero sí decir si es importante. El detalle est
 | «Tu sesión venció. Recargá la página para seguir.» | Recargá. Si sigue, volvé a ingresar |
 | Kuntur o Quirqui dicen que no pueden leer los datos de la empresa | El integrador de prueba no está prendido: mirá la terminal de §9, paso 4 |
 | Quirqui dice «No hay órdenes de trabajo» con la minera (F07) | Dnato no supo la empresa de AssetPlanner al entrar (H-12). En la terminal de §9, paso 4, tiene que decir **✅ Puente 8290 → 8301** o **✅ En el 8290 ya hay un integrador**. Después **salí y volvé a entrar** a Tools |
+| Un usuario no ve una opción del menú que debería ver | Salí y volvé a entrar: el menú se arma al ingresar. Si sigue igual, anotalo con el usuario y la opción |
+| Kuntur no se abrió solo en F14 | Se abre una sola vez por sesión y solo si la empresa no está configurada. Cerrá el navegador (o usá una ventana privada) y volvé a entrar |
 | Con una ventana emergente abierta no puedo escribir en Quirqui | Hacé clic en el cuadro de texto del panel. Si igual no deja, es un hallazgo: anotalo en F09 |
 | Un número no coincide con el guion | ¿Preparaste otro día? Las fechas se corren. Si no, anotalo en la función |
 | Quiero empezar de nuevo | §9, pasos 3 y 4: se vuelve al punto de partida. Lo que anotaste en la planilla no se pierde |

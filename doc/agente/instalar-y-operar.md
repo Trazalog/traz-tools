@@ -260,7 +260,7 @@ Procedimientos internos, instructivos propios: van a la **memoria privada de esa
 
 ### El chat dentro de Tools
 
-La vista vive en `application/modules/traz-comp-agente/`. Los agentes se usan desde el **panel** (botón redondo abajo a la derecha, en todas las pantallas). Esta dirección ya no es un chat aparte (decisión del PM, 2026-12-02): muestra una página corta y abre el panel agrandado:
+La vista vive en `application/modules/traz-comp-agente/`. Los agentes se usan desde el **panel** (botón redondo abajo a la derecha, en todas las pantallas). Esta dirección ya no es un chat aparte ni una página (decisiones del PM del 2026-12-02, rondas 1 y 2): solo abre el panel agrandado, por si alguien llega con un enlace viejo. En el menú, **Agente Minero** es un padre sin dirección que despliega **Capturar conocimiento** y **Feedback del agente**. El panel se muestra si el menú del usuario contiene `traz-comp-agente/agente` (`layout/Admin.php`), y lo contienen las rutas de esos hijos:
 
 ```
 <base_url>/traz-comp-agente/agente

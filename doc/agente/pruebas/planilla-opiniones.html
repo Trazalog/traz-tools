@@ -1,4 +1,4 @@
-<title>Agentes de Tools · ronda 2</title>
+<title>Agentes de Tools · ronda 3</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -86,7 +86,7 @@ textarea { width: 100%; min-height: 64px; resize: vertical; border: 1px solid va
 </style>
 
 <header class="top"><div class="wrap">
-  <div class="marca"><span class="logo">TZ</span><b>Revisión de los agentes de Tools · ronda 2</b></div>
+  <div class="marca"><span class="logo">TZ</span><b>Revisión de los agentes de Tools · ronda 3</b></div>
   <div class="avance" aria-live="polite">
     <div class="barra" aria-hidden="true"><i id="b-ok" style="background:var(--ok)"></i><i id="b-cambios" style="background:var(--warn)"></i><i id="b-no" style="background:var(--bad)"></i></div>
     <div class="cuenta" id="cuenta">Cargando lo guardado…</div>
@@ -99,7 +99,7 @@ textarea { width: 100%; min-height: 64px; resize: vertical; border: 1px solid va
 <main class="wrap">
   <div class="intro">
     <h1>Quirqui, Kuntur y Faustino: ¿qué aprobás y qué cambiarías?</h1>
-    <p>Probá cada función siguiendo el <b>guion de prueba de los agentes (ronda 2)</b>, <code>doc/agente/guion-prueba-agentes.md</code>, con el mismo número (F01, F02…), y marcá tu opinión acá. Se guarda sola apenas marcás o escribís. Lo marcado con 🆕 cambió desde la ronda 1.</p>
+    <p>Probá cada función siguiendo el <b>guion de prueba de los agentes (ronda 3)</b>, <code>doc/agente/guion-prueba-agentes.md</code>, con el mismo número (F01, F02…), y marcá tu opinión acá. Se guarda sola apenas marcás o escribís. Lo marcado con 🆕 cambió desde la ronda 2.</p>
     <p>Tools de prueba: <b>http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/</b> (se entra por <b>http://traz-comp.local/traz-comp-dnato/main/login</b>). Los usuarios y dónde está la clave, en el §2 del guion.</p>
     <div class="leyenda"><span>✅ <b>Aprobada</b>: está bien así</span><span>✏️ <b>Con cambios</b>: sirve, pero hay que cambiar algo</span><span>❌ <b>No sirve</b>: así no la usaría nadie</span></div>
     <div class="aviso" id="estado-guardado" hidden></div>
@@ -135,14 +135,14 @@ const BLOQUES = [
    [
     "F01",
     "🆕 Menú, barra y botón",
-    "Agente Minero, Almacenes, Mantenimiento, botón de Quirqui y 🏠 Inicio (sigue H-1).",
+    "Agente Minero solo despliega; Mis Tareas con ícono (sigue H-1).",
     "¿«Agente Minero» dice qué es?"
    ],
    [
     "F02",
-    "🆕 Panel a la derecha y sugerencias plegables",
-    "Franja de alto completo; «💡 Sugerencias (3)» titila; mouse abre, clic fija.",
-    "¿Molestan menos? ¿Se notan?"
+    "🆕 Sugerencias con sonido y al cambiar de pantalla",
+    "Doble «tic»; con el panel abierto aparecen al entrar a Artículos.",
+    "¿Se notan lo suficiente?"
    ],
    [
     "F03",
@@ -152,13 +152,13 @@ const BLOQUES = [
    ],
    [
     "F04",
-    "«¿Qué hago en esta pantalla?»",
-    "Explica Artículos: listado, alta y edición.",
-    "¿Se entiende sin haberla usado nunca?"
+    "🆕 «¿Qué hago en esta pantalla?» y ayuda",
+    "Explica Artículos; la ayuda se abre al costado del panel.",
+    "¿La ventana de ayuda tiene buen tamaño?"
    ],
    [
     "F05",
-    "🆕 Lotes por vencer, en tabla",
+    "Lotes por vencer, en tabla",
     "Tabla de verdad: aceite vencido hace 3 días y filtro que vence en 10.",
     "¿Se lee bien ahora?"
    ],
@@ -170,25 +170,25 @@ const BLOQUES = [
    ],
    [
     "F07",
-    "🆕 Órdenes de trabajo abiertas",
+    "Órdenes de trabajo abiertas",
     "2: AMT-CH01 (urgente) y AMT-CT01.",
     "¿Qué dato de la orden mirarías primero?"
    ],
    [
     "F08",
     "🆕 Botón Inicio",
-    "Inicio y el logo llevan al mismo lugar.",
-    "¿«Inicio» se entiende? ¿Solo la casita?"
+    "Inicio y el logo llevan al mismo lugar; Mis Tareas con ícono.",
+    ""
    ],
    [
     "F09",
-    "🆕 Quirqui con el alta abierta",
+    "Quirqui con el alta abierta",
     "Se puede tocar y escribir; explica el alta, no el listado.",
     "¿Debería poder cargarlo él, con tu confirmación?"
    ],
    [
     "F10",
-    "🆕 Pulgar abajo: Incompleta",
+    "Pulgar abajo: Incompleta",
     "Botón Incompleta; «Gracias, lo vamos a revisar.»",
     "¿Alcanzan los motivos?"
    ],
@@ -200,27 +200,33 @@ const BLOQUES = [
    ],
    [
     "F12",
-    "🆕 Lo que no tiene registrado",
+    "Lo que no tiene registrado",
     "«No tengo registrado…» y ofrece la práctica general sin contarla.",
     "¿Ahora se entiende?"
    ],
    [
     "F13",
     "🆕 Menú Agente Minero",
-    "Página «Tus asistentes» que abre el panel agrandado.",
-    "¿Hace falta este menú?"
+    "Se despliega y se pliega, sin abrir ninguna página.",
+    ""
    ],
    [
     "F48",
     "🆕 Agrandar y ensanchar el panel",
-    "⤢ agranda, ⤡ achica; el borde se arrastra y se recuerda.",
-    "¿Mejor que empuje la pantalla?"
+    "⤢ agranda y achica el menú de la izquierda; ⤡ lo devuelve.",
+    ""
    ],
    [
     "F49",
     "🆕 Sonidos",
-    "Abrir, cerrar, pensar y responder; 🔊 elige cuáles y se recuerda.",
-    "¿Ayudan o molestan? ¿Cuáles de entrada?"
+    "Cuatro casillas en 🔊, también al llegar sugerencias.",
+    "¿Cuáles de entrada?"
+   ],
+   [
+    "F50",
+    "🆕 Tamaño de letra",
+    "A+ y A− agrandan y achican todo el panel; se recuerda.",
+    "¿El tamaño de entrada está bien?"
    ]
   ]
  ],
@@ -231,15 +237,15 @@ const BLOQUES = [
   [
    [
     "F14",
-    "Abrir el panel",
-    "🆕 Bloque de Kuntur abierto y fijo: «¿me contás un poco de tu empresa?».",
-    "¿Kuntur debería aparecer solo?"
+    "🆕 Kuntur se abre solo",
+    "Panel abierto en Kuntur; lista de lo que se configura.",
+    "¿Se entiende para qué es la entrevista?"
    ],
    [
     "F15",
-    "Contestar la entrevista",
-    "«Pregunta 1 de 4»…; sin las de la operadora.",
-    "¿Sobra o falta alguna pregunta?"
+    "🆕 Entrevista explicada",
+    "Cada pregunta dice, en gris, para qué sirve.",
+    "¿Queda claro qué se configura?"
    ],
    [
     "F16",
@@ -255,9 +261,15 @@ const BLOQUES = [
    ],
    [
     "F18",
-    "Funciones sin usar",
-    "«Cargar tus depósitos» con No me interesa.",
-    "¿Te sirven? ¿Cuántas como máximo?"
+    "🆕 Los depósitos primero",
+    "Sin «No me interesa»: Cargar uno ahora, Ver cómo, Más tarde.",
+    "¿Está bien que insista?"
+   ],
+   [
+    "F51",
+    "🆕 «Más tarde» en los depósitos",
+    "Vuelve si no se cargó; «Más tarde» la calla hasta mañana.",
+    ""
    ],
    [
     "F19",
@@ -479,16 +491,16 @@ const BLOQUES = [
    [
     "F47",
     "Panel en el celular",
-    "🆕 Ocupa todo el ancho; las tarjetas se leen y se tocan.",
+    "Ocupa todo el ancho; las tarjetas se leen y se tocan.",
     "¿Lo usarías desde el celular?"
    ]
   ]
  ]
-];
+];;
 const ITEMS = BLOQUES.flatMap(b => b[3]);
 const NOMBRE = { aprobada: "✅ Aprobada", cambios: "✏️ Con cambios", no: "❌ No sirve" };
 const IMPORT = { "": "Importancia…", alta: "🔴 Frena al cliente", media: "🟡 Molesta", baja: "🟢 Detalle" };
-const LOCAL = "revision-agentes-tools-ronda-2";
+const LOCAL = "revision-agentes-tools-ronda-3";
 
 let datos = {};
 let general = {};
@@ -607,7 +619,7 @@ document.querySelectorAll(".filtros button").forEach(b => b.onclick = () => {
 });
 
 function textoTodo() {
-  const l = ["Revisión de los agentes de Tools · ronda 2", ""];
+  const l = ["Revisión de los agentes de Tools · ronda 3", ""];
   for (const [letra, titulo, , items] of BLOQUES) {
     l.push(`Bloque ${letra} · ${titulo}`);
     for (const [id, nombre] of items) {
