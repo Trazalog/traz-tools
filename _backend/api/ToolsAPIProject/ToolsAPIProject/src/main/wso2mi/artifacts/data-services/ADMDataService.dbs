@@ -18,7 +18,7 @@
    </query>
    <!-- Variables de sistema de RF-102, con quién y cuándo las cambió por última vez. -->
    <query id="getVariables" useConfig="ToolsDataSource">
-      <sql>select t.tabla as clave, t.descripcion as grupo, t.valor, (select vh.quien from seg.variables_historial vh where vh.clave = t.tabla order by vh.fecha desc limit 1) as ultimo_quien, (select to_char(vh.fecha, 'YYYY-MM-DD HH24:MI') from seg.variables_historial vh where vh.clave = t.tabla order by vh.fecha desc limit 1) as ultimo_cambio from core.tablas t where t.empr_id is null and t.eliminado = false and ( t.tabla in ('texto_suspension_empresa','texto_suspension_miembro','contacto_soporte','validez_invitacion_dias','validez_recuperacion_horas','aviso_cuota_porcentaje','zona_horaria_cuotas','remitente_correo','monedas_permitidas') or t.tabla like 'precio_plan_%' ) order by t.descripcion, t.tabla</sql>
+      <sql>select t.tabla as clave, t.descripcion as grupo, t.valor, (select vh.quien from seg.variables_historial vh where vh.clave = t.tabla order by vh.fecha desc limit 1) as ultimo_quien, (select to_char(vh.fecha, 'YYYY-MM-DD HH24:MI') from seg.variables_historial vh where vh.clave = t.tabla order by vh.fecha desc limit 1) as ultimo_cambio from core.tablas t where t.empr_id is null and t.eliminado = false and ( t.tabla in ('texto_suspension_empresa','texto_suspension_miembro','contacto_soporte','validez_invitacion_dias','validez_recuperacion_horas','aviso_cuota_porcentaje','zona_horaria_cuotas','remitente_correo','monedas_permitidas','aviso_vencimiento_dias','notificacion_infra_url') or t.tabla like 'precio_plan_%' ) order by t.descripcion, t.tabla</sql>
       <result outputType="json">{"variables":{"variable":[{"clave":"$clave","grupo":"$grupo","valor":"$valor","ultimo_quien":"$ultimo_quien","ultimo_cambio":"$ultimo_cambio"}]}}</result>
    </query>
    <!-- Cambio de variable: valor + historial + auditoría en UNA operación de base. -->
@@ -628,8 +628,8 @@
       <result outputType="json">{"empresas":{"empresa":[{"empr_id":"$empr_id","nombre":"$nombre","descripcion":"$descripcion","logo":"$logo","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","estado":"$estado","estado_plan":"$estado_plan","plan_vence":"$plan_vence","tope":"$tope","lugares":"$lugares","pendientes":"$pendientes","eliminado":"$eliminado"}]}}</result>
    </query>
    <query id="getConsolaEmpresa" useConfig="ToolsDataSource">
-      <sql>select e.empr_id, e.nombre, e.descripcion, e.cuit, e.telefono, e.email, e.pais_id, e.contacto_admin, e.moneda, e.idioma, e.imagepath as logo, e.plan_id, pl.nombre as plan, pl.icono as plan_icono, pl.gratuito, pl.vencimiento_dias, pl.vencimiento_unidad, e.estado, e.estado_plan, to_char(e.plan_vence, 'YYYY-MM-DD') as plan_vence, e.uso_plan_gratuito, e.eliminado from core.empresas e left join seg.planes pl on pl.plan_id = e.plan_id where e.empr_id = cast(:empr_id as integer)</sql>
-      <result outputType="json">{"empresa":{"empr_id":"$empr_id","nombre":"$nombre","descripcion":"$descripcion","cuit":"$cuit","telefono":"$telefono","email":"$email","pais_id":"$pais_id","contacto_admin":"$contacto_admin","moneda":"$moneda","idioma":"$idioma","logo":"$logo","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","gratuito":"$gratuito","vencimiento_dias":"$vencimiento_dias","vencimiento_unidad":"$vencimiento_unidad","estado":"$estado","estado_plan":"$estado_plan","plan_vence":"$plan_vence","uso_plan_gratuito":"$uso_plan_gratuito","eliminado":"$eliminado"}}</result>
+      <sql>select e.empr_id, e.nombre, e.descripcion, e.cuit, e.telefono, e.email, e.pais_id, e.contacto_admin, e.moneda, e.idioma, e.imagepath as logo, e.plan_id, pl.nombre as plan, pl.icono as plan_icono, pl.gratuito, pl.vencimiento_dias, pl.vencimiento_unidad, e.estado, e.estado_plan, to_char(e.plan_vence, 'YYYY-MM-DD') as plan_vence, e.uso_plan_gratuito, (select count(distinct mu.email) from seg.memberships_users mu left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where upper(trim(mu."group")) = upper(trim(e.nombre)) and coalesce(me.estado, 'activo') != 'baja') as lugares, coalesce(pl.tope_usuarios, 0) as tope, e.eliminado from core.empresas e left join seg.planes pl on pl.plan_id = e.plan_id where e.empr_id = cast(:empr_id as integer)</sql>
+      <result outputType="json">{"empresa":{"empr_id":"$empr_id","nombre":"$nombre","descripcion":"$descripcion","cuit":"$cuit","telefono":"$telefono","email":"$email","pais_id":"$pais_id","contacto_admin":"$contacto_admin","moneda":"$moneda","idioma":"$idioma","logo":"$logo","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","gratuito":"$gratuito","vencimiento_dias":"$vencimiento_dias","vencimiento_unidad":"$vencimiento_unidad","estado":"$estado","estado_plan":"$estado_plan","plan_vence":"$plan_vence","uso_plan_gratuito":"$uso_plan_gratuito","lugares":"$lugares","tope":"$tope","eliminado":"$eliminado"}}</result>
       <param name="empr_id" sqlType="STRING"/>
    </query>
    <query id="setConsolaEmpresa" useConfig="ToolsDataSource">
@@ -666,6 +666,11 @@
    </query>
    <query id="setConsolaEmpresaRecuperar" useConfig="ToolsDataSource">
       <sql>update core.empresas set eliminado = false where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <query id="setConsolaEmpresaBaja" useConfig="ToolsDataSource">
+      <sql>update core.empresas set eliminado = true where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="empr_id" sqlType="STRING"/>
    </query>
@@ -756,6 +761,9 @@
    </resource>
    <resource method="PUT" path="/consola/empresa/recuperar">
       <call-query href="setConsolaEmpresaRecuperar"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="PUT" path="/consola/empresa/baja">
+      <call-query href="setConsolaEmpresaBaja"><with-param name="empr_id" query-param="empr_id"/></call-query>
    </resource>
    <resource method="GET" path="/consola/empresa/{empr_id}/auditoria">
       <call-query href="getConsolaEmpresaAuditoria"><with-param name="empr_id" query-param="empr_id"/></call-query>
