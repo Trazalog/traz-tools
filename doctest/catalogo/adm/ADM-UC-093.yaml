@@ -2,7 +2,8 @@ id: ADM-UC-093
 modulo: ADM
 titulo: Crear un usuario con contraseña inicial
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -58,11 +59,9 @@ validaciones:
 datos_prueba:
   nueva: "gina@ con dominio de prueba del ambiente; contraseña de prueba generada en el momento, nunca escrita en el caso"
   otra_empresa: "administrador de una segunda empresa de prueba"
-dudas:
-  - "Quien entra por el ingreso de DNATO no ve la obligación de cambiar la contraseña hasta la redirección final. Propuesta: se acepta y se avisa en la pantalla de alta ('Que entre por <dirección del ingreso del módulo>') hasta la redirección."
-  - "La contraseña inicial viaja a la API de alta, que hoy la registra completa en el log (REST.php a nivel DEBUG). Propuesta: no se cambia la API (es núcleo); se pide a infraestructura que el log de producción no esté en DEBUG y se anota como hallazgo."
-  - "¿El administrador puede ver o volver a generar la contraseña inicial después? Propuesta: no; si la pierde, la persona usa '¿Olvidaste tu contraseña?'."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-090-091-093.usuarios.spec.ts
 notas:
   - "Cubre CP-76 (alta directa y pedido por número o correo de otra empresa)."
   - "Agrega un paso al ingreso copiado de REQ-003 solo para quien tiene la marca; DNATO-UC-001 a 008 no cambian."

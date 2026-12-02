@@ -2,7 +2,8 @@ id: ADM-UC-092
 modulo: ADM
 titulo: Aceptar la invitación con el enlace del correo
 perfil: Visitante
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -62,11 +63,9 @@ validaciones:
 datos_prueba:
   invitado: "fede@ con dominio de prueba del ambiente"
   vencimiento: "para el enlace vencido se cambia a mano la fecha de vencimiento en la base de prueba"
-dudas:
-  - "La especificación dice que el enlace usa main/complete, como el registro. La copia de main/complete (REQ-003) da de alta al usuario en Bonita y AssetPlanner al activar, y su enlace vale el mismo día y se puede reusar. Propuesta: página nueva del módulo para aceptar invitaciones, y main/complete queda igual para el registro."
-  - "¿Al activar entra directo a Tools o vuelve al ingreso? Propuesta: entra directo a Tools con la empresa de la invitación, como hoy el registro abre la sesión al activar."
-  - "¿Se guarda el código del enlace cifrado en seg.tokens? Propuesta: sí, solo el cifrado; en el correo va el código en claro."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-092.invitacion.spec.ts
 notas:
   - "Cubre CP-113 y la parte del enlace de CP-70 (un solo uso, vence en 7 días)."
   - "La página es pública: se agrega a la lista pública del controlador base (REQ-002, REQ-003)."

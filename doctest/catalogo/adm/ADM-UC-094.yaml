@@ -2,7 +2,8 @@ id: ADM-UC-094
 modulo: ADM
 titulo: Banear y reactivar a una persona en la empresa
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -62,13 +63,9 @@ validaciones:
 datos_prueba:
   personas: "Carla Ruiz y Elena Soto, del fixture dnato_v3_base, con dominio de prueba del ambiente"
   texto: "variable texto_suspension_miembro con el texto de RF-03"
-dudas:
-  - "Hasta la redirección final la gente sigue ingresando por DNATO, que no conoce el baneo por empresa: un baneado entra igual por ahí. Propuesta: se acepta y se dice en la ventana de baneo ('Por ahora vale para el ingreso nuevo'), o, si Rodolfo prefiere que valga ya, se agrega a DNATO un chequeo del estado en un requerimiento aparte con análisis de impacto."
-  - "Las pantallas de Tools no cortan la sesión del baneado (no tienen chequeo central, deuda H-123). Propuesta: se deja para la derivación T-5 y CP-73 queda cubierto solo en el módulo y en el ingreso."
-  - "El mensaje de CP-74 dice 'Sos la única administradora'. Propuesta: neutro, 'Sos la única persona que administra la empresa: nombrá a otra antes'."
-  - "¿Reactivar pide confirmación? La especificación dice 'en un clic, con confirmación'. Propuesta: confirmación simple sin motivo, 'Reactivar a <nombre>'."
-  - "¿Quién figura en el mensaje de suspensión si la empresa tiene varios administradores? Propuesta: el contacto_admin de la empresa (REQ-004) y, si está vacío, el administrador activo más antiguo."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-094-095-096.membresia.spec.ts
 notas:
   - "Cubre CP-03, CP-73 (en el módulo y el ingreso), CP-74 (baneo) y CP-75."
   - "El rechazo del agente (sin_acceso) es de REQ-011 y del frente MCP: usa el mismo estado."
