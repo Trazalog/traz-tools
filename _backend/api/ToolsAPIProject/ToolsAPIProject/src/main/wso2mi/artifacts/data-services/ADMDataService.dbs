@@ -675,7 +675,7 @@
       <param name="empr_id" sqlType="STRING"/>
    </query>
    <query id="getConsolaPlanesPorVencer" useConfig="ToolsDataSource">
-      <sql>select e.empr_id, e.nombre, e.plan_id, pl.nombre as plan, pl.icono as plan_icono, to_char(e.plan_vence, 'YYYY-MM-DD') as plan_vence, (select mu.email from seg.memberships_users mu where mu."group" = e.nombre and mu.role ilike 'Administrador%' limit 1) as administrador from core.empresas e join seg.planes pl on pl.plan_id = e.plan_id where e.eliminado = false and e.estado_plan = 'vigente' and e.plan_vence is not null and e.plan_vence <= cast(:fecha as date) order by e.plan_vence</sql>
+      <sql>select e.empr_id, e.nombre, e.plan_id, pl.nombre as plan, pl.icono as plan_icono, to_char(e.plan_vence, 'YYYY-MM-DD') as plan_vence, (select mu.email from seg.memberships_users mu where mu."group" = e.nombre and mu.role ilike 'Administrador%' limit 1) as administrador from core.empresas e join seg.planes pl on pl.plan_id = e.plan_id where e.eliminado = false and e.estado_plan = 'vigente' and e.plan_vence is not null and e.plan_vence &lt;= cast(:fecha as date) order by e.plan_vence</sql>
       <result outputType="json">{"por_vencer":{"fila":[{"empr_id":"$empr_id","nombre":"$nombre","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","plan_vence":"$plan_vence","administrador":"$administrador"}]}}</result>
       <param name="fecha" sqlType="STRING"/>
    </query>
