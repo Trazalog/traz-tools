@@ -18,7 +18,7 @@
 import { expect, test } from '@playwright/test';
 
 import { RegistroPage } from '../../pages/dnato/RegistroPage.ts';
-import { casillaBase, esperarEnlaceActivacion, hayImap } from '../../fixtures/mail-imap.ts';
+import { casillaBase, esperarEnlaceActivacion, hayImap, variantePorPuntos } from '../../fixtures/mail-imap.ts';
 
 test.describe('@dnato @alta-empresa @DNATO-UC-002 @DNATO-UC-003 @DNATO-UC-004 @DNATO-UC-005 Alta completa de una empresa', () => {
   test('registra, activa, completa los datos y deja la empresa lista para usar', async ({ page }) => {
@@ -27,27 +27,42 @@ test.describe('@dnato @alta-empresa @DNATO-UC-002 @DNATO-UC-003 @DNATO-UC-004 @D
       throw new Error('Falta DOCTEST_MAIL_IMAP_* en .env para leer el correo de activación.');
     }
 
-    // Correo único por corrida: Gmail entrega las variantes con "+" en la misma
-    // casilla, y así no chocamos con un usuario creado por una corrida anterior.
-    const [local, dominioCorreo] = casillaBase().split('@');
-    const email = `${local}+dt${Date.now()}@${dominioCorreo}`;
     const marca = new Date().toISOString().slice(2, 16).replace(/[-:T]/g, '');
     const razonSocial = `DocTest Alta ${marca}`;
     const password = 'Doctest2026!';
 
-    // DNATO-UC-001 — registro
+    // DNATO-UC-001 — registro. La app no acepta "+" en el correo, así que se
+    // usan variantes con puntos; si el email ya existe, se prueba otra.
     const registro = new RegistroPage(page);
-    await registro.abrir();
-    await registro.completar({
-      nombre: 'DocTest',
-      apellido: 'Alta',
-      email,
-      razonSocial,
-      telefono: '+54 92645123456',
-      pais: 'Argentina',
-    });
-    await registro.enviar();
-    await registro.esperarMensaje(/registro exitoso/i);
+    let email = '';
+    let registrado = false;
+    for (let intento = 0; intento < 8 && !registrado; intento++) {
+      email = variantePorPuntos(casillaBase(), Math.floor(Math.random() * 16384));
+      await registro.abrir();
+      await registro.completar({
+        nombre: 'DocTest',
+        apellido: 'Alta',
+        email,
+        razonSocial,
+        telefono: '+54 92645123456',
+        pais: 'Argentina',
+      });
+      await registro.enviar();
+      const mensaje = await registro.esperarMensaje(
+        /registro exitoso|ya existe|ya está en uso|formato de email/i,
+        120_000,
+      );
+      if (/registro exitoso/i.test(mensaje)) {
+        registrado = true;
+        break;
+      }
+      if (!/ya existe|ya está en uso/i.test(mensaje)) {
+        throw new Error(`Registro rechazado: ${mensaje}`);
+      }
+    }
+    if (!registrado) {
+      throw new Error('No se pudo registrar con un correo libre después de 8 intentos.');
+    }
 
     // DNATO-UC-002 — activación: el enlace llega por correo y lo lee el propio test
     const enlace = await esperarEnlaceActivacion(email);
