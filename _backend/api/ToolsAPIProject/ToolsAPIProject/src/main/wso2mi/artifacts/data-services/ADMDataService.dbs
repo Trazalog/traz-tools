@@ -719,7 +719,7 @@
       <param name="aprobacion" sqlType="STRING"/>
    </query>
    <query id="getConsolaPersonas" useConfig="ToolsDataSource">
-      <sql>select u.email, u.first_name, u.last_name, to_char(u.last_login, 'YYYY-MM-DD HH24:MI') as last_login, u.superusuario, u.banned_users, coalesce((select json_agg(json_build_object('empr_id', (select e.empr_id from core.empresas e where e.nombre = mu."group" limit 1), 'empresa', mu."group", 'rol', mu.role, 'estado', coalesce((select me.estado from seg.membresias_estado me where me."group" = mu."group" and lower(me.email) = lower(u.email)), 'activo')) order by mu."group", mu.role) from seg.memberships_users mu where lower(mu.email) = lower(u.email)), '[]'::json)::text as membresias from seg.users u order by u.first_name, u.last_name</sql>
+      <sql>select u.email, u.first_name, u.last_name, u.last_login, u.superusuario, u.banned_users, coalesce((select json_agg(json_build_object('empr_id', (select e.empr_id from core.empresas e where e.nombre = mu."group" limit 1), 'empresa', mu."group", 'rol', mu.role, 'estado', coalesce((select me.estado from seg.membresias_estado me where me."group" = mu."group" and lower(me.email) = lower(u.email)), 'activo')) order by mu."group", mu.role) from seg.memberships_users mu where lower(mu.email) = lower(u.email)), '[]'::json)::text as membresias from seg.users u order by u.first_name, u.last_name</sql>
       <result outputType="json">{"personas":{"persona":[{"email":"$email","first_name":"$first_name","last_name":"$last_name","last_login":"$last_login","superusuario":"$superusuario","banned_users":"$banned_users","membresias":"$membresias"}]}}</result>
    </query>
    <query id="setUsuarioSuperusuario" useConfig="ToolsDataSource">
