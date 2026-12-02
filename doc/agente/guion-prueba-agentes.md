@@ -139,6 +139,8 @@ flowchart LR
 
 ### 🅳 Bloque D · Faustino entrevista al experto (25 minutos)
 
+> ⛔ **Suspendido (2026-12-02, H-18).** Este bloque prueba a Faustino con gente de la empresa cliente, y Faustino es de los expertos y curadores de Trazalog. Se rehace cuando esté la consola de Trazalog: [plan-faustino-consola-trazalog.md](plan-faustino-consola-trazalog.md). Saltealo.
+
 👤 `experto.minero@trazalog.local` (Juan Pérez)
 
 | F | Qué hacer | ✅ Qué tiene que aparecer | 🔍 Para opinar |
@@ -152,6 +154,8 @@ flowchart LR
 | F26 | 📱 Achicá la ventana al ancho de un celular (o abrila en el teléfono, si está en la misma red) | Todo entra a lo ancho, sin correrse para el costado | ¿Un experto contestaría desde el celular? |
 
 ### 🅴 Bloque E · Lo que contó el experto llega a los demás (15 minutos)
+
+> ⛔ **Suspendido (2026-12-02, H-18).** Este bloque prueba a Faustino con gente de la empresa cliente, y Faustino es de los expertos y curadores de Trazalog. Se rehace cuando esté la consola de Trazalog: [plan-faustino-consola-trazalog.md](plan-faustino-consola-trazalog.md). Saltealo.
 
 💻 **Terminal local**, en la carpeta de la copia de prueba · después 👤 `operario.minero` y `agente.minero.test`
 

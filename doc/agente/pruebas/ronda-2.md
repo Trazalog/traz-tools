@@ -1,4 +1,4 @@
-# Prueba de los agentes · ronda 2 (bloques A a C)
+# Prueba de los agentes · ronda 2 (bloques A a D)
 
 ## Objetivo
 
@@ -24,6 +24,9 @@
 | F16, F17 | ✅ | — | — | — |
 | F18 | ✏️ | «Kuntur debe insistir hasta que cargue sus depósitos, o le diga "voy a usar solo el depósito por defecto"… ¿generamos un depósito por defecto?» | Pedido + pregunta | **No se genera**: en desarrollo, las empresas recién dadas de alta tienen 0 depósitos (las de DocTest que tienen «Deposito 1» lo cargaron después). Por eso no hay «usar el de por defecto»: «Cargar tus depósitos» va primero, sin «No me interesa», con **Cargar uno ahora** (propone un «Depósito principal») y **Más tarde** (vuelve al día siguiente) |
 | F19 | ✅ | — | — | — |
+| F20 | ✏️ media | «¿Por qué habla de taxonomías? ¿Y por qué solo de órdenes de trabajo? Realmente no se entiende» | Pedido | El criterio es el del diseño original, pero el texto estaba en jerga. Decisión del PM: el sistema propone el orden y el experto lo puede cambiar. Va con el replanteo de Faustino |
+| F21, F23 a F25 | ✅ | — | — | — |
+| F22 | ✏️ alta | «No es la intención que los administradores respondan las preguntas… El requerimiento original es que un experto de Trazalog haga eso… tengo que poder subir pdf, excel, doc… esos temas debería poder ir diseñándolos el experto» | **Error de planteo mío** (H-18) | Replanteo en [plan-faustino-consola-trazalog.md](../plan-faustino-consola-trazalog.md): Faustino y la curaduría pasan a Dnato, con roles Experto y Curador Trazalog. Los bloques D y E del guion quedan suspendidos |
 | F48 | ✅ | «Estaría bueno que si lo agrando comprima el menú, ¿a eso te referís con empuje?» | Pedido | Al agrandar, el menú de la izquierda se achica solo y vuelve al achicar o cerrar |
 | F49 | ✅ | — | — | — |
 | General | — | «Las letras y la imagen de Quirqui están muy pequeñas… agrandar o achicar fuentes con algún control al lado del volumen» | Pedido | **A−** y **A+** en la cabecera; imagen de la cabecera de 32 a 44 px |
