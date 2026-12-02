@@ -611,16 +611,15 @@
       <param name="email" sqlType="STRING"/>
    </query>
    <query id="setUsuarioFoto" useConfig="ToolsDataSource">
-      <sql>update seg.users set image = case when p.imagen = '' then null else decode(p.imagen, 'base64') end, image_name = :nombre from (select :imagen as imagen) p where lower(email) = lower(:email) returning 'ok' as resultado</sql>
+      <sql>update seg.users set image = null, image_name = :nombre where lower(email) = lower(:email) returning 'ok' as resultado</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="email" sqlType="STRING"/>
-      <param name="imagen" sqlType="STRING"/>
       <param name="nombre" sqlType="STRING"/>
    </query>
    <resource method="GET" path="/usuario/{email}/foto">
       <call-query href="getUsuarioFoto"><with-param name="email" query-param="email"/></call-query>
    </resource>
    <resource method="PUT" path="/usuario/foto">
-      <call-query href="setUsuarioFoto"><with-param name="email" query-param="email"/><with-param name="imagen" query-param="imagen"/><with-param name="nombre" query-param="nombre"/></call-query>
+      <call-query href="setUsuarioFoto"><with-param name="email" query-param="email"/><with-param name="nombre" query-param="nombre"/></call-query>
    </resource>
 </data>
