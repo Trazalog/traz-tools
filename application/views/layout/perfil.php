@@ -13,7 +13,7 @@
         <a class="nav-link" href="<?php echo base_url() ?>" title="Volver al inicio"><i class="fa fa-home"></i> Inicio</a>
       </li>
       <li class="nav-item">
-        <a class="nav-link" href="#" onclick="linkTo('traz-comp-bpm/Proceso')">Mis Tareas <span class="sr-only">(current)</span></a>
+        <a class="nav-link" href="#" onclick="linkTo('traz-comp-bpm/Proceso')"><i class="fa fa-tasks"></i> Mis Tareas <span class="sr-only">(current)</span></a>
       </li>
     </ul>
 </div>
