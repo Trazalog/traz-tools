@@ -260,7 +260,7 @@ Procedimientos internos, instructivos propios: van a la **memoria privada de esa
 
 ### El chat dentro de Tools
 
-La vista vive en `application/modules/traz-comp-agente/` y se entra por:
+La vista vive en `application/modules/traz-comp-agente/`. Los agentes se usan desde el **panel** (botón redondo abajo a la derecha, en todas las pantallas). Esta dirección ya no es un chat aparte (decisión del PM, 2026-12-02): muestra una página corta y abre el panel agrandado:
 
 ```
 <base_url>/traz-comp-agente/agente
@@ -519,7 +519,7 @@ El panel es el botón redondo "Q" abajo a la derecha, en **todas** las pantallas
    `psql -h 127.0.0.1 -U postgres -d agente_minero -c "SELECT fec_alta, controles FROM agente.interaccion ORDER BY fec_alta DESC LIMIT 1;"`
    Tiene que aparecer `{"control": "pantalla", "ruta": "traz-comp-almacenes/...", "casos": ["ALM-UC-..."]}`.
 6. Cambiar de pantalla sin recargar y volver a preguntar: la ruta del control tiene que ser la nueva.
-7. **Siguiente paso (AGENTE-AS-02):** en Almacenes, al abrir el panel tienen que aparecer arriba hasta 3 propuestas (lotes vencidos o críticos, artículos bajo el punto de pedido) si la empresa los tiene. "Ver cómo" muestra qué hacer y el link a la ayuda; "Descartar" la saca y no vuelve por 7 días. Requiere `017` aplicado.
+7. **Siguiente paso (AGENTE-AS-02):** en Almacenes, al abrir el panel tiene que aparecer la línea plegable «💡 Sugerencias (n)» (se abre pasando el mouse, se fija con un clic) con hasta 3 propuestas (lotes vencidos o críticos, artículos bajo el punto de pedido) si la empresa los tiene. "Ver cómo" muestra qué hacer y el link a la ayuda; "Descartar" la saca y no vuelve por 7 días. Requiere `017` aplicado.
 
 **Quién ve el panel:** solo los usuarios que tienen en su menú el ítem del agente (`traz-comp-agente/agente`, en `seg.menues`). Mostrárselo a todos es una decisión comercial pendiente.
 

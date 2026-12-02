@@ -54,6 +54,10 @@
 |---|---|---|---|
 | H-10 | La carga de conocimiento se cortaba entera: el modelo gratuito de vectores rechazaba un fragmento inocente de la ayuda de Almacenes («content safety screening», 422) | ✅ 2026-11-26: la carga parte el lote hasta aislar el fragmento y lo saltea con un aviso (rama `feat/AGENTE-PRUEBAS-01`) | `tests/test_ingesta_lotes.py` |
 | H-11 | Lo que un experto le contaba a Faustino nunca llegaba a Quirqui: no había forma de aprobarlo (la función existía, pero nadie la llamaba) | ✅ 2026-11-26: comando del curador `python -m agente.curar listar / aprobar` | `tests/test_curar.py` |
+| H-12 | 👤 **Quirqui decía «No hay órdenes de trabajo» a la minera** (F07, ronda 1). El Dnato local le pregunta a qué empresa de AssetPlanner pertenece quien entra al integrador del puerto 8290; con ese integrador apagado, el permiso salía sin empresa de AssetPlanner y Quirqui no veía nada | ✅ 2026-12-02: `levantar.sh` prende un puente liviano 8290 → 8301 (la copia de prueba) si el 8290 está libre, en vez de prender otra máquina Java. Hay que salir y volver a entrar a Tools | Manual: consulta de la empresa 191 por el 8290 |
+| H-13 | 👤 **Las tablas de las respuestas se veían como texto cortado** (F05, F06): el panel no sabía armar tablas | ✅ 2026-12-02: el panel arma las tablas con barras como tabla de verdad, con su propio desplazamiento | Manual (código del panel) |
+| H-14 | 👤 **Con el alta de un artículo abierta, no se podía tocar a Quirqui, y si se abría antes, explicaba el listado de atrás** (F09) | ✅ 2026-12-02: el botón y el panel van por encima de las ventanas emergentes, se puede escribir con una abierta, y el panel le manda al motor el título de la ventana (campo `ventana`, solo texto simple) | `tests/test_pantalla.py` (ventana) |
+| H-15 | 👤 **F10 no se podía hacer**: el guion pedía el motivo «Incompleta» y el panel no lo ofrecía (el motor sí lo aceptaba) | ✅ 2026-12-02: botón **Incompleta** en el pulgar abajo | Manual |
 
 ## Glosario
 
