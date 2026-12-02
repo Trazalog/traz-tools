@@ -51,10 +51,15 @@ class Agente extends CI_Controller
 
     // ------------------------------------------------------------- fragmentos
     /** El chat. Es lo que apunta el menu. */
+    /**
+     * Ya no hay página de los agentes: el menú "Agente Minero" solo despliega sus
+     * opciones (prueba del PM 2026-12-02, F01 y F13). Si alguien llega por un enlace
+     * viejo, se abre el panel agrandado y nada más.
+     */
     public function index()
     {
         log_message('DEBUG', '#TRAZA | AGENTE | Agente | index()');
-        $this->load->view(AGE . 'inicio');
+        $this->output->set_output('<script>if (window.TZPanel) { window.TZPanel.abrir({ amplio: true }); }</script>');
     }
 
     /**

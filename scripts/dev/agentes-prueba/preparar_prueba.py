@@ -232,6 +232,11 @@ def sembrar_tools() -> tuple[dict[str, int], int]:
         # primero. Ojo: el menú se ordena como texto ("10" va antes que "5").
         c.execute("""UPDATE seg.menues SET orden = 30
                      WHERE modulo = 'CORE' AND opcion = 'agente_feedback' AND orden <> 30""")
+        # "Agente Minero" solo despliega sus opciones, sin página propia (prueba del
+        # PM 2026-12-02, F01/F13). El panel se sigue mostrando porque layout/Admin.php
+        # busca "traz-comp-agente/agente" en el menú, y sus hijos lo tienen en la ruta.
+        c.execute("""UPDATE seg.menues SET url = NULL
+                     WHERE modulo = 'CORE' AND opcion = 'agente_minero' AND url IS NOT NULL""")
         for grupo, rol, opciones in MENUES:
             for modulo, op in opciones:
                 c.execute("""INSERT INTO seg.memberships_menues (modulo, opcion, "group", role, usuario_app)
