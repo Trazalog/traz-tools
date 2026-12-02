@@ -463,8 +463,8 @@
    </query>
    <!-- Cambiar el estado (crea o actualiza la fila). -->
    <query id="setMembresiaEstado" useConfig="ToolsDataSource">
-      <sql>insert into seg.membresias_estado (email, "group", estado, motivo, quien, fecha_cambio) select :email, e.nombre, :estado, :motivo, :quien, now() from core.empresas e where e.empr_id = cast(:empr_id as integer) on conflict (email, "group") do update set estado = excluded.estado, motivo = excluded.motivo, quien = excluded.quien, fecha_cambio = now()</sql>
-      <result outputType="json">{"respuesta":{"resultado":"ok"}}</result>
+      <sql>insert into seg.membresias_estado (email, "group", estado, motivo, quien, fecha_cambio) select :email, e.nombre, :estado, :motivo, :quien, now() from core.empresas e where e.empr_id = cast(:empr_id as integer) on conflict (email, "group") do update set estado = excluded.estado, motivo = excluded.motivo, quien = excluded.quien, fecha_cambio = now() returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="email" sqlType="STRING"/>
       <param name="empr_id" sqlType="STRING"/>
       <param name="estado" sqlType="STRING"/>
@@ -478,29 +478,29 @@
       <param name="hash" sqlType="STRING"/>
    </query>
    <query id="setInvitacion" useConfig="ToolsDataSource">
-      <sql>insert into seg.tokens (token, user_id, created, tipo, vence, empr_id) values (:hash, cast(:user_id as bigint), current_date, 'invitacion', cast(:vence as timestamp), cast(:empr_id as integer))</sql>
-      <result outputType="json">{"respuesta":{"resultado":"ok"}}</result>
+      <sql>insert into seg.tokens (token, user_id, created, tipo, vence, empr_id) values (:hash, cast(:user_id as bigint), current_date, 'invitacion', cast(:vence as timestamp), cast(:empr_id as integer)) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="hash" sqlType="STRING"/>
       <param name="user_id" sqlType="STRING"/>
       <param name="vence" sqlType="STRING"/>
       <param name="empr_id" sqlType="STRING"/>
    </query>
    <query id="setInvitacionUsada" useConfig="ToolsDataSource">
-      <sql>update seg.tokens set usado = now() where token = :hash and tipo = 'invitacion' and usado is null</sql>
-      <result outputType="json">{"respuesta":{"resultado":"ok"}}</result>
+      <sql>update seg.tokens set usado = now() where token = :hash and tipo = 'invitacion' and usado is null returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="hash" sqlType="STRING"/>
    </query>
    <!-- Activar la cuenta (contraseña + estado) y la marca de cambiar contraseña. -->
    <query id="setUsuarioActivar" useConfig="ToolsDataSource">
-      <sql>update seg.users set password = :password, status = 'approved', cambiar_password = cast(:cambiar as boolean) where lower(email) = lower(:email)</sql>
-      <result outputType="json">{"respuesta":{"resultado":"ok"}}</result>
+      <sql>update seg.users set password = :password, status = 'approved', cambiar_password = cast(:cambiar as boolean) where lower(email) = lower(:email) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="email" sqlType="STRING"/>
       <param name="password" sqlType="STRING"/>
       <param name="cambiar" sqlType="STRING"/>
    </query>
    <query id="setUsuarioCambiarPassword" useConfig="ToolsDataSource">
-      <sql>update seg.users set cambiar_password = cast(:cambiar as boolean) where lower(email) = lower(:email)</sql>
-      <result outputType="json">{"respuesta":{"resultado":"ok"}}</result>
+      <sql>update seg.users set cambiar_password = cast(:cambiar as boolean) where lower(email) = lower(:email) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="email" sqlType="STRING"/>
       <param name="cambiar" sqlType="STRING"/>
    </query>
@@ -511,8 +511,8 @@
       <param name="email" sqlType="STRING"/>
    </query>
    <query id="setUsuarioPerfil" useConfig="ToolsDataSource">
-      <sql>update seg.users set first_name = :first_name, last_name = :last_name, telefono = :telefono, reg_pais_id = :reg_pais_id, idioma = :idioma, zona_horaria = :zona_horaria where lower(email) = lower(:email)</sql>
-      <result outputType="json">{"respuesta":{"resultado":"ok"}}</result>
+      <sql>update seg.users set first_name = :first_name, last_name = :last_name, telefono = :telefono, reg_pais_id = :reg_pais_id, idioma = :idioma, zona_horaria = :zona_horaria where lower(email) = lower(:email) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="email" sqlType="STRING"/>
       <param name="first_name" sqlType="STRING"/>
       <param name="last_name" sqlType="STRING"/>
@@ -527,8 +527,8 @@
       <param name="email" sqlType="STRING"/>
    </query>
    <query id="setUsuarioPassword" useConfig="ToolsDataSource">
-      <sql>update seg.users set password = :password where lower(email) = lower(:email)</sql>
-      <result outputType="json">{"respuesta":{"resultado":"ok"}}</result>
+      <sql>update seg.users set password = :password where lower(email) = lower(:email) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="email" sqlType="STRING"/>
       <param name="password" sqlType="STRING"/>
    </query>
