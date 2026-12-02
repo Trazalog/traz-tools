@@ -18,7 +18,7 @@
 import { expect, test } from '@playwright/test';
 
 import { RegistroPage } from '../../pages/dnato/RegistroPage.ts';
-import { casillaBase, esperarEnlaceActivacion, hayImap, variantePorPuntos } from '../../fixtures/mail-imap.ts';
+import { casillaBase, esperarEnlaceActivacion, hayImap } from '../../fixtures/mail-imap.ts';
 
 test.describe('@dnato @alta-empresa @DNATO-UC-002 @DNATO-UC-003 @DNATO-UC-004 @DNATO-UC-005 Alta completa de una empresa', () => {
   test('registra, activa, completa los datos y deja la empresa lista para usar', async ({ page }) => {
@@ -27,7 +27,10 @@ test.describe('@dnato @alta-empresa @DNATO-UC-002 @DNATO-UC-003 @DNATO-UC-004 @D
       throw new Error('Falta DOCTEST_MAIL_IMAP_* en .env para leer el correo de activación.');
     }
 
-    const email = variantePorPuntos(casillaBase(), Math.floor(Math.random() * 2048));
+    // Correo único por corrida: Gmail entrega las variantes con "+" en la misma
+    // casilla, y así no chocamos con un usuario creado por una corrida anterior.
+    const [local, dominioCorreo] = casillaBase().split('@');
+    const email = `${local}+dt${Date.now()}@${dominioCorreo}`;
     const marca = new Date().toISOString().slice(2, 16).replace(/[-:T]/g, '');
     const razonSocial = `DocTest Alta ${marca}`;
     const password = 'Doctest2026!';
