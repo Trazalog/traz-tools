@@ -1,0 +1,618 @@
+"""Faustino y la curaduría en la consola de Trazalog (etapa 1 del plan).
+
+Plan aprobado por el PM el 2026-12-02: doc/agente/plan-faustino-consola-trazalog.md.
+Faustino y la curaduría son herramientas INTERNAS de Trazalog: las usan los
+expertos y curadores de Trazalog desde Dnato, no los usuarios del cliente.
+
+Toda la lógica está acá (y en entrevistador.py); api.py solo expone los
+recursos /trazalog/* y Dnato solo muestra las pantallas. Así, migrar al Dnato
+nuevo es rehacer las pantallas.
+
+Qué escribe cada conexión:
+  - la del motor (agente_app): temas, documentos y sus piezas pendientes,
+    entrevistas y validación cruzada. Nada de esto es conocimiento todavía.
+  - la del curador (agente_curador): aprobar y descartar, que es lo único que
+    escribe en agente.chunk. Solo la abren los recursos de curaduría y solo si
+    el permiso dice "Curador Trazalog" (cambio a ADR-A4, decisión B del PM).
+"""
+from __future__ import annotations
+
+import base64
+import binascii
+import io
+import json
+import zipfile
+from xml.etree import ElementTree as ET
+
+import psycopg
+
+from .config import Config
+from .entrevistador import promover
+from .ingesta import trocear
+from .planillas import _NS, _REL, _columna, _numero
+from .rag import VERTICALES, _a_vector
+
+MAX_BYTES = 10 * 1024 * 1024
+MAX_PIEZAS = 300
+# Una hoja de Excel es una pieza; si es enorme, se parte por filas y cada parte
+# repite el nombre de la hoja y el encabezado.
+MAX_PIEZA = 3000
+FORMATOS = {"pdf": "pdf", "docx": "docx", "xlsx": "xlsx", "md": "md", "markdown": "md", "txt": "txt"}
+MODULOS = ("man", "alm", "general")
+ESTADOS_TEMA = ("pendiente", "en_curso", "cubierto", "descartado")
+# Prioridad con la que entra un tema que da de alta un experto: alta, para que
+# aparezca arriba en la agenda. El experto la puede cambiar a mano.
+SEED_TEMA_NUEVO = 50.0
+# Lo que el experto ya revisó (los mismos estados que acepta promover()).
+HECHOS_PARA_APROBAR = ("validado_experto", "en_validacion_cruzada", "zona_gris")
+
+
+class Invalido(ValueError):
+    """El pedido no se puede cumplir (dato mal, cosa que no existe o ya curada)."""
+
+
+# ============================================================== expertos
+async def experto_de(con: psycopg.AsyncConnection, usr_id: int, nick: str | None) -> dict:
+    """El experto que corresponde al usuario de Dnato que entró; lo crea si no existe.
+
+    El experto es quien entra: ya no se elige de una lista (plan §3).
+    """
+    async with con.cursor() as cur:
+        await cur.execute(
+            "SELECT experto_id, nombre FROM agente.experto WHERE usr_id = %s "
+            "ORDER BY activo DESC, experto_id LIMIT 1", (usr_id,))
+        fila = await cur.fetchone()
+        if fila:
+            await cur.execute("UPDATE agente.experto SET activo = true WHERE experto_id = %s",
+                              (fila["experto_id"],))
+            await con.commit()
+            return dict(fila)
+        base = (nick or "").strip() or f"Usuario {usr_id}"
+        # Si el nombre ya es de otro experto (homónimo o cargado a mano), no se
+        # lo apropia: se le agrega el número de usuario.
+        for nombre in (base, f"{base} ({usr_id})"):
+            await cur.execute(
+                "INSERT INTO agente.experto (nombre, usr_id, especialidad) VALUES (%s, %s, 'Trazalog') "
+                "ON CONFLICT (nombre) DO NOTHING RETURNING experto_id, nombre", (nombre, usr_id))
+            fila = await cur.fetchone()
+            if fila:
+                await con.commit()
+                return dict(fila)
+    raise Invalido(f"No se pudo dar de alta al experto del usuario {usr_id}")
+
+
+async def sesion_es_de(con: psycopg.AsyncConnection, sesion_id: str, experto_id: int) -> None:
+    async with con.cursor() as cur:
+        await cur.execute("SELECT experto_id FROM agente.sesion_entrevista WHERE sesion_id = %s",
+                          (sesion_id,))
+        f = await cur.fetchone()
+    if not f or f["experto_id"] != experto_id:
+        raise PermissionError("Esa entrevista no es tuya")
+
+
+async def hecho_es_de(con: psycopg.AsyncConnection, hecho_id: int, experto_id: int) -> None:
+    async with con.cursor() as cur:
+        await cur.execute(
+            "SELECT s.experto_id FROM agente.hecho h JOIN agente.sesion_entrevista s USING (sesion_id) "
+            "WHERE h.hecho_id = %s", (hecho_id,))
+        f = await cur.fetchone()
+    if not f or f["experto_id"] != experto_id:
+        raise PermissionError("Ese hecho no es de una entrevista tuya")
+
+
+# ================================================================= temas
+_COLS_TEMA = """tema_id, tema_padre_id, nombre, descripcion, modulo, vertical, tipo_equipo,
+    situacion, estado, prioridad, prioridad_manual,
+    coalesce(prioridad_manual, prioridad) AS orden, origen_prioridad, creado_por, modificado_por"""
+
+
+def _por_que(origen: dict, manual) -> str:
+    """El porqué del orden, en palabras (prueba del PM, F20: nada de jerga)."""
+    if manual is not None:
+        return "Orden fijado a mano por un experto."
+    partes = []
+    if float(origen.get("ots") or 0) > 0:
+        partes.append(f"{origen.get('ots_contadas', 0)} órdenes de mantenimiento de este tipo de equipo en los clientes")
+    if float(origen.get("huecos") or 0) > 0:
+        partes.append("preguntas que los agentes no supieron responder")
+    if not partes:
+        return "Importancia inicial del tema."
+    return "Sube por " + " y ".join(partes) + "."
+
+
+def _tema(f: dict) -> dict:
+    d = dict(f)
+    for k in ("prioridad", "prioridad_manual", "orden"):
+        d[k] = float(d[k]) if d[k] is not None else None
+    d["por_que"] = _por_que(d.get("origen_prioridad") or {}, d["prioridad_manual"])
+    return d
+
+
+async def listar_temas(con, *, incluir_archivados: bool = False, vertical: str | None = None) -> list[dict]:
+    async with con.cursor() as cur:
+        await cur.execute(
+            f"""SELECT {_COLS_TEMA} FROM agente.tema
+                 WHERE (%(todos)s OR estado <> 'descartado')
+                   AND (%(vertical)s::text IS NULL OR vertical IN (%(vertical)s, 'general'))
+                 ORDER BY estado = 'descartado', coalesce(prioridad_manual, prioridad) DESC, nombre""",
+            {"todos": incluir_archivados, "vertical": vertical})
+        return [_tema(f) for f in await cur.fetchall()]
+
+
+def _validar_tema(datos: dict) -> None:
+    if "vertical" in datos and datos["vertical"] not in VERTICALES:
+        raise Invalido(f"Industria inválida: {datos['vertical']}")
+    if "modulo" in datos and datos["modulo"] not in MODULOS:
+        raise Invalido(f"Módulo inválido: {datos['modulo']}")
+    if "estado" in datos and datos["estado"] not in ESTADOS_TEMA:
+        raise Invalido(f"Estado inválido: {datos['estado']}")
+    if "nombre" in datos and not (datos["nombre"] or "").strip():
+        raise Invalido("El tema necesita un nombre")
+
+
+async def alta_tema(con, datos: dict, *, por: str) -> dict:
+    _validar_tema(datos)
+    seed = SEED_TEMA_NUEVO
+    async with con.cursor() as cur:
+        try:
+            await cur.execute(
+                f"""INSERT INTO agente.tema (nombre, descripcion, modulo, vertical, tipo_equipo,
+                        situacion, tema_padre_id, prioridad, origen_prioridad, creado_por, modificado_por)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    RETURNING {_COLS_TEMA}""",
+                (datos["nombre"].strip(), datos.get("descripcion"), datos.get("modulo", "general"),
+                 datos.get("vertical", "general"), datos.get("tipo_equipo"), datos.get("situacion"),
+                 datos.get("tema_padre_id"), seed, json.dumps({"seed": seed}), por, por))
+        except psycopg.errors.UniqueViolation:
+            await con.rollback()
+            raise Invalido(f"Ya hay un tema que se llama «{datos['nombre'].strip()}»") from None
+        except psycopg.errors.ForeignKeyViolation:
+            await con.rollback()
+            raise Invalido("El tema padre no existe") from None
+        f = await cur.fetchone()
+    await con.commit()
+    return _tema(f)
+
+
+async def editar_tema(con, tema_id: int, cambios: dict, *, por: str) -> dict:
+    permitidos = ("nombre", "descripcion", "modulo", "vertical", "tipo_equipo", "situacion",
+                  "tema_padre_id", "estado")
+    cambios = {k: v for k, v in cambios.items() if k in permitidos}
+    _validar_tema(cambios)
+    if cambios.get("tema_padre_id") == tema_id:
+        raise Invalido("Un tema no puede ser su propio padre")
+    if "nombre" in cambios:
+        cambios["nombre"] = cambios["nombre"].strip()
+    sets = ", ".join(f"{k} = %({k})s" for k in cambios)
+    sets = (sets + ", " if sets else "") + "modificado_por = %(por)s, fec_mod = now()"
+    async with con.cursor() as cur:
+        try:
+            await cur.execute(
+                f"UPDATE agente.tema SET {sets} WHERE tema_id = %(tema_id)s RETURNING {_COLS_TEMA}",
+                {**cambios, "por": por, "tema_id": tema_id})
+        except psycopg.errors.UniqueViolation:
+            await con.rollback()
+            raise Invalido("Ya hay otro tema con ese nombre") from None
+        except psycopg.errors.ForeignKeyViolation:
+            await con.rollback()
+            raise Invalido("El tema padre no existe") from None
+        f = await cur.fetchone()
+    if not f:
+        await con.rollback()
+        raise Invalido(f"No existe el tema {tema_id}")
+    await con.commit()
+    return _tema(f)
+
+
+async def archivar_tema(con, tema_id: int, *, por: str, archivar: bool = True) -> dict:
+    """Archivar = 'descartado' (sale de la agenda, no se borra lo capturado)."""
+    return await editar_tema(con, tema_id, {"estado": "descartado" if archivar else "pendiente"}, por=por)
+
+
+async def fijar_orden(con, tema_id: int, prioridad_manual: float | None, *, por: str) -> dict:
+    """Orden a mano: le gana al calculado hasta que se libere (None)."""
+    if prioridad_manual is not None and not (0 <= prioridad_manual <= 9999):
+        raise Invalido("El orden va de 0 a 9999 (más alto, antes se pregunta)")
+    async with con.cursor() as cur:
+        await cur.execute(
+            f"""UPDATE agente.tema SET prioridad_manual = %s, modificado_por = %s, fec_mod = now()
+                 WHERE tema_id = %s RETURNING {_COLS_TEMA}""", (prioridad_manual, por, tema_id))
+        f = await cur.fetchone()
+    if not f:
+        await con.rollback()
+        raise Invalido(f"No existe el tema {tema_id}")
+    await con.commit()
+    return _tema(f)
+
+
+# ============================================================ documentos
+def decodificar(contenido_base64: str) -> bytes:
+    try:
+        return base64.b64decode(contenido_base64, validate=True)
+    except (binascii.Error, ValueError):
+        raise Invalido("El archivo no llegó bien (base64 inválido)") from None
+
+
+def formato_de(nombre: str) -> str:
+    ext = nombre.lower().rsplit(".", 1)[-1] if "." in nombre else ""
+    if ext in ("doc", "xls"):
+        raise Invalido(f"El formato .{ext} (Office 97-2003) no se puede leer: guardalo como .{ext}x")
+    if ext not in FORMATOS:
+        raise Invalido("Se aceptan PDF, Word (.docx), Excel (.xlsx), Markdown o texto")
+    return FORMATOS[ext]
+
+
+def piezas_de_documento(nombre: str, contenido: bytes) -> tuple[str, list[str]]:
+    """El formato y los fragmentos de texto de un documento subido."""
+    if not contenido:
+        raise Invalido("El archivo está vacío")
+    if len(contenido) > MAX_BYTES:
+        raise Invalido(f"El archivo pasa de {MAX_BYTES // (1024 * 1024)} MB")
+    formato = formato_de(nombre)
+    if formato == "xlsx":
+        piezas = _hojas_xlsx(contenido)
+    else:
+        if formato == "pdf":
+            texto = _texto_pdf(contenido)
+        elif formato == "docx":
+            texto = _texto_docx(contenido)
+        else:
+            texto = contenido.decode("utf-8", errors="replace")
+        piezas = trocear(texto)
+    if not piezas:
+        raise Invalido("No encontré texto en el documento (¿es un PDF escaneado?)")
+    if len(piezas) > MAX_PIEZAS:
+        raise Invalido(f"El documento da más de {MAX_PIEZAS} fragmentos: partilo en documentos más chicos")
+    return formato, piezas
+
+
+def _texto_pdf(contenido: bytes) -> str:
+    try:
+        from pypdf import PdfReader
+        from pypdf.errors import PdfReadError
+    except ImportError:  # pragma: no cover - pypdf esta en requirements
+        raise Invalido("El motor no tiene instalado el lector de PDF (pypdf)") from None
+    try:
+        lector = PdfReader(io.BytesIO(contenido))
+        return "\n\n".join((p.extract_text() or "") for p in lector.pages)
+    except (PdfReadError, ValueError, KeyError):
+        raise Invalido("No pude leer el PDF") from None
+
+
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+
+def _zip(contenido: bytes) -> zipfile.ZipFile:
+    try:
+        z = zipfile.ZipFile(io.BytesIO(contenido))
+    except zipfile.BadZipFile:
+        raise Invalido("El archivo está dañado o no es del formato que dice su nombre") from None
+    if sum(i.file_size for i in z.infolist()) > 20 * MAX_BYTES:
+        raise Invalido("El archivo descomprimido es demasiado grande")
+    return z
+
+
+def _texto_docx(contenido: bytes) -> str:
+    """Los párrafos de un .docx (las celdas de tablas incluidas), con lo que trae Python."""
+    z = _zip(contenido)
+    try:
+        raiz = ET.fromstring(z.read("word/document.xml"))
+    except (KeyError, ET.ParseError):
+        raise Invalido("No pude leer el Word: guardalo de nuevo como .docx") from None
+    parrafos = []
+    for p in raiz.iter(_W + "p"):
+        texto = "".join(t.text or "" for t in p.iter(_W + "t")).strip()
+        if texto:
+            parrafos.append(texto)
+    return "\n\n".join(parrafos)
+
+
+def _hojas_xlsx(contenido: bytes) -> list[str]:
+    """Una pieza por hoja: «Hoja: X» y las filas como «a | b | c».
+
+    Si una hoja es muy larga, se parte por filas y cada parte repite el nombre
+    de la hoja y el encabezado, para que cada pieza se entienda sola.
+    """
+    z = _zip(contenido)
+    try:
+        nombres = set(z.namelist())
+        compartidos = []
+        if "xl/sharedStrings.xml" in nombres:
+            for si in ET.fromstring(z.read("xl/sharedStrings.xml")).iter(_NS + "si"):
+                compartidos.append("".join(t.text or "" for t in si.iter(_NS + "t")))
+        libro = ET.fromstring(z.read("xl/workbook.xml"))
+        rels = {r.get("Id"): r.get("Target", "").lstrip("/")
+                for r in ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))}
+        piezas: list[str] = []
+        for hoja in libro.iter(_NS + "sheet"):
+            destino = rels.get(hoja.get(_REL + "id"), "")
+            destino = destino if destino.startswith("xl/") else "xl/" + destino
+            if destino not in nombres:
+                continue
+            filas = []
+            for fila in ET.fromstring(z.read(destino)).iter(_NS + "row"):
+                valores: dict[int, str] = {}
+                for c in fila.iter(_NS + "c"):
+                    col = _columna(c.get("r")) if c.get("r") else len(valores)
+                    t, v = c.get("t"), c.find(_NS + "v")
+                    if t == "s" and v is not None:
+                        valores[col] = compartidos[int(v.text)]
+                    elif t == "inlineStr":
+                        valores[col] = "".join(x.text or "" for x in c.iter(_NS + "t"))
+                    else:
+                        valores[col] = _numero(v.text) if v is not None and v.text else ""
+                celdas = [valores.get(i, "").strip() for i in range(max(valores) + 1)] if valores else []
+                if any(celdas):
+                    filas.append(" | ".join(celdas))
+            if filas:
+                piezas.extend(_partir_hoja(hoja.get("name") or "Hoja", filas))
+        return piezas
+    except Invalido:
+        raise
+    except (KeyError, ET.ParseError, IndexError, ValueError, AttributeError):
+        raise Invalido("No pude leer el Excel: guardalo de nuevo como .xlsx") from None
+
+
+def _partir_hoja(nombre: str, filas: list[str]) -> list[str]:
+    cabeza = f"Hoja: {nombre}\n{filas[0]}"
+    partes, actual = [], []
+    largo = len(cabeza)
+    for f in filas[1:]:
+        if actual and largo + len(f) + 1 > MAX_PIEZA:
+            partes.append(cabeza + "\n" + "\n".join(actual))
+            actual, largo = [], len(cabeza)
+        actual.append(f)
+        largo += len(f) + 1
+    partes.append(cabeza + ("\n" + "\n".join(actual) if actual else ""))
+    return partes
+
+
+async def subir_documento(con, *, nombre: str, contenido: bytes, vertical: str, modulo: str,
+                          tema_id: int | None, por: str) -> dict:
+    """Guarda el documento y deja sus piezas pendientes en la bandeja del curador.
+
+    No gasta vectores: se vectoriza recién al aprobar (lo descartado no cuesta).
+    """
+    if vertical not in VERTICALES:
+        raise Invalido(f"Industria inválida: {vertical}")
+    if modulo not in MODULOS:
+        raise Invalido(f"Módulo inválido: {modulo}")
+    formato, piezas = piezas_de_documento(nombre, contenido)
+    async with con.cursor() as cur:
+        try:
+            await cur.execute(
+                """INSERT INTO agente.documento (nombre, formato, vertical, modulo, tema_id, piezas, subido_por)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING documento_id, fec_alta""",
+                (nombre, formato, vertical, modulo, tema_id, len(piezas), por))
+        except psycopg.errors.ForeignKeyViolation:
+            await con.rollback()
+            raise Invalido(f"No existe el tema {tema_id}") from None
+        doc = await cur.fetchone()
+        for i, texto in enumerate(piezas, 1):
+            await cur.execute(
+                """INSERT INTO agente.candidato (contenido, origen, evidencia, modulo, documento_id, propuesto_por)
+                   VALUES (%s, 'documento', %s, %s, %s, %s)""",
+                (texto, json.dumps({"documento": nombre, "parte": i, "de": len(piezas),
+                                    "vertical": vertical, "tema_id": tema_id}),
+                 modulo, doc["documento_id"], por))
+    await con.commit()
+    return {"documento_id": doc["documento_id"], "nombre": nombre, "formato": formato,
+            "piezas": len(piezas), "estado": "pendiente", "vista_previa": piezas[0][:300]}
+
+
+async def listar_documentos(con, *, limite: int = 100) -> list[dict]:
+    async with con.cursor() as cur:
+        await cur.execute(
+            """SELECT d.documento_id, d.nombre, d.formato, d.vertical, d.modulo, d.tema_id,
+                      t.nombre AS tema, d.piezas, d.subido_por, d.estado, d.curador, d.comentario,
+                      d.fec_alta, d.fec_revision
+                 FROM agente.documento d LEFT JOIN agente.tema t USING (tema_id)
+                ORDER BY d.fec_alta DESC LIMIT %s""", (limite,))
+        return [dict(f) for f in await cur.fetchall()]
+
+
+# ============================================================= curaduría
+async def bandeja(con) -> dict:
+    """Una sola bandeja: lo de las entrevistas, los documentos y lo que
+    propusieron Quirqui y Kuntur (plan §3, pantalla Curaduría)."""
+    async with con.cursor() as cur:
+        await cur.execute(
+            """SELECT 'hecho' AS tipo, h.hecho_id AS id, h.contenido, h.estado_validacion AS estado,
+                      h.confianza, e.nombre AS propuesto_por, t.nombre AS tema,
+                      coalesce(t.vertical, 'general') AS vertical, h.modulo, h.fec_alta
+                 FROM agente.hecho h
+                 JOIN agente.sesion_entrevista s USING (sesion_id)
+                 JOIN agente.experto e ON e.experto_id = s.experto_id
+                 LEFT JOIN agente.tema t ON t.tema_id = s.tema_id
+                WHERE h.estado_validacion = ANY(%s) AND h.chunk_id IS NULL
+                ORDER BY h.fec_alta""", (list(HECHOS_PARA_APROBAR),))
+        hechos = [dict(f) for f in await cur.fetchall()]
+        await cur.execute(
+            """SELECT 'documento' AS tipo, d.documento_id AS id, d.nombre, d.formato, d.piezas,
+                      d.subido_por AS propuesto_por, t.nombre AS tema, d.vertical, d.modulo, d.fec_alta,
+                      (SELECT left(c.contenido, 400) FROM agente.candidato c
+                        WHERE c.documento_id = d.documento_id ORDER BY c.candidato_id LIMIT 1) AS vista_previa
+                 FROM agente.documento d LEFT JOIN agente.tema t USING (tema_id)
+                WHERE d.estado = 'pendiente' ORDER BY d.fec_alta""")
+        documentos = [dict(f) for f in await cur.fetchall()]
+        await cur.execute(
+            """SELECT 'candidato' AS tipo, candidato_id AS id, contenido, origen, evidencia,
+                      empresas_vistas, veces_observado, coalesce(evidencia->>'vertical', 'general') AS vertical,
+                      coalesce(modulo, 'general') AS modulo, propuesto_por, fec_alta
+                 FROM agente.candidato
+                WHERE estado = 'pendiente' AND documento_id IS NULL
+                ORDER BY fec_alta""")
+        candidatos = [dict(f) for f in await cur.fetchall()]
+    for h in hechos:
+        h["confianza"] = float(h["confianza"])
+    return {"hechos": hechos, "documentos": documentos, "candidatos": candidatos,
+            "total": len(hechos) + len(documentos) + len(candidatos)}
+
+
+async def aprobar(con, cfg: Config, llm, *, tipo: str, id: int, curador: str,
+                  texto: str | None = None) -> dict:
+    """Pasa a la base de conocimiento de su industria. `con` tiene que ser la
+    conexión del CURADOR: con la del motor falla con permission denied (ADR-A4)."""
+    texto = (texto or "").strip() or None
+    if tipo == "hecho":
+        if texto:
+            async with con.cursor() as cur:
+                await cur.execute(
+                    "UPDATE agente.hecho SET contenido = %s WHERE hecho_id = %s AND chunk_id IS NULL "
+                    "RETURNING hecho_id", (texto, id))
+                if not await cur.fetchone():
+                    await con.rollback()
+                    raise Invalido(f"No existe el hecho {id}, o ya está aprobado")
+        r = await promover(con, cfg, llm, id, curador=curador)
+        return {"tipo": "hecho", "id": id, "chunks": [r["chunk_id"]]}
+    if tipo == "candidato":
+        return await _aprobar_candidatos(con, llm, curador=curador, candidato_id=id, texto=texto)
+    if tipo == "documento":
+        if texto:
+            raise Invalido("Un documento se aprueba entero: para corregirlo, descartalo y subilo de nuevo")
+        return await _aprobar_candidatos(con, llm, curador=curador, documento_id=id)
+    raise Invalido(f"Tipo inválido: {tipo}")
+
+
+_FUENTE_CANDIDATO = {"patron_operativo": "Lo que se repite en los clientes",
+                     "plan_accion": "Planes de acción que funcionaron",
+                     "feedback": "Feedback de los usuarios",
+                     "entrevista": "Entrevistas"}
+
+
+async def _aprobar_candidatos(con, llm, *, curador: str, candidato_id: int | None = None,
+                              documento_id: int | None = None, texto: str | None = None) -> dict:
+    async with con.cursor() as cur:
+        if documento_id is not None:
+            await cur.execute("SELECT nombre, formato, vertical, modulo, estado FROM agente.documento "
+                              "WHERE documento_id = %s FOR UPDATE", (documento_id,))
+            doc = await cur.fetchone()
+            if not doc:
+                raise Invalido(f"No existe el documento {documento_id}")
+            if doc["estado"] != "pendiente":
+                raise Invalido(f"El documento ya está {doc['estado']}")
+            await cur.execute(
+                """SELECT candidato_id, contenido, tipo_equipo, situacion, modulo, origen, evidencia, propuesto_por
+                     FROM agente.candidato WHERE documento_id = %s AND estado = 'pendiente'
+                    ORDER BY candidato_id FOR UPDATE""", (documento_id,))
+        else:
+            await cur.execute(
+                """SELECT candidato_id, contenido, tipo_equipo, situacion, modulo, origen, evidencia,
+                          propuesto_por, estado, documento_id
+                     FROM agente.candidato WHERE candidato_id = %s FOR UPDATE""", (candidato_id,))
+        filas = await cur.fetchall()
+    if candidato_id is not None:
+        if not filas:
+            raise Invalido(f"No existe el candidato {candidato_id}")
+        if filas[0]["documento_id"] is not None:
+            raise Invalido("Esa pieza es de un documento: se aprueba el documento entero")
+        if filas[0]["estado"] != "pendiente":
+            raise Invalido(f"El candidato ya está {filas[0]['estado']}")
+        if texto:
+            filas[0]["contenido"] = texto
+    if not filas:
+        raise Invalido("El documento no tiene piezas pendientes")
+
+    vectores = await llm.embeddings([f["contenido"] for f in filas])
+
+    chunks = []
+    async with con.cursor() as cur:
+        if documento_id is not None:
+            fuente = ("documento", doc["nombre"])
+            vertical = doc["vertical"]
+        else:
+            f0 = filas[0]
+            fuente = ("operativo", _FUENTE_CANDIDATO.get(f0["origen"], f0["origen"]))
+            vertical = (f0["evidencia"] or {}).get("vertical") or "general"
+            if vertical not in VERTICALES:
+                vertical = "general"
+        await cur.execute(
+            """INSERT INTO agente.fuente (tipo, nombre) VALUES (%s, %s)
+               ON CONFLICT (tipo, nombre) DO UPDATE SET nombre = EXCLUDED.nombre
+               RETURNING fuente_id""", fuente)
+        fuente_id = (await cur.fetchone())["fuente_id"]
+        for f, v in zip(filas, vectores):
+            await cur.execute(
+                """INSERT INTO agente.chunk (fuente_id, contenido, embedding, tipo_equipo, situacion,
+                        modulo, confianza, metadata, vertical)
+                   VALUES (%s, %s, %s::vector, %s, %s, %s, %s, %s::jsonb, %s) RETURNING chunk_id""",
+                (fuente_id, f["contenido"], _a_vector(v), f["tipo_equipo"], f["situacion"],
+                 f["modulo"] or "general", 0.8,
+                 json.dumps({"candidato_id": f["candidato_id"], "origen": f["origen"],
+                             "propuesto_por": f["propuesto_por"], "curador": curador,
+                             "documento_id": documento_id}),
+                 vertical))
+            chunk_id = (await cur.fetchone())["chunk_id"]
+            chunks.append(chunk_id)
+            await cur.execute(
+                """UPDATE agente.candidato SET estado = 'aprobado', chunk_id = %s, contenido = %s,
+                          curador = %s, fec_revision = now() WHERE candidato_id = %s""",
+                (chunk_id, f["contenido"], curador, f["candidato_id"]))
+        if documento_id is not None:
+            await cur.execute("UPDATE agente.documento SET estado = 'aprobado', curador = %s, "
+                              "fec_revision = now() WHERE documento_id = %s", (curador, documento_id))
+    await con.commit()
+    return {"tipo": "documento" if documento_id is not None else "candidato",
+            "id": documento_id if documento_id is not None else candidato_id, "chunks": chunks}
+
+
+async def descartar(con, *, tipo: str, id: int, curador: str, comentario: str | None = None) -> dict:
+    """No pasa al conocimiento. Queda registrado quién lo descartó y por qué."""
+    async with con.cursor() as cur:
+        if tipo == "hecho":
+            await cur.execute(
+                """UPDATE agente.hecho SET estado_validacion = 'rechazado', curador = %s, fec_revision = now()
+                    WHERE hecho_id = %s AND chunk_id IS NULL AND estado_validacion = ANY(%s)
+                    RETURNING hecho_id""", (curador, id, list(HECHOS_PARA_APROBAR) + ["borrador"]))
+        elif tipo == "candidato":
+            await cur.execute(
+                """UPDATE agente.candidato SET estado = 'rechazado', curador = %s, comentario = %s,
+                          fec_revision = now()
+                    WHERE candidato_id = %s AND estado = 'pendiente' AND documento_id IS NULL
+                    RETURNING candidato_id""", (curador, comentario, id))
+        elif tipo == "documento":
+            await cur.execute(
+                """UPDATE agente.documento SET estado = 'descartado', curador = %s, comentario = %s,
+                          fec_revision = now()
+                    WHERE documento_id = %s AND estado = 'pendiente' RETURNING documento_id""",
+                (curador, comentario, id))
+            if await cur.fetchone():
+                await cur.execute(
+                    """UPDATE agente.candidato SET estado = 'rechazado', curador = %s, comentario = %s,
+                              fec_revision = now() WHERE documento_id = %s AND estado = 'pendiente'""",
+                    (curador, comentario, id))
+                await con.commit()
+                return {"tipo": tipo, "id": id, "estado": "descartado"}
+            await con.rollback()
+            raise Invalido(f"No existe el documento {id}, o ya fue curado")
+        else:
+            raise Invalido(f"Tipo inválido: {tipo}")
+        ok = await cur.fetchone()
+    if not ok:
+        await con.rollback()
+        raise Invalido(f"No existe el {tipo} {id}, o ya fue curado")
+    await con.commit()
+    return {"tipo": tipo, "id": id, "estado": "descartado"}
+
+
+# =============================================================== feedback
+async def feedback_todas(con, *, limite: int = 50) -> dict:
+    """El feedback negativo de TODAS las empresas, para el curador.
+
+    Necesita la conexión del curador: la policy de 037 le deja leer (solo leer)
+    interaccion y feedback de todas las empresas. Con la conexión del motor y
+    sin empresa fijada, la RLS no devuelve nada, que es lo correcto.
+    """
+    async with con.cursor() as cur:
+        await cur.execute(
+            """SELECT coalesce(motivo, 'sin_motivo') AS motivo, count(*) AS cantidad
+                 FROM agente.v_feedback_negativo GROUP BY 1 ORDER BY 2 DESC""")
+        resumen = await cur.fetchall()
+        await cur.execute(
+            """SELECT empr_id, count(*) AS cantidad FROM agente.v_feedback_negativo
+                GROUP BY 1 ORDER BY 2 DESC""")
+        por_empresa = await cur.fetchall()
+        await cur.execute("SELECT * FROM agente.v_feedback_negativo LIMIT %s", (min(limite, 200),))
+        detalle = await cur.fetchall()
+    return {"resumen": resumen, "por_empresa": por_empresa, "detalle": detalle}
+

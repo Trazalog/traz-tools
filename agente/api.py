@@ -18,6 +18,8 @@ Endpoints:
     POST /kuntur/cargas/descartar          "Ahora no"
     GET  /kuntur/funciones                 funciones de Tools que la empresa no usa (AGENTE-CO-08)
     POST /kuntur/funciones/respuesta       "ver como" o "no me interesa" (vale para toda la empresa)
+    /trazalog/*                            consola de Trazalog: Faustino y la curaduria (solo
+                                           expertos y curadores de Trazalog; ver mas abajo)
 
 Los avisos (la campanita y el push) ya no estan aca: son los de Tools
 (ADR-015, esquema ntf); el monitoreo publica con agente/avisos.py.
@@ -39,7 +41,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from . import agentes, cargas, configuracion, entrevistador, mediciones, planes, planillas, rag
+from . import agentes, cargas, configuracion, entrevistador, mediciones, planes, planillas, rag, trazalog
 from .config import Config, cargar
 from .llm import OpenRouter
 from .orquestador import AGENTE_POR_DEFECTO, Consulta, Orquestador
@@ -80,6 +82,9 @@ class Identidad(BaseModel):
     nick: str | None = None
     # Nivel de Dnato, tal cual viene en el claim "role" ("1" = administrador).
     rol: str | None = None
+    # Rol en la consola de Trazalog: "experto" o "curador" (claim rol_trazalog).
+    # Lo agrega Dnato en la etapa 2 del plan; None para los usuarios del cliente.
+    rol_trazalog: str | None = None
     autorizacion: str
 
 
@@ -102,6 +107,7 @@ async def identidad(authorization: str = Header(default="")) -> Identidad:
         usr_id=int(usr) if str(usr or "").isdigit() else None,
         nick=claims.get("preferred_username") or claims.get("sub"),
         rol=str(claims["role"]) if claims.get("role") not in (None, "") else None,
+        rol_trazalog=str(claims["rol_trazalog"]).strip().lower() if claims.get("rol_trazalog") else None,
         autorizacion=authorization,
     )
 
@@ -826,3 +832,385 @@ async def entrevista_alta_experto(
         fila = await cur.fetchone()
     await con.commit()
     return dict(fila)
+
+
+# =========================================================================
+# Consola de Trazalog — Faustino y la curaduría (plan aprobado 2026-12-02)
+# =========================================================================
+# doc/agente/plan-faustino-consola-trazalog.md. Los usan los expertos y
+# curadores DE TRAZALOG desde Dnato, no los usuarios del cliente. La lógica
+# está en agente/trazalog.py.
+_ROLES_TRAZALOG = {"experto": {"experto", "curador"}, "curador": {"curador"}}
+
+
+def solo_trazalog(rol: str):
+    """Dependencia: exige que quien llama sea de Trazalog y tenga el rol.
+
+    Dos condiciones, las dos sobre el JWT que emite Dnato (que valida el APIM):
+      - la empresa es la de Trazalog (AGENTE_EMPRESA_TRAZALOG; en DEV, 9000);
+      - el claim `rol_trazalog` es "experto" o "curador". El curador puede todo
+        lo del experto.
+    Dnato agrega el claim `rol_trazalog` en la etapa 2 del plan, a partir de
+    los roles "Experto Trazalog" y "Curador Trazalog". Hasta entonces ningún
+    token real pasa este control, y está bien: es lo seguro.
+    """
+    permitidos = _ROLES_TRAZALOG[rol]
+
+    async def _dep(ident: Identidad = Depends(identidad)) -> Identidad:
+        if ident.empr_id != cfg.empresa_trazalog:
+            raise HTTPException(403, "La consola de Trazalog es solo para la empresa de Trazalog")
+        if ident.rol_trazalog not in permitidos:
+            raise HTTPException(403, f"Hace falta el rol {rol.capitalize()} Trazalog")
+        if ident.usr_id is None:
+            raise HTTPException(403, "El permiso no dice qué usuario sos")
+        return ident
+
+    return _dep
+
+
+async def conexion_curador():
+    """Conexión con el usuario de base curador (cambio a ADR-A4, decisión B).
+
+    Solo la piden los recursos de curaduría, que ya exigen el rol curador.
+    """
+    if not cfg.dsn_curador:
+        raise HTTPException(503, "Falta configurar AGENTE_DB_CURADOR_USER y AGENTE_DB_CURADOR_PASSWORD")
+    con = await psycopg.AsyncConnection.connect(cfg.dsn_curador, row_factory=rag.dict_row)
+    try:
+        yield con
+    finally:
+        await con.close()
+
+
+def _quien(ident: Identidad) -> str:
+    return ident.nick or f"usuario {ident.usr_id}"
+
+
+async def _experto(con, ident: Identidad) -> dict:
+    return await trazalog.experto_de(con, ident.usr_id, ident.nick)
+
+
+def _invalido(e: Exception) -> HTTPException:
+    if isinstance(e, PermissionError):
+        return HTTPException(403, str(e))
+    return HTTPException(400, str(e))
+
+
+class TemaIn(BaseModel):
+    nombre: str = Field(min_length=2, max_length=200)
+    descripcion: str | None = Field(default=None, max_length=2000)
+    modulo: str = "general"
+    vertical: str = "general"
+    tipo_equipo: str | None = Field(default=None, max_length=100)
+    situacion: str | None = Field(default=None, max_length=100)
+    tema_padre_id: int | None = None
+
+
+class TemaCambiosIn(BaseModel):
+    nombre: str | None = Field(default=None, min_length=2, max_length=200)
+    descripcion: str | None = Field(default=None, max_length=2000)
+    modulo: str | None = None
+    vertical: str | None = None
+    tipo_equipo: str | None = Field(default=None, max_length=100)
+    situacion: str | None = Field(default=None, max_length=100)
+    tema_padre_id: int | None = None
+
+
+class OrdenIn(BaseModel):
+    # None = liberar: vuelve el orden que propone el sistema.
+    prioridad_manual: float | None = None
+
+
+class ArchivarIn(BaseModel):
+    archivar: bool = True
+
+
+class DocumentoIn(BaseModel):
+    nombre: str = Field(min_length=1, max_length=200)
+    # El archivo tal cual, en base64. Hasta 10 MB.
+    contenido_base64: str = Field(min_length=4, max_length=14_000_000)
+    vertical: str = "general"
+    modulo: str = "general"
+    tema_id: int | None = None
+
+
+class IniciarTrazalogIn(BaseModel):
+    tema_id: int
+
+
+class OpinarTrazalogIn(BaseModel):
+    hecho_id: int
+    veredicto: Literal["coincide", "discrepa", "matiza", "no_opina"]
+    comentario: str | None = Field(default=None, max_length=2000)
+
+
+class CuradoIn(BaseModel):
+    tipo: Literal["hecho", "documento", "candidato"]
+    id: int
+    # Aprobar: texto corregido (opcional). Descartar: el porqué (opcional).
+    texto: str | None = Field(default=None, max_length=4000)
+
+
+@app.get("/trazalog/yo")
+async def trazalog_yo(
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """Quién entró y con qué rol: la consola arma el menú con esto."""
+    return {"rol": ident.rol_trazalog, "nick": ident.nick, "experto": await _experto(con, ident)}
+
+
+# --- temas -----------------------------------------------------------------
+@app.get("/trazalog/temas")
+async def trazalog_temas(
+    incluir_archivados: bool = False,
+    vertical: str | None = None,
+    _: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """Los temas en el orden en que Faustino los pregunta, con el porqué."""
+    return {"temas": await trazalog.listar_temas(con, incluir_archivados=incluir_archivados,
+                                                 vertical=vertical)}
+
+
+@app.post("/trazalog/temas")
+async def trazalog_alta_tema(
+    entrada: TemaIn,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    try:
+        return await trazalog.alta_tema(con, entrada.model_dump(), por=_quien(ident))
+    except trazalog.Invalido as e:
+        raise _invalido(e) from e
+
+
+@app.put("/trazalog/temas/{tema_id}")
+async def trazalog_editar_tema(
+    tema_id: int,
+    entrada: TemaCambiosIn,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    try:
+        return await trazalog.editar_tema(con, tema_id, entrada.model_dump(exclude_unset=True),
+                                          por=_quien(ident))
+    except trazalog.Invalido as e:
+        raise _invalido(e) from e
+
+
+@app.post("/trazalog/temas/{tema_id}/archivar")
+async def trazalog_archivar_tema(
+    tema_id: int,
+    entrada: ArchivarIn,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """Archivar saca el tema de la agenda (no borra lo capturado); false lo vuelve."""
+    try:
+        return await trazalog.archivar_tema(con, tema_id, por=_quien(ident), archivar=entrada.archivar)
+    except trazalog.Invalido as e:
+        raise _invalido(e) from e
+
+
+@app.post("/trazalog/temas/{tema_id}/orden")
+async def trazalog_orden_tema(
+    tema_id: int,
+    entrada: OrdenIn,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """Fija el orden a mano (más alto, antes) o lo libera con null."""
+    try:
+        return await trazalog.fijar_orden(con, tema_id, entrada.prioridad_manual, por=_quien(ident))
+    except trazalog.Invalido as e:
+        raise _invalido(e) from e
+
+
+# --- documentos --------------------------------------------------------------
+@app.post("/trazalog/documentos")
+async def trazalog_subir_documento(
+    entrada: DocumentoIn,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """PDF, Word (.docx) o Excel (.xlsx). Queda en la bandeja del curador."""
+    try:
+        return await trazalog.subir_documento(
+            con, nombre=entrada.nombre, contenido=trazalog.decodificar(entrada.contenido_base64),
+            vertical=entrada.vertical, modulo=entrada.modulo, tema_id=entrada.tema_id,
+            por=_quien(ident))
+    except trazalog.Invalido as e:
+        raise _invalido(e) from e
+
+
+@app.get("/trazalog/documentos")
+async def trazalog_documentos(
+    _: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    return {"documentos": await trazalog.listar_documentos(con)}
+
+
+# --- entrevistas (el experto es quien entra) ---------------------------------
+@app.get("/trazalog/entrevista/agenda")
+async def trazalog_agenda(
+    limite: int = 15,
+    vertical: str | None = None,
+    _: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    temas = await entrevistador.agenda(con, limite=min(limite, 100), vertical=vertical)
+    return {"temas": [t.__dict__ for t in temas]}
+
+
+@app.post("/trazalog/entrevista/iniciar")
+async def trazalog_iniciar(
+    entrada: IniciarTrazalogIn,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    yo = await _experto(con, ident)
+    try:
+        async with OpenRouter(cfg) as llm:
+            return await entrevistador.iniciar(con, cfg, llm, yo["experto_id"], entrada.tema_id)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@app.post("/trazalog/entrevista/responder")
+async def trazalog_responder(
+    entrada: ResponderIn,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    yo = await _experto(con, ident)
+    try:
+        await trazalog.sesion_es_de(con, entrada.sesion_id, yo["experto_id"])
+        async with OpenRouter(cfg) as llm:
+            return await entrevistador.responder(con, cfg, llm, entrada.sesion_id, entrada.respuesta)
+    except (ValueError, PermissionError) as e:
+        raise _invalido(e) from e
+
+
+@app.post("/trazalog/entrevista/estructurar")
+async def trazalog_estructurar(
+    sesion_id: str,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    yo = await _experto(con, ident)
+    try:
+        await trazalog.sesion_es_de(con, sesion_id, yo["experto_id"])
+        async with OpenRouter(cfg) as llm:
+            hechos = await entrevistador.estructurar(con, cfg, llm, sesion_id)
+        return {"sesion_id": sesion_id, "hechos": hechos}
+    except (ValueError, PermissionError) as e:
+        raise _invalido(e) from e
+
+
+@app.post("/trazalog/entrevista/validar")
+async def trazalog_validar(
+    entrada: ValidarIn,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """El experto revisa lo que el sistema entendió de SU entrevista."""
+    yo = await _experto(con, ident)
+    try:
+        await trazalog.hecho_es_de(con, entrada.hecho_id, yo["experto_id"])
+        return await entrevistador.validar(con, entrada.hecho_id, aprobado=entrada.aprobado,
+                                           contenido=entrada.contenido)
+    except (ValueError, PermissionError) as e:
+        raise _invalido(e) from e
+
+
+@app.post("/trazalog/entrevista/cerrar")
+async def trazalog_cerrar(
+    sesion_id: str,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    yo = await _experto(con, ident)
+    try:
+        await trazalog.sesion_es_de(con, sesion_id, yo["experto_id"])
+        return await entrevistador.cerrar_sesion(con, sesion_id)
+    except (ValueError, PermissionError) as e:
+        raise _invalido(e) from e
+
+
+# --- validación cruzada --------------------------------------------------------
+@app.get("/trazalog/validacion")
+async def trazalog_para_validar(
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """Lo que contaron OTROS expertos y espera una segunda opinión."""
+    yo = await _experto(con, ident)
+    return {"hechos": await entrevistador.para_validar(con, yo["experto_id"])}
+
+
+@app.post("/trazalog/validacion/opinar")
+async def trazalog_opinar(
+    entrada: OpinarTrazalogIn,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    yo = await _experto(con, ident)
+    try:
+        return await entrevistador.opinar(con, entrada.hecho_id, yo["experto_id"],
+                                          entrada.veredicto, entrada.comentario)
+    except psycopg.errors.RaiseException as e:
+        # El trigger no deja que un experto opine sobre lo suyo.
+        await con.rollback()
+        raise HTTPException(400, str(e).split("CONTEXT")[0].strip()) from e
+
+
+# --- curaduría (solo curador) ----------------------------------------------------
+@app.get("/trazalog/curaduria")
+async def trazalog_bandeja(
+    _: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    """Una sola bandeja: entrevistas, documentos y lo que propusieron Quirqui y Kuntur."""
+    return await trazalog.bandeja(con)
+
+
+@app.post("/trazalog/curaduria/aprobar")
+async def trazalog_aprobar(
+    entrada: CuradoIn,
+    ident: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    """Pasa a la base de conocimiento de su industria. Un curador puede aprobar
+    lo que subió él mismo (decisión C): queda registrado quién subió y quién aprobó."""
+    try:
+        async with OpenRouter(cfg) as llm:
+            return await trazalog.aprobar(con, cfg, llm, tipo=entrada.tipo, id=entrada.id,
+                                          curador=_quien(ident), texto=entrada.texto)
+    except ValueError as e:
+        await con.rollback()
+        raise _invalido(e) from e
+
+
+@app.post("/trazalog/curaduria/descartar")
+async def trazalog_descartar(
+    entrada: CuradoIn,
+    ident: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    try:
+        return await trazalog.descartar(con, tipo=entrada.tipo, id=entrada.id,
+                                        curador=_quien(ident), comentario=entrada.texto)
+    except ValueError as e:
+        raise _invalido(e) from e
+
+
+@app.get("/trazalog/feedback")
+async def trazalog_feedback(
+    limite: int = 50,
+    _: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    """Feedback negativo de TODAS las empresas (decisión D). Solo lectura."""
+    return await trazalog.feedback_todas(con, limite=limite)

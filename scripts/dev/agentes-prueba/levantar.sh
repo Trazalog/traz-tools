@@ -85,5 +85,8 @@ fi
 
 # 2. Motor de los agentes
 export AGENTE_PROMPTS_DIR="${AGENTE_PROMPTS_DIR:-$PWD/prompts}"
+# Curaduría de la consola de Trazalog: el usuario curador de la base de prueba.
+export AGENTE_DB_CURADOR_USER="${AGENTE_DB_CURADOR_USER:-${PRUEBA_CURADOR_USER:-}}"
+export AGENTE_DB_CURADOR_PASSWORD="${AGENTE_DB_CURADOR_PASSWORD:-${PRUEBA_CURADOR_PASSWORD:-}}"
 echo "✅ Motor de los agentes en el puerto 8099 (Ctrl+C para cortarlo)"
 exec .venv-agente/bin/python -m uvicorn agente.api:app --host 127.0.0.1 --port 8099
