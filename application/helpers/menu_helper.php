@@ -3,146 +3,83 @@
 * helper que arma el menu general en funcion de permisos y niveles
 *
 * @autor Hugo Gallardo
+*
+* Reglas (las mismas que tenía la versión anterior):
+*  - un ítem de nivel 1 se muestra solo si está habilitado para el usuario;
+*  - de sus hijos (nivel 2): si hay al menos uno habilitado, se muestran SOLO los
+*    habilitados; si no hay ninguno, se muestran todos (asignar el padre da los hijos).
+*
+* H-16 (2026-12-02): la versión anterior decidía hijo por hijo, a medida que los
+* recorría. Si el primer hijo no estaba habilitado, ya lo escribía, y los
+* habilitados que venían después se perdían. Por ejemplo, el experto de la prueba
+* de los agentes no veía "Capturar conocimiento" porque "Feedback del agente"
+* venía antes. Ahora se juntan los hijos de cada padre y se decide al final.
+* Análisis de impacto: doc/agente/analisis-impacto-menu-H16.md.
 */
 
 if(!function_exists('menu')){
 
     function menu($json, $aux = null)
     {
-      $item =  $json->menu_items->menu_item;
-      //var_dump($item);
-      $nivel1 = "";
-      $nivel1_habilitado = 0;
-      $subniv_habilitado = 0;
-      $nivel2_Hab = "";
-      $nivel2_No_Hab = "";
-      $band_niv2_habilitado = 0;
-
-      // apertura de menu en sidebar
-      $ul_apertura_menu = '<ul class="sidebar-menu" data-widget="tree">';
-			$ul_cierre_menu = '</ul>';
+      $item = $json->menu_items->menu_item;
+      $html = '';
+      $padre = null;      // opción del nivel 1 vigente (habilitado), o null
+      $hijos = array();   // hijos del padre vigente: [habilitado, html]
 
       foreach ($item as $value) {
 
-        $habilitado = $value->habilitado;
+        if ($value->nivel == '1') {
+          $html .= menu_cerrar_padre($padre, $hijos);
+          $padre = null;
+          $hijos = array();
 
-        // si el item es NIVEL 1
-        if($value->nivel == '1'){
-
-            $nivel1_Opcion =$value->opcion;
-
-            if($habilitado == "true"){
-              // seteo a 1 para saber si hay un nivel 1 vigente
-              $nivel1_habilitado = 1;
-
-              // si $subniv_habilitado = 1 => cierro nivel 2 y nivel 1
-              if ($subniv_habilitado == 1) {
-                $nivel1 .= '</ul>';
-                $nivel1 .= 	'</li>';
-                //seteo para nueva iteracion de nivel 2
-                $band_niv2_habilitado = 0;
-              }
-
-              // seteo en 0 los subniveles para saber si debo cerrar nivel 1
-              $subniv_habilitado = 0;
-
-              $nivel1 .= '<li class="treeview">';
-              if ($value->url == "") {
-                  $nivel1 .= '<a href="#" title="'.$value->texto_onmouseover.'">
-                                  <i class="'.$value->url_icono.'"></i> <span>'.$value->texto.'</span>
-                                  <span class="pull-right-container">
-                                    <i class="fa fa-angle-left pull-right"></i>
-                                  </span>
-                                </a>';
-              } else {
-                  $nivel1 .= "<a href='#' title='$value->texto_onmouseover' onclick='linkTo(\"$value->url\")'><i class='$value->url_icono'></i><span>".$value->texto."</span></a>";
-              }
-            }else{ // nivel 1 no habilitado
-              //seteo a 0 para volever a entrar a nivel 1
-              $nivel1_habilitado = 0;
+          if ($value->habilitado == "true") {
+            $padre = $value->opcion;
+            $html .= '<li class="treeview">';
+            if ($value->url == "") {
+                $html .= '<a href="#" title="'.$value->texto_onmouseover.'">
+                                <i class="'.$value->url_icono.'"></i> <span>'.$value->texto.'</span>
+                                <span class="pull-right-container">
+                                  <i class="fa fa-angle-left pull-right"></i>
+                                </span>
+                              </a>';
+            } else {
+                $html .= "<a href='#' title='$value->texto_onmouseover' onclick='linkTo(\"$value->url\")'><i class='$value->url_icono'></i><span>".$value->texto."</span></a>";
             }
+          }
         }
 
-        // si el item es NIVEL 2
-        if ($value->nivel == '2'){
-
-            // SI ES SUBNIVEL 2 Y PERTENECE A OPCION PADRE VIGENTE
-            $nivel2_OPadre = $value->opcion_padre;
-            if( $nivel1_Opcion == $nivel2_OPadre ){
-
-                if($nivel1_habilitado == 1){
-
-                    //entra la primera vez
-                    if ($subniv_habilitado == 0) {
-
-                        // seteo a 1 para saber q hay opciones hab de nivel 2
-                        $subniv_habilitado = 1;
-                        //si el item esta habilitado
-                        if($habilitado == "true") {
-
-                            // seteo si hay por lo menos 1 item habilitado
-                            $band_niv2_habilitado = 1;
-
-                            $nivel2_Hab .= '<ul class="treeview-menu">
-                            <li class="treeview">';
-                            $nivel2_Hab .= "<a href='#' title='$value->texto_onmouseover' onclick='linkTo(\"$value->url\")'><i class='$value->url_icono'></i><span>$value->texto</span></a>";
-                            $nivel2_Hab .= '</li>';
-
-                            $menu_nivel2_Hab .= $nivel2_Hab;
-
-                        } else {
-
-                            $nivel2_No_Hab .= '<ul class="treeview-menu">
-                            <li class="treeview">';
-                            $nivel2_No_Hab .= "<a href='#' title='$value->texto_onmouseover' onclick='linkTo(\"$value->url\")'><i class='$value->url_icono'></i><span>$value->texto</span></a>";
-                            $nivel2_No_Hab .= '</li>';
-
-                            $menu_nivel2_No_Hab .= $nivel2_No_Hab;
-                        }
-
-                    } else {  // agrega las opc hijas a partir de 2º entrada
-
-                        if($habilitado == "true") {
-
-                            $nivel2_Hab .= '<li class="treeview">';
-                            $nivel2_Hab .= "<a href='#' title='$value->texto_onmouseover' onclick='linkTo(\"$value->url\")'><i class='$value->url_icono'></i><span>$value->texto</span></a>";
-                            $nivel2_Hab .= '</li>';
-
-                            $menu_nivel2_Hab .= $nivel2_Hab;
-                        }else{
-
-                            $nivel2_No_Hab .= '<li class="treeview">';
-                            $nivel2_No_Hab .= "<a href='#' title='$value->texto_onmouseover' onclick='linkTo(\"$value->url\")'><i class='$value->url_icono'></i><span>$value->texto</span></a>";
-                            $nivel2_No_Hab .= '</li>';
-
-                            $menu_nivel2_No_Hab .= $nivel2_No_Hab;
-                        }
-                    }
-                    // si al menos un item nivel 2 esta habilitado guarda habilitados
-                    if ($band_niv2_habilitado == 1) {
-                      $nivel1 .= $nivel2_Hab;
-                    } else {
-                      $nivel1 .= $menu_nivel2_No_Hab;
-                    }
-
-                    //limpio  variables para no repetir el subnivel
-                    $nivel2_Hab = "";
-
-                    $menu_nivel2_No_Hab = "";
-                    $nivel2_No_Hab = "";
-
-                }
-
-            }
-
+        // nivel 2 de un padre vigente
+        if ($value->nivel == '2' && $padre !== null && $padre == $value->opcion_padre) {
+          $hijos[] = array(
+            $value->habilitado == "true",
+            '<li class="treeview">'
+              ."<a href='#' title='$value->texto_onmouseover' onclick='linkTo(\"$value->url\")'><i class='$value->url_icono'></i><span>$value->texto</span></a>"
+              .'</li>'
+          );
         }
-
       }
+      $html .= menu_cerrar_padre($padre, $hijos);
 
-      return $ul_apertura_menu .$nivel1. $ul_cierre_menu;
+      return '<ul class="sidebar-menu" data-widget="tree">' . $html . '</ul>';
+    }
 
+    /** Escribe los hijos que corresponden y cierra el ítem del padre. */
+    function menu_cerrar_padre($padre, $hijos)
+    {
+      if ($padre === null) {
+        return '';
+      }
+      $habilitados = array_filter($hijos, function ($h) { return $h[0]; });
+      $mostrar = $habilitados ? $habilitados : $hijos;
+      $html = '';
+      if ($mostrar) {
+        $html .= '<ul class="treeview-menu">';
+        foreach ($mostrar as $h) {
+          $html .= $h[1];
+        }
+        $html .= '</ul>';
+      }
+      return $html . '</li>';
     }
 }
-
-
-
