@@ -51,6 +51,8 @@ class Consulta:
     # La pantalla de Tools donde esta el usuario (AGENTE-AS-01), ej.
     # "traz-comp-almacenes/Articulo". None = no se sabe (el chat de pagina).
     pantalla: str | None = None
+    # La ventana emergente abierta sobre esa pantalla, si hay (ej. "Nuevo artículo").
+    ventana: str | None = None
     # El agente ya resuelto y con el acceso verificado (agentes.para_consulta).
     # None = el agente por defecto.
     agente: Agente | None = None
@@ -208,7 +210,7 @@ class Orquestador:
         # para el guardian de cifras.
         if consulta.pantalla and pantalla.ruta_valida(consulta.pantalla):
             casos = await pantalla.casos_de(con, consulta.pantalla)
-            texto_pantalla = pantalla.contexto(consulta.pantalla, casos)
+            texto_pantalla = pantalla.contexto(consulta.pantalla, casos, consulta.ventana)
             mensajes.append({"role": "system", "content": texto_pantalla})
             contexto += "\n\n" + texto_pantalla
             res.controles.append({"control": "pantalla", "ruta": consulta.pantalla,

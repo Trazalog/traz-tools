@@ -114,8 +114,18 @@ async def casos_de(con: psycopg.AsyncConnection, ruta: str | None) -> list[CasoD
         return [CasoDePantalla(f["caso_uso"], f["contenido"], f["ayuda"]) for f in await cur.fetchall()]
 
 
-def contexto(ruta: str, casos: list[CasoDePantalla]) -> str:
+def contexto(ruta: str, casos: list[CasoDePantalla], ventana: str | None = None) -> str:
     """El mensaje de sistema que le cuenta al modelo donde esta el usuario."""
+    texto = _contexto(ruta, casos)
+    if ventana:
+        # Prueba del PM 2026-12-02 (F09): con el alta abierta, Quirqui explicaba el listado.
+        texto += (f"\n\nAhora mismo el usuario tiene abierta, encima de esa pantalla, la ventana "
+                  f"«{ventana}». Si te pregunta qué hacer o cómo completar algo, explicá esa "
+                  "ventana (por ejemplo, el alta o la edición) y no la pantalla de atrás.")
+    return texto
+
+
+def _contexto(ruta: str, casos: list[CasoDePantalla]) -> str:
     if not casos:
         # Sin esto el modelo describia botones y menus que no existen ("un icono
         # de engranaje", "Personalizar") con total seguridad: lo vio el PM en el

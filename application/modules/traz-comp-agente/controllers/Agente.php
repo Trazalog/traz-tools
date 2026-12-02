@@ -54,7 +54,7 @@ class Agente extends CI_Controller
     public function index()
     {
         log_message('DEBUG', '#TRAZA | AGENTE | Agente | index()');
-        $this->load->view(AGE . 'chat');
+        $this->load->view(AGE . 'inicio');
     }
 
     /**
@@ -97,6 +97,12 @@ class Agente extends CI_Controller
         // La pantalla de Tools donde está el usuario (AGENTE-AS-01). La manda
         // el panel; el chat de página no. El orquestador la valida.
         $pantalla = trim((string) $this->input->post('pantalla'));
+        // El título de la ventana emergente abierta (ej. el alta de un artículo).
+        // Va a un mensaje de sistema: solo texto simple; si no, no se manda.
+        $ventana = trim((string) $this->input->post('ventana'));
+        if (!preg_match('/^[0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ ,.:()\/\-]{1,80}$/u', $ventana)) {
+            $ventana = '';
+        }
         // A qué agente va (Quirqui o Kuntur). Si el usuario no puede usarlo, la
         // API responde como si no existiera (R1): acá solo se valida la forma.
         $agente = (string) $this->input->post('agente');
@@ -112,7 +118,7 @@ class Agente extends CI_Controller
 
         log_message('DEBUG', '#TRAZA | AGENTE | Agente | consultar() >> ' . substr($pregunta, 0, 80)
             . ($pantalla !== '' ? ' | pantalla: ' . substr($pantalla, 0, 120) : ''));
-        $this->_json($this->Agentes->consultar($this->_token(), $pregunta, $pantalla, $agente, $planilla));
+        $this->_json($this->Agentes->consultar($this->_token(), $pregunta, $pantalla, $agente, $planilla, $ventana));
     }
 
     /** Siguiente paso en la pantalla (AGENTE-AS-02). Lo pide el panel al abrirse. */

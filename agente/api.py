@@ -125,6 +125,12 @@ class ConsultaIn(BaseModel):
     pantalla: str | None = Field(
         default=None, max_length=300,
         pattern=r"^/?[A-Za-z0-9_\-]+(?:/[A-Za-z0-9_\-.%=]*)*(?:\?[A-Za-z0-9_\-.%=&]*)?$")
+    # El titulo de la ventana emergente abierta sobre esa pantalla (por ejemplo
+    # el alta de un articulo). Prueba del PM 2026-12-02, F09: sin esto Quirqui
+    # explicaba el listado de atras. Termina en un mensaje de sistema: solo
+    # letras, numeros, espacios y puntuacion simple.
+    ventana: str | None = Field(default=None, max_length=80,
+                                pattern=r"^[0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ ,.:()/\-]{1,80}$")
     # La planilla que el administrador subio a Kuntur (POST /kuntur/planillas).
     # Solo cuenta para Kuntur; para los demas agentes se ignora.
     planilla_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -293,7 +299,7 @@ async def consulta(
         empr_id=ident.empr_id, pregunta=entrada.pregunta,
         autorizacion=ident.autorizacion, usr_id=ident.usr_id,
         usuario_nick=ident.nick, canal=entrada.canal, agente=agente,
-        pantalla=entrada.pantalla,
+        pantalla=entrada.pantalla, ventana=entrada.ventana,
         planilla_id=entrada.planilla_id if agente.clave == "kuntur" else None,
     ))
     return ConsultaOut(

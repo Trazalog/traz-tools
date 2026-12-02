@@ -136,7 +136,7 @@ class Agentes extends CI_Model
      * Devuelve el cuerpo del orquestador tal cual, que incluye el
      * interaccion_id necesario para calificar la respuesta despues.
      */
-    public function consultar($jwt, $pregunta, $pantalla = '', $agente = '', $planilla_id = '')
+    public function consultar($jwt, $pregunta, $pantalla = '', $agente = '', $planilla_id = '', $ventana = '')
     {
         $cuerpo = [
             'pregunta' => $pregunta,
@@ -144,6 +144,9 @@ class Agentes extends CI_Model
         ];
         if ($pantalla !== '') {
             $cuerpo['pantalla'] = $pantalla;
+        }
+        if ($ventana !== '' && $pantalla !== '') {
+            $cuerpo['ventana'] = $ventana;
         }
         if ($agente !== '') {
             $cuerpo['agente'] = $agente;
