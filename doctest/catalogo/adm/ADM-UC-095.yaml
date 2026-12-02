@@ -2,7 +2,8 @@ id: ADM-UC-095
 modulo: ADM
 titulo: Dar de baja a una persona de la empresa
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -58,11 +59,9 @@ validaciones:
   - "Queda en la auditoría"
 datos_prueba:
   personas: "Darío Gómez y Bruno Díaz, del fixture dnato_v3_base; Bruno con membresía en una segunda empresa de prueba"
-dudas:
-  - "La baja, ¿quita también la marca 'dado de alta para esta empresa' (seg.users_business) que usa la lista de usuarios de DNATO? Propuesta: no se toca (lo escribe la API de alta y lo lee DNATO); la persona sigue viéndose en la lista vieja de DNATO hasta la redirección."
-  - "¿Se pide confirmación con motivo, como en el baneo? Propuesta: confirmación sin motivo; el motivo no lo pide la especificación."
-  - "Si la persona tenía tareas abiertas en Bonita con ese rol, ¿qué pasa con ellas? Propuesta: nada en este requerimiento (es lo mismo que pasa hoy al quitar un rol en DNATO); se anota para revisar con quien maneja los procesos."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-094-095-096.membresia.spec.ts
 notas:
   - "Cubre CP-72 (la baja libera lugar) y CP-74 (baja)."
   - "Reemplaza el borrado físico de DNATO (A-04), que borra al usuario de todas sus empresas."
