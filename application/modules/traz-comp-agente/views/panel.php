@@ -44,6 +44,8 @@
       <strong id="agp-nombre">Quirqui</strong>
       <small id="agp-rol">tu asistente</small>
     </div>
+    <button type="button" class="agp-btn agp-letra" data-paso="-1" title="Letra más chica">A−</button>
+    <button type="button" class="agp-btn agp-letra" data-paso="1" title="Letra más grande">A+</button>
     <button type="button" class="agp-btn agp-sonido" title="Sonidos">🔊</button>
     <button type="button" class="agp-btn agp-agrandar" title="Agrandar">⤢</button>
     <button type="button" class="agp-cerrar" title="Cerrar">&times;</button>
@@ -53,6 +55,7 @@
     <label><input type="checkbox" data-sonido="abrir"> Al abrir y cerrar</label>
     <label><input type="checkbox" data-sonido="pensar"> Mientras piensa</label>
     <label><input type="checkbox" data-sonido="responder"> Al responder</label>
+    <label><input type="checkbox" data-sonido="sugerencias"> Cuando llegan sugerencias</label>
   </div>
   <div id="agp-pestanias" hidden></div>
 
@@ -106,6 +109,16 @@
   </form>
 </div>
 
+<!-- La ayuda se abre acá, al lado del panel, sin perder la pantalla (prueba del PM 2026-12-02). -->
+<div id="agp-ayuda-ventana" hidden>
+  <div class="agp-ayuda-cab">
+    <strong>Ayuda</strong>
+    <a class="agp-ayuda-afuera" target="_blank" title="Abrir en otra pestaña">Abrir aparte ↗</a>
+    <button type="button" class="agp-cerrar agp-ayuda-cerrar" title="Cerrar la ayuda">&times;</button>
+  </div>
+  <iframe title="Ayuda de Tools"></iframe>
+</div>
+
 <style>
 /* Por encima de las ventanas emergentes de Tools (Bootstrap usa 1040/1050): prueba del PM 2026-12-02, F09. */
 #agp-boton { position: fixed; right: 22px; bottom: 22px; z-index: 1060; cursor: pointer; }
@@ -119,6 +132,17 @@
 .agp-borde:hover { background: rgba(60,141,188,.25); }
 .agp-btn { border: 0; background: none; font-size: 16px; color: #888; cursor: pointer; padding: 0 4px; }
 .agp-btn:hover, .agp-cerrar:hover { color: #333; }
+.agp-letra { font-size: 13px; font-weight: 600; }
+/* Tamaño de letra elegido por la persona (A− / A+): agranda todo lo de adentro del panel. */
+#agp-panel > *:not(.agp-borde):not(.agp-cabecera) { zoom: var(--agp-escala, 1); }
+.agp-cabecera .tzag { width: 44px; height: 44px; }
+#agp-ayuda-ventana { position: fixed; top: 60px; bottom: 16px; left: 16px; z-index: 1062; background: #fff;
+                     border-radius: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.3); display: flex; flex-direction: column; }
+#agp-ayuda-ventana[hidden] { display: none; }
+.agp-ayuda-cab { display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: #f7f9fa;
+                 border-bottom: 1px solid #e5e5e5; }
+.agp-ayuda-cab strong { flex: 1; }
+#agp-ayuda-ventana iframe { flex: 1; border: 0; width: 100%; }
 #agp-sonido-cfg { padding: 6px 12px; font-size: 12px; background: #f7f9fa; border-bottom: 1px solid #e5e5e5; }
 #agp-sonido-cfg[hidden] { display: none; }
 #agp-sonido-cfg label { display: block; font-weight: normal; margin: 2px 0; }
@@ -244,6 +268,7 @@
            padding: 8px; margin-bottom: 6px; background: #fafcfe; }
 .agp-cfg strong { display: block; margin-bottom: 4px; }
 .agp-cfg .agp-cfg-paso { color: #999; font-size: 11px; }
+.agp-cfg .agp-cfg-para { color: #666; font-size: 11px; margin: -2px 0 4px; }
 .agp-cfg .agp-opc { display: inline-block; margin: 3px 4px 0 0; padding: 3px 8px; border: 1px solid #c9d8e6;
                     border-radius: 12px; background: #fff; cursor: pointer; font-size: 12px; }
 .agp-cfg .agp-opc.elegida { background: #3c8dbc; border-color: #3c8dbc; color: #fff; }
@@ -323,7 +348,7 @@
     // --- sonidos (prueba del PM 2026-12-02): muestran actividad ------------------
     // Tonos cortos generados en el navegador (sin archivos). Cada persona elige
     // cuáles quiere con el 🔊 de la cabecera; queda guardado en su navegador.
-    var SONIDOS = 'tzag-sonidos', sonidos = { abrir: true, pensar: true, responder: true }, audio = null;
+    var SONIDOS = 'tzag-sonidos', sonidos = { abrir: true, pensar: true, responder: true, sugerencias: true }, audio = null;
     try { $.extend(sonidos, JSON.parse(localStorage.getItem(SONIDOS) || '{}')); } catch (e) {}
     function tono(notas) {
         try {
@@ -345,28 +370,50 @@
         abrir:     function () { if (sonidos.abrir) { tono([[523, 0, .12], [784, .1, .18]]); } },
         cerrar:    function () { if (sonidos.abrir) { tono([[784, 0, .12], [523, .1, .18]]); } },
         pensar:    function () { if (sonidos.pensar) { tono([[440, 0, .08, .03]]); } },
-        responder: function () { if (sonidos.responder) { tono([[659, 0, .14], [880, .12, .14], [1047, .24, .25]]); } }
+        responder: function () { if (sonidos.responder) { tono([[659, 0, .14], [880, .12, .14], [1047, .24, .25]]); } },
+        // Llegaron sugerencias (prueba del PM 2026-12-02, F02: «que haga un ruidito»).
+        sugerencias: function () { if (sonidos.sugerencias) { tono([[988, 0, .1, .05], [988, .16, .1, .05]]); } }
     };
     $('#agp-sonido-cfg input').each(function () { this.checked = !!sonidos[$(this).data('sonido')]; });
     $('#agp-sonido-cfg').on('change', 'input', function () {
         sonidos[$(this).data('sonido')] = this.checked;
         try { localStorage.setItem(SONIDOS, JSON.stringify(sonidos)); } catch (e) {}
-        $panel.find('.agp-sonido').text(sonidos.abrir || sonidos.pensar || sonidos.responder ? '🔊' : '🔇');
+        $panel.find('.agp-sonido').text(sonidos.abrir || sonidos.pensar || sonidos.responder || sonidos.sugerencias ? '🔊' : '🔇');
     }).find('input').first().trigger('change');
     $panel.on('click', '.agp-sonido', function () {
         $('#agp-sonido-cfg').prop('hidden', !$('#agp-sonido-cfg').prop('hidden'));
     });
 
+    // --- tamaño de letra (pedido del PM 2026-12-02): A− / A+, guardado en el navegador ---
+    var LETRA = 'tzag-letra', escala = 1;
+    try { escala = parseFloat(localStorage.getItem(LETRA)) || 1; } catch (e) {}
+    function aplicarLetra() {
+        escala = Math.max(0.9, Math.min(1.6, Math.round(escala * 10) / 10));
+        $panel[0].style.setProperty('--agp-escala', escala);
+        try { localStorage.setItem(LETRA, escala); } catch (e) {}
+    }
+    aplicarLetra();
+    $panel.on('click', '.agp-letra', function () { escala += 0.1 * $(this).data('paso'); aplicarLetra(); });
+
     // --- ancho del panel ------------------------------------------------------
-    var ANCHO = 'tzag-ancho';
+    // Agrandado, el menú de la izquierda se achica solo para no tapar tanto la
+    // pantalla, y vuelve a como estaba al achicar o cerrar (prueba del PM 2026-12-02, F48).
+    var ANCHO = 'tzag-ancho', menuYaAchicado = null;
+    function menuChico(si) {
+        var $b = $('body');
+        if (si) { menuYaAchicado = $b.hasClass('sidebar-collapse'); $b.addClass('sidebar-collapse'); }
+        else if (menuYaAchicado === false) { $b.removeClass('sidebar-collapse'); menuYaAchicado = null; }
+    }
     try { var w = parseInt(localStorage.getItem(ANCHO), 10); if (w >= 320) { $panel.css('width', w + 'px'); } } catch (e) {}
     $panel.on('click', '.agp-agrandar', function () {
         var amplio = !$panel.hasClass('amplio');
         $panel.toggleClass('amplio', amplio);
         $(this).text(amplio ? '⤡' : '⤢').attr('title', amplio ? 'Achicar' : 'Agrandar');
+        menuChico(amplio);
     });
     $panel.on('mousedown', '.agp-borde', function (e) {
         e.preventDefault();
+        if ($panel.hasClass('amplio')) { menuChico(false); }
         $panel.removeClass('amplio'); $panel.find('.agp-agrandar').text('⤢').attr('title', 'Agrandar');
         function mover(ev) {
             var ancho = Math.max(320, Math.min(window.innerWidth - 40, window.innerWidth - ev.clientX));
@@ -388,7 +435,7 @@
         var p = pantallaActual();
         if (!p || p === pantallaPropuestas) { return; }
         pantallaPropuestas = p;
-        $('#agp-propuestas').empty();
+        $('#agp-propuestas').empty(); contarSugerencias();
         $.post(BASE + 'sugerencias', { pantalla: p }).done(function (r) {
             // Una propuesta urgente (lote vencido) llama la atención: el avatar pasa a "alerta".
             if ((r.propuestas || []).some(function (x) { return x.tipo === 'lote_vencido'; })) { estado('alerta'); }
@@ -404,9 +451,13 @@
                     '</div>');
             });
             contarSugerencias();
-            if ((r.propuestas || []).length) { titilar($('#agp-sug')); }
+            if ((r.propuestas || []).length && agente.rol !== 'coach') { titilar($('#agp-sug')); SONIDO.sugerencias(); }
         });
     }
+    // Con el panel abierto, al cambiar de pantalla (linkTo carga el #content por
+    // AJAX) se buscan las sugerencias de la nueva. Antes solo se buscaban al abrir
+    // el panel (prueba del PM 2026-12-02, F02).
+    $(document).ajaxComplete(function () { if ($panel.hasClass('abierto')) { cargarPropuestas(); } });
     function responderPropuesta($p, estado) {
         $.post(BASE + 'sugerencia_respuesta', { propuesta_id: $p.data('id'), estado: estado });
     }
@@ -457,15 +508,37 @@
     cargarAvisos();
     setInterval(cargarAvisos, 5 * 60 * 1000);
 
+    // --- ayuda en una ventana al lado del panel (pedido del PM 2026-12-02) -------
+    // Los enlaces a ayuda/ (de Tools, mismo sitio) se abren acá en vez de otra
+    // pestaña: no se pierde la pantalla ni la conversación.
+    var AYUDA_BASE = '<?= base_url() ?>';
+    function abrirAyuda(url) {
+        var anchoPanel = $panel.hasClass('abierto') ? $panel.outerWidth() : 0;
+        var ancho = Math.max(320, Math.min(900, window.innerWidth - anchoPanel - 40));
+        $('#agp-ayuda-ventana').css({ width: ancho + 'px' }).prop('hidden', false)
+            .find('iframe').attr('src', url).end()
+            .find('.agp-ayuda-afuera').attr('href', url);
+    }
+    function cerrarAyuda() { $('#agp-ayuda-ventana').prop('hidden', true).find('iframe').attr('src', 'about:blank'); }
+    $('#agp-ayuda-ventana').on('click', '.agp-ayuda-cerrar', cerrarAyuda);
+    $panel.on('click', 'a[href]', function (e) {
+        var href = String($(this).attr('href') || '');
+        if (href.indexOf(AYUDA_BASE + 'ayuda/') !== 0) { return; }
+        e.preventDefault();
+        abrirAyuda(href);
+    });
+
     function abrir(opc)  {
         if (opc && opc.amplio && !$panel.hasClass('amplio')) { $panel.find('.agp-agrandar').trigger('click'); }
         if ($panel.hasClass('abierto')) { return; }
+        if ($panel.hasClass('amplio')) { menuChico(true); }
         $panel.addClass('abierto').attr('aria-hidden', 'false'); $('#agp-boton').hide(); $('#agp-pregunta').focus();
         estado('saludo'); SONIDO.abrir(); cargarPropuestas(); cargarAvisos();
     }
     function cerrar() {
         $panel.removeClass('abierto').attr('aria-hidden', 'true'); $('#agp-boton').show();
         $('#agp-sonido-cfg').prop('hidden', true); estado('despedida'); SONIDO.cerrar();
+        menuChico(false); cerrarAyuda();
     }
     // Para abrirlo desde otra pantalla (la del menú Agente Minero lo abre agrandado).
     window.TZPanel = { abrir: abrir, cerrar: cerrar,
@@ -528,9 +601,22 @@
             $('#agp-pestanias').prop('hidden', false).html(
                 '<button type="button" class="activa" data-clave="' + escapar(q.clave) + '">' + escapar(q.nombre) + '</button>' +
                 '<button type="button" data-clave="' + escapar(k.clave) + '">' + escapar(k.nombre) + '</button>');
+            kunturSolo(k);
         }
     });
     $('#agp-pestanias').on('click', 'button', function () { elegir(String($(this).data('clave'))); });
+
+    // Mientras la empresa no esté configurada, Kuntur se abre solo una vez por
+    // sesión al entrar el administrador (prueba del PM 2026-12-02, F14).
+    var KUNTUR_SOLO = 'tzag-kuntur-solo';
+    function kunturSolo(k) {
+        try { if (sessionStorage.getItem(KUNTUR_SOLO)) { return; } } catch (e) { return; }
+        $.getJSON(BASE + 'kuntur_configuracion').done(function (r) {
+            if (!r || r.confirmado) { return; }
+            try { sessionStorage.setItem(KUNTUR_SOLO, '1'); } catch (e) {}
+            abrir(); elegir(k.clave);
+        });
+    }
 
     // --- configuración de la empresa (AGENTE-CO-02) y seguimiento (CO-07) -----
     // La pregunta que sigue, la tarjeta y el texto los arma la API. Acá no se
@@ -555,7 +641,9 @@
                 $f.append('<div class="agp-fun" data-id="' + escapar(x.propuesta_id) + '">' +
                           '<strong>' + escapar(x.titulo) + '</strong>' + escapar(x.detalle) +
                           '<div class="agp-fun-porque">' + escapar(a.porque) + '</div>' +
-                          '<div class="agp-prop-acciones"><a class="agp-fun-ver">Ver cómo</a><a class="agp-fun-no">No me interesa</a></div>' +
+                          (a.insiste
+                            ? '<div class="agp-prop-acciones"><a class="agp-fun-cargar">Cargar uno ahora</a><a class="agp-fun-ver">Ver cómo</a><a class="agp-fun-luego">Más tarde</a></div>'
+                            : '<div class="agp-prop-acciones"><a class="agp-fun-ver">Ver cómo</a><a class="agp-fun-no">No me interesa</a></div>') +
                           '<div class="agp-como">' + escapar(a.texto) +
                             (ayuda ? ' <a href="<?= base_url() ?>' + escapar(a.ayuda) + '" target="_blank">Ayuda</a>' : '') +
                           '</div></div>');
@@ -566,6 +654,20 @@
         var $p = $(this).closest('.agp-fun');
         $p.find('.agp-como').show(); $(this).remove();
         kunturPost('kuntur_funcion_respuesta', { propuesta_id: $p.data('id'), estado: 'aceptada' });
+    });
+    // Lo que insiste (los depósitos, F18): «Cargar uno ahora» se lo pide a Kuntur,
+    // que propone la carga como tarjeta para confirmar; «Más tarde» vuelve mañana.
+    $('#agp-funciones').on('click', '.agp-fun-cargar', function () {
+        var $p = $(this).closest('.agp-fun');
+        kunturPost('kuntur_funcion_respuesta', { propuesta_id: $p.data('id'), estado: 'aceptada' });
+        $p.remove();
+        enviar('Quiero dar de alta un depósito llamado Depósito principal');
+    });
+    $('#agp-funciones').on('click', '.agp-fun-luego', function () {
+        var $p = $(this).closest('.agp-fun');
+        kunturPost('kuntur_funcion_respuesta', { propuesta_id: $p.data('id'), estado: 'descartada' });
+        $p.html('<strong>Te lo vuelvo a pedir mañana.</strong>Sin depósitos no se puede cargar ni mover stock.');
+        setTimeout(function () { $p.slideUp(150, function () { $p.remove(); }); }, 4000);
     });
     $('#agp-funciones').on('click', '.agp-fun-no', function () {
         var $p = $(this).closest('.agp-fun');
@@ -582,7 +684,10 @@
         if (r.propuesta) { return pintarPropuesta(r.propuesta); }
         if (!r.confirmado) {
             $c.html('<div class="agp-cfg"><strong>Antes de arrancar, ¿me contás un poco de tu empresa?</strong>' +
-                    'Son unas pocas preguntas, con opciones para tocar. Con eso sé qué indicadores mirar primero. ' +
+                    'Son unas pocas preguntas, con opciones para tocar. Con tus respuestas configuro:' +
+                    '<ul><li>el rubro: Quirqui y Faustino usan el conocimiento de tu industria;</li>' +
+                    '<li>qué partes de Tools usás: te recomiendo solo de esas;</li>' +
+                    '<li>qué mirar primero: lo que te exige la operadora y lo que te preocupa, para ponerle metas.</li></ul>' +
                     'No se guarda nada hasta que lo confirmes.' +
                     '<div class="agp-cfg-acciones"><a class="agp-cfg-iniciar">Dale</a><a class="agp-cfg-luego">Ahora no</a></div></div>');
             return;
@@ -596,7 +701,8 @@
         var q = r.pregunta, pre = (q.preseleccion || {});
         elegidas = (pre.valores || []).slice();
         var html = '<div class="agp-cfg"><span class="agp-cfg-paso">Pregunta ' + escapar(r.paso) + ' de ' + escapar(r.pasos) + '</span>' +
-                   '<strong>' + escapar(q.texto) + '</strong>';
+                   '<strong>' + escapar(q.texto) + '</strong>' +
+                   (q.para_que ? '<div class="agp-cfg-para">' + escapar(q.para_que) + '</div>' : '');
         (q.opciones || []).forEach(function (o, i) {
             html += '<span class="agp-opc' + (elegidas.indexOf(o.valor) >= 0 ? ' elegida' : '') + '" data-i="' + i + '">' +
                     escapar(o.etiqueta) + '</span>';
@@ -1035,7 +1141,13 @@
             .replace(/(<br>)+(<\/?(?:ul|ol)|<strong class="agp-subtitulo">|<span class="agp-parrafo">|<div class="agp-tabla-env">)/g, '$2')
             .replace(/<br>$/, '');
     }
+    // Las citas de la ayuda (ayuda/manual_x.html#s03), sueltas o como [texto](ayuda/...),
+    // pasan a ser enlaces que se abren en la ventana de ayuda.
+    var RE_AYUDA_MD = /\[([^\]\n]{1,80})\]\((ayuda\/[A-Za-z0-9_\-\/]+\.html(?:#[A-Za-z0-9_\-]+)?)\)/g;
+    var RE_AYUDA = /(^|[\s(>«"])(ayuda\/[A-Za-z0-9_\-\/]+\.html(?:#[A-Za-z0-9_\-]+)?)/g;
     function conEnlaces(html) {
+        html = html.replace(RE_AYUDA_MD, '<a href="' + AYUDA_BASE + '$2">$1</a>')
+                   .replace(RE_AYUDA, '$1<a href="' + AYUDA_BASE + '$2">$2</a>');
         return html.replace(/\[([^\]\n]{1,80})\]\(tools:([a-z0-9-]+(?:\/[A-Za-z0-9_]+){1,2}|[A-Za-z0-9_]+)\)/g,
             '<a href="#" class="agp-ir" data-ruta="$2">$1</a>');
     }
