@@ -2,7 +2,8 @@ id: ADM-UC-118
 modulo: ADM
 titulo: Ver, filtrar y exportar las personas de la plataforma
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -58,11 +59,8 @@ validaciones:
   - "Ninguna pantalla administrativa tarda más de 2 segundos con 10.000 personas"
 datos_prueba:
   personas: "membresías de prueba del fixture dnato_v3_base y 20 personas de prueba en Yudica"
-dudas:
-  - "'📜 Ver actividad' abre la Auditoría filtrada por la persona, que llega con REQ-013. Propuesta: el botón aparece cuando REQ-013 esté construido."
-  - "¿El superusuario puede dar de baja una membresía o cambiarle el rol desde acá? RF-78 nombra banear, reactivar y reenviar. Propuesta: solo esas tres; baja y rol se hacen desde el Portal de la empresa."
-  - "Para el último administrador el mensaje de CP-74 está escrito para quien se banea a sí mismo. Propuesta: en la Consola, 'Es la única persona que administra <empresa>: nombrá a otra antes'."
-  - "¿Qué columnas lleva el CSV y con qué separador? Propuesta: las mismas de la tabla, una fila por membresía, separadas por punto y coma y en UTF-8 para que Excel las abra bien."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-117-119.consola-registros-usuarios.spec.ts
 notas:
   - "Cubre CP-107 (salvo 'abre Auditoría filtrada', que es REQ-013)."

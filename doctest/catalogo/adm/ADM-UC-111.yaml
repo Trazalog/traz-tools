@@ -2,7 +2,8 @@ id: ADM-UC-111
 modulo: ADM
 titulo: Dar de alta una empresa desde la Consola
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -70,13 +71,9 @@ datos_prueba:
   empresa: "Nueva SA y Otra SA, nombres inventados, con CUIT de prueba"
   administrador: "fede@ con dominio de prueba del ambiente"
   falla: "en el ambiente de prueba se simula la falla apagando el recurso de establecimiento"
-dudas:
-  - "El autorregistro crea además los usuarios por defecto de la empresa (usuario@, almacen@, … con el dominio del correo del administrador). ¿La Consola también? Propuesta: sí, porque es la misma orquestación; si el correo del administrador es de un servicio público (gmail y similares), el formulario pide el dominio de la empresa, como el registro."
-  - "La especificación pide 'informar qué quedó creado y ofrecer reintentar'; el autorregistro, si falla a mitad, revierte la empresa. Propuesta: igual que el autorregistro (revertir y listar lo que falló), y Reintentar vuelve a mandar el formulario."
-  - "RF-20 no pide País ni CUIT, pero la API de alta y el control de duplicados los usan. Propuesta: el formulario los pide, como el registro."
-  - "RF-21 dice que el permiso inicial de los roles (el que da hoy el disparador de alta) 'pasa a respetar el plan'. Eso es cambiar el disparador, que es núcleo. Propuesta: no se cambia en este requerimiento; los roles quedan con lo que da hoy el disparador y Funcionalidades (REQ-006) ya limita lo que se ve por plan."
-  - "Para tener un solo código, la orquestación sale del controlador copiado del registro a una librería del módulo. Propuesta: sí, sin cambiar lo que hace, y DNATO-UC-002 a 005 contra el registro copiado son la prueba; pasarla a una API queda para cuando se redirija DNATO."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-110-112.consola-empresas.spec.ts
 notas:
   - "Cubre CP-20, CP-21 y CP-22 (alta)."
   - "Corrige A-12: el alta manual de DNATO no lee la respuesta ni informa el error."
