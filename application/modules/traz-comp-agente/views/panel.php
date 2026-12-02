@@ -37,13 +37,22 @@
 <div id="agp-globito" role="button" tabindex="0" hidden>¿Te ayudo con esta pantalla?</div>
 
 <div id="agp-panel" aria-hidden="true">
+  <div class="agp-borde" title="Arrastrá para cambiar el ancho"></div>
   <div class="agp-cabecera">
     <span id="agp-cab-avatar"></span>
     <div class="agp-titulo">
       <strong id="agp-nombre">Quirqui</strong>
       <small id="agp-rol">tu asistente</small>
     </div>
+    <button type="button" class="agp-btn agp-sonido" title="Sonidos">🔊</button>
+    <button type="button" class="agp-btn agp-agrandar" title="Agrandar">⤢</button>
     <button type="button" class="agp-cerrar" title="Cerrar">&times;</button>
+  </div>
+  <div id="agp-sonido-cfg" hidden>
+    <strong>Sonidos</strong>
+    <label><input type="checkbox" data-sonido="abrir"> Al abrir y cerrar</label>
+    <label><input type="checkbox" data-sonido="pensar"> Mientras piensa</label>
+    <label><input type="checkbox" data-sonido="responder"> Al responder</label>
   </div>
   <div id="agp-pestanias" hidden></div>
 
@@ -61,7 +70,9 @@
   </div>
 
   <div id="agp-avisos"></div>
-  <div id="agp-kuntur" hidden>
+  <div id="agp-kuntur-caja" class="agp-plegable" hidden>
+  <div class="agp-pleg-tit" role="button" tabindex="0">🦅 Lo que te propone Kuntur <span class="agp-pleg-n"></span> <span class="agp-pleg-flecha">▸</span></div>
+  <div id="agp-kuntur" class="agp-pleg-cuerpo">
     <!-- El plan de acción va primero: es lo único que espera una decisión del administrador. -->
     <div id="agp-planes"></div>
     <div id="agp-config"></div>
@@ -74,7 +85,11 @@
       <span class="agp-planilla-estado" hidden></span>
     </div>
   </div>
-  <div id="agp-propuestas"></div>
+  </div>
+  <div id="agp-sug" class="agp-plegable" hidden>
+    <div class="agp-pleg-tit" role="button" tabindex="0">💡 Sugerencias <span class="agp-pleg-n"></span> <span class="agp-pleg-flecha">▸</span></div>
+    <div id="agp-propuestas" class="agp-pleg-cuerpo"></div>
+  </div>
 
   <div id="agp-conversacion">
     <div class="agp-bienvenida" data-agente="asistente">
@@ -92,12 +107,41 @@
 </div>
 
 <style>
-#agp-boton { position: fixed; right: 22px; bottom: 22px; z-index: 1040; cursor: pointer; }
+/* Por encima de las ventanas emergentes de Tools (Bootstrap usa 1040/1050): prueba del PM 2026-12-02, F09. */
+#agp-boton { position: fixed; right: 22px; bottom: 22px; z-index: 1060; cursor: pointer; }
 #agp-boton .tzag { box-shadow: 0 3px 10px rgba(0,0,0,.25); border-radius: 50%; }
-#agp-panel { position: fixed; right: 22px; bottom: 88px; width: 360px; max-width: calc(100vw - 32px);
-             height: 520px; max-height: calc(100vh - 120px); z-index: 1041; background: #fff;
-             border-radius: 6px; box-shadow: 0 6px 24px rgba(0,0,0,.25); display: none;
+/* Franja a la derecha, de alto completo, con ancho ajustable y "Agrandar" (prueba del PM 2026-12-02, F05/F13). */
+#agp-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 400px; max-width: 100vw;
+             z-index: 1061; background: #fff; box-shadow: -4px 0 18px rgba(0,0,0,.2); display: none;
              flex-direction: column; overflow: hidden; }
+#agp-panel.amplio { width: min(960px, 100vw) !important; }
+.agp-borde { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2; }
+.agp-borde:hover { background: rgba(60,141,188,.25); }
+.agp-btn { border: 0; background: none; font-size: 16px; color: #888; cursor: pointer; padding: 0 4px; }
+.agp-btn:hover, .agp-cerrar:hover { color: #333; }
+#agp-sonido-cfg { padding: 6px 12px; font-size: 12px; background: #f7f9fa; border-bottom: 1px solid #e5e5e5; }
+#agp-sonido-cfg[hidden] { display: none; }
+#agp-sonido-cfg label { display: block; font-weight: normal; margin: 2px 0; }
+/* Bloques plegables: sugerencias de Quirqui y lo de Kuntur. Pasando el mouse se abren;
+   con un clic quedan fijos; otro clic los vuelve a plegar. */
+.agp-plegable { border-bottom: 1px solid #e5e5e5; }
+.agp-plegable[hidden] { display: none; }
+.agp-pleg-tit { padding: 6px 12px; font-size: 12px; font-weight: 600; color: #555; cursor: pointer;
+                background: #fbfbfb; user-select: none; }
+.agp-pleg-n { color: #999; font-weight: normal; }
+.agp-pleg-flecha { float: right; color: #999; transition: transform .15s; }
+.agp-plegable.abierta .agp-pleg-flecha { transform: rotate(90deg); }
+.agp-plegable.fijada .agp-pleg-tit { color: #3c8dbc; }
+.agp-plegable .agp-pleg-cuerpo { display: none; }
+.agp-plegable.abierta .agp-pleg-cuerpo { display: block; max-height: 45vh; overflow-y: auto; }
+.agp-pleg-tit.titila { animation: agp-titilar .7s ease-in-out 5; }
+@keyframes agp-titilar { 50% { background: #fff3cd; color: #8a6d3b; } }
+@media (prefers-reduced-motion: reduce) { .agp-pleg-tit.titila { animation: none; background: #fff3cd; } }
+/* Tablas de las respuestas: se desplazan solas si no entran. */
+.agp-tabla-env { overflow-x: auto; margin: 4px 0; }
+.agp-tabla { border-collapse: collapse; font-size: 12px; min-width: 100%; }
+.agp-tabla th, .agp-tabla td { border: 1px solid #e3e3e3; padding: 3px 6px; text-align: left; vertical-align: top; }
+.agp-tabla th { background: #f4f7fb; white-space: nowrap; }
 #agp-panel.abierto { display: flex; }
 .agp-cabecera { display: flex; align-items: center; gap: 10px; padding: 10px 12px;
                 background: #f7f9fa; border-bottom: 1px solid #e5e5e5; }
@@ -185,8 +229,7 @@
                border: 1px solid #ddd; border-radius: 12px; padding: 6px 10px; font-size: 12px;
                box-shadow: 0 2px 8px rgba(0,0,0,.15); cursor: pointer; max-width: 220px; }
 #agp-globito[hidden] { display: none; }
-#agp-kuntur { padding: 6px 12px 0; font-size: 12px; max-height: 60%; overflow-y: auto; }
-#agp-kuntur[hidden] { display: none; }
+#agp-kuntur { padding: 6px 12px 0; font-size: 12px; }
 #agp-mediciones .agp-med-tit { font-weight: bold; margin: 6px 0 2px; }
 #agp-mediciones .agp-med { border-top: 1px solid #eee; padding: 3px 0; }
 #agp-mediciones .agp-med a { margin-left: 6px; cursor: pointer; }
@@ -231,6 +274,112 @@
     function alFinal()  { $conv.scrollTop($conv[0].scrollHeight); }
     // La pantalla donde está el usuario: la última que cargó linkTo().
     function pantallaActual() { return (typeof site === 'string' && site) ? site : ''; }
+    // La ventana emergente abierta encima (ej. "Nuevo Artículo"): sin esto Quirqui explicaba
+    // el listado de atrás (prueba del PM 2026-12-02, F09). Solo texto simple: lo valida el motor.
+    function ventanaActual() {
+        var $m = $('.modal:visible').last();
+        if (!$m.length) { return ''; }
+        return $.trim($.trim($m.find('.modal-title').first().text()).replace(/\s+/g, ' ')
+                       .replace(/[^0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ ,.:()\/\-]/g, '')).slice(0, 80);
+    }
+
+    // --- bloques plegables (prueba del PM 2026-12-02, F05) ----------------------
+    // Pasando el mouse se abren y al salir se pliegan; un clic los deja fijos y
+    // otro los vuelve a plegar. Así las propuestas no tapan la conversación.
+    $panel.on('mouseenter', '.agp-plegable', function () { $(this).addClass('abierta'); })
+          .on('mouseleave', '.agp-plegable', function () {
+              if (!$(this).hasClass('fijada')) { $(this).removeClass('abierta'); } })
+          .on('click keydown', '.agp-pleg-tit', function (e) {
+              if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') { return; }
+              e.preventDefault();
+              var $c = $(this).closest('.agp-plegable'), fija = !$c.hasClass('fijada');
+              $c.toggleClass('fijada', fija).toggleClass('abierta', fija);
+          });
+    function titilar($c) {
+        var $t = $c.find('.agp-pleg-tit').removeClass('titila');
+        void $t[0].offsetWidth;  // reinicia la animación
+        $t.addClass('titila');
+    }
+    function contarSugerencias() {
+        var n = $('#agp-propuestas .agp-prop').length;
+        $('#agp-sug .agp-pleg-n').text(n ? '(' + n + ')' : '');
+        $('#agp-sug').prop('hidden', !n || agente.rol === 'coach');
+    }
+    // Lo de Kuntur: se cuenta solo. Si hay algo que espera una decisión (la
+    // entrevista o un plan), queda abierto y fijo la primera vez.
+    var kunturFijado = false;
+    function contarKuntur() {
+        var $k = $('#agp-kuntur'), n = $k.find('.agp-plan, .agp-cfg, .agp-seg, .agp-fun, .agp-med').length;
+        $('#agp-kuntur-caja .agp-pleg-n').text(n ? '(' + n + ')' : '');
+        if (!kunturFijado && $k.find('.agp-plan, .agp-cfg').length) {
+            kunturFijado = true;
+            $('#agp-kuntur-caja').addClass('fijada abierta');
+        }
+    }
+    if (window.MutationObserver) {
+        new MutationObserver(contarKuntur).observe(document.getElementById('agp-kuntur'), { childList: true, subtree: true });
+    }
+
+    // --- sonidos (prueba del PM 2026-12-02): muestran actividad ------------------
+    // Tonos cortos generados en el navegador (sin archivos). Cada persona elige
+    // cuáles quiere con el 🔊 de la cabecera; queda guardado en su navegador.
+    var SONIDOS = 'tzag-sonidos', sonidos = { abrir: true, pensar: true, responder: true }, audio = null;
+    try { $.extend(sonidos, JSON.parse(localStorage.getItem(SONIDOS) || '{}')); } catch (e) {}
+    function tono(notas) {
+        try {
+            audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+            if (audio.state === 'suspended') { audio.resume(); }
+            var t0 = audio.currentTime;
+            notas.forEach(function (n) {
+                var o = audio.createOscillator(), g = audio.createGain();
+                o.type = 'sine'; o.frequency.value = n[0];
+                g.gain.setValueAtTime(0.0001, t0 + n[1]);
+                g.gain.exponentialRampToValueAtTime(n[3] || 0.08, t0 + n[1] + 0.02);
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + n[2]);
+                o.connect(g); g.connect(audio.destination);
+                o.start(t0 + n[1]); o.stop(t0 + n[1] + n[2] + 0.05);
+            });
+        } catch (e) { /* sin sonido: no pasa nada */ }
+    }
+    var SONIDO = {
+        abrir:     function () { if (sonidos.abrir) { tono([[523, 0, .12], [784, .1, .18]]); } },
+        cerrar:    function () { if (sonidos.abrir) { tono([[784, 0, .12], [523, .1, .18]]); } },
+        pensar:    function () { if (sonidos.pensar) { tono([[440, 0, .08, .03]]); } },
+        responder: function () { if (sonidos.responder) { tono([[659, 0, .14], [880, .12, .14], [1047, .24, .25]]); } }
+    };
+    $('#agp-sonido-cfg input').each(function () { this.checked = !!sonidos[$(this).data('sonido')]; });
+    $('#agp-sonido-cfg').on('change', 'input', function () {
+        sonidos[$(this).data('sonido')] = this.checked;
+        try { localStorage.setItem(SONIDOS, JSON.stringify(sonidos)); } catch (e) {}
+        $panel.find('.agp-sonido').text(sonidos.abrir || sonidos.pensar || sonidos.responder ? '🔊' : '🔇');
+    }).find('input').first().trigger('change');
+    $panel.on('click', '.agp-sonido', function () {
+        $('#agp-sonido-cfg').prop('hidden', !$('#agp-sonido-cfg').prop('hidden'));
+    });
+
+    // --- ancho del panel ------------------------------------------------------
+    var ANCHO = 'tzag-ancho';
+    try { var w = parseInt(localStorage.getItem(ANCHO), 10); if (w >= 320) { $panel.css('width', w + 'px'); } } catch (e) {}
+    $panel.on('click', '.agp-agrandar', function () {
+        var amplio = !$panel.hasClass('amplio');
+        $panel.toggleClass('amplio', amplio);
+        $(this).text(amplio ? '⤡' : '⤢').attr('title', amplio ? 'Achicar' : 'Agrandar');
+    });
+    $panel.on('mousedown', '.agp-borde', function (e) {
+        e.preventDefault();
+        $panel.removeClass('amplio'); $panel.find('.agp-agrandar').text('⤢').attr('title', 'Agrandar');
+        function mover(ev) {
+            var ancho = Math.max(320, Math.min(window.innerWidth - 40, window.innerWidth - ev.clientX));
+            $panel.css('width', ancho + 'px');
+        }
+        $(document).on('mousemove.agpborde', mover).one('mouseup', function () {
+            $(document).off('mousemove.agpborde');
+            try { localStorage.setItem(ANCHO, parseInt($panel.css('width'), 10)); } catch (e2) {}
+        });
+    });
+    // Con una ventana emergente abierta, Bootstrap le devuelve el foco a la ventana
+    // y no deja escribir en el panel: mientras se usa el panel, se le saca esa traba.
+    $panel.on('mousedown focusin', function () { $(document).off('focusin.bs.modal'); });
 
     // --- siguiente paso (AGENTE-AS-02) -----------------------------------
     // Se piden al abrir el panel, y otra vez si el usuario cambió de pantalla.
@@ -254,6 +403,8 @@
                       '</div>' +
                     '</div>');
             });
+            contarSugerencias();
+            if ((r.propuestas || []).length) { titilar($('#agp-sug')); }
         });
     }
     function responderPropuesta($p, estado) {
@@ -267,7 +418,7 @@
     $('#agp-propuestas').on('click', '.agp-descartar', function () {
         var $p = $(this).closest('.agp-prop');
         responderPropuesta($p, 'descartada');
-        $p.slideUp(150, function () { $p.remove(); });
+        $p.slideUp(150, function () { $p.remove(); contarSugerencias(); });
     });
 
     // --- avisos firmados por los agentes (ADR-015) -----------------------------
@@ -306,9 +457,19 @@
     cargarAvisos();
     setInterval(cargarAvisos, 5 * 60 * 1000);
 
-    function abrir()  { $panel.addClass('abierto').attr('aria-hidden', 'false'); $('#agp-pregunta').focus();
-                        estado('saludo'); cargarPropuestas(); cargarAvisos(); }
-    function cerrar() { $panel.removeClass('abierto').attr('aria-hidden', 'true'); estado('despedida'); }
+    function abrir(opc)  {
+        if (opc && opc.amplio && !$panel.hasClass('amplio')) { $panel.find('.agp-agrandar').trigger('click'); }
+        if ($panel.hasClass('abierto')) { return; }
+        $panel.addClass('abierto').attr('aria-hidden', 'false'); $('#agp-boton').hide(); $('#agp-pregunta').focus();
+        estado('saludo'); SONIDO.abrir(); cargarPropuestas(); cargarAvisos();
+    }
+    function cerrar() {
+        $panel.removeClass('abierto').attr('aria-hidden', 'true'); $('#agp-boton').show();
+        $('#agp-sonido-cfg').prop('hidden', true); estado('despedida'); SONIDO.cerrar();
+    }
+    // Para abrirlo desde otra pantalla (la del menú Agente Minero lo abre agrandado).
+    window.TZPanel = { abrir: abrir, cerrar: cerrar,
+                       preguntar: function (texto) { abrir(); enviar(String(texto || '')); } };
 
     $('#agp-boton').on('click', function () { $panel.hasClass('abierto') ? cerrar() : abrir(); });
 
@@ -351,8 +512,8 @@
         $('#agp-aviso').toggle(!coach);
         $('#agp-aviso-coach').prop('hidden', !coach);
         $('.agp-bienvenida').each(function () { $(this).prop('hidden', $(this).data('agente') !== agente.rol); });
-        $('#agp-propuestas').toggle(!coach);
-        $('#agp-kuntur').prop('hidden', !coach);
+        contarSugerencias();
+        $('#agp-kuntur-caja').prop('hidden', !coach);
         if (coach) { cargarKuntur(); }
         if ($conv.find('.agp-msg').length) {
             $conv.append('<div class="agp-cambio">Ahora hablás con ' + escapar(agente.nombre) + '</div>'); alFinal();
@@ -760,6 +921,7 @@
                     '<button type="button" data-util="0" title="No me sirvió">👎</button>' +
                     '<div class="agp-motivos" hidden>¿Qué pasó? (opcional)<br>' +
                     '<button type="button" data-motivo="no_entendio">No era eso</button>' +
+                    '<button type="button" data-motivo="incompleta">Incompleta</button>' +
                     '<button type="button" data-motivo="respuesta_incorrecta">Dato equivocado</button>' +
                     '<button type="button" data-motivo="otro" data-texto="No se entiende">No se entiende</button>' +
                     '<textarea maxlength="2000" placeholder="Contanos más, si querés"></textarea>' +
@@ -813,11 +975,15 @@
         pintar('Vos', 'agp-usuario', '<div class="agp-texto">' + escapar(texto) + '</div>');
         pintar(agente.nombre, 'agp-agente agp-pensando-wrap', '<div class="agp-texto agp-pensando">Pensando...</div>');
         estado('pensando');
+        SONIDO.pensar();
+        var latido = setInterval(SONIDO.pensar, 3000);
 
         var pedido = { pregunta: texto, pantalla: pantallaActual(), agente: agente.clave };
+        var ventana = ventanaActual();
+        if (ventana && pedido.pantalla) { pedido.ventana = ventana; }
         if (planilla && agente.rol === 'coach') { pedido.planilla_id = planilla.planilla_id; }
         $.post(BASE + 'consultar', pedido)
-            .done(function (r) { $('.agp-pensando-wrap').remove(); pintarRespuesta(r);
+            .done(function (r) { $('.agp-pensando-wrap').remove(); pintarRespuesta(r); SONIDO.responder();
                                  estado('hablando'); setTimeout(function () { estado('saludo'); }, 2500); })
             .fail(function (xhr) {
                 $('.agp-pensando-wrap').remove(); estado('saludo');
@@ -825,17 +991,30 @@
                     ? 'Tu sesión venció. Recargá la página para seguir.'
                     : 'No se pudo enviar la consulta. Revisá tu conexión y probá de nuevo.' });
             })
-            .always(function () { $('#agp-enviar').prop('disabled', false); $('#agp-pregunta').focus(); });
+            .always(function () { clearInterval(latido); $('#agp-enviar').prop('disabled', false); $('#agp-pregunta').focus(); });
     }
 
     // Enlace directo a una pantalla de Tools (AGE-UC-004): el agente escribe [texto](tools:ruta)
     // y acá se convierte en un enlace que navega con linkTo. Solo rutas con forma de controlador.
     // Formato mínimo del texto del agente (AGENTE-UX-01): negritas, títulos cortos y listas.
     // Recibe texto YA ESCAPADO, así que solo agrega etiquetas propias; nunca HTML del modelo.
+    // Tablas con barras (| a | b |): se arman como tabla de verdad (prueba del PM 2026-12-02, F05).
+    function celdas(l) { return l.replace(/^\s*\|/, '').replace(/\|\s*$/, '').split('|').map($.trim); }
+    function tabla(filas) {
+        var cab = celdas(filas[0]), cuerpo = filas.slice(1).filter(function (f) { return !/^\s*\|?\s*:?-{2,}/.test(f); });
+        return '<div class="agp-tabla-env"><table class="agp-tabla"><tr>' +
+               cab.map(function (c) { return '<th>' + c + '</th>'; }).join('') + '</tr>' +
+               cuerpo.map(function (f) {
+                   return '<tr>' + celdas(f).map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>';
+               }).join('') + '</table></div>';
+    }
     function formato(html) {
-        var lineas = String(html).replace(/\r/g, '').split('\n'), out = [], lista = null;
+        var lineas = String(html).replace(/\r/g, '').split('\n'), out = [], lista = null, filas = [];
         function cerrarLista() { if (lista) { out.push('</' + lista + '>'); lista = null; } }
+        function cerrarTabla() { if (filas.length) { out.push(filas.length > 1 ? tabla(filas) : filas[0] + '<br>'); filas = []; } }
         lineas.forEach(function (l) {
+            if (/^\s*\|.*\|\s*$/.test(l)) { cerrarLista(); filas.push(l); return; }
+            cerrarTabla();
             var vi = /^\s*[-*•]\s+(.*)$/.exec(l), nu = /^\s*\d{1,2}[.)]\s+(.*)$/.exec(l),
                 ti = /^\s*#{1,4}\s+(.*)$/.exec(l), tipo = vi ? 'ul' : (nu ? 'ol' : null);
             if (tipo) {
@@ -848,11 +1027,12 @@
             else if ($.trim(l) === '') { out.push('<span class="agp-parrafo"></span>'); }
             else { out.push(l + '<br>'); }
         });
+        cerrarTabla();
         cerrarLista();
         return out.join('')
             .replace(/\*\*([^*<>\n]{1,200}?)\*\*/g, '<strong>$1</strong>')
             .replace(/(^|[\s(>])\*([^*<>\n\s][^*<>\n]{0,200}?)\*(?=[\s.,;:)!?<]|$)/g, '$1<em>$2</em>')
-            .replace(/(<br>)+(<\/?(?:ul|ol)|<strong class="agp-subtitulo">|<span class="agp-parrafo">)/g, '$2')
+            .replace(/(<br>)+(<\/?(?:ul|ol)|<strong class="agp-subtitulo">|<span class="agp-parrafo">|<div class="agp-tabla-env">)/g, '$2')
             .replace(/<br>$/, '');
     }
     function conEnlaces(html) {
