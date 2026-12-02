@@ -2,7 +2,8 @@ id: ADM-UC-119
 modulo: ADM
 titulo: Marcar superusuarios y aplicar el ban global
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -58,12 +59,9 @@ validaciones:
 datos_prueba:
   superusuario: "root@ de prueba del ambiente (marca cargada por M-6, REQ-004)"
   personas: "Ana Pérez y Bruno Díaz del fixture dnato_v3_base"
-dudas:
-  - "El ban global usa la columna de hoy (banned_users) y el ingreso de DNATO, al verla, muestra 'Ud se encuentra temporalmente inhabilitado para este Sistema...'. RF-03 pide el mensaje de soporte de Trazalog. Propuesta: en el ingreso del módulo se muestra el texto de la variable texto_suspension_miembro con contacto_soporte; el de DNATO queda como está."
-  - "¿Se puede aplicar el ban global a un superusuario? Propuesta: no; primero se le saca la marca, para no dejar la plataforma sin acceso por error."
-  - "¿Una nueva superusuaria necesita además ser administradora de alguna empresa? Propuesta: no; la Consola no depende de ninguna empresa."
-  - "¿El ban global se puede aplicar con motivo? La especificación no lo pide. Propuesta: motivo opcional, que queda en la auditoría."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-117-119.consola-registros-usuarios.spec.ts
 notas:
   - "Cubre CP-103."
   - "Hoy el ban global lo puede cambiar cualquier administrador de empresa desde DNATO (A-08); en el módulo pasa a ser solo del superusuario. DNATO sigue igual hasta la redirección."

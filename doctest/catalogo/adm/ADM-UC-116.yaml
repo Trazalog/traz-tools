@@ -2,7 +2,8 @@ id: ADM-UC-116
 modulo: ADM
 titulo: Vencer los planes gratuitos o de prueba cada día
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -57,12 +58,9 @@ validaciones:
 datos_prueba:
   empresas: "Empresa Test y Matheu del fixture dnato_v3_base, con las fechas de vencimiento cargadas a mano"
   correo: "buzón de prueba del ambiente"
-dudas:
-  - "CP-24 dice que al vencer la empresa 'queda en Free'; RF-26 y D-21 (corregida el 2026-11-02) dicen que queda en 'plan vencido', con todo fuera de plan hasta pasar a un plan no gratuito. Manda la especificación más nueva. Propuesta: plan vencido, y se corrige CP-24."
-  - "¿Cómo se programa el proceso? Hoy no hay programador de tareas en el módulo. Propuesta: una tarea programada del servidor (cron) que corre el proceso del módulo por línea de comandos una vez por día a las 00:10 de San Juan, igual que el refresco de indicadores que ya existe; la instala quien administra cada servidor."
-  - "Qué ve la gente de una empresa con el plan vencido (menú todo sombreado, aviso en el Portal, rechazo del agente) es de REQ-010, REQ-011 y la derivación del menú de Tools. Propuesta: este requerimiento solo deja el estado y manda los avisos."
-  - "¿El aviso previo es solo a 7 días o también otros (3 días, 1 día)? RF-26 dice 7 días antes y el día. Propuesta: solo esos dos."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-113-116.consola-plan-estado.spec.ts
 notas:
   - "Cubre CP-24 en la parte de aviso, vencimiento y correo."
   - "El perfil es Superusuario porque es quien ve el resultado en la Consola; el proceso corre solo."
