@@ -59,7 +59,14 @@ test.describe('@dnato @alta-empresa @DNATO-UC-002 @DNATO-UC-003 @DNATO-UC-004 @D
     for (const respuesta of ['Internet', 'Minería', '5 a 20']) {
       await page.getByText(respuesta, { exact: true }).first().click();
     }
-    await page.locator('input[type="submit"], button[type="submit"]').first().click({ noWaitAfter: true });
+    // El formulario de información adicional usa un botón "Guardar" con JS,
+    // no un submit clásico; se prueban las dos variantes.
+    const guardar = page.getByRole('button', { name: /Guardar/i }).first();
+    if (await guardar.count()) {
+      await guardar.click({ noWaitAfter: true });
+    } else {
+      await page.locator('input[type="submit"], button[type="submit"]').first().click({ noWaitAfter: true });
+    }
     await page.waitForLoadState('networkidle', { timeout: 180_000 }).catch(() => {});
 
     // DNATO-UC-004 — alta de la empresa
