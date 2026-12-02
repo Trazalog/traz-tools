@@ -628,8 +628,8 @@
       <result outputType="json">{"empresas":{"empresa":[{"empr_id":"$empr_id","nombre":"$nombre","descripcion":"$descripcion","logo":"$logo","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","estado":"$estado","estado_plan":"$estado_plan","plan_vence":"$plan_vence","tope":"$tope","lugares":"$lugares","pendientes":"$pendientes","eliminado":"$eliminado"}]}}</result>
    </query>
    <query id="getConsolaEmpresa" useConfig="ToolsDataSource">
-      <sql>select e.empr_id, e.nombre, e.descripcion, e.cuit, e.telefono, e.email, e.pais_id, e.contacto_admin, e.moneda, e.idioma, e.imagepath as logo, e.plan_id, pl.nombre as plan, pl.icono as plan_icono, e.estado, e.estado_plan, to_char(e.plan_vence, 'YYYY-MM-DD') as plan_vence, e.eliminado from core.empresas e left join seg.planes pl on pl.plan_id = e.plan_id where e.empr_id = cast(:empr_id as integer)</sql>
-      <result outputType="json">{"empresa":{"empr_id":"$empr_id","nombre":"$nombre","descripcion":"$descripcion","cuit":"$cuit","telefono":"$telefono","email":"$email","pais_id":"$pais_id","contacto_admin":"$contacto_admin","moneda":"$moneda","idioma":"$idioma","logo":"$logo","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","estado":"$estado","estado_plan":"$estado_plan","plan_vence":"$plan_vence","eliminado":"$eliminado"}}</result>
+      <sql>select e.empr_id, e.nombre, e.descripcion, e.cuit, e.telefono, e.email, e.pais_id, e.contacto_admin, e.moneda, e.idioma, e.imagepath as logo, e.plan_id, pl.nombre as plan, pl.icono as plan_icono, pl.gratuito, pl.vencimiento_dias, pl.vencimiento_unidad, e.estado, e.estado_plan, to_char(e.plan_vence, 'YYYY-MM-DD') as plan_vence, e.uso_plan_gratuito, e.eliminado from core.empresas e left join seg.planes pl on pl.plan_id = e.plan_id where e.empr_id = cast(:empr_id as integer)</sql>
+      <result outputType="json">{"empresa":{"empr_id":"$empr_id","nombre":"$nombre","descripcion":"$descripcion","cuit":"$cuit","telefono":"$telefono","email":"$email","pais_id":"$pais_id","contacto_admin":"$contacto_admin","moneda":"$moneda","idioma":"$idioma","logo":"$logo","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","gratuito":"$gratuito","vencimiento_dias":"$vencimiento_dias","vencimiento_unidad":"$vencimiento_unidad","estado":"$estado","estado_plan":"$estado_plan","plan_vence":"$plan_vence","uso_plan_gratuito":"$uso_plan_gratuito","eliminado":"$eliminado"}}</result>
       <param name="empr_id" sqlType="STRING"/>
    </query>
    <query id="setConsolaEmpresa" useConfig="ToolsDataSource">
@@ -645,7 +645,7 @@
       <param name="logo" sqlType="STRING"/>
    </query>
    <query id="setConsolaEmpresaPlan" useConfig="ToolsDataSource">
-      <sql>update core.empresas set plan_id = cast(:plan_id as integer), plan_vence = case when :vence = '' then null else cast(:vence as date) end, estado_plan = 'vigente' where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
+      <sql>update core.empresas set plan_id = cast(:plan_id as integer), plan_vence = case when :vence = '' then null else cast(:vence as date) end, estado_plan = 'vigente', uso_plan_gratuito = coalesce(uso_plan_gratuito, false) or coalesce((select gratuito from seg.planes where plan_id = cast(:plan_id as integer)), false) where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="empr_id" sqlType="STRING"/>
       <param name="plan_id" sqlType="STRING"/>
