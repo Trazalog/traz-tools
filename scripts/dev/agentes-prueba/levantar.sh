@@ -5,7 +5,13 @@
 # con la conexión segura (VPN) a DEV levantada.
 #
 #   scripts/dev/agentes-prueba/levantar.sh          base de agentes, integrador de prueba (8301) y motor (8099)
-#   scripts/dev/agentes-prueba/levantar.sh parar    apaga el integrador de prueba
+#   scripts/dev/agentes-prueba/levantar.sh parar    apaga el integrador de prueba y el puente
+#
+# - Puente 8290 -> 8301: el Dnato local consulta al integrador en el 8290 (por
+#   ejemplo, la empresa de AssetPlanner de quien entra). Si en el 8290 no hay
+#   nada, se prende un puente liviano (puente.py) que lo pasa a la copia de
+#   prueba, en vez de prender otra máquina Java. Si el MI del PM está prendido
+#   en el 8290, no se usa.
 #
 # - El integrador de prueba es una COPIA del Micro Integrator, en
 #   ~/.local/share/agentes-prueba/ (puerto 8301). El MI instalado del PM
@@ -23,10 +29,14 @@ MI_ORIGEN=$HOME/.wso2-mi/micro-integrator/wso2mi-4.5.0
 JAVA=${JAVA_HOME:-$HOME/.wso2-mi/java/jdk-21.0.10+7}
 
 pid_mi() { pgrep -f -- "-Dcarbon.home=$MI " || true; }
+PUENTE=scripts/dev/agentes-prueba/puente.py
+pid_puente() { pgrep -f -- "python3 $PUENTE 8290 8301" || true; }
 
 if [ "${1:-}" = parar ]; then
     p=$(pid_mi)
     [ -n "$p" ] && kill $p && echo "Integrador de prueba apagado." || echo "El integrador de prueba no estaba prendido."
+    p=$(pid_puente)
+    [ -n "$p" ] && kill $p && echo "Puente 8290 apagado."
     exit 0
 fi
 
@@ -61,6 +71,17 @@ if [ -z "$(pid_mi)" ]; then
     grep -q "Micro Integrator started" "$DATOS/mi.log" || { echo "No arrancó: mirá $DATOS/mi.log" >&2; exit 1; }
 fi
 echo "✅ Integrador de prueba en el puerto 8301"
+
+# 1b. Puente 8290 -> 8301 para Dnato (solo si el 8290 está libre)
+if [ -n "$(pid_puente)" ]; then
+    echo "✅ Puente 8290 → 8301 (ya estaba prendido)"
+elif ss -ltn 2>/dev/null | grep -q '127.0.0.1:8290 \|0.0.0.0:8290 \|\*:8290 \|\[::\]:8290 '; then
+    echo "✅ En el 8290 ya hay un integrador (el tuyo): no hace falta el puente"
+else
+    nohup python3 $PUENTE 8290 8301 > "$DATOS/puente.log" 2>&1 &
+    sleep 1
+    [ -n "$(pid_puente)" ] && echo "✅ Puente 8290 → 8301 para Dnato" || { echo "No arrancó el puente: mirá $DATOS/puente.log" >&2; exit 1; }
+fi
 
 # 2. Motor de los agentes
 export AGENTE_PROMPTS_DIR="${AGENTE_PROMPTS_DIR:-$PWD/prompts}"
