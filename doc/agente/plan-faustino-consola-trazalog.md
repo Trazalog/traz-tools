@@ -6,7 +6,7 @@
 - 👤 Para el PM, que lo aprueba antes de programar, y para quien lo construya.
 - 🚫 **No cubre** a Quirqui ni a Kuntur (siguen en Tools, ver [guion-prueba-agentes.md](guion-prueba-agentes.md)), ni el Dnato nuevo que está desarrollando otro equipo: acá se deja preparado para migrarlo.
 
-- Estado: **borrador para aprobar**. Fecha: 2026-12-02.
+- Estado: **aprobado por el PM el 2026-12-02** (decisiones de §4). Fecha: 2026-12-02.
 - Origen: la opinión del PM en F22 de la ronda 2 ([pruebas/ronda-2.md](pruebas/ronda-2.md)) y sus respuestas del mismo día.
 
 ## 1. Qué decía el diseño original y qué se hizo mal
@@ -57,15 +57,15 @@ flowchart LR
 | 👥 Validación cruzada | Experto | Opinar sobre lo que contó **otro** experto: coincide, discrepa, matiza. El motor ya lo tiene |
 | ✅ Curaduría | Curador | **Una sola bandeja**: lo que se capturó en entrevistas, los documentos y lo que aprendieron Quirqui y Kuntur. Aprobar, corregir o descartar. Al aprobar, pasa a la base de esa industria. Reemplaza el comando de terminal |
 
-## 4. Lo que hay que resolver antes de programar
+## 4. Decisiones de seguridad y permisos (PM, 2026-12-02)
 
-| # | Tema | Propuesta | Por qué hay que decidirlo |
-|---|---|---|---|
-| A | **Con qué empresa entran los de Trazalog** | Una empresa propia de Trazalog en Dnato (en DEV ya existe «INTERNA», la 9000), con los dos roles nuevos. El permiso que emite Dnato lleva esa empresa y el rol | Toca identidad: lo pide `CLAUDE.md` |
-| B | **Quién escribe en la base general** | Hoy solo puede escribir un usuario de base «curador», y el motor no (ADR-A4). Propuesta: el motor usa esas credenciales **solo** en los recursos de curaduría, y **solo** si el permiso dice «Curador Trazalog». Es un cambio a ADR-A4 | Cambia una regla de seguridad del diseño |
-| C | **¿Un experto puede aprobar lo que él mismo subió?** | No: lo aprueba otra persona con rol de curador, como pasa con la validación cruzada | Regla de negocio |
-| D | **«Feedback del agente»** (los pulgares abajo de toda la empresa) | Moverlo también a la consola de Trazalog: sirve para mejorar los agentes, y hoy cualquier usuario del cliente lo ve (H-1, H-3) | Cambia qué ve el cliente |
-| E | **Dónde se trabaja Dnato** | Una rama nueva en una copia aparte de `traz-comp-dnato`. Tu copia principal tiene cambios tuyos y no se toca | Es otro repositorio |
+| # | Tema | Decisión |
+|---|---|---|
+| A | Con qué empresa entran los de Trazalog | Con **la empresa de Trazalog** (en DEV, «INTERNA», la 9000), con los roles nuevos **Experto Trazalog** y **Curador Trazalog**. El permiso que emite Dnato lleva esa empresa y el rol |
+| B | Quién escribe en la base general | **El motor**, con las credenciales de base del curador, **solo** en los recursos de curaduría y **solo** si el permiso dice «Curador Trazalog». Es un cambio a ADR-A4: se documenta en la arquitectura técnica |
+| C | ¿Un curador puede aprobar lo suyo? | **Sí.** Queda registrado quién subió y quién aprobó. La validación cruzada entre expertos sigue igual: nadie opina sobre lo suyo |
+| D | «Feedback del agente» | **Pasa a la consola de Trazalog** y sale de Tools. Resuelve H-1 y H-3 en lo que toca a ese menú |
+| E | Dónde se trabaja Dnato | Una rama nueva en una copia aparte de `traz-comp-dnato`. La copia principal del PM tiene cambios suyos y no se toca |
 
 ## 5. Etapas
 
