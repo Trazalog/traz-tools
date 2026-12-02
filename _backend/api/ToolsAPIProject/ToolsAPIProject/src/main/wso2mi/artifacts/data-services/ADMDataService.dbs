@@ -604,4 +604,23 @@
    <resource method="PUT" path="/rol/acceso">
       <call-query href="setRolAcceso"><with-param name="modulo" query-param="modulo"/><with-param name="opcion" query-param="opcion"/><with-param name="grupo" query-param="grupo"/><with-param name="rol" query-param="rol"/><with-param name="marcar" query-param="marcar"/></call-query>
    </resource>
+   <!-- Foto del perfil. -->
+   <query id="getUsuarioFoto" useConfig="ToolsDataSource">
+      <sql>select u.image_name, encode(u.image, 'base64') as imagen from seg.users u where lower(u.email) = lower(:email)</sql>
+      <result outputType="json">{"foto":{"image_name":"$image_name","imagen":"$imagen"}}</result>
+      <param name="email" sqlType="STRING"/>
+   </query>
+   <query id="setUsuarioFoto" useConfig="ToolsDataSource">
+      <sql>update seg.users set image = case when p.imagen = '' then null else decode(p.imagen, 'base64') end, image_name = :nombre from (select :imagen as imagen) p where lower(email) = lower(:email) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="imagen" sqlType="STRING"/>
+      <param name="nombre" sqlType="STRING"/>
+   </query>
+   <resource method="GET" path="/usuario/{email}/foto">
+      <call-query href="getUsuarioFoto"><with-param name="email" query-param="email"/></call-query>
+   </resource>
+   <resource method="PUT" path="/usuario/foto">
+      <call-query href="setUsuarioFoto"><with-param name="email" query-param="email"/><with-param name="imagen" query-param="imagen"/><with-param name="nombre" query-param="nombre"/></call-query>
+   </resource>
 </data>
