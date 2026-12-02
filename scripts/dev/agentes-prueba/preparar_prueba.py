@@ -69,7 +69,8 @@ _ADMIN = [("CORE", "core"), *_AGENTES, ("ALM", "almacenes"), ("MAN", "mantenimie
 MENUES = [
     (GRUPO_MINERA, "Administrador", _ADMIN),
     (GRUPO_MINERA, f"Experto {GRUPO_MINERA}", [("CORE", "core"), ("CORE", "agente_minero"), ("CORE", "agente_entrevista")]),
-    (GRUPO_MINERA, f"Responsable de Almacén {GRUPO_MINERA}", [("CORE", "agente_minero"), ("ALM", "almacenes")]),
+    (GRUPO_MINERA, f"Responsable de Almacén {GRUPO_MINERA}", [("CORE", "agente_minero"), ("ALM", "almacenes"),
+                                                             ("MAN", "mantenimiento")]),
     (EMPRESA_NUEVA, "Administrador", _ADMIN),
 ]
 # Expertos de Faustino: nombre, nick del usuario, especialidad
