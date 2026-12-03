@@ -74,6 +74,8 @@
 | H-29 | 👤 **La carga masiva ponía un solo tipo de artículo para todas las filas** (F41) | ✅ 2026-12-03: la carga acepta un valor distinto por fila. Vuelto a probar: EPP en tres filas, Insumo en dos. Prueba: `test_un_valor_distinto_segun_la_fila` | 👤 |
 | H-30 | **Una cifra inventada podía pasar el control si en los datos había un identificador** (los números internos al azar de un plan o una carga): un «0f5a…» habilitaba un «0». Era la prueba automática que fallaba 1 de cada 13 veces, y también pasaba en uso real | ✅ 2026-12-03: el control no toma números de los identificadores (lo hace más estricto). 20 corridas seguidas sin fallas. Prueba: `test_un_identificador_no_sirve_de_fuente_para_una_cifra` | 🤖 |
 | H-28 | 👤 **«Medir espesores cada 14-30 días» pasó sin fuente** (F59) | ✅ 2026-12-03, probablemente la misma causa que H-30: en ese momento había planes pendientes con sus identificadores en los datos. Con el control corregido, la frase sola se bloquea | 👤 |
+| H-33 | **Kuntur contestó «problema técnico»** en el recorrido completo: el proveedor de la IA devolvió un corte pasajero (502) y el motor solo reintentaba el «demasiados pedidos» | ✅ 2026-12-03: también reintenta los cortes pasajeros (502, 503, 504). Prueba: `test_llm_reintentos.py` | 🤖 |
+| H-34 | **El recorrido automático no pasaba por Faustino**: seguía usando las direcciones de antes de mudarlo a la consola de Trazalog | ✅ 2026-12-03: el recorrido entrevista al experto de Trazalog en la consola, la curadora aprueba y se controlan los permisos de la consola. Recorrido completo (bloques A, C, D, E, F, G, H, I) sin errores | 🤖 |
 
 ## Glosario
 
