@@ -374,6 +374,44 @@
       <result outputType="json">{"plan":{"plan_id":"$plan_id","codigo":"$codigo","nombre":"$nombre","icono":"$icono","orden":"$orden","estado_plan":"$estado_plan"}}</result>
       <param name="empr_id" sqlType="STRING"/>
    </query>
+   <!-- Plan de la empresa (para la cabecera del Portal). REQ-010 suma vencimiento y uso del gratuito. -->
+   <query id="getEmpresaPlan" useConfig="ToolsDataSource">
+      <sql>select p.plan_id, p.codigo, p.nombre, p.icono, p.orden, p.gratuito, e.estado_plan, to_char(e.plan_vence, 'YYYY-MM-DD') as plan_vence, coalesce(e.uso_plan_gratuito, false) as uso_plan_gratuito from core.empresas e left join seg.planes p on p.plan_id = e.plan_id where e.empr_id = cast(:empr_id as integer) and e.eliminado = false</sql>
+      <result outputType="json">{"plan":{"plan_id":"$plan_id","codigo":"$codigo","nombre":"$nombre","icono":"$icono","orden":"$orden","gratuito":"$gratuito","estado_plan":"$estado_plan","plan_vence":"$plan_vence","uso_plan_gratuito":"$uso_plan_gratuito"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Pedido pendiente de la empresa (ADM-UC-151). -->
+   <query id="getPedidoPendiente" useConfig="ToolsDataSource">
+      <sql>select pedido_id, empr_id, plan_actual_id, plan_pedido_id, motivo, origen, estado, quien_pidio, to_char(cuando_pidio, 'YYYY-MM-DD HH24:MI') as cuando_pidio from seg.pedidos_plan where empr_id = cast(:empr_id as integer) and estado = 'pendiente' order by pedido_id desc limit 1</sql>
+      <result outputType="json">{"pedido":{"pedido_id":"$pedido_id","empr_id":"$empr_id","plan_actual_id":"$plan_actual_id","plan_pedido_id":"$plan_pedido_id","motivo":"$motivo","origen":"$origen","estado":"$estado","quien_pidio":"$quien_pidio","cuando_pidio":"$cuando_pidio"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Crear el pedido (ADM-UC-151); el índice único frena el doble pendiente. -->
+   <query id="setPedidoPlan" useConfig="ToolsDataSource">
+      <sql>insert into seg.pedidos_plan (empr_id, plan_actual_id, plan_pedido_id, motivo, origen, estado, quien_pidio, cuando_pidio) values (cast(:empr_id as integer), case when :plan_actual = '' then null else cast(:plan_actual as integer) end, cast(:plan_pedido as integer), :motivo, 'portal', 'pendiente', :quien, now()) returning pedido_id</sql>
+      <result outputType="json">{"respuesta":{"pedido_id":"$pedido_id"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="plan_actual" sqlType="STRING"/>
+      <param name="plan_pedido" sqlType="STRING"/>
+      <param name="motivo" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <!-- Cancelar el pedido (ADM-UC-151). -->
+   <query id="setPedidoPlanCancelar" useConfig="ToolsDataSource">
+      <sql>update seg.pedidos_plan set estado = 'cancelado', quien_resolvio = :quien, cuando_resolvio = now(), motivo_resolucion = :motivo where pedido_id = cast(:pedido_id as integer) and empr_id = cast(:empr_id as integer) and estado = 'pendiente' returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="pedido_id" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+      <param name="motivo" sqlType="STRING"/>
+   </query>
+   <!-- Deja la empresa "plan pendiente" (alta del registro con un plan pago). -->
+   <query id="setEmpresaPlanPendiente" useConfig="ToolsDataSource">
+      <sql>update core.empresas set estado_plan = 'pendiente', plan_pedido_id = cast(:plan_pedido as integer) where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="plan_pedido" sqlType="STRING"/>
+   </query>
    <!-- R1: estado de cada funcionalidad publicada para la empresa. -->
    <query id="getEmpresaFuncionalidades" useConfig="ToolsDataSource">
       <sql>select m.modulo, m.opcion, m.texto, m.tipo, case when e.estado_plan = 'vencido' then 'otros' when e.plan_id is null then (case when coalesce(ef.activa, false) then 'activa' else 'sin_activar' end) when pf.plan_id is not null then (case when coalesce(ef.activa, false) then 'activa' else 'sin_activar' end) else 'otros' end as grupo, pmin.nombre as plan_minimo, pmin.icono as plan_icono, coalesce(ef.orden, m.orden) as orden_empresa from seg.menues m join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false left join seg.planes_funcionalidades pf on pf.plan_id = e.plan_id and pf.modulo = m.modulo and pf.opcion = m.opcion left join seg.empresas_funcionalidades ef on ef.empr_id = e.empr_id and ef.modulo = m.modulo and ef.opcion = m.opcion left join lateral ( select p2.nombre, p2.icono from seg.planes p2 join seg.planes_funcionalidades pf2 on pf2.plan_id = p2.plan_id where pf2.modulo = m.modulo and pf2.opcion = m.opcion and p2.activo = true and (case when e.estado_plan = 'vencido' then p2.gratuito = false else true end) order by p2.orden limit 1 ) pmin on true where m.publicacion = 'publicada' and (coalesce(m.url,'') != '' or m.tipo = 'tool_mcp') order by m.modulo, m.orden, m.opcion</sql>
@@ -412,6 +450,34 @@
    <resource method="GET" path="/empresa/{empr_id}/plan">
       <call-query href="getEmpresaPlan">
          <with-param name="empr_id" query-param="empr_id"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/pedido-pendiente">
+      <call-query href="getPedidoPendiente">
+         <with-param name="empr_id" query-param="empr_id"/>
+      </call-query>
+   </resource>
+   <resource method="POST" path="/pedido-plan">
+      <call-query href="setPedidoPlan">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="plan_actual" query-param="plan_actual"/>
+         <with-param name="plan_pedido" query-param="plan_pedido"/>
+         <with-param name="motivo" query-param="motivo"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/pedido-plan/cancelar">
+      <call-query href="setPedidoPlanCancelar">
+         <with-param name="pedido_id" query-param="pedido_id"/>
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="quien" query-param="quien"/>
+         <with-param name="motivo" query-param="motivo"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/empresa/plan-pendiente">
+      <call-query href="setEmpresaPlanPendiente">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="plan_pedido" query-param="plan_pedido"/>
       </call-query>
    </resource>
    <resource method="GET" path="/empresa/{empr_id}/funcionalidades">
@@ -658,12 +724,17 @@
       <param name="idioma" sqlType="STRING"/>
       <param name="logo" sqlType="STRING"/>
    </query>
+   <!-- REQ-010: el cambio de plan y el pedido se resuelven en la misma operación.
+        origen consola -> cancela el pendiente (CP-27); origen pedido/registro -> lo aprueba. -->
    <query id="setConsolaEmpresaPlan" useConfig="ToolsDataSource">
-      <sql>update core.empresas set plan_id = cast(:plan_id as integer), plan_vence = case when :vence = '' then null else cast(:vence as date) end, estado_plan = 'vigente', uso_plan_gratuito = coalesce(uso_plan_gratuito, false) or coalesce((select gratuito from seg.planes where plan_id = cast(:plan_id as integer)), false) where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
+      <sql>with cambiada as (update core.empresas set plan_id = cast(:plan_id as integer), plan_vence = case when :vence = '' then null else cast(:vence as date) end, estado_plan = 'vigente', uso_plan_gratuito = coalesce(uso_plan_gratuito, false) or coalesce((select gratuito from seg.planes where plan_id = cast(:plan_id as integer)), false) where empr_id = cast(:empr_id as integer) returning empr_id), pedido as (update seg.pedidos_plan set estado = case when :origen = 'consola' then 'cancelado' else 'aprobado' end, quien_resolvio = :quien, cuando_resolvio = now(), motivo_resolucion = case when :origen = 'consola' then 'resuelto por cambio directo' else coalesce(nullif(:motivo, ''), 'aprobado por cambio de plan') end where empr_id = cast(:empr_id as integer) and estado = 'pendiente' returning pedido_id) select 'ok' as resultado</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="empr_id" sqlType="STRING"/>
       <param name="plan_id" sqlType="STRING"/>
       <param name="vence" sqlType="STRING"/>
+      <param name="origen" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+      <param name="motivo" sqlType="STRING"/>
    </query>
    <query id="setConsolaEmpresaVencimiento" useConfig="ToolsDataSource">
       <sql>update core.empresas set plan_vence = cast(:vence as date), estado_plan = 'vigente' where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
@@ -703,6 +774,32 @@
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="empr_id" sqlType="STRING"/>
    </query>
+   <!-- ===== REQ-010 · Resolución de pedidos de plan (Consola) ===== -->
+   <!-- Pedidos pendientes (Empresas, Registros y contador). -->
+   <query id="getConsolaPedidosPlan" useConfig="ToolsDataSource">
+      <sql>select pp.pedido_id, pp.empr_id, e.nombre as empresa, pp.plan_actual_id, pa.nombre as plan_actual, pa.icono as plan_actual_icono, pp.plan_pedido_id, pd.nombre as plan_pedido, pd.icono as plan_pedido_icono, pp.motivo, pp.origen, pp.estado, pp.quien_pidio, to_char(pp.cuando_pidio, 'YYYY-MM-DD HH24:MI') as cuando_pidio from seg.pedidos_plan pp join core.empresas e on e.empr_id = pp.empr_id left join seg.planes pa on pa.plan_id = pp.plan_actual_id left join seg.planes pd on pd.plan_id = pp.plan_pedido_id where pp.estado = 'pendiente' order by pp.cuando_pidio desc</sql>
+      <result outputType="json">{"pedidos":{"pedido":[{"pedido_id":"$pedido_id","empr_id":"$empr_id","empresa":"$empresa","plan_actual_id":"$plan_actual_id","plan_actual":"$plan_actual","plan_actual_icono":"$plan_actual_icono","plan_pedido_id":"$plan_pedido_id","plan_pedido":"$plan_pedido","plan_pedido_icono":"$plan_pedido_icono","motivo":"$motivo","origen":"$origen","estado":"$estado","quien_pidio":"$quien_pidio","cuando_pidio":"$cuando_pidio"}]}}</result>
+   </query>
+   <!-- Un pedido con los datos de los dos planes (ventana de resolución). -->
+   <query id="getConsolaPedidoPlan" useConfig="ToolsDataSource">
+      <sql>select pp.pedido_id, pp.empr_id, e.nombre as empresa, pp.plan_actual_id, coalesce(pa.nombre, 'Sin plan') as plan_actual, pa.icono as plan_actual_icono, coalesce(pa.tope_usuarios, 0) as plan_actual_tope, pp.plan_pedido_id, pd.nombre as plan_pedido, pd.icono as plan_pedido_icono, coalesce(pd.tope_usuarios, 0) as plan_pedido_tope, pp.motivo, pp.origen, pp.estado, pp.quien_pidio, to_char(pp.cuando_pidio, 'YYYY-MM-DD HH24:MI') as cuando_pidio, (select count(distinct mu.email) from seg.memberships_users mu where upper(trim(mu."group")) = upper(trim(e.nombre)) and coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(mu.email)), 'activo') != 'baja') as lugares from seg.pedidos_plan pp join core.empresas e on e.empr_id = pp.empr_id left join seg.planes pa on pa.plan_id = pp.plan_actual_id left join seg.planes pd on pd.plan_id = pp.plan_pedido_id where pp.pedido_id = cast(:pedido_id as integer)</sql>
+      <result outputType="json">{"pedido":{"pedido_id":"$pedido_id","empr_id":"$empr_id","empresa":"$empresa","plan_actual_id":"$plan_actual_id","plan_actual":"$plan_actual","plan_actual_icono":"$plan_actual_icono","plan_actual_tope":"$plan_actual_tope","plan_pedido_id":"$plan_pedido_id","plan_pedido":"$plan_pedido","plan_pedido_icono":"$plan_pedido_icono","plan_pedido_tope":"$plan_pedido_tope","motivo":"$motivo","origen":"$origen","estado":"$estado","quien_pidio":"$quien_pidio","cuando_pidio":"$cuando_pidio","lugares":"$lugares"}}</result>
+      <param name="pedido_id" sqlType="STRING"/>
+   </query>
+   <!-- Resolver: aprobar o rechazar (solo un pendiente). -->
+   <query id="setConsolaPedidoResolucion" useConfig="ToolsDataSource">
+      <sql>update seg.pedidos_plan set estado = :estado, quien_resolvio = :quien, cuando_resolvio = now(), motivo_resolucion = :motivo where pedido_id = cast(:pedido_id as integer) and estado = 'pendiente' returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="pedido_id" sqlType="STRING"/>
+      <param name="estado" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+      <param name="motivo" sqlType="STRING"/>
+   </query>
+   <!-- Destinatarios del correo de pedido nuevo. -->
+   <query id="getConsolaSuperusuarios" useConfig="ToolsDataSource">
+      <sql>select email from seg.users where coalesce(superusuario, false) = true order by email</sql>
+      <result outputType="json">{"superusuarios":{"usuario":[{"email":"$email"}]}}</result>
+   </query>
    <query id="getConsolaRegistros" useConfig="ToolsDataSource">
       <sql>select er.evento_id, to_char(er.fecha, 'YYYY-MM-DD HH24:MI') as fecha, er.tipo, er.empr_id, e.nombre as empresa, er.administrador, er.plan_id, pl.nombre as plan, pl.icono as plan_icono, er.origen, er.aprobacion, er.canal, er.resultado, er.reintentos from seg.eventos_registro er left join core.empresas e on e.empr_id = er.empr_id left join seg.planes pl on pl.plan_id = er.plan_id order by er.fecha desc limit 200</sql>
       <result outputType="json">{"registros":{"registro":[{"evento_id":"$evento_id","fecha":"$fecha","tipo":"$tipo","empr_id":"$empr_id","empresa":"$empresa","administrador":"$administrador","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","origen":"$origen","aprobacion":"$aprobacion","canal":"$canal","resultado":"$resultado","reintentos":"$reintentos"}]}}</result>
@@ -727,7 +824,7 @@
       <param name="resultado" sqlType="STRING"/>
    </query>
    <query id="setRegistroResolucion" useConfig="ToolsDataSource">
-      <sql>update seg.eventos_registro set aprobacion = :aprobacion, motivo_resolucion = :motivo, resuelto_por = :quien, resuelto_en = now() where evento_id = cast(:evento_id as bigint) returning 'ok' as resultado</sql>
+      <sql>update seg.eventos_registro set aprobacion = :aprobacion, motivo_resolucion = :motivo, quien_resolvio = :quien, resuelto_en = now() where evento_id = cast(:evento_id as bigint) returning 'ok' as resultado</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="evento_id" sqlType="STRING"/>
       <param name="aprobacion" sqlType="STRING"/>
@@ -776,7 +873,7 @@
       <call-query href="setConsolaEmpresa"><with-param name="empr_id" query-param="empr_id"/><with-param name="descripcion" query-param="descripcion"/><with-param name="cuit" query-param="cuit"/><with-param name="pais_id" query-param="pais_id"/><with-param name="contacto" query-param="contacto"/><with-param name="moneda" query-param="moneda"/><with-param name="idioma" query-param="idioma"/><with-param name="logo" query-param="logo"/></call-query>
    </resource>
    <resource method="PUT" path="/consola/empresa/plan">
-      <call-query href="setConsolaEmpresaPlan"><with-param name="empr_id" query-param="empr_id"/><with-param name="plan_id" query-param="plan_id"/><with-param name="vence" query-param="vence"/></call-query>
+      <call-query href="setConsolaEmpresaPlan"><with-param name="empr_id" query-param="empr_id"/><with-param name="plan_id" query-param="plan_id"/><with-param name="vence" query-param="vence"/><with-param name="origen" query-param="origen"/><with-param name="quien" query-param="quien"/><with-param name="motivo" query-param="motivo"/></call-query>
    </resource>
    <resource method="PUT" path="/consola/empresa/vencimiento">
       <call-query href="setConsolaEmpresaVencimiento"><with-param name="empr_id" query-param="empr_id"/><with-param name="vence" query-param="vence"/></call-query>
@@ -822,6 +919,19 @@
    </resource>
    <resource method="POST" path="/empresa/funcionalidades/desde-plan">
       <call-query href="setEmpresaFuncionalidadesDesdePlan"><with-param name="empr_id" query-param="empr_id"/><with-param name="plan_id" query-param="plan_id"/></call-query>
+   </resource>
+   <!-- ===== REQ-010 · Pedidos de plan (Consola) ===== -->
+   <resource method="GET" path="/consola/pedidos-plan">
+      <call-query href="getConsolaPedidosPlan"/>
+   </resource>
+   <resource method="GET" path="/consola/pedido-plan/{pedido_id}">
+      <call-query href="getConsolaPedidoPlan"><with-param name="pedido_id" query-param="pedido_id"/></call-query>
+   </resource>
+   <resource method="PUT" path="/consola/pedido-plan/resolucion">
+      <call-query href="setConsolaPedidoResolucion"><with-param name="pedido_id" query-param="pedido_id"/><with-param name="estado" query-param="estado"/><with-param name="quien" query-param="quien"/><with-param name="motivo" query-param="motivo"/></call-query>
+   </resource>
+   <resource method="GET" path="/consola/superusuarios">
+      <call-query href="getConsolaSuperusuarios"/>
    </resource>
 
    <!-- ================================================================ -->
