@@ -292,6 +292,21 @@ async def pendientes(con: psycopg.AsyncConnection) -> list[dict]:
     return [Propuesta(f["plan_id"], f["plan"]).tarjeta() for f in filas]
 
 
+def contexto_pendientes(tarjetas: list[dict]) -> str:
+    """Para Kuntur: los planes que propuso y esperan respuesta, con su contenido.
+
+    Prueba en navegador (2026-12-03, F36): con «Pedir cambios» Kuntur buscaba el
+    plan en Tareas (5 consultas de pedidos) y se quedaba sin vueltas: no sabía
+    que el plan es una propuesta que todavía no existe ahí.
+    """
+    if not tarjetas:
+        return ""
+    cuerpo = "\n".join("- " + json.dumps(t, ensure_ascii=False, default=str)[:3000] for t in tarjetas[:3])
+    return ("Planes de acción que propusiste y todavía esperan respuesta del administrador. NO están en "
+            "Tareas (no los busques ahí): si pide cambios, armá uno nuevo con la herramienta del plan, "
+            "partiendo de este y cambiando solo lo que pide:\n" + cuerpo)
+
+
 async def _pendiente(con: psycopg.AsyncConnection, plan_id: str) -> dict:
     try:
         uuid.UUID(plan_id)

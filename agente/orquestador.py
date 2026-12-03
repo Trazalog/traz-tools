@@ -273,6 +273,10 @@ class Orquestador:
                 mensajes.append({"role": "system", "content":
                                  "Planes de acción que el administrador no quiso en los últimos 90 días "
                                  "(no los vuelvas a proponer igual):\n" + "\n".join(lineas)})
+            texto_planes = planes.contexto_pendientes(await planes.pendientes(con))
+            if texto_planes:
+                mensajes.append({"role": "system", "content": texto_planes})
+                contexto += "\n\n" + texto_planes
             confirmadas = await cargas.confirmadas_recientes(con)
             if confirmadas:
                 texto_cargas = cargas.contexto_confirmadas(confirmadas)

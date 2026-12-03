@@ -390,3 +390,10 @@ def test_la_meta_que_fija_el_plan_no_la_bloquea_el_guardian():
     vista = [("kuntur_proponer_plan", json.dumps(planes.Propuesta("p-3", p).para_el_modelo(), ensure_ascii=False))]
     v = guardian.revisar("La meta: disponibilidad de 85 o más al 13/12.", tools=vista)
     assert not v.bloquear, v.sin_fuente
+
+
+def test_kuntur_sabe_que_planes_esperan_respuesta():
+    """Prueba en navegador 2026-12-03 (F36): con «Pedir cambios» buscaba el plan en Tareas."""
+    t = planes.contexto_pendientes([{"plan_id": "x", "pedido": "Plan chancadoras", "hitos": []}])
+    assert "Plan chancadoras" in t and "NO están en Tareas" in t
+    assert planes.contexto_pendientes([]) == ""
