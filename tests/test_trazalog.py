@@ -471,6 +471,7 @@ async def test_de_punta_a_punta_por_http(con, cur_con):  # noqa: F811
     async with AsyncClient(transport=ASGITransport(app=mod.app), base_url="http://t") as api:
         r = await api.get("/trazalog/yo", headers={"Authorization": _jwt(**EXPERTO)})
         assert r.status_code == 200 and r.json()["rol"] == "experto"
+        assert "mineria" in r.json()["industrias"] and "man" in r.json()["modulos"]
         r = await api.get("/trazalog/temas", headers={"Authorization": _jwt(**EXPERTO)})
         assert r.status_code == 200 and r.json()["temas"]
         r = await api.post("/trazalog/documentos", headers={"Authorization": _jwt(**EXPERTO)},

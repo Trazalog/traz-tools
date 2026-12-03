@@ -956,8 +956,12 @@ async def trazalog_yo(
     ident: Identidad = Depends(solo_trazalog("experto")),
     con: psycopg.AsyncConnection = Depends(conexion),
 ) -> dict:
-    """Quién entró y con qué rol: la consola arma el menú con esto."""
-    return {"rol": ident.rol_trazalog, "nick": ident.nick, "experto": await _experto(con, ident)}
+    """Quién entró y con qué rol: la consola arma el menú con esto.
+
+    Trae también las industrias y los módulos válidos, para que Dnato arme las
+    listas sin repetirlos (la lógica queda en el motor)."""
+    return {"rol": ident.rol_trazalog, "nick": ident.nick, "experto": await _experto(con, ident),
+            "industrias": list(trazalog.VERTICALES), "modulos": list(trazalog.MODULOS)}
 
 
 # --- temas -----------------------------------------------------------------
