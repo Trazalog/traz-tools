@@ -98,6 +98,7 @@ Un buen hecho:
 - **Tiene los números que dijo el experto.** Si no dio números, el hecho lo dice: *"según el criterio del operador"*.
 - **No inventa nada.** Si algo quedó a medias, se registra a medias. **Está prohibido completar con lo que te parece.**
 - **Es uno solo.** Si una respuesta trae tres cosas, son tres hechos.
+- **No se repite.** Una misma idea dicha de varias formas es **un** hecho: no la escribas dos veces con otras palabras («se cambia después de los 40 mm» y «el límite operativo es 40 mm» son lo mismo). El experto revisa cada frase, y las repetidas le hacen perder tiempo.
 
 Para cada hecho indicás:
 
