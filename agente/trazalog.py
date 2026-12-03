@@ -100,6 +100,77 @@ async def hecho_es_de(con: psycopg.AsyncConnection, hecho_id: int, experto_id: i
         raise PermissionError("Ese hecho no es de una entrevista tuya")
 
 
+# ======================================================= retomar entrevistas
+# En qué punto quedó una entrevista sin terminar, según su estado:
+#   abierta        -> «charla»:     sigue la conversación
+#   estructurando  -> «ordenar»:    el agente dio el tema por cubierto, falta ordenar
+#   en_validacion  -> «revision»:   ya está ordenada, falta que el experto revise
+_ETAPA = {"abierta": "charla", "estructurando": "ordenar", "en_validacion": "revision"}
+
+
+async def entrevistas_abiertas(con: psycopg.AsyncConnection, experto_id: int) -> list[dict]:
+    """Las entrevistas sin terminar de ESTE experto, la más nueva primero.
+    Las cerradas, las abandonadas y las de otros expertos no aparecen."""
+    async with con.cursor() as cur:
+        await cur.execute(
+            """
+            SELECT s.sesion_id::text AS sesion_id, s.tema_id, t.nombre AS tema, s.estado,
+                   s.fec_inicio,
+                   (SELECT count(*) FROM jsonb_array_elements(s.transcripcion) m
+                     WHERE m->>'rol' = 'experto') AS respuestas,
+                   (SELECT count(*) FROM agente.hecho h
+                     WHERE h.sesion_id = s.sesion_id AND h.estado_validacion = 'borrador') AS por_revisar
+            FROM agente.sesion_entrevista s
+            LEFT JOIN agente.tema t ON t.tema_id = s.tema_id
+            WHERE s.experto_id = %s AND s.estado = ANY(%s)
+            ORDER BY s.fec_inicio DESC
+            LIMIT 50
+            """, (experto_id, list(_ETAPA)))
+        filas = await cur.fetchall()
+    return [{**f, "etapa": _ETAPA[f["estado"]], "fec_inicio": f["fec_inicio"].isoformat()}
+            for f in filas]
+
+
+async def entrevista(con: psycopg.AsyncConnection, sesion_id: str, experto_id: int) -> dict:
+    """Todo lo necesario para retomar una entrevista donde quedó: la charla
+    hasta ahora, la última pregunta (si sigue la charla) y los hechos ya
+    ordenados (si está en revisión). Solo para el experto que la dio."""
+    await sesion_es_de(con, sesion_id, experto_id)
+    async with con.cursor() as cur:
+        await cur.execute(
+            """
+            SELECT s.sesion_id::text AS sesion_id, s.tema_id, t.nombre AS tema, s.estado,
+                   s.fec_inicio, s.transcripcion
+            FROM agente.sesion_entrevista s
+            LEFT JOIN agente.tema t ON t.tema_id = s.tema_id
+            WHERE s.sesion_id = %s
+            """, (sesion_id,))
+        s = await cur.fetchone()
+        await cur.execute(
+            """
+            SELECT hecho_id, contenido, confianza::float AS confianza, tipo_equipo, situacion,
+                   estado_validacion
+            FROM agente.hecho WHERE sesion_id = %s ORDER BY hecho_id
+            """, (sesion_id,))
+        hechos = await cur.fetchall()
+    if s["estado"] not in _ETAPA:
+        raise ValueError("Esa entrevista ya está terminada: no se puede retomar")
+
+    charla = [m for m in (s["transcripcion"] or []) if m.get("rol") in ("agente", "experto")]
+    ultima = charla[-1]["texto"] if charla and charla[-1]["rol"] == "agente" else None
+    from .entrevistador import INTERCAMBIOS_SUGERIDOS
+    return {
+        "sesion_id": s["sesion_id"], "tema_id": s["tema_id"], "tema": s["tema"],
+        "estado": s["estado"], "etapa": _ETAPA[s["estado"]],
+        "fec_inicio": s["fec_inicio"].isoformat(),
+        "charla": [{"rol": m["rol"], "texto": m["texto"]} for m in charla],
+        "pregunta": ultima if s["estado"] == "abierta" else None,
+        "intercambios": sum(1 for m in charla if m["rol"] == "experto"),
+        "sugeridos": INTERCAMBIOS_SUGERIDOS,
+        "hechos": [dict(h) for h in hechos],
+    }
+
+
 # ================================================================= temas
 _COLS_TEMA = """tema_id, tema_padre_id, nombre, descripcion, modulo, vertical, tipo_equipo,
     situacion, estado, prioridad, prioridad_manual,

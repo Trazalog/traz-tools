@@ -131,6 +131,8 @@ RUTAS_EXPERTO = [
     ("post", "/trazalog/temas/1/archivar", {}), ("post", "/trazalog/temas/1/orden", {"prioridad_manual": 10}),
     ("post", "/trazalog/documentos", {"nombre": "a.txt", "contenido_base64": "aG9sYQ=="}),
     ("get", "/trazalog/documentos", None), ("get", "/trazalog/entrevista/agenda", None),
+    ("get", "/trazalog/entrevista/abiertas", None),
+    ("get", "/trazalog/entrevista/00000000-0000-0000-0000-000000000001", None),
     ("post", "/trazalog/entrevista/iniciar", {"tema_id": 1}),
     ("post", "/trazalog/entrevista/responder", {"sesion_id": "x", "respuesta": "y"}),
     ("post", "/trazalog/entrevista/estructurar?sesion_id=x", None),
@@ -424,6 +426,57 @@ async def test_no_se_toca_la_entrevista_ni_el_hecho_de_otro(con, expertos):  # n
         await trazalog.sesion_es_de(con, r["sesion_id"], expertos[1])
     await trazalog.sesion_es_de(con, r["sesion_id"], expertos[0])
     await con.commit()
+
+
+async def test_retomar_lista_solo_las_mias_sin_terminar(con, expertos):  # noqa: F811
+    temas = await ent.agenda(con, limite=1)
+    llm = LLMFalso(["¿Cómo arrancás?", "¿Y después?"])
+    mia = await ent.iniciar(con, Config(), llm, expertos[0], temas[0].tema_id)
+    await ent.responder(con, Config(), llm, mia["sesion_id"], "Primero aislamos el equipo.")
+    cerrada = await ent.iniciar(con, Config(), LLMFalso(["¿Qué?"]), expertos[0], temas[0].tema_id)
+    await ent.cerrar_sesion(con, cerrada["sesion_id"])
+    ajena = await ent.iniciar(con, Config(), LLMFalso(["¿Qué?"]), expertos[1], temas[0].tema_id)
+
+    lista = {e["sesion_id"]: e for e in await trazalog.entrevistas_abiertas(con, expertos[0])}
+    assert mia["sesion_id"] in lista
+    assert cerrada["sesion_id"] not in lista
+    assert ajena["sesion_id"] not in lista
+    e = lista[mia["sesion_id"]]
+    assert e["etapa"] == "charla" and e["respuestas"] == 1 and e["tema"] == temas[0].nombre
+
+    r = await trazalog.entrevista(con, mia["sesion_id"], expertos[0])
+    assert r["pregunta"] == "¿Y después?" and r["intercambios"] == 1
+    assert [m["rol"] for m in r["charla"]] == ["agente", "experto", "agente"]
+    with pytest.raises(PermissionError):
+        await trazalog.entrevista(con, ajena["sesion_id"], expertos[0])
+    with pytest.raises(ValueError):
+        await trazalog.entrevista(con, cerrada["sesion_id"], expertos[0])
+    # Se retoma y se sigue: la charla continúa donde quedó.
+    await ent.responder(con, Config(), LLMFalso(["¿Algo más?"]), mia["sesion_id"], "Después medimos.")
+    assert (await trazalog.entrevista(con, mia["sesion_id"], expertos[0]))["pregunta"] == "¿Algo más?"
+    for sid in (mia["sesion_id"], ajena["sesion_id"]):
+        await ent.cerrar_sesion(con, sid)
+    await con.commit()
+
+
+async def test_retomar_en_la_revision_trae_los_hechos(con, expertos):  # noqa: F811
+    temas = await ent.agenda(con, limite=1)
+    llm = LLMFalso(["¿Cómo?", "¿Y?", json.dumps([{"contenido": "TEST Se aísla antes de medir.", "confianza": 0.7}])])
+    r = await ent.iniciar(con, Config(), llm, expertos[0], temas[0].tema_id)
+    await ent.responder(con, Config(), llm, r["sesion_id"], "Se aísla antes de medir.")
+    await ent.estructurar(con, Config(), llm, r["sesion_id"])
+    lista = {e["sesion_id"]: e for e in await trazalog.entrevistas_abiertas(con, expertos[0])}
+    assert lista[r["sesion_id"]]["etapa"] == "revision" and lista[r["sesion_id"]]["por_revisar"] == 1
+    d = await trazalog.entrevista(con, r["sesion_id"], expertos[0])
+    assert d["pregunta"] is None
+    assert [h["contenido"] for h in d["hechos"]] == ["TEST Se aísla antes de medir."]
+    await ent.cerrar_sesion(con, r["sesion_id"])
+    await con.commit()
+
+
+async def test_retomar_con_un_id_raro_ni_llega_a_la_base(api):
+    r = await _llamar(api, "get", "/trazalog/entrevista/no-es-un-id", None, EXPERTO)
+    assert r.status_code == 422
 
 
 async def test_feedback_de_todas_las_empresas_solo_para_el_curador(con, cur_con):  # noqa: F811

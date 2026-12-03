@@ -34,6 +34,7 @@ import base64
 import binascii
 import json
 import logging
+import uuid
 
 import psycopg
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -1066,6 +1067,30 @@ async def trazalog_agenda(
 ) -> dict:
     temas = await entrevistador.agenda(con, limite=min(limite, 100), vertical=vertical)
     return {"temas": [t.__dict__ for t in temas]}
+
+
+@app.get("/trazalog/entrevista/abiertas")
+async def trazalog_entrevistas_abiertas(
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """Las entrevistas sin terminar del experto que entra, para retomarlas."""
+    yo = await _experto(con, ident)
+    return {"entrevistas": await trazalog.entrevistas_abiertas(con, yo["experto_id"])}
+
+
+@app.get("/trazalog/entrevista/{sesion_id}")
+async def trazalog_entrevista(
+    sesion_id: uuid.UUID,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """Retomar: la charla hasta ahora y los hechos ya ordenados. 403 si es de otro."""
+    yo = await _experto(con, ident)
+    try:
+        return await trazalog.entrevista(con, str(sesion_id), yo["experto_id"])
+    except (ValueError, PermissionError) as e:
+        raise _invalido(e) from e
 
 
 @app.post("/trazalog/entrevista/iniciar")

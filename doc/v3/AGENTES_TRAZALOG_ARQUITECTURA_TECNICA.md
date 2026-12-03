@@ -745,6 +745,7 @@ Si falta cualquiera, responde 403.
 | `POST /trazalog/temas/{id}/orden` | Experto | Orden a mano (`prioridad_manual`, más alto = antes); `null` lo libera |
 | `POST /trazalog/documentos` · `GET /trazalog/documentos` | Experto | Subir PDF, Word (.docx), Excel (.xlsx), Markdown o texto, en base64, con industria, módulo y tema. Queda pendiente en la bandeja |
 | `GET /trazalog/entrevista/agenda` · `POST …/iniciar` · `…/responder` · `…/estructurar` · `…/validar` · `…/cerrar` | Experto | La entrevista de siempre; solo sobre las entrevistas y hechos propios |
+| `GET /trazalog/entrevista/abiertas` · `GET /trazalog/entrevista/{sesion_id}` | Experto | **Retomar** una entrevista cortada (pedido del PM, 2026-12-03): las propias sin terminar (en charla, para ordenar o en revisión) y, de una, la charla hasta ahora, la última pregunta y los hechos ya ordenados. La de otro experto da 403; una cerrada, 400 |
 | `GET /trazalog/validacion` · `POST /trazalog/validacion/opinar` | Experto | Opinar sobre lo que contó **otro** experto |
 | `GET /trazalog/curaduria` | Curador | Una sola bandeja: hechos de entrevistas, documentos y candidatos de Quirqui y Kuntur |
 | `POST /trazalog/curaduria/aprobar` | Curador | `{tipo, id, texto?}`: pasa a la base de su industria (con el texto corregido, si viene) |
