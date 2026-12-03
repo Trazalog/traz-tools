@@ -71,7 +71,58 @@ flowchart LR
 
 | Etapa | Qué | Se prueba con |
 |---|---|---|
-| 1 | Motor: recursos de documentos (Word y Excel incluidos), temas editables con orden a mano, bandeja de curaduría unificada y aprobación con permiso de curador | Pruebas automáticas |
-| 2 | Dnato: roles, empresa de Trazalog, menú y las cinco pantallas | Ronda de prueba nueva, con un experto y un curador de Trazalog |
+| 1 ✅ | Motor: recursos de documentos (Word y Excel incluidos), temas editables con orden a mano, bandeja de curaduría unificada y aprobación con permiso de curador | Pruebas automáticas |
+| 2 ✅ (falta tu OK, §6) | Dnato: roles, empresa de Trazalog, menú y las cinco pantallas | Ronda de prueba nueva, con un experto y un curador de Trazalog |
 | 3 | Tools: sacar «Capturar conocimiento» (y «Feedback del agente», si se aprueba D). Rehacer los bloques D y E del guion | La misma ronda |
 | 4 | Previsto, no se hace: delegar Faustino a un usuario del cliente | — |
+
+## 6. Etapa 2 hecha (2026-12-03): qué falta aprobar y cómo se prueba
+
+- **Rama de Dnato:** `feat/AGENTE-PRUEBAS-01-consola-trazalog` (base `develop-v3`), en la copia aparte `/mnt/win/dev/git/traz-v35/traz-comp-dnato-faustino`. Sin pedido de cambio todavía.
+- **Pantallas:** `consola/` → Inicio, Entrevistas, Documentos, Temas, Validación cruzada (experto y curador), Curaduría y Feedback de los agentes (solo curador). El menú de arriba muestra solo lo que le toca a cada rol, y el servidor lo vuelve a controlar en cada pedido.
+- **Rol:** la membresía en la empresa de Trazalog con rol «Experto Trazalog» o «Curador Trazalog» (decisión 54).
+
+### Lo que tenés que aprobar
+
+1. **ADR-016** ([../adr/ADR-016-permiso-consola-trazalog.md](../adr/ADR-016-permiso-consola-trazalog.md)): el permiso nuevo que Dnato emite para la consola. Es un cambio de identidad, por eso queda **propuesto**.
+2. **El cambio chico en el login de Dnato** (`Main::_finalizarLogin`, decisión 57). Análisis de impacto:
+   - **Qué cambia:** si en la sesión hay `volver_a` y es una dirección de la consola de ese mismo Dnato, se va ahí en vez de a Tools. Sin `volver_a`, todo sigue igual.
+   - **Quién lo usa:** el login web con una sola empresa y el paso de elegir empresa. El login de Claude (OAuth) no pasa por acá.
+   - **Quién pone `volver_a`:** solo `Consola.php`.
+   - **Riesgo:** que alguien arme una redirección hacia afuera. No puede, porque solo se aceptan direcciones que empiezan con la de la consola.
+
+### Cómo probarlo en tu máquina
+
+En la terminal local, con la VPN levantada:
+
+1. **Motor con los cambios:** cortá el motor con Ctrl + C y volvé a levantarlo con `scripts/dev/agentes-prueba/levantar.sh`, desde la copia de prueba de Tools.
+2. **Usuarios de Trazalog**, si no están. El script es repetible y no toca nada más:
+   ```
+   cd /mnt/win/dev/git/traz-v35/traz-tools-agentes-prueba && \
+   set -a && . ~/.agente-minero.env && . ~/.agentes-prueba.env && set +a && \
+   .venv-agente/bin/python scripts/dev/agentes-prueba/preparar_prueba.py --solo-trazalog
+   ```
+3. **En el navegador**, abrí `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/consola`.
+   - Entrá con `experto.trazalog@trazalog.local`, o con `curadora.trazalog@trazalog.local` para ver también Curaduría y Feedback.
+   - La clave es la de `PRUEBA_CLAVE` en `~/.agentes-prueba.env`.
+   - Después de entrar volvés solo a la consola.
+   - Si ya tenías la sesión abierta con otro usuario, tocá «Salir» primero.
+
+- ⚠️ La copia de Dnato usa **tus claves de firma y tus librerías locales**: se copió la carpeta `application/config/keys/` y se enlazó `vendor/` desde tu copia principal de Dnato. Nada de eso se guarda en git.
+- Las pantallas se probaron con pedidos al servidor (más abajo). **Todavía no se miraron en un navegador de verdad**: esa es tu ronda.
+
+### Qué se probó (2026-12-03, contra un motor aparte en el 8098 y la base de prueba)
+
+- Entrar sin sesión manda al login, y el login vuelve a la consola.
+- El experto ve 4 pantallas y la curadora 6. El experto que pide Curaduría o Feedback recibe «solo para el rol Curador Trazalog».
+- Un usuario de un cliente (el operario de la 191) recibe «la consola es solo con la empresa de Trazalog».
+- Pedidos sin la marca de la pantalla, pedidos con GET, acciones que no están en la lista o números falsos: todos rechazados.
+- Por el pasamanos, de punta a punta y con la IA real:
+  1. alta, edición, orden a mano, archivar, volver a la agenda y liberar un tema;
+  2. subir un Word;
+  3. una entrevista completa: empezar, responder, ordenar, revisar y cerrar;
+  4. la opinión de la curadora sobre el hecho del experto;
+  5. la bandeja de curaduría, que mostró el hecho y el documento;
+  6. aprobar el hecho (pasó al conocimiento) y descartar el documento;
+  7. ver el feedback de todas las empresas.
+- Lo que se cargó para la prueba («PRUEBA CONSOLA») se borró después de la base de prueba.
