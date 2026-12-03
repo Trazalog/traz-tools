@@ -1,5 +1,8 @@
 # REQ-008 · Análisis de impacto del núcleo
 
+> **Aprobado por Pablo (desarrollador) el 2026-12-02.** Habilita las Tareas 4 a 11 del plan
+> bajo su responsabilidad. No hay aprobación de Rodolfo registrada en este documento.
+
 Qué toca REQ-008 del sistema que hoy usa la producción, quién lo consume y qué se puede romper. Lo
 aprueba Rodolfo **antes** de construir las Tareas 4 a 11 del plan.
 
