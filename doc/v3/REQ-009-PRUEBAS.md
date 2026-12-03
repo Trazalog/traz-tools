@@ -1,0 +1,79 @@
+# REQ-009 · Resultado de pruebas
+
+Fecha: 2026-12-03. Todo lo que dice "OK" se ejecutó de verdad; lo que no se pudo
+ejecutar queda dicho con el error real.
+
+## 1. Base de datos (DEV `tools_prod_t` @ 10.142.0.13)
+
+| Prueba | Resultado |
+|---|---|
+| Aplicar `REQ-009-menus.sql` en una transacción | **OK** |
+| Aplicar `REQ-009-M4-hijas.sql` | **OK** — 3.015 filas nuevas, 3.979 totales |
+| Variable `menu_resuelto_en_tools` | **OK** — creada con `no` |
+| R3 de una persona (empresa 223) | **OK** — 17 opciones |
+| R3 de un rol (empresa 223) | **OK** — 17 opciones |
+| R3 predeterminado / "todos" (empresa 223) | **OK** — 17 opciones en los dos modos |
+| R3 de una persona (empresa 172) | **OK** — 14 opciones |
+| Crear menú, asignar a rol, resolver, duplicar y dar de baja (transacción + `ROLLBACK`) | **OK** — todas las funciones `ok`, auditoría escrita |
+| Vuelta atrás M-4 dentro de transacción | **OK** — `3.015 → 0`; con `ROLLBACK` quedaron las 3.015 |
+| Vuelta atrás base dentro de transacción | **OK** — 0 columnas, 0 funciones, 0 variable; con `ROLLBACK` volvió todo |
+| M-8 en DEV | **43 diferencias, todas explicadas**: 15 `apagada_en_empresa`, 28 `otro_plan`; 0 `revisar_acceso_r2` |
+
+Detalle de la corrida: `doc/v3/administracion/sql/REQ-009-corrida-DEV-2026-12-03.md`.
+Listado de las 43 diferencias de M-8: `doc/v3/administracion/sql/REQ-009-M8-resultado-DEV-2026-12-03.md`.
+
+## 2. DataService (`ADMDataService.dbs`)
+
+| Prueba | Resultado |
+|---|---|
+| XML del DataService | **OK** — parsea, 80 queries, 82 recursos, sin rutas duplicadas |
+| SQL de `getMenus`, `getMenu`, `getEmpresaRoles`, `getEmpresaPersonasMenus`, `getMenusAsignaciones`, `getMenusCon`, `getMenuResueltoPersona`, `getMenuResueltoRol`, `getMenuResueltoPredeterminado` contra DEV | **OK** — todas devuelven filas o vacío sin error |
+| `.car` generado | **OK** — `target/ToolsAPIProject_1.0.0.car`; se verificó que adentro está el `ADMDataService.dbs` con las consultas nuevas |
+| `./mvnw clean install` | **FALLA** por el entorno: `maven-install-plugin` no puede escribir `C:\Users\usuario\.m2\...\ToolsAPIProject-1.0.0.car` (`Acceso denegado`). Es una restricción del aislamiento, no del código. |
+| Desplegar el `.car` al MI local | **NO SE PUDO** — la copia a `~/.wso2-mi/.../carbonapps/` también da `Acceso denegado`. El DataService nuevo **no está desplegado**. |
+| `scripts/dev/rebuild-and-deploy-mi.sh` | **NO SE PUDO EJECUTAR** — Windows `bash.exe` y Git Bash fallan al arrancar: `couldn't create signal pipe, Win32 error 5` (aislamiento del entorno). |
+
+> Consecuencia: las pruebas de R3 se hicieron llamando a las funciones de base
+> directamente, no por HTTP contra el MI. Falta desplegar y repetir el smoke por
+> `:8290`.
+
+## 3. Módulo (`traz-comp-adm`)
+
+| Prueba | Resultado |
+|---|---|
+| `php -l` de `Portal.php`, `Servicios.php`, `Menus.php`, `MenuResuelto.php`, `portal_menus.php`, `portal_funcionalidades.php` | **OK** |
+| `Portal::menus` arma roles/personas/menús/panel | **No ejecutado por HTTP** — no hay Apache local |
+| `GET servicios/menu-resuelto` | **No ejecutado por HTTP** — no hay Apache local |
+| Aviso de Funcionalidades (modal) | **No ejecutado por navegador** — no hay Apache local |
+
+## 4. DocTest
+
+| Prueba | Resultado |
+|---|---|
+| `npm run typecheck` | **OK** |
+| `npm run validate:catalog` | **NO SE PUDO** — `tsx/esbuild` lanza `spawn EPERM` por el aislamiento del entorno |
+| `npm run doctest -- --entorno local` | **NO SE PUDO** — no hay Apache local (`localhost/traz-tools` no responde) ni MI en `:8290` |
+
+Specs nuevos (escritos, **no verdes**):
+
+| Caso | Spec | Estado del caso |
+|---|---|---|
+| ADM-UC-130 | `ADM-UC-130.menus-constructor.spec.ts` | `borrador` |
+| ADM-UC-131 | `ADM-UC-131.menus-asignaciones.spec.ts` | `borrador` |
+| ADM-UC-132 | `ADM-UC-132.menus-ver-como.spec.ts` | `borrador` |
+| ADM-UC-133 | `ADM-UC-133.funcionalidades-aviso.spec.ts` | `borrador` |
+| ADM-UC-134 | `ADM-UC-134.m4.spec.ts` | `borrador` — `fixme` (operativo, copia de DEMO) |
+| ADM-UC-135 | `ADM-UC-135.tools-menu.spec.ts` | `borrador` — `fixme` (núcleo sin aprobación) |
+
+**Por qué no están en verde:** los seis casos siguen en `borrador` en el catálogo; la
+regla del repo dice que una prueba no cuelga de un caso en borrador, y la validación
+la hace Rodolfo. Además ADM-UC-135 depende de la Tarea 13, que está frenada.
+
+## 5. Lo que falta para poder decir "REQ-009 terminado"
+
+1. Aprobación de Rodolfo del análisis de impacto (`IMPACTO_MENU_RESUELTO_REQ009.md`) y
+   de la decisión sobre el comodín `TODOS`.
+2. Implementar la Tarea 13 (núcleo de Tools) y probar ADM-UC-135.
+3. Validar los casos 130 a 135 y correr DocTest en un entorno con Apache + MI.
+4. Desplegar el `.car` en el MI local y repetir los smoke por HTTP.
+5. Correr M-8 en una copia de DEMO.
