@@ -116,6 +116,17 @@ def test_un_valor_fijo_completa_una_columna_que_la_planilla_no_tiene():
     assert {f["tipo"] for f in filas} == {"Insumo"}
 
 
+def test_un_valor_distinto_segun_la_fila():
+    """Prueba en navegador 2026-12-03 (H-29): «EPP para los tres primeros, insumo para los otros dos»."""
+    sin_rubro = {k: v for k, v in MAPEO.items() if k != "tipo"}
+    filas = planillas.transformar(_planilla(), "Articulos", sin_rubro, {"tipo": "Insumo"},
+                                  {"tipo": {"2": "EPP"}})
+    assert [f["tipo"] for f in filas][0] == "EPP" and {f["tipo"] for f in filas[1:]} == {"Insumo"}
+    # Sin valor fijo, las filas que no tienen el suyo quedan con el problema a la vista.
+    with pytest.raises(planillas.PlanillaInvalida, match="falta tipo"):
+        planillas.transformar(_planilla(), "Articulos", sin_rubro, None, {"tipo": {"2": "EPP"}})
+
+
 @pytest.mark.parametrize("contenido,mensaje", [
     ("Código;Detalle;Unidad;Rubro;Mínimo\nA1;Guante;;EPP;1\nA2;Casco;Unidad;EPP;x\n",
      r"fila 2: falta unidad_medida; fila 3: punto_pedido tiene que ser un número entero"),
