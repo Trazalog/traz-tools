@@ -37,5 +37,7 @@ DELETE FROM core.tablas WHERE tabla = 'menu_resuelto_en_tools' AND empr_id IS NU
 
 DROP FUNCTION IF EXISTS seg.menu_guardar(integer, integer, varchar, text, text, varchar);
 DROP FUNCTION IF EXISTS seg.auditoria_agregar(varchar, integer, varchar, varchar, varchar, text);
+DROP FUNCTION IF EXISTS seg.menu_guardar(integer, integer, varchar, text, varchar, varchar);
+DROP FUNCTION IF EXISTS seg.auditoria_agregar(varchar, integer, varchar, varchar, varchar, varchar);
 
 COMMIT;

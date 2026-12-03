@@ -832,4 +832,36 @@ END;
 $$;
 
 
+CREATE OR REPLACE FUNCTION seg.menu_guardar(
+    p_menu_id integer,
+    p_empr_id integer,
+    p_nombre varchar,
+    p_descripcion text,
+    p_items varchar,
+    p_quien varchar
+) RETURNS text
+LANGUAGE sql
+AS $$
+    SELECT seg.menu_guardar($1, $2, $3, $4, $5::jsonb, $6);
+$$;
+
+CREATE OR REPLACE FUNCTION seg.auditoria_agregar(
+    p_quien varchar,
+    p_empr_id integer,
+    p_accion varchar,
+    p_entidad varchar,
+    p_identificador varchar,
+    p_detalle varchar
+) RETURNS text
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    INSERT INTO seg.auditoria (quien, empr_id, accion, entidad, identificador, detalle)
+    VALUES (p_quien, p_empr_id, p_accion, p_entidad, p_identificador,
+            CASE WHEN p_detalle IS NULL OR btrim(p_detalle) = '' THEN NULL
+                 ELSE p_detalle::jsonb END);
+    RETURN 'ok';
+END;
+$$;
+
 COMMIT;
