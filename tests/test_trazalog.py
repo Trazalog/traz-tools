@@ -219,14 +219,32 @@ async def test_sin_usuario_de_base_curador_la_curaduria_responde_503(monkeypatch
     assert "AGENTE_DB_CURADOR_USER" in r.json()["detail"]
 
 
-async def test_las_rutas_viejas_de_entrevista_siguen_andando(api):
-    """/entrevista/* no cambió: sigue pidiendo solo un token (la etapa 3 la saca de Tools)."""
-    import agente.api as mod
-    rutas = {r.path for r in mod.app.routes}
-    assert {"/entrevista/agenda", "/entrevista/iniciar", "/entrevista/opinar"} <= rutas
+async def test_las_rutas_viejas_de_faustino_ya_no_existen(api):
+    """Etapa 3: /entrevista/* y /admin/feedback se retiraron (cualquier token de
+    cliente podía escribir entrevistas por ahí). Un cliente recibe 404."""
+    cliente = {"empr_id": 191, "usr_id": 77, "preferred_username": "TEST cliente"}
+    for metodo, ruta in (("post", "/entrevista/iniciar"), ("get", "/entrevista/agenda"),
+                         ("post", "/entrevista/opinar"), ("get", "/admin/feedback")):
+        r = await getattr(api, metodo)(ruta, headers={"Authorization": _jwt(**cliente)})
+        assert r.status_code == 404, (ruta, r.status_code)
 
 
 # ===================================================== 3. contra la base
+async def _tema_prueba(con):
+    """Un tema propio de estas pruebas. Cerrar una entrevista con algo validado
+    marca el tema como cubierto, y eso queda (el motor confirma por dentro): con
+    el primer tema de la agenda se ensuciaban los temas sembrados."""
+    from types import SimpleNamespace
+    async with con.cursor() as cur:
+        await cur.execute(
+            "INSERT INTO agente.tema (nombre, modulo, prioridad, vertical) "
+            "VALUES ('TEST Tema de las pruebas de la consola', 'man', 1, 'general') "
+            "ON CONFLICT (nombre) DO UPDATE SET estado = 'pendiente' RETURNING tema_id")
+        tid = (await cur.fetchone())["tema_id"]
+    await con.commit()
+    return SimpleNamespace(tema_id=tid, nombre="TEST Tema de las pruebas de la consola")
+
+
 @pytest.fixture
 async def cur_con():
     """Conexión con el usuario de base curador, o se saltea."""
@@ -372,7 +390,7 @@ async def test_candidato_de_quirqui_y_kuntur_se_aprueba_corregido(con, cur_con):
 
 
 async def _hecho_validado(con, experto_id, texto):
-    temas = await ent.agenda(con, limite=1)
+    temas = [await _tema_prueba(con)]
     llm = LLMFalso(["¿Cómo?", "¿Y después?", json.dumps([{"contenido": texto, "confianza": 0.8}])])
     r = await ent.iniciar(con, Config(), llm, experto_id, temas[0].tema_id)
     await ent.responder(con, Config(), llm, r["sesion_id"], "Lo hacemos así en la planta.")
@@ -420,7 +438,7 @@ async def test_el_experto_es_quien_entra(con):  # noqa: F811
 
 
 async def test_no_se_toca_la_entrevista_ni_el_hecho_de_otro(con, expertos):  # noqa: F811
-    temas = await ent.agenda(con, limite=1)
+    temas = [await _tema_prueba(con)]
     r = await ent.iniciar(con, Config(), LLMFalso(["¿Cómo?"]), expertos[0], temas[0].tema_id)
     with pytest.raises(PermissionError):
         await trazalog.sesion_es_de(con, r["sesion_id"], expertos[1])
@@ -429,7 +447,7 @@ async def test_no_se_toca_la_entrevista_ni_el_hecho_de_otro(con, expertos):  # n
 
 
 async def test_retomar_lista_solo_las_mias_sin_terminar(con, expertos):  # noqa: F811
-    temas = await ent.agenda(con, limite=1)
+    temas = [await _tema_prueba(con)]
     llm = LLMFalso(["¿Cómo arrancás?", "¿Y después?"])
     mia = await ent.iniciar(con, Config(), llm, expertos[0], temas[0].tema_id)
     await ent.responder(con, Config(), llm, mia["sesion_id"], "Primero aislamos el equipo.")
@@ -460,7 +478,7 @@ async def test_retomar_lista_solo_las_mias_sin_terminar(con, expertos):  # noqa:
 
 
 async def test_retomar_en_la_revision_trae_los_hechos(con, expertos):  # noqa: F811
-    temas = await ent.agenda(con, limite=1)
+    temas = [await _tema_prueba(con)]
     llm = LLMFalso(["¿Cómo?", "¿Y?", json.dumps([{"contenido": "TEST Se aísla antes de medir.", "confianza": 0.7}])])
     r = await ent.iniciar(con, Config(), llm, expertos[0], temas[0].tema_id)
     await ent.responder(con, Config(), llm, r["sesion_id"], "Se aísla antes de medir.")
