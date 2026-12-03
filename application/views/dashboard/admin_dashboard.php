@@ -154,6 +154,7 @@
 
   <!-- ===== SECTOR B: KPIs ===== -->
   <div id="tz-kpis-wrap">
+  <?php $this->load->view('dashboard/objetivos'); ?>
   <div class="tz-section-title">Indicadores de tu operación <span class="tz-reorder-hint">— arrastrá las cajas para reordenarlas</span></div>
   <div class="tz-kpis">
     <?php foreach($kpis as $k): $fuente = isset($k['fuente']) ? $k['fuente'] : 'tools'; ?>
@@ -194,7 +195,6 @@
     <?php endforeach; ?>
   </div>
 
-  <?php $this->load->view('dashboard/objetivos'); ?>
   </div><!-- /#tz-kpis-wrap -->
 
 </div>
