@@ -102,3 +102,25 @@ con Apache + MI para correrla.
 `REST::callAPI`, porque esa librería corta la página ante un fallo de conexión y acá
 el requisito es dibujar el menú de hoy. Queda anotado en el commit y en
 `REQ-009-DECISIONES.md`.
+
+## 7. Flujo completo en MI local (2026-12-03)
+
+Se levantó una copia del MI 4.5 con el `.dbs` corregido y un datasource propio
+apuntando a la base de DEV. Resultados:
+
+| Operación | Resultado |
+|---|---|
+| `GET /version` | **200** — `adm-afc512aa` |
+| `POST /menu` (crear) | **200** — menú creado |
+| `GET /empresa/{id}/menus` | **200** — lista con el menú |
+| `GET /menu/{id}/empresa/{id}` | **200** — `{"menu":{"item":[...]}}`, cabecera repetida por fila |
+| `PUT /menu/asignacion` (rol) | **200** — asignación creada |
+| `GET /menu-resuelto/rol/...` | **200** — origen `rol`, opción visible |
+| `GET /menu-resuelto/{email}/...` | **200** — resuelve por el rol de la persona |
+| `POST /menu/copia` | **200** — copia creada |
+| `PUT /menu/baja` | **200** — baja lógica |
+| `POST /auditoria` | **200** — `ok` |
+
+Con esto el backend de menús queda probado de punta a punta. Lo que falta es que
+DEV cargue este mismo `.dbs` (hoy sigue con el artefacto viejo) y la validación de
+las pantallas con un usuario real.
