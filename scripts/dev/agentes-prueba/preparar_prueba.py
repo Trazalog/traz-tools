@@ -100,6 +100,14 @@ EXPERTOS = [
 ]
 
 
+PRACTICA_CLIENTE = ("Plan de acción que mejoró la disponibilidad de las chancadoras en una empresa de minería. "
+                    "Etapas: inspección de mantos y anillo de ajuste; preventivo cada 200 horas; "
+                    "stock mínimo de mantos. Tareas: medir con galga en 4 puntos; registrar horas de operación; "
+                    "pedir mantos al llegar al punto de pedido.")
+PRACTICA_EVIDENCIA = {"origen": "plan_accion", "indicador": "disponibilidad_equipos", "mejor": True,
+                      "resultado": "mejoro", "vertical": "mineria"}
+
+
 def env(k: str) -> str:
     v = os.environ.get(k)
     if not v:
@@ -199,7 +207,17 @@ def sembrar_agentes(usuarios_ids: dict[str, int], empr_nueva: int) -> None:
             c.execute("""INSERT INTO agente.experto (nombre, usr_id, especialidad)
                          SELECT %s, %s, %s WHERE NOT EXISTS (SELECT 1 FROM agente.experto WHERE nombre = %s)""",
                       (nombre, usuarios_ids.get(nick), esp, nombre))
-    print(f"  191 con perfil de minería; {EMPRESA_NUEVA} ({empr_nueva}) sin perfil; {len(EXPERTOS)} expertos")
+        # Una práctica que Kuntur vio funcionar en un cliente, esperando a la
+        # curadora (pestaña «Aprendido en los clientes» de la consola, bloque E).
+        # En la prueba local las mediciones no corren solas: sin esto la pestaña
+        # queda vacía (prueba en navegador 2026-12-03). Mismo formato que
+        # agente/evaluacion.py:candidato_de.
+        c.execute("""INSERT INTO agente.candidato (contenido, origen, evidencia, situacion, propuesto_por)
+                     SELECT %s, 'plan_accion', %s::jsonb, 'plan_accion_que_funciono', 'Kuntur'
+                     WHERE NOT EXISTS (SELECT 1 FROM agente.candidato WHERE contenido = %s)""",
+                  (PRACTICA_CLIENTE, json.dumps(PRACTICA_EVIDENCIA), PRACTICA_CLIENTE))
+    print(f"  191 con perfil de minería; {EMPRESA_NUEVA} ({empr_nueva}) sin perfil; {len(EXPERTOS)} expertos;"
+          " 1 práctica de un cliente para curar")
 
 
 # ------------------------------------------------------------- Tools (DEV)
