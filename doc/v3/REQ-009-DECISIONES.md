@@ -98,16 +98,16 @@ devolvería como texto escapado.
   copiar a `~/.m2` por **acceso denegado del aislamiento del entorno**. No se pudo
   desplegar el `.car` al MI local (misma causa). Ver `REQ-009-PRUEBAS.md`.
 
-## 5. Preguntas abiertas (no resueltas)
+## 5. Estado de las puertas
 
-1. **Comodín `TODOS` de `seg.menues_users_vw`.** En DEV la vista reparte permisos con
-   filas de `"group"` vacío y `role = 'Admin'/'Administrador'`, además de `TODOS`.
-   R2/R3 leen `seg.memberships_menues` y no ven esas filas. Pasar R2 a leer la vista
-   cambia el alcance de accesos de **todas** las empresas: es decisión funcional de
-   Rodolfo. Mientras tanto, M-8 deja esas diferencias marcadas.
-2. **Aprobación del análisis de impacto y de la Tarea 13 (núcleo).** Sin el OK de
-   Rodolfo no se toca `Dash.php`, `Dashs.php` ni `menu_helper.php`. La variable
-   `menu_resuelto_en_tools` quedó creada en `'no'`, pero **nadie la lee todavía**.
+1. **Comodín `TODOS` de `seg.menues_users_vw` — aprobado por Pablo el 2026-12-03.**
+   En DEV la vista reparte permisos con filas de `"group"` vacío y
+   `role = 'Admin'/'Administrador'`, además de `TODOS`. En esta entrega R3 sigue
+   leyendo `seg.memberships_menues`; M-8 no encontró diferencias atribuibles al
+   comodín. Cambiar R3 a la vista es un cambio de función de base aparte.
+2. **Análisis de impacto y Tarea 13 (núcleo) — aprobados e implementados.** `Dash.php`,
+   `Dashs.php` y `menu_helper.php` ya leen `menu_resuelto_en_tools` y dibujan el menú
+   resuelto, con respaldo al menú de hoy. La variable sigue en `'no'` por defecto.
 3. **Casos `ADM-UC-130` a `135` en borrador.** Falta la validación de Rodolfo para
    habilitar los specs y darlos por verdes.
 4. **M-8 en copia de DEMO.** El script está listo; falta correrlo en la copia y que
@@ -116,8 +116,24 @@ devolvería como texto escapado.
 ## 6. Descartado
 
 - Recrear `seg.menus_*` o tocar `seg.memberships_menues`.
-- Modificar `COREDataService.dbs` o `menu()` de `menu_helper.php`.
+- Cambiar la lógica de `menu()` o `COREDataService.dbs`: `menu()` solo suma los
+  atributos de prueba; la lógica del menú de hoy queda intacta.
 - Guardar el menú predeterminado como un menú custom.
 - Resolver R3 en PHP: habría dos reglas distintas (módulo y Tools).
 - Cachear el menú resuelto: RNF-06 pide ≤ 60 s y sin cache se cumple.
-- Hacer commits o push: no lo pidió la instrucción.
+
+## 7. Tarea 13 implementada (2026-12-03)
+
+- `Dash::index` consulta `menu_resuelto_en_tools` con `Tablas->obtenerTabla`; solo
+  con `si` usa el menú nuevo.
+- `Dashs::obtenerMenuResuelto()` llama al recurso con **3 s** de tiempo máximo por
+  cURL directo. **Por qué no `REST::callAPI`:** ante un fallo de conexión esa
+  librería dispara `trigger_error(E_USER_ERROR)` y corta la página; acá el requisito
+  es caer al menú de hoy.
+- `menu_resuelto()` escapa etiquetas e íconos, arma los mismos grupos del menú de hoy
+  y muestra lo de otro plan sombreado, en cursiva y sin navegar.
+- Respaldo: si el servicio falla, tarda, devuelve algo inválido o no trae opciones,
+  se dibuja `menu()` y se registra el motivo y los milisegundos.
+- `menu()` y `menu_resuelto()` llevan `data-testid="adm-tools-menu"` y
+  `data-origen="respaldo|resuelto"` para ADM-UC-135.
+- No se tocó `layout/Admin.php`; el estilo va en el HTML del helper.

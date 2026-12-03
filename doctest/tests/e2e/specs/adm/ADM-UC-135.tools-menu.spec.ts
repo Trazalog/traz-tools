@@ -2,10 +2,9 @@
  * Caso de uso: ADM-UC-135 — Ver en Tools el menú que me toca
  * Catálogo: catalogo/adm/ADM-UC-135.yaml (estado: borrador)
  *
- * ⛔ FRENADO: la Tarea 13 (núcleo de Tools: Dash.php, Dashs.php, menu_helper.php)
- * necesita la aprobación de Rodolfo del análisis de impacto
- * (doc/v3/administracion/IMPACTO_MENU_RESUELTO_REQ009.md). Hasta entonces no se
- * toca el núcleo y esta prueba queda deshabilitada.
+ * ⏸️ PENDIENTE: la Tarea 13 (núcleo de Tools) ya está implementada y aprobada
+ * (doc/v3/administracion/IMPACTO_MENU_RESUELTO_REQ009.md), pero el caso sigue en
+ * borrador y falta un ambiente con Apache + MI para correr la prueba.
  */
 
 import { expect, test } from '../../fixtures/auth.ts';

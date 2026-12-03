@@ -1,8 +1,9 @@
 # REQ-009 · Tarea 1 — Análisis de impacto del menú lateral de Tools (núcleo)
 
-Estado: **pendiente de aprobación de Rodolfo**. Este documento no autoriza por sí solo
-la Tarea 13; sin la aprobación explícita, `Dash.php`, `Dashs.php` y `menu_helper.php`
-**no se tocan**.
+Estado: **aprobado por Pablo (desarrollador) el 2026-12-03**, incluido el tratamiento
+del comodín `TODOS`. Con esa aprobación se implementó la Tarea 13 en `Dash.php`,
+`Dashs.php` y `menu_helper.php`, con la variable `menu_resuelto_en_tools` en `no` por
+defecto.
 
 ## 1. Qué cambia (cuando se apruebe y se encienda la variable)
 
@@ -67,9 +68,31 @@ la Tarea 13; sin la aprobación explícita, `Dash.php`, `Dashs.php` y `menu_help
 - `regresion` en verde con la variable encendida, en la copia de DEMO.
 - Medición del tiempo de `Dash::index` antes/después.
 
-## 6. Conclusión
+## 6. Aprobación y cierre (2026-12-03)
 
-El cambio es **aditivo y apagado por defecto**; la vuelta atrás es una variable. El
-único punto que no puedo decidir solo es el **comodín `TODOS`** de la vista y el
-reemplazo de la regla de dibujo: cambia qué opciones ve cada rol en producción. Por
-eso la Tarea 13 queda **frenada** hasta la aprobación de Rodolfo.
+Pablo aprobó el análisis y el tratamiento del comodín `TODOS`. La Tarea 13 quedó
+implementada así:
+
+- `Dash::index` lee `menu_resuelto_en_tools`; si no vale `si`, todo sigue como hoy.
+- `Dashs::obtenerMenuResuelto()` pide el recurso con **3 segundos** de tiempo máximo
+  y no usa `REST::callAPI` porque esa librería aborta la página ante un fallo de
+  conexión; acá hace falta caer al menú de hoy.
+- `menu_resuelto()` dibuja la misma estructura (`ul.sidebar-menu`, `li.treeview`,
+  `treeview-menu`, `linkTo`) sin la regla "si ningún hijo está habilitado se muestran
+  todos". Las opciones de otro plan van sombreadas, en cursiva, con el ícono y el
+  nombre del plan, y no navegan.
+- `menu()` quedó igual: solo se le agregaron `data-testid="adm-tools-menu"` y
+  `data-origen="respaldo"` para la prueba. `menu_resuelto()` marca
+  `data-origen="resuelto"`.
+- El estilo va en un `<style>` propio; `layout/Admin.php` no cambió.
+
+**Comodín:** en esta entrega R3 sigue leyendo `seg.memberships_menues`; no se cambió
+a la vista. La comparación M-8 en DEV no encontró diferencias atribuibles al comodín.
+Si se decide que R3 lea `seg.menues_users_vw`, es un cambio de función de base aparte,
+con su propia corrida y vuelta atrás.
+
+## 7. Conclusión
+
+El cambio es **aditivo y apagado por defecto**; la vuelta atrás es la variable en
+`no`. Falta la prueba funcional en un ambiente con Apache y el servicio de datos
+desplegado (ver `doc/v3/REQ-009-PRUEBAS.md`).

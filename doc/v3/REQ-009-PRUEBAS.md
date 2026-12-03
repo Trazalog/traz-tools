@@ -63,17 +63,36 @@ Specs nuevos (escritos, **no verdes**):
 | ADM-UC-132 | `ADM-UC-132.menus-ver-como.spec.ts` | `borrador` |
 | ADM-UC-133 | `ADM-UC-133.funcionalidades-aviso.spec.ts` | `borrador` |
 | ADM-UC-134 | `ADM-UC-134.m4.spec.ts` | `borrador` — `fixme` (operativo, copia de DEMO) |
-| ADM-UC-135 | `ADM-UC-135.tools-menu.spec.ts` | `borrador` — `fixme` (núcleo sin aprobación) |
+| ADM-UC-135 | `ADM-UC-135.tools-menu.spec.ts` | `borrador` — `fixme` (núcleo ya implementado; falta el ambiente y validar el caso) |
 
 **Por qué no están en verde:** los seis casos siguen en `borrador` en el catálogo; la
 regla del repo dice que una prueba no cuelga de un caso en borrador, y la validación
-la hace Rodolfo. Además ADM-UC-135 depende de la Tarea 13, que está frenada.
+la hace Rodolfo. ADM-UC-135 ya tiene la Tarea 13 implementada, pero falta el ambiente
+con Apache + MI para correrla.
 
 ## 5. Lo que falta para poder decir "REQ-009 terminado"
 
-1. Aprobación de Rodolfo del análisis de impacto (`IMPACTO_MENU_RESUELTO_REQ009.md`) y
-   de la decisión sobre el comodín `TODOS`.
-2. Implementar la Tarea 13 (núcleo de Tools) y probar ADM-UC-135.
+1. ~~Aprobación del análisis de impacto y del comodín `TODOS`.~~ **Aprobados por
+   Pablo el 2026-12-03.**
+2. ~~Implementar la Tarea 13 (núcleo de Tools).~~ **Implementada** (ver sección 6).
+   Falta la prueba funcional de ADM-UC-135 en un ambiente real.
 3. Validar los casos 130 a 135 y correr DocTest en un entorno con Apache + MI.
 4. Desplegar el `.car` en el MI local y repetir los smoke por HTTP.
-5. Correr M-8 en una copia de DEMO.
+5. Correr M-8 en una copia de DEMO y que Rodolfo autorice encender la variable.
+
+## 6. Tarea 13 (núcleo) — verificación local
+
+| Prueba | Resultado |
+|---|---|
+| `php -l` de `Dash.php`, `Dashs.php`, `menu_helper.php` | **OK** |
+| Render de `menu_resuelto()` con grupos, opciones visibles, opción de otro plan, ícono emoji y etiqueta con `<script>` | **OK** — 1.611 bytes, HTML bien formado |
+| `menu()` de respaldo conserva su estructura y suma `data-origen="respaldo"` | **OK** |
+| Escape de etiquetas e íconos | **OK** — `<script>` sale como `&lt;script&gt;` |
+| Menú vacío devuelve cadena vacía (para forzar respaldo) | **OK** |
+| `Dash::index` con la variable en `no` | **No ejecutado por HTTP** — no hay Apache local |
+| `Dash::index` con la variable en `si` y servicio caído (respaldo + log) | **No ejecutado por HTTP** — no hay MI local desplegado con este recurso |
+
+**Decisión técnica:** el pedido al servicio usa cURL directo con 3 s, no
+`REST::callAPI`, porque esa librería corta la página ante un fallo de conexión y acá
+el requisito es dibujar el menú de hoy. Queda anotado en el commit y en
+`REQ-009-DECISIONES.md`.
