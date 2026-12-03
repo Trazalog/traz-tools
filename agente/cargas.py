@@ -61,9 +61,22 @@ def _filas(argumentos: dict) -> list | None:
 
 def _legible(v):
     """Un mapeo {columna: encabezado} como texto, para la tarjeta."""
+    if isinstance(v, str) and v in _LISTAS:
+        return _LISTAS[v]
     if isinstance(v, dict):
         return ", ".join(f"{k} ← {x}" for k, x in v.items())
     return v
+
+
+# Lo que ve el administrador en la tarjeta (prueba en navegador 2026-12-03: decía «esta_id»).
+ETIQUETAS = {"esta_id": "establecimiento (número)", "depo_id": "depósito (número)",
+             "descripcion": "descripción", "lista": "lista", "valor": "valor"}
+_LISTAS = {"unidades_medida": "unidades de medida", "tipo_articulo": "tipos de artículo",
+           "tipos_herramienta": "tipos de herramienta"}
+
+
+def _etiqueta(clave: str) -> str:
+    return ETIQUETAS.get(clave, clave.replace("_", " "))
 
 
 @dataclass
@@ -77,7 +90,7 @@ class Propuesta:
         """Lo que ve el administrador: que se va a grabar. Con muchas filas, una muestra."""
         filas = _filas(self.argumentos)
         # Para leer, no para ejecutar: lo que se ejecuta es self.argumentos tal cual.
-        datos = {k: _legible(v) for k, v in self.argumentos.items()
+        datos = {_etiqueta(k): _legible(v) for k, v in self.argumentos.items()
                  if k not in ("filas", "planilla_id") and v not in ({}, None, "")}
         return {"carga_id": self.carga_id, "tool": self.tool, "titulo": self.titulo,
                 "simulado": self.tool in simulados.SERVICIOS or (self.tool == planillas.NOMBRE and planillas.SIMULADO),

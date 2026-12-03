@@ -317,3 +317,12 @@ def test_kuntur_sabe_lo_que_devolvio_una_carga_confirmada():
     t = cargas.contexto_confirmadas([{"tool": "core_alta_establecimiento", "argumentos": {"nombre": "Planta Central"},
                                       "resultado": {"respuesta": {"respuesta": {"esta_id": "141"}}}}])
     assert "141" in t and "Planta Central" in t
+
+
+def test_la_tarjeta_de_carga_no_muestra_nombres_de_campos():
+    from agente.cargas import Propuesta
+    t = Propuesta("x", "alm_alta_deposito", "Alta", {"nombre": "Depósito", "esta_id": "141",
+                                                      "descripcion": "Principal"}).tarjeta()
+    assert "esta_id" not in t["datos"] and t["datos"]["establecimiento (número)"] == "141"
+    t = Propuesta("x", "core_alta_valor", "Alta", {"lista": "unidades_medida", "valor": "litro"}).tarjeta()
+    assert t["datos"]["lista"] == "unidades de medida"
