@@ -74,20 +74,29 @@ USUARIOS_TRAZALOG = [
 ]
 # Menú por rol: (grupo, rol, [(módulo, opción de seg.menues)]). Al dar el padre
 # (por ejemplo ALM/almacenes) Tools muestra también todos sus hijos.
-_AGENTES = [("CORE", "agente_minero"), ("CORE", "agente_feedback"), ("CORE", "agente_entrevista")]
+# Faustino ("Capturar conocimiento") y el feedback de todos los clientes ("Feedback
+# del agente") pasaron a la consola de Trazalog en Dnato (etapa 3 del plan
+# doc/agente/plan-faustino-consola-trazalog.md): en Tools queda solo Agente Minero.
+_AGENTES = [("CORE", "agente_minero")]
+_MENUES_RETIRADOS = [("CORE", "agente_feedback"), ("CORE", "agente_entrevista")]
 _ADMIN = [("CORE", "core"), *_AGENTES, ("ALM", "almacenes"), ("MAN", "mantenimiento"),
           ("PAN", "panol"), ("PRD", "tareas"), ("TAR", "tareas_grupo")]
 MENUES = [
     (GRUPO_MINERA, "Administrador", _ADMIN),
-    (GRUPO_MINERA, f"Experto {GRUPO_MINERA}", [("CORE", "core"), ("CORE", "agente_minero"), ("CORE", "agente_entrevista")]),
+    # Los dos "expertos" de la 191 eran un error de planteo (H-18): el experto es
+    # de Trazalog. Se dejan como usuarios comunes de la empresa para no romper
+    # datos de rondas anteriores.
+    (GRUPO_MINERA, f"Experto {GRUPO_MINERA}", [("CORE", "core"), ("CORE", "agente_minero")]),
     (GRUPO_MINERA, f"Responsable de Almacén {GRUPO_MINERA}", [("CORE", "agente_minero"), ("ALM", "almacenes"),
                                                              ("MAN", "mantenimiento")]),
     (EMPRESA_NUEVA, "Administrador", _ADMIN),
 ]
-# Expertos de Faustino: nombre, nick del usuario, especialidad
+# Expertos de Faustino: nombre, nick del usuario, especialidad. Son los de
+# Trazalog: el motor reconoce al experto por su número de usuario de Dnato
+# (agente/trazalog.py, experto_de); si no lo encuentra lo crea con el nick.
 EXPERTOS = [
-    ("Juan Pérez (jefe de planta)", "expertominero", "Chancado y molienda"),
-    ("Marta Gómez (supervisora de mantenimiento)", "expertaminera", "Mantenimiento de equipos móviles"),
+    ("Ernesto Vidal (experto de Trazalog)", "expertotrazalog", "Chancado y molienda"),
+    ("Carla Suárez (curadora de Trazalog)", "curadoratrazalog", "Mantenimiento de equipos móviles"),
 ]
 
 
@@ -220,18 +229,17 @@ def sembrar_tools() -> tuple[dict[str, int], int]:
                                       VALUES (%s, %s, %s, %s, false, 'activa', 'vigente', false) RETURNING empr_id""",
                                    (EMPRESA_NUEVA, EMPRESA_NUEVA, CUIT_NUEVA, USUARIOS[-1][0])).fetchone()[0]
         ids = sembrar_usuarios(c, USUARIOS + USUARIOS_TRAZALOG, clave)
-        # El armado del menú de Tools (application/helpers/menu_helper.php) pierde
-        # los hijos habilitados que vienen DESPUÉS de uno no habilitado (H-16): el
-        # experto no veía "Capturar conocimiento" porque "Feedback del agente" va
-        # primero. Mientras no se corrija, Capturar conocimiento (orden 20) va
-        # primero. Ojo: el menú se ordena como texto ("10" va antes que "5").
-        c.execute("""UPDATE seg.menues SET orden = 30
-                     WHERE modulo = 'CORE' AND opcion = 'agente_feedback' AND orden <> 30""")
-        # "Agente Minero" solo despliega sus opciones, sin página propia (prueba del
-        # PM 2026-12-02, F01/F13). El panel se sigue mostrando porque layout/Admin.php
-        # busca "traz-comp-agente/agente" en el menú, y sus hijos lo tienen en la ruta.
-        c.execute("""UPDATE seg.menues SET url = NULL
-                     WHERE modulo = 'CORE' AND opcion = 'agente_minero' AND url IS NOT NULL""")
+        # "Agente Minero" ya no tiene opciones: tocarlo abre el panel agrandado
+        # (views/panel.php lo ataja sin vaciar la pantalla). Con esa dirección
+        # layout/Admin.php sigue reconociendo quién tiene el panel.
+        c.execute("""UPDATE seg.menues SET url = 'traz-comp-agente/agente'
+                     WHERE modulo = 'CORE' AND opcion = 'agente_minero'
+                       AND url IS DISTINCT FROM 'traz-comp-agente/agente'""")
+        for modulo, op in _MENUES_RETIRADOS:
+            c.execute("UPDATE seg.menues SET eliminado = 1 WHERE modulo = %s AND opcion = %s AND eliminado <> 1",
+                      (modulo, op))
+            c.execute("""UPDATE seg.memberships_menues SET eliminado = 1
+                         WHERE modulo = %s AND opcion = %s AND eliminado <> 1""", (modulo, op))
         for grupo, rol, opciones in MENUES:
             for modulo, op in opciones:
                 c.execute("""INSERT INTO seg.memberships_menues (modulo, opcion, "group", role, usuario_app)
