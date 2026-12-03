@@ -246,6 +246,12 @@ def sembrar_tools() -> tuple[dict[str, int], int]:
                                          estado, estado_plan, uso_plan_gratuito)
                                       VALUES (%s, %s, %s, %s, false, 'activa', 'vigente', false) RETURNING empr_id""",
                                    (EMPRESA_NUEVA, EMPRESA_NUEVA, CUIT_NUEVA, USUARIOS[-1][0])).fetchone()[0]
+        # La empresa nueva arranca vacía (F18, F51): sin los depósitos ni los
+        # establecimientos que Kuntur haya cargado en una vuelta anterior.
+        d = c.execute("DELETE FROM alm.alm_depositos WHERE empr_id = %s", (empr_nueva,)).rowcount
+        e = c.execute("DELETE FROM prd.establecimientos WHERE empr_id = %s", (empr_nueva,)).rowcount
+        if d or e:
+            print(f"  {EMPRESA_NUEVA}: se borraron {d} depósitos y {e} establecimientos de la vuelta anterior")
         ids = sembrar_usuarios(c, USUARIOS + USUARIOS_TRAZALOG, clave)
         # "Agente Minero" ya no tiene opciones: tocarlo abre el panel agrandado
         # (views/panel.php lo ataja sin vaciar la pantalla). Con esa dirección
