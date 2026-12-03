@@ -410,3 +410,16 @@ def test_el_plan_nombra_los_indicadores_en_castellano():
     t = planes.sin_campos_id("que el indicador **alm_reorder** (artículos bajo punto de pedido) llegue a 0")
     assert t == "que el indicador artículos bajo punto de pedido llegue a 0"
     assert planes.sin_campos_id("Comparar alm_reorder antes") == "Comparar artículos bajo punto de pedido antes"
+
+
+async def test_la_segunda_pregunta_ve_la_charla_anterior(con, monkeypatch, llm_falso):
+    """Prueba en navegador 2026-12-03 (F40): «Sí, en Mina Angaco» llegaba sin la
+    pregunta del depósito y Kuntur perdía el hilo."""
+    llm = llm_falso([respuesta_texto("¿En qué establecimiento va el depósito?"),
+                     respuesta_texto("Listo, te dejo la tarjeta.")])
+    await _consultar(con, monkeypatch, llm)
+    await _consultar(con, monkeypatch, llm)
+    mensajes = llm.llamadas_chat[-1]["mensajes"]
+    textos = [m["content"] for m in mensajes if m["role"] in ("user", "assistant")]
+    assert "¿En qué establecimiento va el depósito?" in textos
+    assert textos[-1] == "La disponibilidad viene mal, ¿qué hacemos?"

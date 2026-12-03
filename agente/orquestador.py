@@ -134,6 +134,33 @@ def sin_nombres_internos(texto: str, nombres: set[str]) -> str:
     return re.sub(r"`([a-z]+(?:_[a-z0-9]+)+)`", lambda m: m.group(1).replace("_", " "), texto)
 
 
+CHARLA_VUELTAS = 3
+CHARLA_MINUTOS = 30
+
+
+async def charla_reciente(con: psycopg.AsyncConnection, consulta: "Consulta") -> list[dict]:
+    """Las últimas vueltas del mismo usuario con el mismo agente, de la más vieja a la más nueva.
+
+    La empresa la fija la RLS; además se filtra por usuario y agente, así nadie ve
+    la charla de otro.
+    """
+    agente = consulta.agente.clave if consulta.agente else None
+    async with con.cursor() as cur:
+        await cur.execute(
+            """SELECT pregunta, respuesta FROM agente.interaccion
+                WHERE empr_id = %s AND usuario_nick = %s AND agente IS NOT DISTINCT FROM %s
+                  AND disparador = 'consulta' AND error IS NULL AND respuesta IS NOT NULL
+                  AND fec_alta > now() - make_interval(mins => %s)
+                ORDER BY fec_alta DESC LIMIT %s""",
+            (consulta.empr_id, consulta.usuario_nick, agente, CHARLA_MINUTOS, CHARLA_VUELTAS))
+        filas = list(await cur.fetchall())
+    mensajes: list[dict] = []
+    for f in reversed(filas):
+        mensajes.append({"role": "user", "content": f["pregunta"][:1500]})
+        mensajes.append({"role": "assistant", "content": f["respuesta"][:2000]})
+    return mensajes
+
+
 AVISO_PLAN_CAIDO = ("\n\n_Armé un plan, pero tenía una cifra que no sale de tus datos y no te lo "
                     "muestro. Pedímelo de nuevo y lo rehago._")
 
@@ -282,6 +309,10 @@ class Orquestador:
                 texto_cargas = cargas.contexto_confirmadas(confirmadas)
                 mensajes.append({"role": "system", "content": texto_cargas})
                 contexto += "\n\n" + texto_cargas
+        # La charla reciente: sin esto cada pregunta llegaba sola y una respuesta
+        # corta («Sí, en Mina Angaco») perdía el hilo (prueba en navegador 2026-12-03).
+        if consulta.disparador == "consulta" and consulta.usuario_nick:
+            mensajes.extend(await charla_reciente(con, consulta))
         mensajes.append({"role": "user", "content": consulta.pregunta})
         # Lista blanca (ADR-A8, AGENTE-M-02). Primera barrera: el modelo solo
         # VE las tools que este agente puede usar. Las de escritura no estan,
