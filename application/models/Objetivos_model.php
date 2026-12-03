@@ -188,10 +188,14 @@ class Objetivos_model extends CI_Model
 
     private function _llamar($metodo, $ruta, $cuerpo = null)
     {
+        // KPI_OBJETIVOS_URL: solo para la prueba local de los agentes, cuando el
+        // integrador de desarrollo todavia no tiene el servicio de metas (H-21).
+        // Sin la variable se usa REST_KPI, como siempre.
+        $base = getenv('KPI_OBJETIVOS_URL') ?: REST_KPI;
         try {
             $rsp = $cuerpo === null
-                ? $this->rest->callAPI($metodo, REST_KPI . $ruta)
-                : $this->rest->callAPI($metodo, REST_KPI . $ruta, $cuerpo);
+                ? $this->rest->callAPI($metodo, $base . $ruta)
+                : $this->rest->callAPI($metodo, $base . $ruta, $cuerpo);
             $texto = isset($rsp['data']) ? (string) $rsp['data'] : '';
             return array('json' => json_decode($texto), 'texto' => $texto);
         } catch (Exception $e) {
