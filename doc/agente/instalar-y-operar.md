@@ -263,17 +263,13 @@ Procedimientos internos, instructivos propios: van a la **memoria privada de esa
 
 ### El chat dentro de Tools
 
-La vista vive en `application/modules/traz-comp-agente/`. Los agentes se usan desde el **panel** (botón redondo abajo a la derecha, en todas las pantallas). Esta dirección ya no es un chat aparte ni una página (decisiones del PM del 2026-12-02, rondas 1 y 2): solo abre el panel agrandado, por si alguien llega con un enlace viejo. En el menú, **Agente Minero** es un padre sin dirección que despliega **Capturar conocimiento** y **Feedback del agente**. El panel se muestra si el menú del usuario contiene `traz-comp-agente/agente` (`layout/Admin.php`), y lo contienen las rutas de esos hijos:
+La vista vive en `application/modules/traz-comp-agente/`. Los agentes se usan desde el **panel** (botón redondo abajo a la derecha, en todas las pantallas). Esta dirección ya no es un chat aparte ni una página (decisiones del PM del 2026-12-02, rondas 1 y 2): solo abre el panel agrandado, por si alguien llega con un enlace viejo. En el menú, **Agente Minero** es una opción sin hijos con dirección `traz-comp-agente/agente`: el panel ataja el clic y se abre agrandado, sin vaciar la pantalla actual. **Capturar conocimiento** y **Feedback del agente** ya no están en Tools: pasaron a la consola de Trazalog en Dnato (etapa 3 de [plan-faustino-consola-trazalog.md](plan-faustino-consola-trazalog.md)). El panel se muestra si el menú del usuario contiene `traz-comp-agente/agente` (`layout/Admin.php`):
 
 ```
 <base_url>/traz-comp-agente/agente
 ```
 
-El panel de feedback negativo, por:
-
-```
-<base_url>/traz-comp-agente/agente/admin
-```
+El feedback negativo de todos los clientes se lee en la consola de Trazalog (Dnato, pantalla **Feedback**, rol Curador Trazalog).
 
 #### Antes de que funcione, tres cosas
 
@@ -490,7 +486,7 @@ Todo desde **el navegador**, salvo el primer paso.
 http://traz-comp.local/traz-tools/Dash
 ```
 
-**3. Buscar "Agente Minero" en el menú lateral.** Ya está dado de alta para el rol Administrador de la empresa de prueba, con su submenú "Feedback del agente".
+**3. Buscar "Agente Minero" en el menú lateral.** Ya está dado de alta para el rol Administrador de la empresa de prueba. Al tocarlo se abre el panel agrandado.
 
 **4. No te va a pedir nada más.** El módulo obtiene su token de Dnato **desde el servidor**, aprovechando que Tools y Dnato comparten la sesión. La primera consulta tarda un segundo más que las siguientes porque incluye ese paso.
 

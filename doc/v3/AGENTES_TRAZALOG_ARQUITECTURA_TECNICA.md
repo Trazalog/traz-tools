@@ -256,7 +256,7 @@ Cada pieza de conocimiento lleva su `modulo` (`man`, `alm` o `general`). El `gen
 | `agente/rag.py` | Acceso a pgvector: conocimiento compartido, memoria por empresa, y el armado del bloque de contexto que ve el modelo |
 | `agente/mcp_client.py` | Cliente MCP (ADR-A3). Passthrough del Bearer, dos modos (`apim` / `mi`), y traza de cada llamada |
 | `agente/orquestador.py` | El loop: recupera, conversa, ejecuta tools, registra |
-| `agente/api.py` | FastAPI: `/salud`, `/consulta`, `/feedback`, `/admin/feedback` |
+| `agente/api.py` | FastAPI: `/salud`, `/consulta`, `/feedback`, y la consola de Trazalog en `/trazalog/*` (`/admin/feedback` se retiró en la etapa 3: el feedback de todos se lee en `/trazalog/feedback`) |
 | `agente/ingesta.py` | CLI de ingesta documental: PDF/MD/TXT → chunks → embeddings → `agente.chunk` |
 
 ---
@@ -269,7 +269,7 @@ Kuntur, Quirqui y Faustino no son tres servicios: son tres filas de `agente.agen
 |---|---|---|---|
 | Quirqui (asistente) | Todo usuario | `prompts/quirqui.md` | Activo; es el que responde si `/consulta` no dice otro |
 | Kuntur (coach) | Solo `role = 1` de Dnato (administrador) | `prompts/kuntur.md` (esqueleto) | **Inactivo** hasta la Fase 5 |
-| Faustino (entrevistador) | Expertos y curadores, por menú | `prompts/faustino.md` | Activo, solo por `/entrevista/*` |
+| Faustino (entrevistador) | Expertos y curadores **de Trazalog**, desde la consola de Dnato | `prompts/faustino.md` | Activo, solo por `/trazalog/entrevista/*` |
 
 Tres decisiones:
 
@@ -701,9 +701,9 @@ Al promover, el chunk queda con `metadata` que apunta al `hecho_id`, al curador 
 
 ### Cómo se usa
 
-**Menú → Agente Minero → Capturar conocimiento.**
+**Consola de Trazalog (Dnato) → Entrevistas.** Hasta la etapa 3 del plan de la consola era «Agente Minero → Capturar conocimiento» en Tools.
 
-1. Elegís quién responde (los expertos se dan de alta en `POST /entrevista/expertos`).
+1. Responde quien entró: el experto se reconoce por su usuario de Dnato (ya no se elige de una lista).
 2. Elegís un tema de la agenda, que viene ordenada.
 3. Conversás. El agente repregunta hasta que considera cubierto el tema, o cortás vos con "Terminar y ordenar lo que conté".
 4. Revisás los hechos, corregís el texto donde haga falta, aprobás o descartás.
@@ -716,7 +716,7 @@ Al promover, el chunk queda con `metadata` que apunta al `hecho_id`, al curador 
 ### Lo que quedó fuera de esta versión
 
 - **Entrada por voz.** Es la mejora más importante pendiente: un experto de terreno habla mucho mejor de lo que tipea, y la entrevista por voz cambiaría la calidad de lo capturado. Requiere transcripción (Whisper vía OpenRouter o local).
-- **La UI de validación cruzada.** Los endpoints (`/entrevista/para-validar`, `/entrevista/opinar`) y el modelo están completos y probados; falta la pantalla. Se decidió así en el alcance de E4.
+- ~~**La UI de validación cruzada.**~~ Hecha en la consola de Trazalog (Dnato, pantalla Validación cruzada), sobre `/trazalog/validacion*`.
 - **El recálculo automático de la agenda.** `recalcular_prioridades()` está implementado y probado, pero todavía no hay un job que lo corra con datos MCP reales — eso entra con el scheduler de E5.
 
 ---
@@ -752,7 +752,7 @@ Si falta cualquiera, responde 403.
 | `POST /trazalog/curaduria/descartar` | Curador | `{tipo, id, texto?}`: no pasa; `texto` es el porqué |
 | `GET /trazalog/feedback` | Curador | Feedback negativo de **todas** las empresas, con totales por motivo y por empresa |
 
-Las rutas viejas `/entrevista/*` siguen igual hasta la etapa 3.
+Las rutas viejas `/entrevista/*` y `/admin/feedback` **se retiraron en la etapa 3** (2026-12-03): las podía usar cualquier token de cliente. Un pedido a ellas da 404.
 
 ### Las dos conexiones a la base
 
@@ -1183,11 +1183,7 @@ graph LR
 
 ### Cómo se revisa
 
-El endpoint de administración devuelve el feedback negativo sin triar, agrupado por motivo y con el detalle:
-
-```
-curl -s -H "Authorization: Bearer <token>" http://127.0.0.1:8099/admin/feedback | python3 -m json.tool
-```
+En la consola de Trazalog (Dnato), pantalla **Feedback**, con el rol Curador Trazalog: el feedback negativo de **todas** las empresas, con totales por motivo y por empresa. Por debajo es `GET /trazalog/feedback`, que pide un permiso de la consola (ADR-016); `/admin/feedback` se retiró en la etapa 3.
 
 O directo contra la base, que da más libertad para investigar:
 

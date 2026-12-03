@@ -73,7 +73,7 @@ flowchart LR
 |---|---|---|
 | 1 ✅ | Motor: recursos de documentos (Word y Excel incluidos), temas editables con orden a mano, bandeja de curaduría unificada y aprobación con permiso de curador | Pruebas automáticas |
 | 2 ✅ (aprobado el 2026-12-03, §6) | Dnato: roles, empresa de Trazalog, menú y las cinco pantallas | Ronda de prueba nueva, con un experto y un curador de Trazalog |
-| 3 | Tools: sacar «Capturar conocimiento» (y «Feedback del agente», si se aprueba D). Rehacer los bloques D y E del guion | La misma ronda |
+| 3 🟡 (código hecho el 2026-12-03; guion en curso) | Tools: sacar «Capturar conocimiento» y «Feedback del agente». Hecho: los dos menús quedan eliminados en DEV; «Agente Minero» queda sin hijos y al tocarlo abre el panel agrandado sin vaciar la pantalla; se borraron las pantallas y el pasamanos de Tools, y del motor las rutas viejas `/entrevista/*` y `/admin/feedback` (las podía usar cualquier token de cliente). Falta rehacer los bloques D y E del guion | La misma ronda |
 | 4 | Previsto, no se hace: delegar Faustino a un usuario del cliente | — |
 
 ## 6. Etapa 2 hecha (2026-12-03): qué se aprobó y cómo se prueba
