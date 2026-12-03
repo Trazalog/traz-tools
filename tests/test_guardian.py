@@ -260,3 +260,12 @@ async def test_si_la_reescribe_sin_la_cifra_se_muestra_la_nueva(con, monkeypatch
     assert res.respuesta == "Tenés órdenes vencidas: revisalas en la pantalla de órdenes."
     assert any(c.get("control") == "reintento" for c in res.controles)
     assert len(llm.llamadas_chat) == 2
+
+
+def test_un_identificador_no_sirve_de_fuente_para_una_cifra():
+    """H-30 (2026-12-03): un «0f5a…» dentro de un plan_id hacía pasar un «0» inventado."""
+    import json
+    from agente import guardian
+    datos = json.dumps({"plan_propuesto": "b10407ea-5d81-448d-9f8e-0f5a39f85484"})
+    v = guardian.revisar("El indicador tiene que bajar a 0.", tools=[("kuntur_proponer_plan", datos)])
+    assert v.bloquear

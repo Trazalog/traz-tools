@@ -78,6 +78,11 @@ _FECHA = re.compile(
 _CODIGO = re.compile(r"\b[A-Za-z]+[-_]?\d[\w-]*")
 _MARCADOR_LISTA = re.compile(r"(?m)^\s*(?:[-*]\s*)?(?:paso\s+)?\d{1,2}\s*[.)\-:]\s", re.IGNORECASE)
 _URL = re.compile(r"https?://[^\s)\]\"'<>]+")
+# Identificadores (uuid, o hexadecimales largos con letras y numeros): no son cifras
+# y no pueden servir de fuente. Un «0f5a…» de un plan_id hacia pasar un «0»
+# inventado en 1 de cada 13 corridas (H-30, 2026-12-03).
+_IDENTIFICADOR = re.compile(
+    r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 # Un numero: 1.500 / 1,5 / 72 / 0.72 / 12.345,67, con % opcional. Sin signo: en
 # "10-20" el guion es un rango, no un menos. Puede ir pegado a una unidad
 # ("250hs"): la unidad no lo salva de tener que tener origen.
@@ -150,6 +155,7 @@ def _decimales(token: str) -> int:
 
 def _numeros_en(texto: str) -> set[Decimal]:
     valores: set[Decimal] = set()
+    texto = _IDENTIFICADOR.sub(" ", texto)
     for m in _NUMERO.finditer(texto):
         valores |= _interpretaciones(m.group(0))
     return valores
@@ -263,6 +269,7 @@ def _entorno(texto: str, ini: int, fin: int) -> frozenset[str]:
 
 
 def _numeros_con_entorno(texto: str) -> list[tuple[str, frozenset[str]]]:
+    texto = _IDENTIFICADOR.sub(" ", texto)
     return [(m.group(0), _entorno(texto, m.start(), m.end())) for m in _NUMERO.finditer(texto)]
 
 
