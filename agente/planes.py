@@ -153,8 +153,14 @@ CAMPOS_ID = {"pema_id": "pedido", "petr_id": "pedido de trabajo", "ortr_id": "or
 
 
 def sin_campos_id(t: str) -> str:
-    """«pema_id 1489» → «pedido 1489»; un «xxxx_id» desconocido → «n.º»."""
-    return re.sub(r"`?\b([a-z]{3,5}_id)\b`?", lambda m: CAMPOS_ID.get(m.group(1), "n.º"), t or "")
+    """«pema_id 1489» → «pedido 1489»; un «xxxx_id» desconocido → «n.º».
+
+    También las claves de los indicadores: «alm_reorder» → «artículos bajo punto de pedido».
+    """
+    t = re.sub(r"`?\b([a-z]{3,5}_id)\b`?", lambda m: CAMPOS_ID.get(m.group(1), "n.º"), t or "")
+    claves = "|".join(sorted(map(re.escape, metas.INDICADORES), key=len, reverse=True))
+    return re.sub(r"(?:\*\*)?`?\b(" + claves + r")\b`?(?:\*\*)?(?:\s*\([^)]*\))?",
+                  lambda m: metas.INDICADORES[m.group(1)][0].lower(), t)
 
 
 def _texto(v: Any, maximo: int) -> str:

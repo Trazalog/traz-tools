@@ -403,3 +403,10 @@ def test_el_plan_no_muestra_campos_internos():
     """Prueba en navegador 2026-12-03: «Verificar estado OC pema_id 1489»."""
     assert planes.sin_campos_id("Verificar estado OC pema_id 1489") == "Verificar estado OC pedido 1489"
     assert "_id" not in planes.sin_campos_id("ver `xyz_id` 3")
+
+
+def test_el_plan_nombra_los_indicadores_en_castellano():
+    """Prueba en navegador 2026-12-03: «que el indicador **alm_reorder** (artículos bajo punto de pedido)»."""
+    t = planes.sin_campos_id("que el indicador **alm_reorder** (artículos bajo punto de pedido) llegue a 0")
+    assert t == "que el indicador artículos bajo punto de pedido llegue a 0"
+    assert planes.sin_campos_id("Comparar alm_reorder antes") == "Comparar artículos bajo punto de pedido antes"
