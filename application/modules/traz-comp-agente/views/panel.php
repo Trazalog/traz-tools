@@ -124,10 +124,10 @@
 #agp-boton { position: fixed; right: 22px; bottom: 22px; z-index: 1060; cursor: pointer; }
 #agp-boton .tzag { box-shadow: 0 3px 10px rgba(0,0,0,.25); border-radius: 50%; }
 /* Franja a la derecha, de alto completo, con ancho ajustable y "Agrandar" (prueba del PM 2026-12-02, F05/F13). */
-#agp-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 400px; max-width: 100vw;
+#agp-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 400px; max-width: 100%;
              z-index: 1061; background: #fff; box-shadow: -4px 0 18px rgba(0,0,0,.2); display: none;
              flex-direction: column; overflow: hidden; }
-#agp-panel.amplio { width: min(960px, 100vw) !important; }
+#agp-panel.amplio { width: min(960px, 100%) !important; }
 .agp-borde { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2; }
 .agp-borde:hover { background: rgba(60,141,188,.25); }
 .agp-btn { border: 0; background: none; font-size: 16px; color: #888; cursor: pointer; padding: 0 4px; }
