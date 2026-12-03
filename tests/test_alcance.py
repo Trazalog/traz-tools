@@ -104,3 +104,10 @@ def test_las_sugerencias_escriben_las_cantidades_como_una_persona():
         {"id": 1, "titulo": "Aceite", "stock": "10.0", "punto_pedido": "50.0", "estado": "AC"}]}})
     assert c[0].detalle == "Quedan 10 y el punto de pedido es 50."
     assert sugerencias._cantidad("2.50") == "2,5"
+
+
+def test_la_practica_general_se_cuenta_sin_cifras_de_memoria():
+    """Prueba en navegador 2026-12-03 (F12): al decir «sí», contó «cada 12 meses» e
+    «IEC 60422» de memoria, el control de cifras lo bloqueó y no contó nada."""
+    p = cargar(PROMPT)
+    assert "sin cifras ni normas" in p
