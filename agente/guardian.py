@@ -182,6 +182,37 @@ def _largos_de_listas(texto: str) -> set[Decimal]:
     return largos
 
 
+_ITEM_MD = re.compile(r"^\s*(?:[-*•]|\d{1,2}[.)])\s+\S")
+_FILA_MD = re.compile(r"^\s*\|.*\|\s*$")
+_SEPARADOR_MD = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
+
+
+def _largos_de_listas_propias(texto: str) -> set[Decimal]:
+    """Cuántos ítems tiene cada lista (o filas cada tabla) de la misma respuesta.
+
+    H-2, decisión del PM del 2026-12-03: «completá estos cuatro campos» seguido
+    de los cuatro campos no es una cifra inventada, es contar lo que se muestra.
+    Solo listas de 2 o más ítems seguidos; en una tabla no cuentan el
+    encabezado ni la línea de separación.
+    """
+    largos: set[Decimal] = set()
+    items = filas = 0
+    for linea in texto.splitlines() + [""]:
+        if _ITEM_MD.match(linea):
+            items += 1
+            continue
+        if _FILA_MD.match(linea):
+            if not _SEPARADOR_MD.match(linea):
+                filas += 1
+            continue
+        if items >= 2:
+            largos.add(Decimal(items))
+        if filas >= 3:
+            largos.add(Decimal(filas - 1))
+        items = filas = 0
+    return largos
+
+
 def _tiene_origen(token: str, fuentes: set[Decimal]) -> bool:
     """Si alguna lectura del numero coincide con una fuente.
 
@@ -292,7 +323,7 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
 
     tools: [(nombre_de_tool, contenido_que_vio_el_modelo), ...]
     """
-    fuentes = _numeros_en(pregunta)
+    fuentes = _numeros_en(pregunta) | _largos_de_listas_propias(respuesta)
     del_contexto = _numeros_con_entorno(contexto)
     web_textos: list[str] = []
     for nombre, contenido in tools:

@@ -269,3 +269,23 @@ def test_un_identificador_no_sirve_de_fuente_para_una_cifra():
     datos = json.dumps({"plan_propuesto": "b10407ea-5d81-448d-9f8e-0f5a39f85484"})
     v = guardian.revisar("El indicador tiene que bajar a 0.", tools=[("kuntur_proponer_plan", datos)])
     assert v.bloquear
+
+
+def test_contar_los_items_de_la_lista_que_se_muestra_no_es_inventar():
+    """H-2 (decisión del PM, 2026-12-03): «estos 4 campos» y la lista de los 4."""
+    from agente import guardian
+    r = ("Para dar de alta un artículo completá estos 4 campos obligatorios:\n"
+         "- Código\n- Descripción\n- Tipo\n- Unidad de medida\n")
+    assert not guardian.revisar(r, tools=[]).bloquear
+
+
+def test_contar_las_filas_de_la_tabla_que_se_muestra_no_es_inventar():
+    from agente import guardian
+    r = ("Hay 2 órdenes abiertas:\n\n| OT | Equipo |\n|---|---|\n| A | Cinta |\n| B | Chancadora |\n")
+    assert not guardian.revisar(r, tools=[]).bloquear
+
+
+def test_un_numero_que_no_es_el_largo_de_la_lista_sigue_bloqueado():
+    from agente import guardian
+    r = "Completá estos 7 campos obligatorios:\n- Código\n- Descripción\n- Tipo\n- Unidad de medida\n"
+    assert guardian.revisar(r, tools=[]).bloquear
