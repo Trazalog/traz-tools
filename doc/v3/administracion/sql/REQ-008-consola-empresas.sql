@@ -25,6 +25,10 @@ insert into core.tablas (tabl_id, tabla, valor, descripcion, fec_alta, usuario, 
 select 'notificacion_infra_url', 'notificacion_infra_url', '', 'Dirección del servicio de infraestructura (vacía = sin canal)', now(), 'migracion', false, null
 where not exists (select 1 from core.tablas where tabla = 'notificacion_infra_url');
 
+insert into core.tablas (tabl_id, tabla, valor, descripcion, fec_alta, usuario, eliminado, empr_id)
+select 'notificacion_infra_email', 'notificacion_infra_email', '', 'Correo del equipo de infraestructura para los avisos (vacío = sin canal)', now(), 'migracion', false, null
+where not exists (select 1 from core.tablas where tabla = 'notificacion_infra_email');
+
 -- Marcar o desmarcar superusuario. Garantiza que quede al menos uno (con bloqueo).
 create or replace function seg.superusuario_cambiar(
 	p_email text,
