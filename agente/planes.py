@@ -145,9 +145,21 @@ class PasoFallido(RuntimeError):
     """Un paso de la creacion en Tareas fallo."""
 
 
+# Campos internos que el modelo a veces copia en el texto (prueba en navegador
+# 2026-12-03: una tarea decía «Verificar estado OC pema_id 1489»). H-6.
+CAMPOS_ID = {"pema_id": "pedido", "petr_id": "pedido de trabajo", "ortr_id": "orden",
+             "esta_id": "establecimiento", "depo_id": "depósito", "arti_id": "artículo",
+             "equi_id": "equipo", "lote_id": "lote", "empr_id": "empresa"}
+
+
+def sin_campos_id(t: str) -> str:
+    """«pema_id 1489» → «pedido 1489»; un «xxxx_id» desconocido → «n.º»."""
+    return re.sub(r"`?\b([a-z]{3,5}_id)\b`?", lambda m: CAMPOS_ID.get(m.group(1), "n.º"), t or "")
+
+
 def _texto(v: Any, maximo: int) -> str:
     """Normaliza espacios y recorta sin cortar una palabra a la mitad."""
-    t = re.sub(r"\s+", " ", str(v or "")).strip()
+    t = sin_campos_id(re.sub(r"\s+", " ", str(v or "")).strip())
     if len(t) <= maximo:
         return t
     corte = t[:maximo - 1].rsplit(" ", 1)[0].rstrip(" ,;:.")

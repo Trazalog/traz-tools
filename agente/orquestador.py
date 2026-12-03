@@ -129,7 +129,7 @@ def sin_nombres_internos(texto: str, nombres: set[str]) -> str:
     def cambiar(m: re.Match) -> str:
         return NOMBRES_EN_PALABRAS.get(m.group(1), "la función que corresponde")
     patron = r"`?\b(" + "|".join(sorted(map(re.escape, todos), key=len, reverse=True)) + r")\b`?"
-    texto = re.sub(patron, cambiar, texto)
+    texto = planes.sin_campos_id(re.sub(patron, cambiar, texto))
     # Cualquier otro nombre_con_guiones entre acentos graves queda como palabras.
     return re.sub(r"`([a-z]+(?:_[a-z0-9]+)+)`", lambda m: m.group(1).replace("_", " "), texto)
 

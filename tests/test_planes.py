@@ -397,3 +397,9 @@ def test_kuntur_sabe_que_planes_esperan_respuesta():
     t = planes.contexto_pendientes([{"plan_id": "x", "pedido": "Plan chancadoras", "hitos": []}])
     assert "Plan chancadoras" in t and "NO están en Tareas" in t
     assert planes.contexto_pendientes([]) == ""
+
+
+def test_el_plan_no_muestra_campos_internos():
+    """Prueba en navegador 2026-12-03: «Verificar estado OC pema_id 1489»."""
+    assert planes.sin_campos_id("Verificar estado OC pema_id 1489") == "Verificar estado OC pedido 1489"
+    assert "_id" not in planes.sin_campos_id("ver `xyz_id` 3")
