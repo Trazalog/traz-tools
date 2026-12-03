@@ -544,6 +544,17 @@
     window.TZPanel = { abrir: abrir, cerrar: cerrar,
                        preguntar: function (texto) { abrir(); enviar(String(texto || '')); } };
 
+    // El menú "Agente Minero" ya no tiene opciones (Faustino y el feedback pasaron a
+    // la consola de Trazalog en Dnato): tocarlo abre el panel agrandado SIN vaciar la
+    // pantalla actual. Se ataja en la fase de captura, antes de que corra el
+    // onclick='linkTo(...)' del enlace. Agente::index() queda como respaldo.
+    document.addEventListener('click', function (e) {
+        var a = e.target && e.target.closest ? e.target.closest('a[onclick]') : null;
+        if (!a || a.getAttribute('onclick').indexOf('linkTo("traz-comp-agente/agente")') === -1) { return; }
+        e.preventDefault(); e.stopPropagation();
+        abrir({ amplio: true });
+    }, true);
+
     $('#agp-boton').on('click', function () { $panel.hasClass('abierto') ? cerrar() : abrir(); });
 
     // El panel lo abre el usuario. La primera vez que entra a Tools, un globito chico

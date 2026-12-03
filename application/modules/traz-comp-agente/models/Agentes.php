@@ -203,43 +203,6 @@ class Agentes extends CI_Model
         return $rsp['data'];
     }
 
-    public function feedbackNegativo($jwt)
-    {
-        $rsp = $this->_llamar('GET', '/admin/feedback', null, $jwt);
-        return $rsp['ok'] ? $rsp['data'] : ['resumen' => [], 'detalle' => [], 'error' => $rsp['error']];
-    }
-
-    // --------------------------------------------------------- entrevistador
-    public function agenda($jwt, $vertical = '')
-    {
-        $ruta = '/entrevista/agenda' . ($vertical !== '' ? '?vertical=' . rawurlencode($vertical) : '');
-        $rsp = $this->_llamar('GET', $ruta, null, $jwt);
-        return $rsp['ok'] ? $rsp['data'] : array('temas' => array(), 'error' => $rsp['error']);
-    }
-
-    public function expertos($jwt)
-    {
-        $rsp = $this->_llamar('GET', '/entrevista/expertos', null, $jwt);
-        return $rsp['ok'] ? $rsp['data'] : array('expertos' => array(), 'error' => $rsp['error']);
-    }
-
-    /**
-     * Proxy a un endpoint del entrevistador.
-     *
-     * Las entrevistas usan el timeout largo: el modelo tiene que leer toda la
-     * conversacion antes de repreguntar, y estructurar es mas lento todavia.
-     */
-    public function entrevista($jwt, $ruta, $cuerpo)
-    {
-        $metodo = ($cuerpo === null && strpos($ruta, '?') === false) ? 'GET' : 'POST';
-        $rsp = $this->_llamar($metodo, $ruta, $cuerpo, $jwt, self::TIMEOUT_CONSULTA);
-        if (!$rsp['ok']) {
-            log_message('ERROR', '#TRAZA | AGENTE | Agentes | entrevista() >> ' . $rsp['error']);
-            return array('error' => $rsp['error']);
-        }
-        return $rsp['data'];
-    }
-
     /**
      * Configuracion y avisos de Kuntur (AGENTE-CO-02). Devuelve el codigo del
      * orquestador para que el panel distinga "no sos administrador" (404) de

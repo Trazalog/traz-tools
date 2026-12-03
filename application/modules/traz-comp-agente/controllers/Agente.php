@@ -62,25 +62,6 @@ class Agente extends CI_Controller
         $this->output->set_output('<script>if (window.TZPanel) { window.TZPanel.abrir({ amplio: true }); }</script>');
     }
 
-    /**
-     * Feedback negativo agrupado, para el ciclo de mejora.
-     * Ver doc/v3/AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md.
-     */
-    public function admin()
-    {
-        log_message('DEBUG', '#TRAZA | AGENTE | Agente | admin()');
-
-        if (!$this->_asegurarToken()) {
-            $this->load->view(AGE . 'error', array(
-                'mensaje' => 'No se pudo obtener la autorización para hablar con el agente.',
-            ));
-            return;
-        }
-
-        $data['feedback'] = $this->Agentes->feedbackNegativo($this->_token());
-        $this->load->view(AGE . 'feedback_admin', $data);
-    }
-
     // --------------------------------------------------------------- API AJAX
     public function consultar()
     {
@@ -172,78 +153,8 @@ class Agente extends CI_Controller
         ));
     }
 
-    // ---------------------------------------------------------- entrevistador
-    /** La pantalla de captura de conocimiento. Fragmento, como todo el modulo. */
-    public function entrevista()
-    {
-        log_message('DEBUG', '#TRAZA | AGENTE | Agente | entrevista()');
-        $this->load->view(AGE . 'entrevista');
-    }
-
-    /** Temas de la agenda, ordenados por lo que mas falta. */
-    public function agenda()
-    {
-        if (!$this->_asegurarToken()) {
-            $this->_json(array('error' => 'sin_autorizacion', 'temas' => array()));
-            return;
-        }
-        // Industria de la agenda (ADR-A11). Solo los valores conocidos: el resto, sin filtro.
-        $vertical = (string) $this->input->get('vertical');
-        if (!in_array($vertical, array('mineria', 'oil_gas', 'electricidad', 'general'), true)) {
-            $vertical = '';
-        }
-        $this->_json($this->Agentes->agenda($this->_token(), $vertical));
-    }
-
-    public function expertos()
-    {
-        if (!$this->_asegurarToken()) {
-            $this->_json(array('error' => 'sin_autorizacion', 'expertos' => array()));
-            return;
-        }
-        $this->_json($this->Agentes->expertos($this->_token()));
-    }
-
-    public function entrevista_iniciar()
-    {
-        $this->_proxyEntrevista('/entrevista/iniciar', array(
-            'experto_id' => (int) $this->input->post('experto_id'),
-            'tema_id'    => (int) $this->input->post('tema_id'),
-        ));
-    }
-
-    public function entrevista_responder()
-    {
-        $this->_proxyEntrevista('/entrevista/responder', array(
-            'sesion_id' => (string) $this->input->post('sesion_id'),
-            'respuesta' => (string) $this->input->post('respuesta'),
-        ));
-    }
-
-    public function entrevista_estructurar()
-    {
-        $sesion = urlencode((string) $this->input->post('sesion_id'));
-        $this->_proxyEntrevista('/entrevista/estructurar?sesion_id=' . $sesion, null);
-    }
-
-    public function entrevista_validar()
-    {
-        $contenido = (string) $this->input->post('contenido');
-        $cuerpo = array(
-            'hecho_id' => (int) $this->input->post('hecho_id'),
-            'aprobado' => filter_var($this->input->post('aprobado'), FILTER_VALIDATE_BOOLEAN),
-        );
-        if ($contenido !== '') {
-            $cuerpo['contenido'] = $contenido;
-        }
-        $this->_proxyEntrevista('/entrevista/validar', $cuerpo);
-    }
-
-    public function entrevista_cerrar()
-    {
-        $sesion = urlencode((string) $this->input->post('sesion_id'));
-        $this->_proxyEntrevista('/entrevista/cerrar?sesion_id=' . $sesion, null);
-    }
+    // Faustino (entrevistas) y el feedback de todos los clientes se usan desde la
+    // consola de Trazalog en Dnato, no desde Tools (doc/agente/plan-faustino-consola-trazalog.md).
 
     /**
      * Los agentes que este usuario puede usar, con nombre y avatar (AGENTE-ID-05).
@@ -477,16 +388,6 @@ class Agente extends CI_Controller
         ));
         log_message('DEBUG', '#TRAZA | AGENTE | Agente | _asegurarToken() >> token obtenido');
         return true;
-    }
-
-    /** Proxy generico a los endpoints del entrevistador. */
-    private function _proxyEntrevista($ruta, $cuerpo)
-    {
-        if (!$this->_asegurarToken()) {
-            $this->_json(array('error' => 'No se pudo obtener la autorización'));
-            return;
-        }
-        $this->_json($this->Agentes->entrevista($this->_token(), $ruta, $cuerpo));
     }
 
     /** Proxy a los endpoints de Kuntur, devolviendo el codigo HTTP del orquestador. */
