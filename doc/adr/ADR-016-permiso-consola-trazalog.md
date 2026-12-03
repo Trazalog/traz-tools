@@ -6,7 +6,7 @@
 - 👤 Para el PM y quien revise identidad. Hay que leerlo antes de unir la rama de Dnato `feat/AGENTE-PRUEBAS-01-consola-trazalog`.
 - 🚫 **No cubre** las pantallas ni la lógica de curaduría ([plan-faustino-consola-trazalog.md](../agente/plan-faustino-consola-trazalog.md)), ni el permiso de usuario de siempre o el de máquina (ADR-009, ADR-A10), que no cambian.
 
-- **Estado:** Propuesto (pendiente de aprobación del PM)
+- **Estado:** Aceptado (aprobado por el PM el 2026-12-03)
 - **Fecha:** 2026-12-03
 - **Contexto de decisión:** decisión A del plan de la consola de Trazalog, aprobada por el PM el 2026-12-02: «El permiso que emite Dnato lleva esa empresa y el rol». La forma concreta, que es lo que se aprueba acá, la propuso el agente.
 - **Relacionado:** ADR-008 y ADR-009 (identidad por JWT), ADR-A4 (curaduría, con el cambio de la decisión B), ADR-A10 (permiso de máquina)

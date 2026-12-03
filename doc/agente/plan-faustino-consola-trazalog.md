@@ -72,20 +72,20 @@ flowchart LR
 | Etapa | Qué | Se prueba con |
 |---|---|---|
 | 1 ✅ | Motor: recursos de documentos (Word y Excel incluidos), temas editables con orden a mano, bandeja de curaduría unificada y aprobación con permiso de curador | Pruebas automáticas |
-| 2 ✅ (falta tu OK, §6) | Dnato: roles, empresa de Trazalog, menú y las cinco pantallas | Ronda de prueba nueva, con un experto y un curador de Trazalog |
+| 2 ✅ (aprobado el 2026-12-03, §6) | Dnato: roles, empresa de Trazalog, menú y las cinco pantallas | Ronda de prueba nueva, con un experto y un curador de Trazalog |
 | 3 | Tools: sacar «Capturar conocimiento» (y «Feedback del agente», si se aprueba D). Rehacer los bloques D y E del guion | La misma ronda |
 | 4 | Previsto, no se hace: delegar Faustino a un usuario del cliente | — |
 
-## 6. Etapa 2 hecha (2026-12-03): qué falta aprobar y cómo se prueba
+## 6. Etapa 2 hecha (2026-12-03): qué se aprobó y cómo se prueba
 
 - **Rama de Dnato:** `feat/AGENTE-PRUEBAS-01-consola-trazalog` (base `develop-v3`), en la copia aparte `/mnt/win/dev/git/traz-v35/traz-comp-dnato-faustino`. Sin pedido de cambio todavía.
 - **Pantallas:** `consola/` → Inicio, Entrevistas, Documentos, Temas, Validación cruzada (experto y curador), Curaduría y Feedback de los agentes (solo curador). El menú de arriba muestra solo lo que le toca a cada rol, y el servidor lo vuelve a controlar en cada pedido.
 - **Rol:** la membresía en la empresa de Trazalog con rol «Experto Trazalog» o «Curador Trazalog» (decisión 54).
 
-### Lo que tenés que aprobar
+### Lo que se aprobó (PM, 2026-12-03)
 
-1. **ADR-016** ([../adr/ADR-016-permiso-consola-trazalog.md](../adr/ADR-016-permiso-consola-trazalog.md)): el permiso nuevo que Dnato emite para la consola. Es un cambio de identidad, por eso queda **propuesto**.
-2. **El cambio chico en el login de Dnato** (`Main::_finalizarLogin`, decisión 57). Análisis de impacto:
+1. **ADR-016** ([../adr/ADR-016-permiso-consola-trazalog.md](../adr/ADR-016-permiso-consola-trazalog.md)): el permiso nuevo que Dnato emite para la consola. Es un cambio de identidad: **aceptado por el PM el 2026-12-03**.
+2. **El cambio chico en el login de Dnato** (`Main::_finalizarLogin`, decisión 57), **aprobado por el PM el 2026-12-03**. Análisis de impacto:
    - **Qué cambia:** si en la sesión hay `volver_a` y es una dirección de la consola de ese mismo Dnato, se va ahí en vez de a Tools. Sin `volver_a`, todo sigue igual.
    - **Quién lo usa:** el login web con una sola empresa y el paso de elegir empresa. El login de Claude (OAuth) no pasa por acá.
    - **Quién pone `volver_a`:** solo `Consola.php`.
