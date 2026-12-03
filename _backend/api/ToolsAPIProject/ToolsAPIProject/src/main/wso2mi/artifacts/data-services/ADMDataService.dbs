@@ -37,7 +37,9 @@
    </query>
    <!-- Auditoría: solo agrega. El servicio NO expone cambiar ni borrar. -->
    <query id="setAuditoria" useConfig="ToolsDataSource">
-      <sql>insert into seg.auditoria (quien, empr_id, accion, entidad, identificador, detalle) values (:quien, case when :empr_id is null or :empr_id = '' then null else cast(:empr_id as integer) end, :accion, :entidad, :identificador, case when :detalle is null or :detalle = '' then null else cast(:detalle as jsonb) end)</sql>
+      <!-- EI 6.5 no bindea bien un parametro casteado a jsonb: la funcion recibe texto. -->
+      <sql>select seg.auditoria_agregar(:quien, case when :empr_id is null or :empr_id = '' then null else cast(:empr_id as integer) end, :accion, :entidad, :identificador, :detalle) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="quien" sqlType="STRING"/>
       <param name="empr_id" sqlType="STRING"/>
       <param name="accion" sqlType="STRING"/>
@@ -879,7 +881,7 @@
    </query>
    <!-- Escritura: guardar (nuevo o existente), copiar, baja, asignar y quitar. -->
    <query id="setMenu" useConfig="ToolsDataSource">
-      <sql>select seg.menu_guardar(case when :menu_id is null or :menu_id = '' then null else cast(:menu_id as integer) end, cast(:empr_id as integer), :nombre, :descripcion, cast(:items as jsonb), :quien) as resultado</sql>
+      <sql>select seg.menu_guardar(case when :menu_id is null or :menu_id = '' then null else cast(:menu_id as integer) end, cast(:empr_id as integer), :nombre, :descripcion, cast(:items as text), :quien) as resultado</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="menu_id" sqlType="STRING"/>
       <param name="empr_id" sqlType="STRING"/>

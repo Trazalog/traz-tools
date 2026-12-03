@@ -35,4 +35,7 @@ ALTER TABLE seg.menus_custom
 DELETE FROM seg.variables_historial WHERE clave = 'menu_resuelto_en_tools';
 DELETE FROM core.tablas WHERE tabla = 'menu_resuelto_en_tools' AND empr_id IS NULL;
 
+DROP FUNCTION IF EXISTS seg.menu_guardar(integer, integer, varchar, text, text, varchar);
+DROP FUNCTION IF EXISTS seg.auditoria_agregar(varchar, integer, varchar, varchar, varchar, text);
+
 COMMIT;

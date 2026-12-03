@@ -34,6 +34,7 @@ Listado de las 43 diferencias de M-8: `doc/v3/administracion/sql/REQ-009-M8-resu
 | `scripts/dev/rebuild-and-deploy-mi.sh` | **NO SE PUDO EJECUTAR** — Windows `bash.exe` y Git Bash fallan al arrancar: `couldn't create signal pipe, Win32 error 5` (aislamiento del entorno). |
 | Despliegue en DEV (WSO2 EI 6.5, `:9443`) | **OK** — servicio desplegado y responde **200** en `?wsdl`, `/empresa/223/menus` y `/menu-resuelto/{email}/empresa/223`. La causa del error anterior era el mapeo de `getMenu`: la cabecera tenía un arreglo `item` adentro. **Corregido:** la cabecera se repite en cada fila y `Menus::obtener()` la arma una vez. |
 | Mapeos JSON de todos los `result` | **OK** — los 79 mapeos pasan el parser de DataServices de WSO2; el mapeo viejo de `getMenu` reproducía el error exacto. |
+| Guardar menú (`POST/PUT /menu`) en DEV | **FALLÓ** — `DATABASE_ERROR` con `NullPointerException` al bindear `cast(:items as jsonb)`. Es una limitación de EI 6.5, no del SQL. **Corregido:** `seg.menu_guardar` tiene una sobrecarga que recibe texto y `seg.auditoria_agregar` hace lo mismo con la auditoría. Las funciones ya se aplicaron en DEV; falta redeployar el `.dbs`. |
 
 > Consecuencia: las pruebas de R3 se hicieron llamando a las funciones de base
 > directamente, no por HTTP contra el MI. Falta redeployar el `.dbs` corregido y
