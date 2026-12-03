@@ -252,6 +252,10 @@ def sembrar_tools() -> tuple[dict[str, int], int]:
         e = c.execute("DELETE FROM prd.establecimientos WHERE empr_id = %s", (empr_nueva,)).rowcount
         if d or e:
             print(f"  {EMPRESA_NUEVA}: se borraron {d} depósitos y {e} establecimientos de la vuelta anterior")
+        # Las metas que se cargaron en una vuelta anterior (F33), de las dos empresas de prueba.
+        m = c.execute("DELETE FROM kpi.objetivos WHERE empr_id IN (%s, %s)", (EMPRESA_MINERA, empr_nueva)).rowcount
+        if m:
+            print(f"  se borraron {m} metas de la vuelta anterior")
         ids = sembrar_usuarios(c, USUARIOS + USUARIOS_TRAZALOG, clave)
         # "Agente Minero" ya no tiene opciones: tocarlo abre el panel agrandado
         # (views/panel.php lo ataja sin vaciar la pantalla). Con esa dirección
