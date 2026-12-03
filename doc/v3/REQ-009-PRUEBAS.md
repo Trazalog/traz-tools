@@ -32,10 +32,11 @@ Listado de las 43 diferencias de M-8: `doc/v3/administracion/sql/REQ-009-M8-resu
 | `./mvnw clean install` | **FALLA** por el entorno: `maven-install-plugin` no puede escribir `C:\Users\usuario\.m2\...\ToolsAPIProject-1.0.0.car` (`Acceso denegado`). Es una restricción del aislamiento, no del código. |
 | Desplegar el `.car` al MI local | **NO SE PUDO** — la copia a `~/.wso2-mi/.../carbonapps/` también da `Acceso denegado`. El DataService nuevo **no está desplegado**. |
 | `scripts/dev/rebuild-and-deploy-mi.sh` | **NO SE PUDO EJECUTAR** — Windows `bash.exe` y Git Bash fallan al arrancar: `couldn't create signal pipe, Win32 error 5` (aislamiento del entorno). |
+| Despliegue en DEV (WSO2 EI 6.5, `:9443`) | **FALLÓ** — `DS Fault Message: A JSON Array cannot be contained in the result records` al crear el servicio. La columna `membresias` de `getConsolaPersonas` devolvía un arreglo JSON. **Corregido:** se prefija con `json:` y el módulo quita el prefijo antes de `json_decode`. Falta redeployar. |
 
 > Consecuencia: las pruebas de R3 se hicieron llamando a las funciones de base
-> directamente, no por HTTP contra el MI. Falta desplegar y repetir el smoke por
-> `:8290`.
+> directamente, no por HTTP contra el MI. Falta redeployar el `.dbs` corregido y
+> repetir el smoke por HTTP.
 
 ## 3. Módulo (`traz-comp-adm`)
 
