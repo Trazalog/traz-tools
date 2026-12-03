@@ -133,7 +133,10 @@ def sin_nombres_internos(texto: str, nombres: set[str]) -> str:
     patron = r"`?\b(" + "|".join(sorted(map(re.escape, todos), key=len, reverse=True)) + r")\b`?"
     texto = planes.sin_campos_id(re.sub(patron, cambiar, texto))
     # Cualquier otro nombre_con_guiones entre acentos graves queda como palabras.
-    return re.sub(r"`([a-z]+(?:_[a-z0-9]+)+)`", lambda m: m.group(1).replace("_", " "), texto)
+    texto = re.sub(r"`([a-z]+(?:_[a-z0-9]+)+)`", lambda m: m.group(1).replace("_", " "), texto)
+    # Y ningún texto entre acentos graves: en el panel se ve como código
+    # (prueba en navegador 2026-12-03, F41: «`tipo`», «`"Cod. interno"`»).
+    return re.sub(r"(?<!`)`([^`\n]+)`(?!`)", r"\1", texto)
 
 
 CHARLA_VUELTAS = 3

@@ -326,3 +326,9 @@ def test_la_tarjeta_de_carga_no_muestra_nombres_de_campos():
     assert "esta_id" not in t["datos"] and t["datos"]["establecimiento (número)"] == "141"
     t = Propuesta("x", "core_alta_valor", "Alta", {"lista": "unidades_medida", "valor": "litro"}).tarjeta()
     assert t["datos"]["lista"] == "unidades de medida"
+
+
+def test_no_deja_texto_entre_acentos_graves():
+    from agente.orquestador import sin_nombres_internos
+    assert sin_nombres_internos('Falta `tipo`: la columna `"Cod. interno"` va en código.', set()) == \
+        'Falta tipo: la columna "Cod. interno" va en código.'
