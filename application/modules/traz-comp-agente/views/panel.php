@@ -696,7 +696,7 @@
         if (!r.confirmado) {
             $c.html('<div class="agp-cfg"><strong>Antes de arrancar, ¿me contás un poco de tu empresa?</strong>' +
                     'Son unas pocas preguntas, con opciones para tocar. Con tus respuestas configuro:' +
-                    '<ul><li>el rubro: Quirqui y Faustino usan el conocimiento de tu industria;</li>' +
+                    '<ul><li>el rubro: Quirqui y Kuntur usan el conocimiento de tu industria;</li>' +
                     '<li>qué partes de Tools usás: te recomiendo solo de esas;</li>' +
                     '<li>qué mirar primero: lo que te exige la operadora y lo que te preocupa, para ponerle metas.</li></ul>' +
                     'No se guarda nada hasta que lo confirmes.' +

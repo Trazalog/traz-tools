@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from agente.mcp_client import _RUTAS_DEV, _TOOLS_DEV
+from agente.mcp_client import _ALTAS_CONFIG_DEV, _RUTAS_DEV, _TOOLS_DEV
 from agente.prompt import cargar
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -59,7 +59,7 @@ def test_toda_tool_declarada_tiene_ruta():
     """Una tool sin ruta se declara al modelo y despues falla al llamarla."""
     for t in _TOOLS_DEV:
         nombre = t["function"]["name"]
-        assert nombre in _RUTAS_DEV, f"{nombre} se declara pero no tiene ruta REST"
+        assert nombre in _RUTAS_DEV or nombre in _ALTAS_CONFIG_DEV, f"{nombre} se declara pero no tiene ruta REST"
 
 
 def test_toda_tool_tiene_descripcion_util():

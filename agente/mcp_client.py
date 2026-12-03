@@ -182,7 +182,7 @@ class ClienteMCP:
 
     # ------------------------------------------------------- modo desarrollo
     async def _llamar_rest(self, nombre: str, argumentos: dict) -> Any:
-        if nombre in _ESCRITURAS_PLAN_DEV:
+        if nombre in _ESCRITURAS_PLAN_DEV or nombre in _ALTAS_CONFIG_DEV:
             return await self._escribir_rest(nombre, argumentos)
         ruta = _RUTAS_DEV.get(nombre)
         if ruta is None:
@@ -217,7 +217,7 @@ class ClienteMCP:
         Solo las usa planes.aceptar() cuando el administrador toco "Aceptar":
         no estan en _TOOLS_DEV, asi que el modelo nunca las ve ni las puede pedir.
         Los datos viajan en el cuerpo JSON, como los espera la fachada."""
-        metodo, ruta = _ESCRITURAS_PLAN_DEV[nombre]
+        metodo, ruta = _ESCRITURAS_PLAN_DEV.get(nombre) or _ALTAS_CONFIG_DEV[nombre]
         url = self.cfg.mcp_url.rstrip("/") + ruta
         try:
             r = await self.cliente.request(metodo, url, headers=self._headers, json=argumentos)
@@ -293,6 +293,16 @@ _ESCRITURAS_PLAN_DEV = {
     "tar_alta_tarea": ("POST", "/tar/tarea"),
     "tar_baja_pedido": ("DELETE", "/tar/pedido"),
     "tar_baja_tarea": ("DELETE", "/tar/tarea"),
+}
+
+# Altas de configuracion de Kuntur (ADR-A12, script 027; H-4). A diferencia de
+# las del plan, el modelo SI las ve: pedirlas no graba nada, deja una carga
+# PROPUESTA (agente/cargas.py). Se ejecutan recien cuando el administrador toca
+# "Cargar", con su token, en su empresa.
+_ALTAS_CONFIG_DEV = {
+    "core_alta_establecimiento": ("POST", "/core/establecimiento"),
+    "alm_alta_deposito": ("POST", "/alm/deposito"),
+    "core_alta_valor": ("POST", "/core/valor"),
 }
 
 
@@ -373,4 +383,22 @@ _TOOLS_DEV = [
            "estado": {"type": "string", "description": "creada, planificada, iniciada o finalizada"}}),
     _tool("tar_get_atrasadas",
           "Tareas no finalizadas cuyo vencimiento ya paso, de la mas atrasada a la menos, con los dias de atraso."),
+    # --- Configuracion (solo se proponen: graba el administrador) -------
+    _tool("core_alta_establecimiento",
+          "Alta de un establecimiento (planta, obra, base operativa) de la empresa. Es lo primero "
+          "que se carga: los depositos van dentro de un establecimiento. Requiere confirmacion "
+          "del administrador.",
+          {"nombre": {"type": "string", "description": "Nombre del establecimiento"},
+           "calle": {"type": "string"}, "altura": {"type": "string"}}, ["nombre"]),
+    _tool("alm_alta_deposito",
+          "Alta de un deposito dentro de un establecimiento de la empresa (esta_id: el del "
+          "establecimiento, que figura en alm_get_depositos). Requiere confirmacion del administrador.",
+          {"nombre": {"type": "string"}, "descripcion": {"type": "string"},
+           "esta_id": {"type": "string", "description": "Establecimiento de la empresa"}},
+          ["nombre", "esta_id"]),
+    _tool("core_alta_valor",
+          "Agrega un valor a una lista de la empresa: unidades_medida, tipo_articulo o "
+          "tipos_herramienta. Si ya esta, devuelve el existente. Requiere confirmacion del administrador.",
+          {"lista": {"type": "string", "enum": ["unidades_medida", "tipo_articulo", "tipos_herramienta"]},
+           "valor": {"type": "string"}, "descripcion": {"type": "string"}}, ["lista", "valor"]),
 ]

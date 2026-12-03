@@ -95,7 +95,7 @@ class Pregunta:
 
 GUION: tuple[Pregunta, ...] = (
     Pregunta("industria", "¿En qué industria trabaja tu empresa?", "una", INDUSTRIAS,
-             para_que="Con esto, Quirqui y Faustino usan el conocimiento de tu rubro "
+             para_que="Con esto, Quirqui y Kuntur usan el conocimiento de tu rubro "
                       "y no el de otros."),
     Pregunta("modulos", "¿Qué partes del sistema usan hoy, o usarían?", "varias", MODULOS,
              para_que="Con esto, te recomiendo funciones y metas solo de las partes que usás, "
@@ -114,8 +114,8 @@ GUION: tuple[Pregunta, ...] = (
                       "Tools, te lo aviso."),
     Pregunta("preocupaciones", "Y a vos, ¿qué es lo que más te preocupa hoy? (hasta dos)", "varias",
              PREOCUPACIONES, obligatoria=False, maximo=MAX_PREOCUPACIONES,
-             para_que="Después de lo que exige la operadora, es lo primero que miramos juntos "
-                      "para ponerle una meta."),
+             para_que="Es lo primero que miramos juntos para ponerle una meta (si trabajás para "
+                      "una operadora, después de lo que te exige)."),
 )
 _POR_ID = {p.id: p for p in GUION}
 
