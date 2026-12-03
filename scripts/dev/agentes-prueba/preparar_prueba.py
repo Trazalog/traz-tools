@@ -14,7 +14,9 @@ QUÉ HACE (todo con empresas de prueba; nunca toca otras):
      OpenRouter; después reusa una copia guardada en ~/.cache/agentes-prueba/.
   2. Perfiles de empresa y expertos de Faustino.
   3. Base de Tools de DEV: la empresa nueva ELECTRICA DEL SUR TEST, los
-     usuarios de prueba con su menú, y su usuario de Bonita.
+     usuarios de prueba con su menú, y su usuario de Bonita. También el
+     experto y el curador de Trazalog de la consola de Dnato (empresa
+     INTERNA). Con --solo-trazalog se hace únicamente eso.
   4. Datos del día a día de la empresa 191 en DEV, con fechas relativas a hoy:
      lotes en Tools y equipos con órdenes de trabajo en AssetPlanner.
   5. Imprime el punto de partida para compararlo con el guion.
@@ -60,6 +62,15 @@ USUARIOS = [
     ("operario.minero@trazalog.local", "Pedro", "Ríos", "operariominero", GRUPO_MINERA,
      f"Responsable de Almacén {GRUPO_MINERA}", "4"),
     ("admin.electrica@trazalog.local", "Laura", "Méndez", "adminelectrica", EMPRESA_NUEVA, "Administrador", "1"),
+]
+# Consola de Trazalog en Dnato (plan doc/agente/plan-faustino-consola-trazalog.md,
+# etapa 2): un experto y un curador DE TRAZALOG, en la empresa de Trazalog
+# (en DEV, «INTERNA», la 9000). El rol de la membresía es lo que mira Dnato
+# (application/config/consola_trazalog.php). No tienen menú de Tools.
+GRUPO_TRAZALOG = "INTERNA"
+USUARIOS_TRAZALOG = [
+    ("experto.trazalog@trazalog.local", "Ernesto", "Vidal", "expertotrazalog", GRUPO_TRAZALOG, "Experto Trazalog", "4"),
+    ("curadora.trazalog@trazalog.local", "Carla", "Suárez", "curadoratrazalog", GRUPO_TRAZALOG, "Curador Trazalog", "4"),
 ]
 # Menú por rol: (grupo, rol, [(módulo, opción de seg.menues)]). Al dar el padre
 # (por ejemplo ALM/almacenes) Tools muestra también todos sus hijos.
@@ -208,23 +219,7 @@ def sembrar_tools() -> tuple[dict[str, int], int]:
                                          estado, estado_plan, uso_plan_gratuito)
                                       VALUES (%s, %s, %s, %s, false, 'activa', 'vigente', false) RETURNING empr_id""",
                                    (EMPRESA_NUEVA, EMPRESA_NUEVA, CUIT_NUEVA, USUARIOS[-1][0])).fetchone()[0]
-        ids = {}
-        for email, nom, ape, nick, grupo, rol, rol_dnato in USUARIOS:
-            u = c.execute("SELECT id FROM seg.users WHERE email = %s", (email,)).fetchone()
-            if u:
-                # El administrador de la 191 ya existía con su clave: no se la cambio.
-                if nick != "agenteminero":
-                    c.execute("UPDATE seg.users SET password = %s, role = %s, status = 'approved' WHERE id = %s",
-                              (hash_dnato(clave), rol_dnato, u[0]))
-                ids[nick] = u[0]
-            else:
-                ids[nick] = c.execute("""INSERT INTO seg.users (email, first_name, last_name, role, password,
-                                            status, usernick, superusuario, cambiar_password)
-                                         VALUES (%s,%s,%s,%s,%s,'approved',%s,false,false) RETURNING id""",
-                                      (email, nom, ape, rol_dnato, hash_dnato(clave), nick)).fetchone()[0]
-            c.execute('DELETE FROM seg.memberships_users WHERE email = %s', (email,))
-            c.execute('INSERT INTO seg.memberships_users ("group", role, usuario_app, email) VALUES (%s,%s,%s,%s)',
-                      (grupo, rol, nick, email))
+        ids = sembrar_usuarios(c, USUARIOS + USUARIOS_TRAZALOG, clave)
         # El armado del menú de Tools (application/helpers/menu_helper.php) pierde
         # los hijos habilitados que vienen DESPUÉS de uno no habilitado (H-16): el
         # experto no veía "Capturar conocimiento" porque "Feedback del agente" va
@@ -244,12 +239,50 @@ def sembrar_tools() -> tuple[dict[str, int], int]:
                              WHERE NOT EXISTS (SELECT 1 FROM seg.memberships_menues
                                                WHERE modulo=%s AND opcion=%s AND "group"=%s AND role=%s AND eliminado=0)""",
                           (modulo, op, grupo, rol, modulo, op, grupo, rol))
-    print(f"  {EMPRESA_NUEVA}: empr_id {empr_nueva}; {len(USUARIOS)} usuarios")
-    sembrar_bonita()
+    print(f"  {EMPRESA_NUEVA}: empr_id {empr_nueva}; {len(USUARIOS)} usuarios + {len(USUARIOS_TRAZALOG)} de Trazalog")
+    sembrar_bonita(USUARIOS + USUARIOS_TRAZALOG)
     return ids, empr_nueva
 
 
-def sembrar_bonita() -> None:
+def sembrar_usuarios(c: psycopg.Connection, usuarios: list, clave: str) -> dict[str, int]:
+    """Usuario de Dnato y su única membresía. Repetible."""
+    ids = {}
+    for email, nom, ape, nick, grupo, rol, rol_dnato in usuarios:
+        u = c.execute("SELECT id FROM seg.users WHERE email = %s", (email,)).fetchone()
+        if u:
+            # El administrador de la 191 ya existía con su clave: no se la cambio.
+            if nick != "agenteminero":
+                c.execute("UPDATE seg.users SET password = %s, role = %s, status = 'approved' WHERE id = %s",
+                          (hash_dnato(clave), rol_dnato, u[0]))
+            ids[nick] = u[0]
+        else:
+            ids[nick] = c.execute("""INSERT INTO seg.users (email, first_name, last_name, role, password,
+                                        status, usernick, superusuario, cambiar_password)
+                                     VALUES (%s,%s,%s,%s,%s,'approved',%s,false,false) RETURNING id""",
+                                  (email, nom, ape, rol_dnato, hash_dnato(clave), nick)).fetchone()[0]
+        c.execute('DELETE FROM seg.memberships_users WHERE email = %s', (email,))
+        c.execute('INSERT INTO seg.memberships_users ("group", role, usuario_app, email) VALUES (%s,%s,%s,%s)',
+                  (grupo, rol, nick, email))
+    return ids
+
+
+def sembrar_trazalog() -> None:
+    """Solo el experto y el curador de Trazalog (--solo-trazalog): no toca la
+    base de agentes ni los datos de la prueba en curso."""
+    paso("Experto y curador de Trazalog (consola de Trazalog en Dnato)")
+    with tools() as c:
+        e = c.execute("SELECT empr_id FROM core.empresas WHERE nombre = %s AND NOT eliminado",
+                      (GRUPO_TRAZALOG,)).fetchone()
+        if not e:
+            raise SystemExit(f"No está la empresa {GRUPO_TRAZALOG} en core.empresas")
+        sembrar_usuarios(c, USUARIOS_TRAZALOG, env("PRUEBA_CLAVE"))
+    sembrar_bonita(USUARIOS_TRAZALOG)
+    print(f"  empresa de Trazalog: {GRUPO_TRAZALOG} (empr_id {e[0]})")
+    for email, nom, ape, _, _, rol, _ in USUARIOS_TRAZALOG:
+        print(f"    {email:40} {nom} {ape:8} {rol}")
+
+
+def sembrar_bonita(usuarios: list) -> None:
     base = env("BONITA_URL")
     jar = http.cookiejar.CookieJar()
     op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
@@ -266,7 +299,7 @@ def sembrar_bonita() -> None:
             return json.loads(t) if t else None
 
     nuevos = 0
-    for _, nom, ape, nick, *_ in USUARIOS:
+    for _, nom, ape, nick, *_ in usuarios:
         hay = api("GET", "API/identity/user?p=0&c=10&f=userName%3D" + urllib.parse.quote(nick))
         if hay:
             continue
@@ -275,7 +308,7 @@ def sembrar_bonita() -> None:
                                           "password_confirm": env("BONITA_USER_PASSWORD"),
                                           "firstname": nom, "lastname": ape, "enabled": "true"})
         nuevos += 1
-    print(f"  Bonita: {nuevos} usuarios nuevos, {len(USUARIOS) - nuevos} ya estaban")
+    print(f"  Bonita: {nuevos} usuarios nuevos, {len(usuarios) - nuevos} ya estaban")
 
 
 def sembrar_dia_a_dia() -> None:
@@ -373,14 +406,19 @@ def resumen(empr_nueva: int) -> None:
     print(f"  temas de Faustino: {te} · expertos: {ex}")
     print(f"  empresas: 191 {GRUPO_MINERA} (minería) · {empr_nueva} {EMPRESA_NUEVA} (sin perfil)")
     print("  usuarios (clave: PRUEBA_CLAVE de ~/.agentes-prueba.env; el administrador de la 191 mantiene la suya):")
-    for email, nom, ape, _, grupo, rol, _ in USUARIOS:
+    for email, nom, ape, _, grupo, rol, _ in USUARIOS + USUARIOS_TRAZALOG:
         print(f"    {email:40} {nom} {ape:8} {grupo:24} {rol}")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--borrar", action="store_true", help="recrea la base de agentes de prueba desde cero")
+    ap.add_argument("--solo-trazalog", action="store_true",
+                    help="solo el experto y el curador de Trazalog; no toca nada más")
     a = ap.parse_args()
+    if a.solo_trazalog:
+        sembrar_trazalog()
+        return 0
     if a.borrar:
         recrear_base()
         cargar_conocimiento()
