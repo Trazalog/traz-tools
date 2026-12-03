@@ -675,8 +675,13 @@ async def conexion_curador():
         await con.close()
 
 
-def _quien(ident: Identidad) -> str:
-    return ident.nick or f"usuario {ident.usr_id}"
+async def _quien(con, ident: Identidad) -> str:
+    """Cómo se registra quién hizo algo: el nombre del experto, no el usuario
+    técnico (prueba en navegador 2026-12-03: «Subió: expertotrazalog»)."""
+    try:
+        return (await _experto(con, ident))["nombre"]
+    except trazalog.Invalido:
+        return ident.nick or f"usuario {ident.usr_id}"
 
 
 async def _experto(con, ident: Identidad) -> dict:
@@ -777,7 +782,7 @@ async def trazalog_alta_tema(
     con: psycopg.AsyncConnection = Depends(conexion),
 ) -> dict:
     try:
-        return await trazalog.alta_tema(con, entrada.model_dump(), por=_quien(ident))
+        return await trazalog.alta_tema(con, entrada.model_dump(), por=await _quien(con, ident))
     except trazalog.Invalido as e:
         raise _invalido(e) from e
 
@@ -791,7 +796,7 @@ async def trazalog_editar_tema(
 ) -> dict:
     try:
         return await trazalog.editar_tema(con, tema_id, entrada.model_dump(exclude_unset=True),
-                                          por=_quien(ident))
+                                          por=await _quien(con, ident))
     except trazalog.Invalido as e:
         raise _invalido(e) from e
 
@@ -805,7 +810,7 @@ async def trazalog_archivar_tema(
 ) -> dict:
     """Archivar saca el tema de la agenda (no borra lo capturado); false lo vuelve."""
     try:
-        return await trazalog.archivar_tema(con, tema_id, por=_quien(ident), archivar=entrada.archivar)
+        return await trazalog.archivar_tema(con, tema_id, por=await _quien(con, ident), archivar=entrada.archivar)
     except trazalog.Invalido as e:
         raise _invalido(e) from e
 
@@ -819,7 +824,7 @@ async def trazalog_orden_tema(
 ) -> dict:
     """Fija el orden a mano (más alto, antes) o lo libera con null."""
     try:
-        return await trazalog.fijar_orden(con, tema_id, entrada.prioridad_manual, por=_quien(ident))
+        return await trazalog.fijar_orden(con, tema_id, entrada.prioridad_manual, por=await _quien(con, ident))
     except trazalog.Invalido as e:
         raise _invalido(e) from e
 
@@ -836,7 +841,7 @@ async def trazalog_subir_documento(
         return await trazalog.subir_documento(
             con, nombre=entrada.nombre, contenido=trazalog.decodificar(entrada.contenido_base64),
             vertical=entrada.vertical, modulo=entrada.modulo, tema_id=entrada.tema_id,
-            por=_quien(ident))
+            por=await _quien(con, ident))
     except trazalog.Invalido as e:
         raise _invalido(e) from e
 
@@ -1010,7 +1015,7 @@ async def trazalog_aprobar(
     try:
         async with OpenRouter(cfg) as llm:
             return await trazalog.aprobar(con, cfg, llm, tipo=entrada.tipo, id=entrada.id,
-                                          curador=_quien(ident), texto=entrada.texto)
+                                          curador=await _quien(con, ident), texto=entrada.texto)
     except ValueError as e:
         await con.rollback()
         raise _invalido(e) from e
@@ -1024,7 +1029,7 @@ async def trazalog_descartar(
 ) -> dict:
     try:
         return await trazalog.descartar(con, tipo=entrada.tipo, id=entrada.id,
-                                        curador=_quien(ident), comentario=entrada.texto)
+                                        curador=await _quien(con, ident), comentario=entrada.texto)
     except ValueError as e:
         raise _invalido(e) from e
 
