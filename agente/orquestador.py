@@ -361,6 +361,12 @@ class Orquestador:
                         cifras = res.incidentes[-1].get("cifras", []) if res.incidentes else []
                         tarjetas = ("Los planes que ya propusiste quedan en pie: no los vuelvas a proponer. "
                                     if res.propuestas_plan else "")
+                        if res.planes_caidos and not res.propuestas_plan:
+                            # Prueba en navegador (2026-12-03): en el reintento describió el
+                            # plan en el texto («te propuse un plan revisado») sin tarjeta.
+                            tarjetas = ("El plan que propusiste NO se mostró. Volvé a proponerlo con la "
+                                        "herramienta del plan, sin esas cifras ni cuentas propias; no lo "
+                                        "describas en el texto. ")
                         mensajes.append({"role": "assistant", "content": texto})
                         mensajes.append({"role": "system", "content":
                             "Esa respuesta no se le mostró al usuario: tiene cifras que no aparecen tal cual "

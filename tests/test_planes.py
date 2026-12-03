@@ -244,6 +244,10 @@ async def test_si_el_plan_se_cae_la_respuesta_lo_dice_en_vez_de_hablar_de_una_ta
     res = await _consultar(con, monkeypatch, llm)
     assert res.propuestas_plan == [] and res.planes_caidos == 1
     assert res.respuesta.endswith(orquestador.AVISO_PLAN_CAIDO)
+    # Prueba en navegador (2026-12-03): el reintento tiene que pedir la tarjeta de nuevo,
+    # no que el plan se describa en el texto.
+    pedido = llm.llamadas_chat[-1]["mensajes"][-1]["content"]
+    assert "NO se mostró" in pedido and "no lo describas" in pedido
 
 
 async def _propuesta(con, empr_id=EMPRESA) -> str:
