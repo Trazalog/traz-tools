@@ -1017,7 +1017,8 @@
         $('#agp-pregunta').val('Quiero cambios en el plan «' + nombre + '»: ').focus();
     });
     $('#agp-panel').on('click', '.agp-plan-no', function () {
-        $(this).closest('.agp-plan').find('.agp-plan-motivos').prop('hidden', false);
+        var $m = $(this).closest('.agp-plan').find('.agp-plan-motivos').prop('hidden', false);
+        $m[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     });
     $('#agp-panel').on('click', '.agp-plan-motivos button', function () {
         var $t = $(this).closest('.agp-plan');
@@ -1174,6 +1175,9 @@
         $b.addClass('elegido');
         var util = $b.data('util') === 1;
         $caja.find('.agp-motivos').prop('hidden', util);
+        // Que se vean los motivos: al final de la conversación quedaban debajo
+        // del borde y había que bajar a mano (prueba en navegador 2026-12-03).
+        if (!util) { $caja.find('.agp-motivos')[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
         $.post(BASE + 'feedback', { interaccion_id: $caja.data('interaccion'), util: util ? 'true' : 'false' });
     });
     $conv.on('click', '.agp-motivos button[data-motivo]', function () {
