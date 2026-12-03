@@ -36,7 +36,11 @@ USUARIOS = {
     "expertaminera": (191, "4", 688),
     "operariominero": (191, "4", 689),
     "adminelectrica": (230, "1", 690),
+    # Consola de Trazalog (ADR-016): empresa de Trazalog y el claim rol_trazalog.
+    "expertotrazalog": (9000, "4", 732),
+    "curadoratrazalog": (9000, "4", 733),
 }
+ROL_TRAZALOG = {"expertotrazalog": "experto", "curadoratrazalog": "curador"}
 
 
 def jwt(nick: str) -> str:
@@ -47,7 +51,7 @@ def jwt(nick: str) -> str:
     return "Bearer " + ".".join([b64({"alg": "RS256"}), b64(
         {"sub": nick, "preferred_username": nick, "empr_id": str(empr), "role": rol, "usr_id": str(usr),
          # Como el token de Dnato: el id de la empresa en AssetPlanner (preparar_prueba lo deja igual).
-         "empr_id_mysql": empr}),
+         "empr_id_mysql": empr, **({"rol_trazalog": ROL_TRAZALOG[nick]} if nick in ROL_TRAZALOG else {})}),
         "sin-firma"])
 
 
@@ -153,29 +157,34 @@ def bloque_c(r: Recorrido):
 
 
 def bloque_d(r: Recorrido):
-    """Faustino entrevista al experto de la 191 y él revisa lo que entendió."""
-    ex = "expertominero"
-    ag = r.llamar("D-agenda", ex, "GET", "/entrevista/agenda?vertical=mineria",
-                  nota="la pantalla pide la agenda con la industria de la empresa")
-    exs = r.llamar("D-expertos", ex, "GET", "/entrevista/expertos")
+    """Faustino entrevista al experto de Trazalog en la consola; la curadora aprueba."""
+    ex = "expertotrazalog"
+    ag = r.llamar("D-agenda", ex, "GET", "/trazalog/entrevista/agenda?vertical=mineria",
+                  nota="la consola pide la agenda por industria")
     temas = ag.get("temas") or []
     tema = next((t for t in temas if "chancad" in t["nombre"].lower()), temas[0] if temas else None)
-    experto = next(e for e in exs["expertos"] if e["nombre"].startswith("Juan"))
-    s = r.llamar("D-iniciar", ex, "POST", "/entrevista/iniciar",
-                 {"experto_id": experto["experto_id"], "tema_id": tema["tema_id"]})
+    s = r.llamar("D-iniciar", ex, "POST", "/trazalog/entrevista/iniciar", {"tema_id": tema["tema_id"]})
     for i, txt in enumerate([
         "En nuestra planta los mantos de la chancadora primaria los medimos cada 200 horas con galga, en 4 puntos.",
         "Cuando el desgaste pasa los 40 milímetros programamos el cambio en la parada siguiente; nunca esperamos a 50.",
         "Lo que más falla antes que el manto es el anillo de ajuste: si hay ruido metálico, se para y se revisa ese día.",
     ]):
-        s = r.llamar(f"D-responder-{i + 1}", ex, "POST", "/entrevista/responder",
+        s = r.llamar(f"D-responder-{i + 1}", ex, "POST", "/trazalog/entrevista/responder",
                      {"sesion_id": s["sesion_id"], "respuesta": txt})
-    hechos = r.llamar("D-estructurar", ex, "POST", f"/entrevista/estructurar?sesion_id={s['sesion_id']}")
+    hechos = r.llamar("D-estructurar", ex, "POST", f"/trazalog/entrevista/estructurar?sesion_id={s['sesion_id']}")
     lista = hechos.get("hechos") or []
     for i, h in enumerate(lista):
-        r.llamar(f"D-validar-{i + 1}", ex, "POST", "/entrevista/validar",
-                 {"hecho_id": h["hecho_id"], "aprobado": i < 2})
-    r.llamar("D-cerrar", ex, "POST", f"/entrevista/cerrar?sesion_id={s['sesion_id']}")
+        # El último («anillo de ajuste») lo rechaza: E-rechazado comprueba que no aparezca.
+        r.llamar(f"D-validar-{i + 1}", ex, "POST", "/trazalog/entrevista/validar",
+                 {"hecho_id": h["hecho_id"], "aprobado": i < len(lista) - 1})
+    r.llamar("D-cerrar", ex, "POST", f"/trazalog/entrevista/cerrar?sesion_id={s['sesion_id']}")
+    cu = "curadoratrazalog"
+    bandeja = r.llamar("D-curaduria", cu, "GET", "/trazalog/curaduria")
+    ids = {h["hecho_id"] for h in lista[:-1]}
+    for h in bandeja.get("hechos") or []:
+        if h["id"] in ids:
+            r.llamar(f"D-aprobar-{h['id']}", cu, "POST", "/trazalog/curaduria/aprobar",
+                     {"tipo": "hecho", "id": h["id"]})
 
 
 def bloque_e(r: Recorrido):
@@ -209,7 +218,8 @@ def bloque_i(r: Recorrido):
     r.consulta("I-kuntur", op, "Proponeme una meta", agente="kuntur", nota="404 como si no existiera")
     r.llamar("I-config", op, "GET", "/kuntur/configuracion", nota="404")
     r.llamar("I-feedback-admin", op, "GET", "/admin/feedback", nota="¿lo ve un usuario común?")
-    r.llamar("I-faustino", op, "GET", "/entrevista/agenda", nota="el motor no controla el rol (ya sabido)")
+    r.llamar("I-faustino", op, "GET", "/trazalog/entrevista/agenda", nota="403: solo la empresa de Trazalog")
+    r.llamar("I-curaduria", "expertotrazalog", "GET", "/trazalog/curaduria", nota="403: el experto no es curador")
 
 
 BLOQUES = {"a": bloque_a, "c": bloque_c, "d": bloque_d, "e": bloque_e, "f": bloque_f, "i": bloque_i}
