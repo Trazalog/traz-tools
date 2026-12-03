@@ -196,7 +196,7 @@ flowchart LR
 | F | Qué hacer | ✅ Qué tiene que aparecer | 🔍 Para opinar |
 |---|---|---|---|
 | F32 | Pestaña **Kuntur**: `Tengo muchos artículos bajo el punto de pedido. Proponeme una meta para fin de mes.` | Repasa los **3 artículos** y muestra una **tarjeta de meta**: **Artículos bajo punto de pedido**, que quede **igual o por debajo de** un valor chico (por ejemplo **1**) para **fin de este mes**, con **Por qué** y **Cargar meta**. ⚠️ A veces contesta **«No tengo ese dato confirmado…»**: repetí la misma pregunta (H-20) | ¿La meta es razonable? ¿La fecha? |
-| F33 | **Cargar meta**. Después andá al **Tablero** de inicio y bajá hasta **Metas** | **Lo esperado**: «Meta cargada. La ves en el Tablero, en Metas.» y la meta en el Tablero. ⚠️ **Hoy dice «No se pudo guardar la meta»**: el integrador de desarrollo no tiene instalado el servicio de metas (H-21). Anotá solo si te importa | ¿Hace falta poder editarla desde la tarjeta? |
+| F33 | **Cargar meta**. Después andá al **Tablero** de inicio (**Inicio**, arriba), tocá **Comenzar →** (los indicadores se muestran después de tocarlo, la primera vez del día) y bajá hasta **Metas** | «Meta cargada. La ves en el Tablero, en Metas.» En **Metas**: **Artículos bajo punto de pedido**, con la marca **Kuntur**, la meta, el valor de hoy, **No se cumple** y la fecha. 🆕 En la prueba local la meta se guarda en el integrador de prueba (§9, paso 2), porque el de desarrollo no tiene el servicio (H-21) | ¿Hace falta poder editarla desde la tarjeta? |
 
 ### 🅶 Bloque G · Plan de acción (20 minutos)
 
@@ -217,7 +217,7 @@ flowchart LR
 |---|---|---|---|
 | F39 | Pestaña **Kuntur**: `Cargame el sector Planta de Chancado en mantenimiento` | Tarjeta **«Para cargar: …»** con **Cargar** y **Ahora no**, y el aviso **«Simulación: todavía no se graba en el sistema real.»** Tocá **Cargar** → **«Cargado.»** | ¿Se entiende que es una simulación? |
 | F40 | `Quiero dar de alta un depósito nuevo llamado Depósito Rampa Norte` | Kuntur mira los depósitos que ya tenés y pregunta si va en el mismo establecimiento (**Mina Angaco**). Contestá `Sí, en Mina Angaco`: aparece la tarjeta **«Para cargar: Alta de un depósito…»** con **establecimiento (número)**. **Cargar** → «Cargado.» ⚠️ **Esto sí graba en la base de desarrollo** (empresa 191) | ¿Te sirve que pregunte o preferís que lo deduzca? |
-| F41 | **📎 Subí tu planilla de artículos, herramientas o equipos** → elegí `planilla-articulos-cliente.csv` | «Te subí la planilla…» y Kuntur explica qué columna va en cada lugar (**Cod. interno** → código, **Stock mín.** → punto de pedido, **Ubicación** no se usa) y **pide el tipo de artículo, que falta**. Contestá `EPP para los tres primeros, insumo para los otros dos` | Kuntur entiende la respuesta y explica que la carga masiva pone **un solo tipo para todas las filas**: ofrece cargar todo con uno, partir la planilla o agregar la columna (H-29) | ¿Te sirve que lea la planilla así? ¿Hace falta un tipo distinto por fila? |
+| F41 | **📎 Subí tu planilla de artículos, herramientas o equipos** → elegí `planilla-articulos-cliente.csv` | «Te subí la planilla…» y Kuntur explica qué columna va en cada lugar (**Cod. interno** → código, **Stock mín.** → punto de pedido, **Ubicación** no se usa) y **pide el tipo de artículo, que falta**. Contestá `EPP para los tres primeros, insumo para los otros dos` | 🆕 Kuntur arma la tarjeta de la carga con **EPP** en las tres primeras filas e **Insumo** en las otras dos (H-29). **Cargar** → «Cargado.» (la carga masiva está simulada) | ¿Te sirve que lea la planilla así? |
 | F42 | En las recomendaciones de Kuntur: **«Armar planes de mantenimiento preventivo»** («Tenés 4 equipos cargados y ningún preventivo») → **No me interesa** | Desaparece y no vuelve en 30 días | |
 
 ### 🅸 Bloque I · Quién ve qué (10 minutos)
@@ -245,10 +245,9 @@ No hace falta anotarlo de nuevo, pero sí decir si es importante. El detalle est
 
 - 🧭 🆕 El orden de los temas de Faustino no se recalcula solo: dicen «Importancia inicial del tema.» (H-19, decisión tuya).
 - 🎯 🆕 A veces Kuntur contesta «No tengo ese dato confirmado» al pedirle una meta: repetí la pregunta (H-20).
-- 💾 🆕 **Cargar meta** falla en la prueba local: el integrador de desarrollo no tiene el servicio de metas (H-21).
+- 💾 🆕 En la prueba local las metas se guardan en el integrador de prueba: el de desarrollo todavía no tiene el servicio de metas (H-21). Hay que instalarlo antes de usarlo en desarrollo.
 - 🧮 Quirqui no explica cómo dar de alta un artículo: el control de cifras lo bloquea (H-2).
 - 🏗️ Las cargas de Mantenimiento (como el sector de F39) y la planilla masiva están **simuladas** a propósito. Las altas de establecimientos, depósitos y valores **sí graban** en la base de desarrollo.
-- 📑 🆕 La carga masiva pone un solo tipo de artículo para todas las filas (H-29, decisión tuya).
 - 🔁 🆕 Faustino a veces ordena la misma idea en varias frases: descartá las repetidas con **No va** (H-27).
 - 🐢 Los agentes tardan entre 10 segundos y 2 minutos y medio (H-5).
 - 🔤 Ya casi no se escapan palabras técnicas (H-6): si ves una, anotala.
@@ -291,6 +290,10 @@ Todo en la **terminal local**, con la **conexión segura (VPN) a desarrollo** le
    cd /mnt/win/dev/git/traz-v35/traz-tools-agentes-prueba && \
      git fetch origin && \
      git checkout -B prueba/agentes-2026-11-26 origin/feat/AGENTE-PRUEBAS-01
+   ```
+   🆕 **Solo la primera vez**: en la copia de prueba, abrí el archivo `.htaccess` (en `/mnt/win/dev/git/traz-v35/traz-tools-agentes-prueba/`) con un editor y agregá al final esta línea. Hace que las metas se guarden en el integrador de prueba (H-21). No se guarda en git; si `git status` muestra `.htaccess` modificado, es esto:
+   ```
+   SetEnv KPI_OBJETIVOS_URL http://127.0.0.1:8301/services/ToolsKPIDataService
    ```
 3. 🆕 **La copia de Dnato con la consola, al día**. La de siempre (`/mnt/win/dev/git/traz-comp-dnato`) **no se toca**. La primera vez, cloná la rama y tomá las claves y las dependencias de tu Dnato:
    ```
