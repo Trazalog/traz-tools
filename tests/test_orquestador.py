@@ -290,3 +290,15 @@ async def test_sin_gateway_responde_igual_y_avisa_que_no_vio_los_datos(con, monk
     assert res.error is None
     assert "problema técnico" not in res.respuesta
     assert any(c.get("control") == "mcp_no_disponible" for c in res.controles)
+
+
+def test_la_respuesta_no_muestra_nombres_internos_de_herramientas():
+    """Prueba en navegador 2026-12-03 (H-6): Kuntur escribió «dalo de alta con
+    `core_alta_establecimiento`». El administrador no programa."""
+    from agente.orquestador import sin_nombres_internos
+    t = sin_nombres_internos(
+        "Primero hay que darlo de alta con `core_alta_establecimiento` y después con alm_get_stock.",
+        {"alm_get_stock"})
+    assert "core_alta" not in t and "alm_get_stock" not in t and "`" not in t
+    assert "el alta de establecimientos" in t
+    assert sin_nombres_internos("Tenés 3 artículos.", {"alm_get_stock"}) == "Tenés 3 artículos."

@@ -18,6 +18,7 @@ prompt de sistema le dice cuando corresponde cada fuente.
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -101,6 +102,30 @@ def _args_normalizados(crudo) -> dict:
     except (json.JSONDecodeError, ValueError):
         return {"_crudo": str(crudo)}
     return v if isinstance(v, dict) else {"_valor": v}
+
+
+# Prueba en navegador (2026-12-03, H-6): aunque las instrucciones lo prohíben,
+# la IA a veces nombra la herramienta («dalo de alta con `core_alta_establecimiento`»).
+# El administrador no programa: el nombre se cambia por palabras antes de mostrarlo.
+NOMBRES_EN_PALABRAS = {
+    "core_alta_establecimiento": "el alta de establecimientos",
+    "alm_alta_deposito": "el alta de depósitos",
+    "core_alta_valor": "el alta de valores de las listas",
+    "kuntur_carga_masiva": "la carga de planillas",
+    "kpi_proponer_meta": "la tarjeta de meta",
+    "kuntur_proponer_plan": "la tarjeta de plan",
+}
+
+
+def sin_nombres_internos(texto: str, nombres: set[str]) -> str:
+    """Cambia los nombres internos de las herramientas por palabras."""
+    if not texto:
+        return texto
+    todos = set(nombres) | set(NOMBRES_EN_PALABRAS)
+    def cambiar(m: re.Match) -> str:
+        return NOMBRES_EN_PALABRAS.get(m.group(1), "la función que corresponde")
+    patron = r"`?\b(" + "|".join(sorted(map(re.escape, todos), key=len, reverse=True)) + r")\b`?"
+    return re.sub(patron, cambiar, texto)
 
 
 AVISO_PLAN_CAIDO = ("\n\n_Armé un plan, pero tenía una cifra que no sale de tus datos y no te lo "
@@ -396,6 +421,7 @@ class Orquestador:
             )
             res.error = "max_iteraciones alcanzado"
 
+        res.respuesta = sin_nombres_internos(res.respuesta, {t["function"]["name"] for t in tools})
         res.tools_llamadas = [ll.a_dict() for ll in mcp.llamadas]
         return res
 
