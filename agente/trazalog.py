@@ -490,7 +490,16 @@ async def bandeja(con) -> dict:
         await cur.execute(
             """SELECT 'hecho' AS tipo, h.hecho_id AS id, h.contenido, h.estado_validacion AS estado,
                       h.confianza, e.nombre AS propuesto_por, t.nombre AS tema,
-                      coalesce(t.vertical, 'general') AS vertical, h.modulo, h.fec_alta
+                      coalesce(t.vertical, 'general') AS vertical, h.modulo, h.fec_alta,
+                      h.metadata->>'revisar' AS revisar,
+                      -- Lo que opinaron otros expertos: la curadora lo necesita para
+                      -- decidir (prueba en navegador 2026-12-03, no se veía).
+                      (SELECT coalesce(json_agg(json_build_object(
+                                 'experto', e2.nombre, 'veredicto', v.veredicto,
+                                 'comentario', v.comentario) ORDER BY v.fec_alta), '[]'::json)
+                         FROM agente.validacion_cruzada v
+                         JOIN agente.experto e2 ON e2.experto_id = v.experto_id
+                        WHERE v.hecho_id = h.hecho_id) AS opiniones
                  FROM agente.hecho h
                  JOIN agente.sesion_entrevista s USING (sesion_id)
                  JOIN agente.experto e ON e.experto_id = s.experto_id

@@ -424,6 +424,15 @@ async def test_hecho_descartado(con, cur_con, expertos):  # noqa: F811
     assert hid not in [x["id"] for x in (await trazalog.bandeja(cur_con))["hechos"]]
 
 
+async def test_la_bandeja_muestra_lo_que_opinaron_otros_expertos(con, cur_con, expertos):  # noqa: F811
+    hid = await _hecho_validado(con, expertos[0], "TEST Se mide cada 200 horas.")
+    await ent.opinar(con, hid, expertos[1], "matiza", "TEST En la secundaria, cada 150")
+    x = next(h for h in (await trazalog.bandeja(cur_con))["hechos"] if h["id"] == hid)
+    assert x["opiniones"] == [{"experto": x["opiniones"][0]["experto"], "veredicto": "matiza",
+                               "comentario": "TEST En la secundaria, cada 150"}]
+    await trazalog.descartar(cur_con, tipo="hecho", id=hid, curador="TEST curador")
+
+
 async def test_el_experto_es_quien_entra(con):  # noqa: F811
     usr = 900000 + uuid.uuid4().int % 99999
     a = await trazalog.experto_de(con, usr, f"TEST Experto {usr}")
