@@ -91,6 +91,13 @@ flowchart LR
    - **Quién pone `volver_a`:** solo `Consola.php`.
    - **Riesgo:** que alguien arme una redirección hacia afuera. No puede, porque solo se aceptan direcciones que empiezan con la de la consola.
 
+### Retomar una entrevista (pedido del PM, 2026-12-03)
+
+- En **Entrevistas**, arriba de los temas, aparece **«Entrevistas sin terminar»**: solo las tuyas, con el tema, cuándo la empezaste, cuántas respuestas diste y dónde quedó (charla por la mitad, falta ordenar o falta revisar).
+- **«Retomar»** te lleva a ese punto: la charla con todo lo que se dijo y la última pregunta, o la revisión con lo que ya revisaste marcado.
+- **«Seguir más tarde»**, en la charla y en la revisión, vuelve a la lista sin perder nada.
+- Lo que empezó otro experto no aparece y no se puede abrir. Una entrevista cerrada tampoco.
+
 ### Cómo probarlo en tu máquina
 
 En la terminal local, con la VPN levantada:
