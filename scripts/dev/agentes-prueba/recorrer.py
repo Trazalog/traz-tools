@@ -147,8 +147,8 @@ def bloque_c(r: Recorrido):
         p = r.llamar(f"C-responder-{preg['id']}", ad, "POST", "/kuntur/configuracion/responder",
                      {"pregunta": preg["id"], "valores": vals})
     r.llamar("C-confirmar", ad, "POST", "/kuntur/configuracion/confirmar")
-    r.llamar("C-agenda-faustino", ad, "GET", "/entrevista/agenda?vertical=electricidad",
-             nota="Faustino propone la industria que declaró la empresa")
+    r.llamar("C-agenda-faustino", "expertotrazalog", "GET", "/trazalog/entrevista/agenda?vertical=electricidad",
+             nota="la agenda de la consola filtra por la industria que declaró la empresa")
     r.consulta("C-saber-electricidad", ad,
                "¿Cada cuánto se analiza el aceite dieléctrico de un transformador de 13,2 kV?",
                nota="ahora sí: 6 meses y 30 kV")
