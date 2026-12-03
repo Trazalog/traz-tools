@@ -81,6 +81,11 @@ class Resultado:
     contenidos_tools: list[str] = field(default_factory=list)
     # (tool, contenido) en el orden en que se ejecutaron: lo que lee el guardian.
     tools_vistas: list[tuple[str, str]] = field(default_factory=list)
+    # Lo que ya se dijo en la charla reciente. Pasó por el guardián al mostrarse,
+    # así que sus cifras valen como fuente por valor, igual que una tool: en una
+    # tabla («| 100 |») no hay palabras alrededor para el control por entorno
+    # (prueba en navegador 2026-12-03, F07 bloqueado por el 100 y el 90 del F06).
+    charla_vista: list[tuple[str, str]] = field(default_factory=list)
     # Metas que Kuntur propuso con kpi_proponer_meta (AGENTE-CO-03). No se
     # graban: el panel las muestra y las carga el administrador.
     propuestas_meta: list[dict] = field(default_factory=list)
@@ -321,6 +326,7 @@ class Orquestador:
             mensajes.extend(previos)
             # Lo que ya se dijo en la charla pasó por el guardián al mostrarse: vale como fuente.
             contexto += "".join("\n\n" + m["content"] for m in previos)
+            res.charla_vista = [("charla_reciente", m["content"]) for m in previos]
         mensajes.append({"role": "user", "content": consulta.pregunta})
         # Lista blanca (ADR-A8, AGENTE-M-02). Primera barrera: el modelo solo
         # VE las tools que este agente puede usar. Las de escritura no estan,
@@ -502,7 +508,7 @@ class Orquestador:
         # tarjeta: sus cifras se controlan igual que las de la respuesta.
         texto = "\n\n".join([res.respuesta] + [p["motivo"] for p in res.propuestas_meta]
                               + [t for p in res.propuestas_plan for t in _textos_del_plan(p)])
-        veredicto = guardian.revisar(texto, tools=res.tools_vistas, contexto=contexto,
+        veredicto = guardian.revisar(texto, tools=res.tools_vistas + res.charla_vista, contexto=contexto,
                                      pregunta=consulta.pregunta)
         res.controles.append(veredicto.control())
         if veredicto.bloquear:
@@ -521,7 +527,7 @@ class Orquestador:
             # reintento pasa, vuelven a mostrarse (2026-11-23, prueba contra DEV).
             res.planes_limpios = [
                 p for p in res.propuestas_plan
-                if not guardian.revisar("\n\n".join(_textos_del_plan(p)), tools=res.tools_vistas,
+                if not guardian.revisar("\n\n".join(_textos_del_plan(p)), tools=res.tools_vistas + res.charla_vista,
                                         contexto=contexto, pregunta=consulta.pregunta).bloquear]
             res.planes_caidos += len(res.propuestas_plan) - len(res.planes_limpios)
             res.propuestas_plan = []

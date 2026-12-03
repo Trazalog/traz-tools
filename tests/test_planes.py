@@ -423,3 +423,19 @@ async def test_la_segunda_pregunta_ve_la_charla_anterior(con, monkeypatch, llm_f
     textos = [m["content"] for m in mensajes if m["role"] in ("user", "assistant")]
     assert "¿En qué establecimiento va el depósito?" in textos
     assert textos[-1] == "La disponibilidad viene mal, ¿qué hacemos?"
+
+
+async def test_las_cifras_de_la_charla_anterior_valen_como_fuente(con, monkeypatch, llm_falso):
+    """Prueba en navegador 2026-12-03 (F07): Quirqui citó «punto de pedido 100,
+    faltan 90» de la tabla que había mostrado en F06 y el control lo bloqueó."""
+    from agente import orquestador
+
+    async def charla(_con, _consulta):
+        return [{"role": "user", "content": "¿Qué está bajo el punto de pedido?"},
+                {"role": "assistant", "content": "| Artículo | Stock | Punto de pedido | Faltante |\n"
+                                                 "|---|---|---|---|\n| Filtro de aire | 10 | 100 | **90** |"}]
+    monkeypatch.setattr(orquestador, "charla_reciente", charla)
+    llm = llm_falso([respuesta_texto("Ojo con el filtro de aire: punto de pedido 100, faltan 90.")])
+    res = await _consultar(con, monkeypatch, llm)
+    assert not res.incidentes, res.incidentes
+    assert "faltan 90" in res.respuesta

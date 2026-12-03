@@ -85,6 +85,14 @@ def _numero(v) -> float | None:
         return None
 
 
+def _cantidad(v) -> str:
+    """«10.0» → «10», «2.50» → «2,5»: como lo escribe una persona (prueba en navegador 2026-12-03)."""
+    n = _numero(v)
+    if n is None:
+        return str(v)
+    return str(int(n)) if n == int(n) else f"{n:g}".replace(".", ",")
+
+
 # =================================================================== reglas
 def stock_bajo(data) -> list[Candidata]:
     """Articulos activos con stock por debajo de su punto de pedido."""
@@ -100,8 +108,8 @@ def stock_bajo(data) -> list[Candidata]:
         salida.append(Candidata(
             clave=f"stock_bajo:{a.get('id')}", tipo="stock_bajo",
             titulo=f"Reponer {nombre}",
-            detalle=(f"Quedan {a.get('stock')} {unidad}".strip()
-                     + f" y el punto de pedido es {a.get('punto_pedido')}."),
+            detalle=(f"Quedan {_cantidad(a.get('stock'))} {unidad}".strip()
+                     + f" y el punto de pedido es {_cantidad(a.get('punto_pedido'))}."),
             accion={"texto": "Generá un pedido de materiales para reponerlo antes de que frene un trabajo.",
                     "ayuda": AYUDA_ALMACENES},
         ))
@@ -124,7 +132,7 @@ def lotes(data) -> list[Candidata]:
         salida.append(Candidata(
             clave=f"lote:{l.get('lote_id')}", tipo="lote_vencido" if vencido else "lote_critico",
             titulo=f"{'Lote vencido' if vencido else 'Lote por vencer'}: {articulo}",
-            detalle=f"El lote {lote}{donde} {cuando} ({l.get('cantidad')} {l.get('unidad_medida') or ''}).".replace(" )", ")"),
+            detalle=f"El lote {lote}{donde} {cuando} ({_cantidad(l.get('cantidad'))} {l.get('unidad_medida') or ''}).".replace(" )", ")"),
             accion={"texto": ("Separalo para que no se entregue y registrá la baja."
                               if vencido else "Priorizá su uso o su entrega antes de que venza."),
                     "ayuda": AYUDA_ALMACENES},

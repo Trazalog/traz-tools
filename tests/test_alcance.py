@@ -83,3 +83,24 @@ def test_la_ingesta_rechaza_un_modulo_inventado():
     from agente.ingesta import main
     with pytest.raises(SystemExit):
         main(["archivo.md", "--modulo", "panol", "--dry-run"])
+
+
+def test_los_lotes_sin_vencimiento_no_llegan_a_la_ia():
+    """Prueba en navegador 2026-12-03 (F05): «Sin vencimiento real (fecha 3000-12-31, placeholder)»."""
+    from agente.mcp_client import depurar
+    datos = {"vencimientos": {"lote": [
+        {"lote_id": 1584, "fec_vencimiento": "2026-11-30", "estado_vencimiento": "VENCIDO"},
+        {"lote_id": 1585, "fec_vencimiento": "3000-12-31", "estado_vencimiento": "ACTIVO"},
+    ]}}
+    lotes = depurar("alm_get_vencimientos", datos)["vencimientos"]["lote"]
+    assert [l["lote_id"] for l in lotes] == [1584]
+    assert depurar("alm_get_stock", datos) is datos
+
+
+def test_las_sugerencias_escriben_las_cantidades_como_una_persona():
+    """Prueba en navegador 2026-12-03 (F02): «Quedan 10.0 y el punto de pedido es 50.»."""
+    from agente import sugerencias
+    c = sugerencias.stock_bajo({"materias": {"materia": [
+        {"id": 1, "titulo": "Aceite", "stock": "10.0", "punto_pedido": "50.0", "estado": "AC"}]}})
+    assert c[0].detalle == "Quedan 10 y el punto de pedido es 50."
+    assert sugerencias._cantidad("2.50") == "2,5"

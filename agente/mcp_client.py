@@ -31,6 +31,28 @@ from .config import Config
 PROTOCOL_VERSION = "2025-06-18"
 
 
+# Almacenes guarda «sin vencimiento» como una fecha lejana (3000-12-31). Esos
+# lotes no son «vencidos o próximos a vencer»: si llegan a la IA, los muestra
+# como «Sin vencimiento real (fecha 3000-12-31, placeholder)» (prueba en
+# navegador 2026-12-03, F05).
+_SIN_VENCIMIENTO = "2999"
+
+
+def depurar(nombre: str, salida: Any) -> Any:
+    """Saca de una respuesta lo que es una convención interna y no un dato."""
+    if nombre != "alm_get_vencimientos":
+        return salida
+
+    def limpiar(x):
+        if isinstance(x, list):
+            return [limpiar(e) for e in x
+                    if not (isinstance(e, dict) and str(e.get("fec_vencimiento") or "")[:4] > _SIN_VENCIMIENTO)]
+        if isinstance(x, dict):
+            return {k: limpiar(v) for k, v in x.items()}
+        return x
+    return limpiar(salida)
+
+
 class MCPError(RuntimeError):
     def __init__(self, tool: str, mensaje: str, status: int | None = None, cuerpo: Any = None):
         self.tool, self.status, self.cuerpo = tool, status, cuerpo
@@ -178,7 +200,7 @@ class ClienteMCP:
         self.llamadas.append(LlamadaTool(
             nombre, argumentos, "ok", int((time.monotonic() - t0) * 1000)
         ))
-        return salida
+        return depurar(nombre, salida)
 
     # ------------------------------------------------------- modo desarrollo
     async def _llamar_rest(self, nombre: str, argumentos: dict) -> Any:
