@@ -47,6 +47,13 @@
       <param name="identificador" sqlType="STRING"/>
       <param name="detalle" sqlType="STRING"/>
    </query>
+   <query id="getAdmVersion" useConfig="ToolsDataSource">
+      <sql>select 'adm-afc512aa' as version</sql>
+      <result outputType="json">{"version":{"fila":[{"version":"$version"}]}}</result>
+   </query>
+   <resource method="GET" path="/version">
+      <call-query href="getAdmVersion"/>
+   </resource>
    <resource method="GET" path="/usuario/es-admin/{email}/empresa/{empr_id}">
       <call-query href="getEsAdminXEmailEmpresa">
          <with-param name="email" query-param="email"/>
