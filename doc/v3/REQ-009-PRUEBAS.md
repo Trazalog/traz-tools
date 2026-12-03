@@ -32,8 +32,8 @@ Listado de las 43 diferencias de M-8: `doc/v3/administracion/sql/REQ-009-M8-resu
 | `./mvnw clean install` | **FALLA** por el entorno: `maven-install-plugin` no puede escribir `C:\Users\usuario\.m2\...\ToolsAPIProject-1.0.0.car` (`Acceso denegado`). Es una restricción del aislamiento, no del código. |
 | Desplegar el `.car` al MI local | **NO SE PUDO** — la copia a `~/.wso2-mi/.../carbonapps/` también da `Acceso denegado`. El DataService nuevo **no está desplegado**. |
 | `scripts/dev/rebuild-and-deploy-mi.sh` | **NO SE PUDO EJECUTAR** — Windows `bash.exe` y Git Bash fallan al arrancar: `couldn't create signal pipe, Win32 error 5` (aislamiento del entorno). |
-| Despliegue en DEV (WSO2 EI 6.5, `:9443`) | **FALLÓ** — `DS Fault Message: A JSON Array cannot be contained in the result records` al crear el servicio. La causa era el mapeo de `getMenu`: la cabecera tenía un arreglo `item` adentro. **Corregido:** la cabecera se repite en cada fila y `Menus::obtener()` la arma una vez. Falta redeployar. |
-| Mapeos JSON de todos los `result` | **OK** — validador estructural contra la regla de DSS 6.5: 0 problemas |
+| Despliegue en DEV (WSO2 EI 6.5, `:9443`) | **OK** — servicio desplegado y responde **200** en `?wsdl`, `/empresa/223/menus` y `/menu-resuelto/{email}/empresa/223`. La causa del error anterior era el mapeo de `getMenu`: la cabecera tenía un arreglo `item` adentro. **Corregido:** la cabecera se repite en cada fila y `Menus::obtener()` la arma una vez. |
+| Mapeos JSON de todos los `result` | **OK** — los 79 mapeos pasan el parser de DataServices de WSO2; el mapeo viejo de `getMenu` reproducía el error exacto. |
 
 > Consecuencia: las pruebas de R3 se hicieron llamando a las funciones de base
 > directamente, no por HTTP contra el MI. Falta redeployar el `.dbs` corregido y
@@ -78,9 +78,12 @@ con Apache + MI para correrla.
    Pablo el 2026-12-03.**
 2. ~~Implementar la Tarea 13 (núcleo de Tools).~~ **Implementada** (ver sección 6).
    Falta la prueba funcional de ADM-UC-135 en un ambiente real.
-3. Validar los casos 130 a 135 y correr DocTest en un entorno con Apache + MI.
-4. Desplegar el `.car` en el MI local y repetir los smoke por HTTP.
+3. Validar los casos 130 a 135 y correr DocTest contra DEV (el servicio ya está
+   desplegado y responde 200).
+4. Probar las pantallas del módulo (Menús, Asignaciones, “Ver como…” y el aviso de
+   Funcionalidades) con un menú propio y una persona/rol de prueba.
 5. Correr M-8 en una copia de DEMO y que Rodolfo autorice encender la variable.
+   Hoy `menu_resuelto_en_tools` sigue en `no`.
 
 ## 6. Tarea 13 (núcleo) — verificación local
 
