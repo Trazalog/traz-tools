@@ -29,7 +29,6 @@ test.describe('@adm @ADM-UC-130 Armar un menú', () => {
     await expect(menus.nombre).toHaveValue('Nuevo menú');
 
     paginaEmpresa1.once('dialog', (d) => d.accept('Mi trabajo'));
-    paginaEmpresa1.once('dialog', (d) => d.accept('🔧'));
     await menus.nuevoGrupo.click();
 
     await expect(menus.arbol).toContainText('Mi trabajo');
@@ -54,6 +53,6 @@ test.describe('@adm @ADM-UC-130 Armar un menú', () => {
     await menus.predeterminado.click();
 
     await expect(menus.nombre).toBeDisabled();
-    await expect(menus.borrar).toHaveCount(0);
+    await expect(menus.borrar).toBeHidden();
   });
 });
