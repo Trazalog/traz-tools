@@ -1,4 +1,4 @@
-<title>Agentes de Tools · ronda 3</title>
+<title>Agentes de Tools · ronda 4</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -86,7 +86,7 @@ textarea { width: 100%; min-height: 64px; resize: vertical; border: 1px solid va
 </style>
 
 <header class="top"><div class="wrap">
-  <div class="marca"><span class="logo">TZ</span><b>Revisión de los agentes de Tools · ronda 3</b></div>
+  <div class="marca"><span class="logo">TZ</span><b>Revisión de los agentes de Tools · ronda 4</b></div>
   <div class="avance" aria-live="polite">
     <div class="barra" aria-hidden="true"><i id="b-ok" style="background:var(--ok)"></i><i id="b-cambios" style="background:var(--warn)"></i><i id="b-no" style="background:var(--bad)"></i></div>
     <div class="cuenta" id="cuenta">Cargando lo guardado…</div>
@@ -99,8 +99,8 @@ textarea { width: 100%; min-height: 64px; resize: vertical; border: 1px solid va
 <main class="wrap">
   <div class="intro">
     <h1>Quirqui, Kuntur y Faustino: ¿qué aprobás y qué cambiarías?</h1>
-    <p>Probá cada función siguiendo el <b>guion de prueba de los agentes (ronda 3)</b>, <code>doc/agente/guion-prueba-agentes.md</code>, con el mismo número (F01, F02…), y marcá tu opinión acá. Se guarda sola apenas marcás o escribís. Lo marcado con 🆕 cambió desde la ronda 2.</p>
-    <p>Tools de prueba: <b>http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/</b> (se entra por <b>http://traz-comp.local/traz-comp-dnato/main/login</b>). Los usuarios y dónde está la clave, en el §2 del guion.</p>
+    <p>Probá cada función siguiendo el <b>guion de prueba de los agentes (ronda 4)</b>, <code>doc/agente/guion-prueba-agentes.md</code>, con el mismo número (F01, F02…), y marcá tu opinión acá. Se guarda sola apenas marcás o escribís. Lo marcado con 🆕 cambió desde la ronda 2, la última que probaste.</p>
+    <p>Tools de prueba: <b>http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/</b> (se entra por <b>http://traz-comp.local/traz-comp-dnato/main/login</b>). Consola de Trazalog (bloques D y E): <b>http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/consola</b>. Los usuarios y dónde está la clave, en el §2 del guion.</p>
     <div class="leyenda"><span>✅ <b>Aprobada</b>: está bien así</span><span>✏️ <b>Con cambios</b>: sirve, pero hay que cambiar algo</span><span>❌ <b>No sirve</b>: así no la usaría nadie</span></div>
     <div class="aviso" id="estado-guardado" hidden></div>
   </div>
@@ -118,7 +118,7 @@ textarea { width: 100%; min-height: 64px; resize: vertical; border: 1px solid va
         <textarea id="g-impresion" rows="4"></textarea></label>
       <label for="g-ideas">Ideas nuevas o cosas que faltan <span>Cosas que le pedirías a cada agente y no hacen, o datos que esperabas ver.</span>
         <textarea id="g-ideas" rows="4"></textarea></label>
-      <label for="g-faltan">De "lo que ya sabemos que falta" (§7 del guion), ¿qué es lo más importante? <span>Permisos del menú, el control de cifras, la lentitud, las altas de Kuntur…</span>
+      <label for="g-faltan">De "lo que ya sabemos que falta" (§7 del guion), ¿qué es lo más importante? <span>El orden de los temas, el control de cifras, la lentitud, las metas, las altas de Kuntur…</span>
         <textarea id="g-faltan" rows="3"></textarea></label>
       <div class="guardado" id="g-guardado"></div>
     </div>
@@ -135,7 +135,7 @@ const BLOQUES = [
    [
     "F01",
     "🆕 Menú, barra y botón",
-    "Agente Minero solo despliega; Mis Tareas con ícono (sigue H-1).",
+    "Agente Minero sin opciones adentro; Mis Tareas con ícono.",
     "¿«Agente Minero» dice qué es?"
    ],
    [
@@ -188,9 +188,9 @@ const BLOQUES = [
    ],
    [
     "F10",
-    "Pulgar abajo: Incompleta",
-    "Botón Incompleta; «Gracias, lo vamos a revisar.»",
-    "¿Alcanzan los motivos?"
+    "🆕 Pulgar abajo con motivo",
+    "«Gracias, lo vamos a revisar.»; el panel baja solo hasta los motivos.",
+    "¿Los motivos para elegir alcanzan?"
    ],
    [
     "F11",
@@ -206,9 +206,9 @@ const BLOQUES = [
    ],
    [
     "F13",
-    "🆕 Menú Agente Minero",
-    "Se despliega y se pliega, sin abrir ninguna página.",
-    ""
+    "🆕 Agente Minero abre el panel",
+    "Abre Quirqui agrandado; ⤡ lo achica.",
+    "¿Está bien que el menú abra el panel?"
    ],
    [
     "F48",
@@ -270,97 +270,139 @@ const BLOQUES = [
     "🆕 «Más tarde» en los depósitos",
     "Vuelve si no se cargó; «Más tarde» la calla hasta mañana.",
     ""
-   ],
-   [
-    "F19",
-    "Faustino con la industria",
-    "Electricidad ya elegida, con su nota.",
-    ""
    ]
   ]
  ],
  [
   "D",
-  "Faustino entrevista al experto",
-  "experto.minero · Juan Pérez",
+  "El experto de Trazalog arma el conocimiento",
+  "experto.trazalog · Consola de Trazalog",
   [
    [
     "F20",
-    "La pantalla de Faustino",
-    "Faustino, los 3 pasos, Minería elegida, temas como tarjetas.",
-    "¿Se entiende para qué es?"
+    "🆕 Entrar a la consola (experto)",
+    "Vuelve sola a la consola; 4 pantallas; sin Curaduría ni Feedback.",
+    "¿Se entiende para qué es la consola?"
    ],
    [
     "F21",
-    "Elegir experto y tema",
-    "Primera pregunta concreta sobre los mantos.",
-    "¿Invita a contar?"
+    "🆕 Temas en orden",
+    "Lista numerada con el porqué (hoy «Importancia inicial», H-19).",
+    "¿Cuándo tendría que recalcularse el orden?"
+   ],
+   [
+    "F52",
+    "🆕 Tema nuevo, ⤒ y Liberar",
+    "Se agrega; ⤒ lo pasa primero y queda fijo; Liberar lo devuelve.",
+    "¿Falta algún dato para describir un tema?"
    ],
    [
     "F22",
-    "Contestar 3 veces",
-    "Cada pregunta sigue lo que contaste; la barra avanza.",
-    "¿Charla o formulario?"
+    "🆕 Empezar la entrevista",
+    "Primera pregunta concreta sobre los mantos.",
+    "¿La primera pregunta invita a contar?"
    ],
    [
     "F23",
-    "Ordenar lo que conté",
-    "3 hechos: 200 h, 40 mm, anillo de ajuste.",
-    "¿Entendió bien? ¿Lo redactarías distinto?"
-   ],
-   [
-    "F24",
-    "Aprobar 2 y descartar 1",
-    "El contador avanza; el descartado queda tachado.",
-    "¿Más opciones que aprobar o descartar?"
-   ],
-   [
-    "F25",
-    "Listo, cerrar",
-    "¡Gracias! y Elegir otro tema.",
+    "🆕 Seguir más tarde",
+    "Queda en «Entrevistas sin terminar» con 1 respuesta.",
     ""
    ],
    [
+    "F24",
+    "🆕 Retomar y seguir",
+    "Vuelve con lo contado; las preguntas siguen la charla.",
+    "¿Se siente una charla o un formulario?"
+   ],
+   [
+    "F25",
+    "🆕 Ordenar lo que conté",
+    "«¿Entendí bien?» con 3 frases corregibles.",
+    "¿Entendió bien? ¿Lo redactarías distinto?"
+   ],
+   [
     "F26",
-    "Faustino en el celular",
-    "Todo entra a lo ancho.",
+    "🆕 Está bien / No va y cerrar",
+    "«Listo: quedaron 2 cosas…»; sale de «sin terminar».",
+    "¿Le pondrías más opciones?"
+   ],
+   [
+    "F53",
+    "🆕 Subir Word y Excel",
+    "Temas solo de minería; los dos esperan al curador, subidos por Ernesto.",
+    "¿Qué otros formatos usan los expertos?"
+   ],
+   [
+    "F27",
+    "🆕 Consola en el celular",
+    "Menú en ☰ y todo a lo ancho.",
     "¿Un experto contestaría desde el celular?"
    ]
   ]
  ],
  [
   "E",
-  "Lo que contó el experto llega a los demás",
-  "terminal local, operario y administrador",
+  "La curadora aprueba y llega a los clientes",
+  "curadora.trazalog · Consola, después Tools",
   [
    [
-    "F27",
-    "Curador: listar",
-    "Los 2 hechos aprobados por Juan.",
-    "¿Quién debería hacer esto, y desde dónde?"
-   ],
-   [
     "F28",
-    "Curador: aprobar",
-    "✅ aprobado, para los dos.",
+    "🆕 Entrar como curadora",
+    "Suma Curaduría y Feedback.",
     ""
    ],
    [
     "F29",
-    "Quirqui con lo del experto",
-    "200 h de Juan Pérez y 250 h del ejemplo, y cuál pesa más.",
-    "¿Mostrar los dos o elegir uno?"
+    "🆕 Validación cruzada",
+    "Coincido en los 40 mm; Depende con comentario en las 200 horas.",
+    "¿Sirve opinar así?"
    ],
    [
     "F30",
-    "Lo que el experto descartó",
-    "No lo presenta como del experto (hoy usa conocimiento general, H-7).",
-    "¿Debería decir «no lo tengo registrado»?"
+    "🆕 Curar lo de la entrevista",
+    "Ve las opiniones de los otros expertos; aprobar las dos.",
+    "¿Qué te falta ver para decidir?"
    ],
    [
     "F31",
-    "Kuntur con lo del experto",
-    "40 mm, citando a Juan Pérez.",
+    "🆕 Curar documentos",
+    "Aprobar el Word, descartar el Excel con motivo.",
+    ""
+   ],
+   [
+    "F54",
+    "🆕 Aprendido en los clientes y Feedback",
+    "Aprobar la práctica de Kuntur; el pulgar de F10 una sola vez.",
+    "¿Qué harías con el feedback?"
+   ],
+   [
+    "F55",
+    "🆕 El experto no entra a Curaduría",
+    "«Esta pantalla es solo para el rol Curador Trazalog.»",
+    ""
+   ],
+   [
+    "F56",
+    "🆕 Un cliente no entra a la consola",
+    "«La consola es solo para la gente de Trazalog…»",
+    "¿El mensaje se entiende?"
+   ],
+   [
+    "F57",
+    "🆕 Quirqui cita a Ernesto",
+    "200 horas (Ernesto Vidal) y 250 horas (documento).",
+    "¿Está bien que muestre los dos?"
+   ],
+   [
+    "F58",
+    "🆕 Quirqui usa el Word aprobado",
+    "8 horas de curado de la resina.",
+    ""
+   ],
+   [
+    "F59",
+    "🆕 Kuntur cita a Ernesto",
+    "Pasados los 40 mm, en la parada siguiente.",
     ""
    ]
   ]
@@ -372,21 +414,15 @@ const BLOQUES = [
   [
    [
     "F32",
-    "Pedir una meta",
-    "Tarjeta: artículos bajo punto de pedido, para fin de mes.",
-    "¿Es razonable? ¿La fecha?"
+    "Meta con Kuntur",
+    "Tarjeta de meta; si dice «No tengo ese dato», repetir (H-20).",
+    "¿La meta es razonable? ¿La fecha?"
    ],
    [
     "F33",
-    "Cargar la meta",
-    "«Meta cargada.» y aparece en el Tablero, en Metas.",
-    "¿Hace falta editarla desde la tarjeta?"
-   ],
-   [
-    "F34",
-    "Feedback del agente",
-    "El pulgar abajo de F10 con su comentario.",
-    "¿Qué harías con esto?"
+    "Cargar meta",
+    "Hoy falla: DEV no tiene el servicio de metas (H-21).",
+    "¿Hace falta poder editarla desde la tarjeta?"
    ]
   ]
  ],
@@ -465,15 +501,15 @@ const BLOQUES = [
    ],
    [
     "F44",
-    "Operario en Feedback del agente",
-    "Esperado: no entra. Hoy ve el feedback de la empresa (H-3).",
-    "¿Quién debería verlo?"
+    "🆕 El operario sin menús de Faustino",
+    "Agente Minero abre el panel; no hay Feedback ni Capturar.",
+    ""
    ],
    [
     "F45",
-    "Operario en Capturar conocimiento",
-    "Esperado: no lo ve. Hoy entra (H-1).",
-    "¿Cualquiera puede ser experto?"
+    "🆕 El experto del cliente sin Faustino",
+    "Juan Pérez ve lo mismo que un usuario común.",
+    ""
    ],
    [
     "F46",
@@ -500,7 +536,7 @@ const BLOQUES = [
 const ITEMS = BLOQUES.flatMap(b => b[3]);
 const NOMBRE = { aprobada: "✅ Aprobada", cambios: "✏️ Con cambios", no: "❌ No sirve" };
 const IMPORT = { "": "Importancia…", alta: "🔴 Frena al cliente", media: "🟡 Molesta", baja: "🟢 Detalle" };
-const LOCAL = "revision-agentes-tools-ronda-3";
+const LOCAL = "revision-agentes-tools-ronda-4";
 
 let datos = {};
 let general = {};
@@ -619,7 +655,7 @@ document.querySelectorAll(".filtros button").forEach(b => b.onclick = () => {
 });
 
 function textoTodo() {
-  const l = ["Revisión de los agentes de Tools · ronda 3", ""];
+  const l = ["Revisión de los agentes de Tools · ronda 4", ""];
   for (const [letra, titulo, , items] of BLOQUES) {
     l.push(`Bloque ${letra} · ${titulo}`);
     for (const [id, nombre] of items) {
