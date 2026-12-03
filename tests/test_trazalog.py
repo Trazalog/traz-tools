@@ -572,3 +572,39 @@ async def test_de_punta_a_punta_por_http(con, cur_con):  # noqa: F811
     async with con.cursor() as cur:
         await cur.execute("UPDATE agente.experto SET activo = false WHERE usr_id IN (501, 502)")
     await con.commit()
+
+
+async def test_el_pulgar_abajo_y_su_motivo_son_una_sola_calificacion(con):  # noqa: F811
+    """Prueba en navegador 2026-12-03: el permiso de Tools no trae usr_id y el
+    👎 más su motivo quedaban como dos filas («Sin motivo» e «Incompleta»)."""
+    import agente.api as mod
+    empresa = 990003
+    await rag.fijar_empresa(con, empresa)
+    async with con.cursor() as cur:
+        await cur.execute("INSERT INTO agente.interaccion (empr_id, pregunta) VALUES (%s, 'TEST pulgar') "
+                          "RETURNING interaccion_id", (empresa,))
+        iid = str((await cur.fetchone())["interaccion_id"])
+    await con.commit()
+
+    async def misma_conexion():
+        yield con
+    mod.app.dependency_overrides[mod.conexion] = misma_conexion
+    try:
+        api = AsyncClient(transport=ASGITransport(app=mod.app), base_url="http://t")
+        h = {"Authorization": _jwt(empr_id=empresa)}
+        a = await api.post("/feedback", json={"interaccion_id": iid, "util": False}, headers=h)
+        b = await api.post("/feedback", json={"interaccion_id": iid, "util": False, "motivo": "incompleta",
+                                              "comentario": "TEST quería que me diga cómo"}, headers=h)
+    finally:
+        mod.app.dependency_overrides.clear()
+    assert a.status_code == b.status_code == 200
+    assert a.json()["feedback_id"] == b.json()["feedback_id"]
+    await rag.fijar_empresa(con, empresa)
+    async with con.cursor() as cur:
+        await cur.execute("SELECT motivo, comentario FROM agente.feedback WHERE interaccion_id = %s", (iid,))
+        filas = await cur.fetchall()
+    assert filas == [{"motivo": "incompleta", "comentario": "TEST quería que me diga cómo"}]
+    dsn = os.environ.get("AGENTE_TEST_DB_ADMIN_DSN")
+    if dsn:
+        async with await psycopg.AsyncConnection.connect(dsn) as adm:
+            await adm.execute("DELETE FROM agente.interaccion WHERE interaccion_id = %s", (iid,))

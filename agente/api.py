@@ -610,6 +610,22 @@ async def feedback(
         RETURNING feedback_id
     """
     async with con.cursor() as cur:
+        # El permiso de Tools no trae usr_id, y con usr_id NULL el ON CONFLICT
+        # no salta: el 👎 y después su motivo quedaban como dos calificaciones
+        # (prueba en navegador 2026-12-03). Primero se actualiza la que ya hay.
+        await cur.execute(
+            """UPDATE agente.feedback f
+                  SET util = %(util)s, comentario = %(comentario)s, motivo = %(motivo)s, fec_alta = now()
+                 FROM agente.interaccion i
+                WHERE f.interaccion_id = %(id)s AND f.usr_id IS NOT DISTINCT FROM %(usr_id)s
+                  AND i.interaccion_id = f.interaccion_id AND i.empr_id = %(empr_id)s
+            RETURNING f.feedback_id""",
+            {"id": entrada.interaccion_id, "empr_id": ident.empr_id, "util": entrada.util,
+             "comentario": entrada.comentario, "motivo": entrada.motivo, "usr_id": ident.usr_id})
+        fila = await cur.fetchone()
+        if fila:
+            await con.commit()
+            return {"feedback_id": fila["feedback_id"]}
         await cur.execute(sql, {
             "id": entrada.interaccion_id, "empr_id": ident.empr_id,
             "util": entrada.util, "comentario": entrada.comentario,
