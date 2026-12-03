@@ -124,3 +124,16 @@ apuntando a la base de DEV. Resultados:
 Con esto el backend de menús queda probado de punta a punta. Lo que falta es que
 DEV cargue este mismo `.dbs` (hoy sigue con el artefacto viejo) y la validación de
 las pantallas con un usuario real.
+
+## 8. Validación manual y DocTest (2026-12-03)
+
+- **Pantallas de Menús, Asignaciones y “Ver como…”**: revisadas por Pablo en DEV;
+  guardar, asignar y el formulario desde el Constructor funcionan.
+- **Casos ADM-UC-130 a 133**: pasados a `validado` por decisión de Pablo.
+- **ADM-UC-134 y 135**: siguen en borrador; necesitan una copia de DEMO, M-4 y M-8.
+- **DocTest E2E**: **no se pudo ejecutar en esta sesión**. Al lanzar Chromium,
+  Playwright falla con `browserType.launch: spawn EPERM` (restricción del entorno).
+  `npm run typecheck` está en verde; `validate:catalog` también falla por
+  `esbuild spawn EPERM`.
+- Para correrlo fuera de este entorno:
+  `cd doctest && npm run doctest -- nuevos --entorno local`.
