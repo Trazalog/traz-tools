@@ -302,3 +302,18 @@ def test_la_respuesta_no_muestra_nombres_internos_de_herramientas():
     assert "core_alta" not in t and "alm_get_stock" not in t and "`" not in t
     assert "el alta de establecimientos" in t
     assert sin_nombres_internos("Tenés 3 artículos.", {"alm_get_stock"}) == "Tenés 3 artículos."
+
+
+def test_tampoco_muestra_campos_internos():
+    from agente.orquestador import sin_nombres_internos
+    t = sin_nombres_internos("Necesito el ID del establecimiento (el `esta_id`) y la `unidad_medida`.", set())
+    assert "esta_id" not in t and "`" not in t and "unidad medida" in t
+
+
+def test_kuntur_sabe_lo_que_devolvio_una_carga_confirmada():
+    """Prueba en navegador 2026-12-03: después de cargar el establecimiento,
+    Kuntur pedía su número para crear el depósito."""
+    from agente import cargas
+    t = cargas.contexto_confirmadas([{"tool": "core_alta_establecimiento", "argumentos": {"nombre": "Planta Central"},
+                                      "resultado": {"respuesta": {"respuesta": {"esta_id": "141"}}}}])
+    assert "141" in t and "Planta Central" in t

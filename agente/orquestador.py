@@ -114,6 +114,10 @@ NOMBRES_EN_PALABRAS = {
     "kuntur_carga_masiva": "la carga de planillas",
     "kpi_proponer_meta": "la tarjeta de meta",
     "kuntur_proponer_plan": "la tarjeta de plan",
+    # Campos internos que también se escaparon (H-6)
+    "esta_id": "el número del establecimiento",
+    "depo_id": "el número del depósito",
+    "valores_fijos": "los valores fijos",
 }
 
 
@@ -125,7 +129,9 @@ def sin_nombres_internos(texto: str, nombres: set[str]) -> str:
     def cambiar(m: re.Match) -> str:
         return NOMBRES_EN_PALABRAS.get(m.group(1), "la función que corresponde")
     patron = r"`?\b(" + "|".join(sorted(map(re.escape, todos), key=len, reverse=True)) + r")\b`?"
-    return re.sub(patron, cambiar, texto)
+    texto = re.sub(patron, cambiar, texto)
+    # Cualquier otro nombre_con_guiones entre acentos graves queda como palabras.
+    return re.sub(r"`([a-z]+(?:_[a-z0-9]+)+)`", lambda m: m.group(1).replace("_", " "), texto)
 
 
 AVISO_PLAN_CAIDO = ("\n\n_Armé un plan, pero tenía una cifra que no sale de tus datos y no te lo "
@@ -267,6 +273,11 @@ class Orquestador:
                 mensajes.append({"role": "system", "content":
                                  "Planes de acción que el administrador no quiso en los últimos 90 días "
                                  "(no los vuelvas a proponer igual):\n" + "\n".join(lineas)})
+            confirmadas = await cargas.confirmadas_recientes(con)
+            if confirmadas:
+                texto_cargas = cargas.contexto_confirmadas(confirmadas)
+                mensajes.append({"role": "system", "content": texto_cargas})
+                contexto += "\n\n" + texto_cargas
         mensajes.append({"role": "user", "content": consulta.pregunta})
         # Lista blanca (ADR-A8, AGENTE-M-02). Primera barrera: el modelo solo
         # VE las tools que este agente puede usar. Las de escritura no estan,

@@ -167,6 +167,34 @@ async def confirmar(con: psycopg.AsyncConnection, cfg: Config, *, empr_id: int, 
     return {"carga_id": carga_id, "estado": estado, **resultado}
 
 
+async def confirmadas_recientes(con: psycopg.AsyncConnection, horas: int = 24, limite: int = 10) -> list[dict]:
+    """Las cargas que el administrador confirmo hace poco, con lo que devolvio el sistema.
+
+    Prueba en navegador (2026-12-03): Kuntur proponia el establecimiento, el
+    administrador lo cargaba, y al pedirle el deposito no sabia el numero del
+    establecimiento nuevo: el resultado de la tarjeta no le volvia. La empresa
+    la fija la RLS (rag.fijar_empresa).
+    """
+    async with con.cursor() as cur:
+        await cur.execute(
+            """SELECT tool, argumentos, resultado FROM agente.carga_propuesta
+                WHERE estado = 'ejecutada' AND fec_respuesta > now() - make_interval(hours => %s)
+                ORDER BY fec_respuesta DESC LIMIT %s""", (horas, limite))
+        return list(await cur.fetchall())
+
+
+def contexto_confirmadas(filas: list[dict]) -> str:
+    """Texto para el modelo: que se cargo y que devolvio (los ids nuevos)."""
+    lineas = []
+    for f in filas:
+        resp = (f.get("resultado") or {}).get("respuesta")
+        lineas.append(f"- {f['tool']} con {json.dumps(f['argumentos'], ensure_ascii=False)} "
+                      f"-> devolvio {json.dumps(resp, ensure_ascii=False)[:300]}")
+    return ("Cargas que el administrador ya confirmó en las últimas 24 horas (están grabadas; "
+            "usá los números que devolvieron, por ejemplo el del establecimiento nuevo, "
+            "y no se los pidas):\n" + "\n".join(lineas))
+
+
 async def descartar(con: psycopg.AsyncConnection, *, empr_id: int, carga_id: str, usuario: str) -> dict:
     await _pendiente(con, carga_id)
     async with con.cursor() as cur:
