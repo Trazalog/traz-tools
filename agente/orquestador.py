@@ -87,6 +87,8 @@ class Resultado:
     # Cargas de configuracion que propuso Kuntur (ADR-A12): no se ejecutaron;
     # el panel las muestra y se ejecutan si el administrador toca "Cargar".
     propuestas_carga: list[dict] = field(default_factory=list)
+    # Las cargas de una respuesta bloqueada: vuelven si el reintento pasa.
+    cargas_guardadas: list[dict] = field(default_factory=list)
     # Planes de accion que propuso Kuntur (ADR-A13): no se creo nada en Tareas;
     # el panel los muestra y se crean si el administrador toca "Aceptar".
     propuestas_plan: list[dict] = field(default_factory=list)
@@ -312,7 +314,10 @@ class Orquestador:
         # La charla reciente: sin esto cada pregunta llegaba sola y una respuesta
         # corta («Sí, en Mina Angaco») perdía el hilo (prueba en navegador 2026-12-03).
         if consulta.disparador == "consulta" and consulta.usuario_nick:
-            mensajes.extend(await charla_reciente(con, consulta))
+            previos = await charla_reciente(con, consulta)
+            mensajes.extend(previos)
+            # Lo que ya se dijo en la charla pasó por el guardián al mostrarse: vale como fuente.
+            contexto += "".join("\n\n" + m["content"] for m in previos)
         mensajes.append({"role": "user", "content": consulta.pregunta})
         # Lista blanca (ADR-A8, AGENTE-M-02). Primera barrera: el modelo solo
         # VE las tools que este agente puede usar. Las de escritura no estan,
@@ -392,10 +397,16 @@ class Orquestador:
                                           "motivo": "vacia" if not texto else "cifras_sin_fuente"})
                     # Los planes sanos vuelven a la respuesta: el reintento los controla de nuevo.
                     res.propuestas_plan, res.planes_limpios = res.planes_limpios, []
+                    # Las cargas son datos que dio el administrador: vuelven igual
+                    # (prueba en navegador 2026-12-03: la tarjeta del depósito se perdía).
+                    res.propuestas_carga, res.cargas_guardadas = res.cargas_guardadas, []
                     if texto:
                         cifras = res.incidentes[-1].get("cifras", []) if res.incidentes else []
                         tarjetas = ("Los planes que ya propusiste quedan en pie: no los vuelvas a proponer. "
                                     if res.propuestas_plan else "")
+                        if res.propuestas_carga:
+                            tarjetas += ("Las cargas que propusiste quedan en pie como tarjeta: no las "
+                                         "vuelvas a proponer. ")
                         if res.planes_caidos and not res.propuestas_plan:
                             # Prueba en navegador (2026-12-03): en el reintento describió el
                             # plan en el texto («te propuse un plan revisado») sin tarjeta.
@@ -500,6 +511,7 @@ class Orquestador:
             res.propuestas_meta = []
             # Las cargas quedan guardadas como propuesta, pero no se muestran: sin
             # tarjeta nadie las confirma y vencen solas.
+            res.cargas_guardadas += res.propuestas_carga
             res.propuestas_carga = []
             # Igual con los planes: quedan como propuesta y vencen solos. Los que no
             # tienen cifras sin fuente en su propio texto se guardan aparte: si el

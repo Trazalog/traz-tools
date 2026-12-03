@@ -233,3 +233,16 @@ async def test_un_empleado_no_confirma_cargas(con):
             r = await api.post(ruta, json={"carga_id": carga},
                                headers={"Authorization": _jwt(empr_id=EMPRESA, role="4")})
             assert r.status_code == 404, ruta
+
+
+async def test_si_el_reintento_pasa_la_tarjeta_de_carga_vuelve(con, monkeypatch, llm_falso):
+    """Prueba en navegador 2026-12-03 (F40): la primera respuesta tenía una cifra sin
+    fuente; el reintento pasó, pero la tarjeta del depósito no se mostraba."""
+    mcp = MCPFalso(tools=[_definicion()])
+    llm = llm_falso([respuesta_tool(TOOL, json.dumps(ARGS)),
+                     respuesta_texto("Te armé la carga del establecimiento 987654."),
+                     respuesta_texto("Te armé la carga: revisala y tocá «Cargar».")])
+    res = await _consultar(con, monkeypatch, llm, mcp)
+    assert any(c.get("control") == "reintento" for c in res.controles)
+    assert len(res.propuestas_carga) == 1
+    assert "quedan en pie" in llm.llamadas_chat[-1]["mensajes"][-1]["content"]
