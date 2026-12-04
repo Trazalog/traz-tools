@@ -95,6 +95,7 @@
 | H-50 | 🤖 **Kuntur decía «la tarjeta ya está lista» pero no había tarjeta de meta** (F32). Si el control de cifras frenaba el texto, la meta se perdía en el segundo intento; y al volver a pedirla, Kuntur repetía lo de la charla anterior sin proponerla | ✅ 2026-12-04: las metas se conservan en el segundo intento como los planes; si se caen, se le pide proponerlas de nuevo y, si no llegan, la respuesta lo avisa. Kuntur solo dice «tarjeta lista» si la propone en esa respuesta. Pruebas automáticas nuevas | 🤖 |
 | H-52 | 🤖 **El panel decía «El agente no está disponible en este momento» mientras Kuntur armaba un plan** que tardó 135 segundos; el motor sí lo terminó (F35) | ✅ 2026-12-04: Tools espera hasta 180 segundos en vez de 120 | 🤖 |
 | H-53 | 🤖 **Después del segundo intento, Kuntur decía «la tarjeta está lista de nuevo»**, y el usuario nunca había visto una primera (F35) | ✅ 2026-12-04: al pedirle que la rehaga, se le aclara que el usuario no vio la anterior. Prueba automática ampliada | 🤖 |
+| H-54 | 🤖 **La tarjeta del plan mostraba la meta como «>= 90 al 2027-01-04»** y el recuadro de propuestas tenía una barra horizontal de 5 px (F35) | ✅ 2026-12-04: «≥ 90 para el 04/01/2027», como la tarjeta de meta, y sin barra horizontal | 🤖 |
 
 ## Glosario
 

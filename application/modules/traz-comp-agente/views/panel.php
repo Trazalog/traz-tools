@@ -255,7 +255,9 @@
                border: 1px solid #ddd; border-radius: 12px; padding: 6px 10px; font-size: 12px;
                box-shadow: 0 2px 8px rgba(0,0,0,.15); cursor: pointer; max-width: 220px; }
 #agp-globito[hidden] { display: none; }
-#agp-kuntur { padding: 6px 12px 0; font-size: 12px; }
+/* Sin barra horizontal: un plan largo la mostraba por 5 px (prueba en navegador 2026-12-04, F35). */
+#agp-kuntur { padding: 6px 12px 0; font-size: 12px; overflow-x: hidden; }
+.agp-plan { overflow-wrap: anywhere; }
 #agp-mediciones .agp-med-tit { font-weight: bold; margin: 6px 0 2px; }
 #agp-mediciones .agp-med { border-top: 1px solid #eee; padding: 3px 0; }
 #agp-mediciones .agp-med a { margin-left: 6px; cursor: pointer; }
@@ -954,8 +956,9 @@
             (p.simulado ? '<em>Simulación: al aceptar todavía no se crea en Tareas.</em><br>' : '') +
             '<strong>Por qué:</strong> ' + escapar(p.porque) + '<br>' +
             '<strong>Qué espero lograr:</strong> ' + escapar(p.objetivo) + '<br>' +
-            (p.meta ? '<strong>Meta:</strong> ' + escapar(p.meta.titulo) + ' ' + escapar(p.meta.operador) + ' ' +
-                      escapar(p.meta.meta) + ' al ' + escapar(p.meta.hasta) + '<br>' : '') +
+            /* Como en la tarjeta de meta: «≥ 90 para el 04/01/2027», no «>= 90 al 2027-01-04» (prueba en navegador 2026-12-04, F35). */
+            (p.meta ? '<strong>Meta:</strong> ' + escapar(p.meta.titulo) + ' ' + (p.meta.operador === '>=' ? '≥' : '≤') + ' ' +
+                      numero(p.meta.meta) + ' para el ' + fecha(p.meta.hasta) + '<br>' : '') +
             '<div class="agp-plan-resumen">📁 Pedido: «' + escapar(p.pedido.nombre) + '» · ' + escapar(p.proceso) + ' · ' +
             p.hitos.length + ' hitos · ' + parseInt(p.total_tareas, 10) + ' tareas · ' + parseInt(p.semanas, 10) + ' semanas</div><ol>';
         (p.hitos || []).forEach(function (h) {
