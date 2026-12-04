@@ -388,7 +388,7 @@
    </query>
    <!-- Crear el pedido (ADM-UC-151); el índice único frena el doble pendiente. -->
    <query id="setPedidoPlan" useConfig="ToolsDataSource">
-      <sql>insert into seg.pedidos_plan (empr_id, plan_actual_id, plan_pedido_id, motivo, origen, estado, quien_pidio, cuando_pidio) values (cast(:empr_id as integer), case when :plan_actual = '' then null else cast(:plan_actual as integer) end, cast(:plan_pedido as integer), :motivo, 'portal', 'pendiente', :quien, now()) returning pedido_id</sql>
+      <sql>insert into seg.pedidos_plan (empr_id, plan_actual_id, plan_pedido_id, motivo, origen, estado, quien_pidio, cuando_pidio) values (cast(:empr_id as integer), cast(nullif(:plan_actual, '') as integer), cast(:plan_pedido as integer), :motivo, 'portal', 'pendiente', :quien, now()) returning pedido_id</sql>
       <result outputType="json">{"respuesta":{"pedido_id":"$pedido_id"}}</result>
       <param name="empr_id" sqlType="STRING"/>
       <param name="plan_actual" sqlType="STRING"/>
@@ -608,7 +608,7 @@
       <param name="password" sqlType="STRING"/>
    </query>
    <query id="getUsuarioEmpresas" useConfig="ToolsDataSource">
-      <sql>select e.nombre as empresa, mu.role as rol, pl.nombre as plan, pl.icono as plan_icono, coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(:email)), 'activo') as estado from seg.memberships_users mu join core.empresas e on e.nombre = mu."group" and e.eliminado = false left join seg.planes pl on pl.plan_id = e.plan_id where lower(mu.email) = lower(:email)</sql>
+      <sql>select e.nombre as empresa, mu.role as rol, pl.nombre as plan, pl.icono as plan_icono, coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(param.p_email)), 'activo') as estado from (select :email as p_email) param join seg.memberships_users mu on lower(mu.email) = lower(param.p_email) join core.empresas e on e.nombre = mu."group" and e.eliminado = false left join seg.planes pl on pl.plan_id = e.plan_id</sql>
       <result outputType="json">{"empresas":{"empresa":[{"empresa":"$empresa","rol":"$rol","plan":"$plan","plan_icono":"$plan_icono","estado":"$estado"}]}}</result>
       <param name="email" sqlType="STRING"/>
    </query>
@@ -727,7 +727,7 @@
    <!-- REQ-010: el cambio de plan y el pedido se resuelven en la misma operación.
         origen consola -> cancela el pendiente (CP-27); origen pedido/registro -> lo aprueba. -->
    <query id="setConsolaEmpresaPlan" useConfig="ToolsDataSource">
-      <sql>with cambiada as (update core.empresas set plan_id = cast(:plan_id as integer), plan_vence = case when :vence = '' then null else cast(:vence as date) end, estado_plan = 'vigente', uso_plan_gratuito = coalesce(uso_plan_gratuito, false) or coalesce((select gratuito from seg.planes where plan_id = cast(:plan_id as integer)), false) where empr_id = cast(:empr_id as integer) returning empr_id), pedido as (update seg.pedidos_plan set estado = case when :origen = 'consola' then 'cancelado' else 'aprobado' end, quien_resolvio = :quien, cuando_resolvio = now(), motivo_resolucion = case when :origen = 'consola' then 'resuelto por cambio directo' else coalesce(nullif(:motivo, ''), 'aprobado por cambio de plan') end where empr_id = cast(:empr_id as integer) and estado = 'pendiente' returning pedido_id) select 'ok' as resultado</sql>
+      <sql>with param as (select cast(:empr_id as integer) as p_empr, cast(:plan_id as integer) as p_plan, cast(nullif(:vence, '') as date) as p_vence, :origen as p_origen, :quien as p_quien, :motivo as p_motivo), cambiada as (update core.empresas e set plan_id = param.p_plan, plan_vence = param.p_vence, estado_plan = 'vigente', uso_plan_gratuito = coalesce(e.uso_plan_gratuito, false) or coalesce((select gratuito from seg.planes where plan_id = param.p_plan), false) from param where e.empr_id = param.p_empr returning e.empr_id), pedido as (update seg.pedidos_plan pp set estado = case when param.p_origen = 'consola' then 'cancelado' else 'aprobado' end, quien_resolvio = param.p_quien, cuando_resolvio = now(), motivo_resolucion = case when param.p_origen = 'consola' then 'resuelto por cambio directo' else coalesce(nullif(param.p_motivo, ''), 'aprobado por cambio de plan') end from param where pp.empr_id = param.p_empr and pp.estado = 'pendiente' returning pp.pedido_id) select 'ok' as resultado</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="empr_id" sqlType="STRING"/>
       <param name="plan_id" sqlType="STRING"/>
@@ -805,7 +805,7 @@
       <result outputType="json">{"registros":{"registro":[{"evento_id":"$evento_id","fecha":"$fecha","tipo":"$tipo","empr_id":"$empr_id","empresa":"$empresa","administrador":"$administrador","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","origen":"$origen","aprobacion":"$aprobacion","canal":"$canal","resultado":"$resultado","reintentos":"$reintentos"}]}}</result>
    </query>
    <query id="setRegistro" useConfig="ToolsDataSource">
-      <sql>insert into seg.eventos_registro (tipo, empr_id, administrador, plan_id, origen, aprobacion, canal, resultado, reintentos) values (:tipo, case when :empr_id = '' then null else cast(:empr_id as integer) end, :administrador, case when :plan_id = '' then null else cast(:plan_id as integer) end, :origen, :aprobacion, :canal, :resultado, 0) returning evento_id</sql>
+      <sql>insert into seg.eventos_registro (tipo, empr_id, administrador, plan_id, origen, aprobacion, canal, resultado, reintentos) values (:tipo, cast(nullif(:empr_id, '') as integer), :administrador, cast(nullif(:plan_id, '') as integer), :origen, :aprobacion, :canal, :resultado, 0) returning evento_id</sql>
       <result outputType="json">{"respuesta":{"evento_id":"$evento_id"}}</result>
       <param name="tipo" sqlType="STRING"/>
       <param name="empr_id" sqlType="STRING"/>
@@ -858,7 +858,7 @@
       <param name="banear" sqlType="STRING"/>
    </query>
    <query id="setEmpresaFuncionalidadesDesdePlan" useConfig="ToolsDataSource">
-      <sql>insert into seg.empresas_funcionalidades (empr_id, modulo, opcion, activa, orden) select cast(:empr_id as integer), pf.modulo, pf.opcion, true, row_number() over (order by m.orden, pf.modulo, pf.opcion) from seg.planes_funcionalidades pf join seg.menues m on m.modulo = pf.modulo and m.opcion = pf.opcion where pf.plan_id = cast(:plan_id as integer) and m.publicacion = 'publicada' and not exists (select 1 from seg.empresas_funcionalidades ef where ef.empr_id = cast(:empr_id as integer) and ef.modulo = pf.modulo and ef.opcion = pf.opcion) returning 'ok' as resultado</sql>
+      <sql>insert into seg.empresas_funcionalidades (empr_id, modulo, opcion, activa, orden) select param.p_empr, pf.modulo, pf.opcion, true, row_number() over (order by m.orden, pf.modulo, pf.opcion) from (select cast(:empr_id as integer) as p_empr, cast(:plan_id as integer) as p_plan) param join seg.planes_funcionalidades pf on pf.plan_id = param.p_plan join seg.menues m on m.modulo = pf.modulo and m.opcion = pf.opcion where m.publicacion = 'publicada' and not exists (select 1 from seg.empresas_funcionalidades ef where ef.empr_id = param.p_empr and ef.modulo = pf.modulo and ef.opcion = pf.opcion) returning 'ok' as resultado</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="empr_id" sqlType="STRING"/>
       <param name="plan_id" sqlType="STRING"/>
