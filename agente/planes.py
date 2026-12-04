@@ -262,6 +262,7 @@ def validar(argumentos: Any, *, hoy: date | None = None) -> dict:
         # navegador 2026-12-04, F36, H-59).
         fin = (hoy or date.today()) + timedelta(weeks=plan["semanas"])
         if date.fromisoformat(plan["meta"]["hasta"]) < fin:
+            plan["meta_corrida_desde"] = plan["meta"]["hasta"]
             plan["meta"]["hasta"] = fin.isoformat()
     return plan
 
@@ -275,7 +276,7 @@ class Propuesta:
 
     def tarjeta(self) -> dict:
         return {"plan_id": self.plan_id, "estado": self.estado, "simulado": SIMULADO,
-                **self.plan, "proceso": NOMBRE_PROCESO}
+                **{k: v for k, v in self.plan.items() if k != "meta_corrida_desde"}, "proceso": NOMBRE_PROCESO}
 
     def para_el_modelo(self) -> dict:
         # Sin el 'porque' ni el 'objetivo': si volvieran, una cifra inventada ahi
@@ -289,7 +290,11 @@ class Propuesta:
                 # La meta (indicador, valor buscado y fecha) tambien la fija el plan.
                 **({"meta": self.plan["meta"]} if self.plan.get("meta") else {}),
                 "nota": "No se creó nada en Tareas. El administrador ve el plan como tarjeta y lo crea "
-                        "solo si toca «Aceptar». Decíselo así; no digas que ya está creado."}
+                        "solo si toca «Aceptar». Decíselo así; no digas que ya está creado."
+                        + (" La fecha de la meta se corrió al último día del plan: la meta mide si el plan "
+                           "funcionó y no puede vencer antes de que termine. Explicalo así y no ofrezcas "
+                           "ponerla antes; si la quiere antes, el plan tiene que ser más corto."
+                           if self.plan.get("meta_corrida_desde") else "")}
 
 
 async def proponer(con: psycopg.AsyncConnection, *, empr_id: int, interaccion_id: str | None,

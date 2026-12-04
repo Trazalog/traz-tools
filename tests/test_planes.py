@@ -453,6 +453,10 @@ def test_la_meta_del_plan_no_vence_antes_de_que_termine_el_plan():
     p = planes.validar(_plan(hitos=hitos, meta={"kpi": "man_disponibilidad", "operador": ">=", "meta": 85,
                                                 "hasta": corta}), hoy=HOY)
     assert p["meta"]["hasta"] == (HOY + timedelta(weeks=6)).isoformat()
+    # El modelo sabe que se corrió (en el navegador ofrecía «ponerla para el 8/01»); la tarjeta no lo muestra.
+    prop = planes.Propuesta("p-9", p)
+    assert "no ofrezcas ponerla antes" in prop.para_el_modelo()["nota"]
+    assert "meta_corrida_desde" not in prop.tarjeta()
     # Una fecha que ya cae después del plan no se toca.
     lejos = (HOY + timedelta(weeks=10)).isoformat()
     p = planes.validar(_plan(meta={"kpi": "man_disponibilidad", "operador": ">=", "meta": 85, "hasta": lejos}), hoy=HOY)
