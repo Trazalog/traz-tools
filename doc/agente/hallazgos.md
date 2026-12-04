@@ -91,6 +91,7 @@
 | H-46 | 🤖 **Quirqui le decía al operario «confianza 0.90»** al citar lo que contó el experto (F57) | ✅ 2026-12-04: al motor le llega «confianza alta/media/baja» en vez del número. Prueba automática nueva | 🤖 |
 | H-47 | 🤖 **Las herramientas de indicadores no andaban en el ambiente de prueba**: «tool desconocida». Kuntur proponía metas sin leer el valor de hoy, y la revisión diaria de metas y las mediciones de los planes no podían leer los indicadores (F32) | ✅ 2026-12-04: el motor conoce las 4 operaciones de indicadores del servidor de desarrollo (valor, historia, metas y desvíos). Prueba automática nueva | 🤖 |
 | H-48 | 🤖 **Kuntur no sabía la fecha de hoy**: para «fin de mes» propuso agosto de 2025, el sistema lo rechazó y le contó al usuario «el sistema solo acepta fechas a partir de…» (F32) | ✅ 2026-12-04: cada consulta le dice la fecha de hoy. Kuntur y Quirqui escriben las cantidades como una persona («40», no «40.0») y no cuentan lo que el sistema acepta por dentro. Pruebas automáticas nuevas | 🤖 |
+| H-50 | 🤖 **Kuntur decía «la tarjeta ya está lista» pero no había tarjeta de meta** (F32). Si el control de cifras frenaba el texto, la meta se perdía en el segundo intento; y al volver a pedirla, Kuntur repetía lo de la charla anterior sin proponerla | ✅ 2026-12-04: las metas se conservan en el segundo intento como los planes; si se caen, se le pide proponerlas de nuevo y, si no llegan, la respuesta lo avisa. Kuntur solo dice «tarjeta lista» si la propone en esa respuesta. Pruebas automáticas nuevas | 🤖 |
 
 ## Glosario
 

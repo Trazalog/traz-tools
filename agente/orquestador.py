@@ -101,6 +101,10 @@ class Resultado:
     # Metas que Kuntur propuso con kpi_proponer_meta (AGENTE-CO-03). No se
     # graban: el panel las muestra y las carga el administrador.
     propuestas_meta: list[dict] = field(default_factory=list)
+    # Como los planes: las metas de una respuesta bloqueada cuyo motivo esta sano vuelven
+    # si el reintento pasa; las otras se cuentan (prueba en navegador 2026-12-04, F32).
+    metas_limpias: list[dict] = field(default_factory=list)
+    metas_caidas: int = 0
     # Cargas de configuracion que propuso Kuntur (ADR-A12): no se ejecutaron;
     # el panel las muestra y se ejecutan si el administrador toca "Cargar".
     propuestas_carga: list[dict] = field(default_factory=list)
@@ -183,6 +187,8 @@ async def charla_reciente(con: psycopg.AsyncConnection, consulta: "Consulta") ->
     return mensajes
 
 
+AVISO_META_CAIDA = ("\n\n_Armé la meta, pero tenía una cifra que no sale de tus datos y no te "
+                    "muestro la tarjeta. Pedímela de nuevo y la rehago._")
 AVISO_PLAN_CAIDO = ("\n\n_Armé un plan, pero tenía una cifra que no sale de tus datos y no te lo "
                     "muestro. Pedímelo de nuevo y lo rehago._")
 
@@ -421,6 +427,7 @@ class Orquestador:
                                           "motivo": "vacia" if not texto else "cifras_sin_fuente"})
                     # Los planes sanos vuelven a la respuesta: el reintento los controla de nuevo.
                     res.propuestas_plan, res.planes_limpios = res.planes_limpios, []
+                    res.propuestas_meta, res.metas_limpias = res.metas_limpias, []
                     # Las cargas son datos que dio el administrador: vuelven igual
                     # (prueba en navegador 2026-12-03: la tarjeta del depósito se perdía).
                     res.propuestas_carga, res.cargas_guardadas = res.cargas_guardadas, []
@@ -437,6 +444,12 @@ class Orquestador:
                             tarjetas = ("El plan que propusiste NO se mostró. Volvé a proponerlo con la "
                                         "herramienta del plan, sin esas cifras ni cuentas propias; no lo "
                                         "describas en el texto. ")
+                        if res.propuestas_meta:
+                            tarjetas += "Las metas que propusiste quedan en pie como tarjeta: no las vuelvas a proponer. "
+                        elif res.metas_caidas:
+                            tarjetas += ("La meta que propusiste NO se mostró. Volvé a proponerla con la herramienta "
+                                         "de la meta, con un motivo sin cuentas propias; no digas que la tarjeta "
+                                         "está lista sin proponerla. ")
                         mensajes.append({"role": "assistant", "content": texto})
                         mensajes.append({"role": "system", "content":
                             "Esa respuesta no se le mostró al usuario: tiene cifras que no aparecen tal cual "
@@ -456,6 +469,8 @@ class Orquestador:
                     # Prueba contra DEV (2026-11-24): el reintento paso, el plan no, y la
                     # respuesta decia "te deje el plan en una tarjeta" sin tarjeta.
                     res.respuesta += AVISO_PLAN_CAIDO
+                if texto and res.metas_caidas and not res.propuestas_meta and not bloqueada:
+                    res.respuesta += AVISO_META_CAIDA
                 cerrada = True
                 break
 
@@ -532,6 +547,12 @@ class Orquestador:
             res.incidentes.append(veredicto.incidente(texto))
             res.respuesta = guardian.MENSAJE_BLOQUEO
             # Una tarjeta de meta al lado de "no tengo datos" confunde: se cae con la respuesta.
+            # Las de motivo sano se guardan aparte y vuelven si el reintento pasa.
+            res.metas_limpias = [
+                m for m in res.propuestas_meta
+                if not guardian.revisar(m["motivo"], tools=res.tools_vistas + res.charla_vista,
+                                        contexto=contexto, pregunta=consulta.pregunta).bloquear]
+            res.metas_caidas += len(res.propuestas_meta) - len(res.metas_limpias)
             res.propuestas_meta = []
             # Las cargas quedan guardadas como propuesta, pero no se muestran: sin
             # tarjeta nadie las confirma y vencen solas.
