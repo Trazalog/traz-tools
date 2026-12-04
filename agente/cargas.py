@@ -59,18 +59,36 @@ def _filas(argumentos: dict) -> list | None:
     return filas if isinstance(filas, list) else None
 
 
+def _filas_en_texto(filas: list[str]) -> str:
+    """["2", "3", "4"] -> "las filas 2, 3 y 4"; ["5"] -> "la fila 5"."""
+    if len(filas) == 1:
+        return f"la fila {filas[0]}"
+    return "las filas " + ", ".join(filas[:-1]) + " y " + filas[-1]
+
+
 def _legible(v):
-    """Un mapeo {columna: encabezado} como texto, para la tarjeta."""
+    """Un mapeo {columna: encabezado} como texto, para la tarjeta. Los valores por fila
+    ({columna: {fila: valor}}) se agrupan por valor: se mostraba el diccionario crudo,
+    «tipo ← {'2': 'EPP', ...}» (prueba en navegador 2026-12-04, F41)."""
     if isinstance(v, str) and v in _LISTAS:
         return _LISTAS[v]
+    if isinstance(v, dict) and v and all(isinstance(x, dict) for x in v.values()):
+        partes = []
+        for col, por_fila in v.items():
+            grupos: dict[str, list[str]] = {}
+            for fila, valor in sorted(por_fila.items(), key=lambda kv: (len(str(kv[0])), str(kv[0]))):
+                grupos.setdefault(str(valor), []).append(str(fila))
+            partes.append(f"{_etiqueta(col)}: " + "; ".join(
+                f"{valor} en {_filas_en_texto(filas)}" for valor, filas in grupos.items()))
+        return " · ".join(partes)
     if isinstance(v, dict):
-        return ", ".join(f"{k} ← {x}" for k, x in v.items())
+        return ", ".join(f"{_etiqueta(k)} ← {x}" for k, x in v.items())
     return v
 
 
 # Lo que ve el administrador en la tarjeta (prueba en navegador 2026-12-03: decía «esta_id»).
 ETIQUETAS = {"esta_id": "establecimiento (número)", "depo_id": "depósito (número)",
-             "descripcion": "descripción", "lista": "lista", "valor": "valor"}
+             "descripcion": "descripción", "lista": "lista", "valor": "valor", "codigo": "código"}
 _LISTAS = {"unidades_medida": "unidades de medida", "tipo_articulo": "tipos de artículo",
            "tipos_herramienta": "tipos de herramienta"}
 

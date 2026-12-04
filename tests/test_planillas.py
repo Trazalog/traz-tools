@@ -226,7 +226,7 @@ async def test_en_la_charla_kuntur_mapea_y_queda_la_tarjeta(con, monkeypatch, ll
     t = res.propuestas_carga[0]
     assert t["total_filas"] == 3 and t["filas"][0]["codigo"] == "a-1"
     assert t["datos"]["entidad"] == "Articulos" and t["datos"]["planilla"] == "articulos.csv"
-    assert t["datos"]["mapeo"].startswith("codigo ← Código, descripcion ← Detalle") and "planilla_id" not in t["datos"]
+    assert t["datos"]["mapeo"].startswith("código ← Código, descripción ← Detalle") and "planilla_id" not in t["datos"]
     registrada = [ll for ll in res.tools_llamadas if ll["tool"] == planillas.NOMBRE][0]
     assert registrada["status"] == "propuesta" and "filas" not in registrada["argumentos"]
     assert registrada["argumentos"]["total_filas"] == 3

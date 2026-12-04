@@ -104,6 +104,7 @@
 | H-60 | 🤖 **Con la letra agrandada (A+), «Lo que te propone Kuntur» abierto tapaba la conversación**: le dejaba 54 px de 905, y la tarjeta de carga casi no se veía (F39) | ✅ 2026-12-04: el tope del recuadro tiene en cuenta el tamaño de letra. Vuelto a probar en el navegador | 🤖 |
 | H-61 | 🤖 **Kuntur dijo «es simulado» del alta de un depósito, que es real**: repitió lo que había dicho de la carga anterior, que sí era simulada (F40). También mostraba «el número del establecimiento 104» en cada línea | ✅ 2026-12-04: cada propuesta de carga le dice al modelo si es real o simulada. Kuntur nombra las cosas por su nombre, sin números internos. Pruebas automáticas nuevas | 🤖 |
 | H-62 | 🤖 **La carga de la planilla terminaba en «No tengo ese dato confirmado» y sin tarjetas** (F41): el control de cifras tomaba «filas 2-4» y «filas 5-6» como datos sin fuente y frenó los dos intentos | ✅ 2026-12-04: las posiciones en una planilla («fila 3», «filas 2-4», «columna 5») no se controlan, igual que los números de una lista. Un dato al lado sigue controlado. Prueba automática nueva | 🤖 |
+| H-63 | 🤖 **La tarjeta de la carga masiva mostraba un dato crudo de programación**: «tipo ← {'2': 'EPP', '3': 'EPP', …}» (F41) | ✅ 2026-12-04: «tipo: EPP en las filas 2, 3 y 4; Insumo en las filas 5 y 6», y el mapeo con palabras («código», «unidad medida»). Prueba automática nueva | 🤖 |
 
 ## Glosario
 

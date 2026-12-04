@@ -256,3 +256,13 @@ def test_el_modelo_sabe_si_la_carga_es_real_o_simulada():
     assert "No digas que es simulado" in real.para_el_modelo()["nota"]
     sim = cargas.Propuesta("c-2", next(iter(simulados.SERVICIOS)), "Alta simulada", {"descripcion": "X"})
     assert sim.para_el_modelo()["simulado"] is True
+
+
+def test_los_valores_por_fila_se_leen_como_una_persona():
+    """Prueba en navegador 2026-12-04 (F41): «tipo ← {'2': 'EPP', '3': 'EPP', ...}»."""
+    p = cargas.Propuesta("c-3", "kuntur_carga_masiva", "Carga masiva", {
+        "mapeo": {"codigo": "Cod. interno", "unidad_medida": "Unid."},
+        "valores_por_fila": {"tipo": {"2": "EPP", "3": "EPP", "4": "EPP", "5": "Insumo", "6": "Insumo"}}})
+    datos = p.tarjeta()["datos"]
+    assert datos["valores por fila"] == "tipo: EPP en las filas 2, 3 y 4; Insumo en las filas 5 y 6"
+    assert datos["mapeo"] == "código ← Cod. interno, unidad medida ← Unid."
