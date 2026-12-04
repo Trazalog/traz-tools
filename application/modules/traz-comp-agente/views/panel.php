@@ -375,7 +375,11 @@
         sugerencias: function () { if (sonidos.sugerencias) { tono([[988, 0, .1, .05], [988, .16, .1, .05]]); } }
     };
     $('#agp-sonido-cfg input').each(function () { this.checked = !!sonidos[$(this).data('sonido')]; });
-    $('#agp-sonido-cfg').on('change', 'input', function () {
+    // Tools le aplica iCheck a todas las casillas: el clic cambia la casilla pero
+    // avisa con «ifChanged», no con «change» (prueba en navegador 2026-12-04, F49:
+    // destildar no se guardaba ni pasaba a 🔇). Se escuchan los dos.
+    if ($.fn.iCheck) { setTimeout(function () { $('#agp-sonido-cfg input').iCheck('update'); }, 0); }
+    $('#agp-sonido-cfg').on('change ifChanged', 'input', function () {
         sonidos[$(this).data('sonido')] = this.checked;
         try { localStorage.setItem(SONIDOS, JSON.stringify(sonidos)); } catch (e) {}
         $panel.find('.agp-sonido').text(sonidos.abrir || sonidos.pensar || sonidos.responder || sonidos.sugerencias ? '🔊' : '🔇');
