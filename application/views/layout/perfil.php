@@ -100,7 +100,8 @@
 			<ul class="dropdown-menu">
 					
 					<li class="user-body">
-							<a href="<?php echo base_url('Login/edit');?>"><i class="fa fa-pencil"></i> Editar Perfil</a>
+							<?php $adm_modulo_montado = is_dir(APPPATH.'modules/traz-comp-adm'); ?>
+							<a href="<?php echo ($adm_modulo_montado ? site_url('traz-comp-adm/perfil') : base_url('Login/edit')); ?>"><i class="fa fa-pencil"></i> Editar Perfil</a>
 					</li>
 
 
@@ -124,11 +125,6 @@
 					</li>
 					<!-- Menu Footer-->
 					<li class="user-footer">
-							<?php if($this->session->userdata['role'] == 1){  // si es usr admin 	?>
-								<div class="pull-left">
-										<a style="color: #fff !important;background-color: #3c8dbc !important" href=<?php echo base_url('Login/list_usuarios')?> class="btn-sm btn-primary pull-right">Usuarios <i class="fa fa-user-circle-o"></i></a>
-								</div>
-							<?php } ?>
 							<div class="pull-right">
 									<a style="color: #fff !important;background-color: #3c8dbc !important" href=<?php echo base_url('Login/log_out')?> class="btn-sm btn-primary pull-left">Salir <i class="fa fa-fw fa-sign-out"></i></a>
 							</div>

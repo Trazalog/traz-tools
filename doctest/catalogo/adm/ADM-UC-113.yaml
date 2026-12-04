@@ -2,7 +2,8 @@ id: ADM-UC-113
 modulo: ADM
 titulo: Cambiar el plan de una empresa y su vencimiento
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -63,11 +64,8 @@ validaciones:
   - "Cada cambio queda en la auditoría y se avisa por correo a los administradores"
 datos_prueba:
   empresas: "Yudica, Matheu, Empresa Test y MinTest_SJ del fixture dnato_v3_base, con 20 membresías de prueba en Yudica"
-dudas:
-  - "Si hay un pedido de cambio de plan pendiente (REQ-010), el cambio directo lo cancela (CP-27). Propuesta: este requerimiento deja el cambio directo como un solo paso del modelo, y REQ-010 le agrega la cancelación; mientras tanto no hay pedidos."
-  - "¿Cambiar el plan recalcula el período de cuota de IA? Propuesta: sí, pero lo hace REQ-011 (R6) cuando exista la cuota."
-  - "¿Qué pasa con las funcionalidades que la empresa tenía y el plan nuevo no trae? Propuesta: quedan como 'de otro plan' (R1, REQ-006) y se conservan activas para cuando vuelva, sin aviso extra (el aviso de restricción es de REQ-005, cuando se cambia el plan, no cuando se cambia la empresa de plan)."
-  - "¿Se puede acortar el vencimiento, no solo extenderlo? CP-17 dice 'ajustarla o extenderla'. Propuesta: sí, a cualquier fecha desde mañana."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-113-116.consola-plan-estado.spec.ts
 notas:
   - "Cubre CP-23 (aviso y aplicación) y CP-17 (fecha calculada al asignar, ajustar o extender)."

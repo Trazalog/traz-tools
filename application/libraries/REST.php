@@ -4,7 +4,7 @@ class REST
 {
     private $apiRequestCache = [];
 
-    public function callAPI($method, $url, $data = null, $token = array())
+    public function callAPI($method, $url, $data = null, $token = array(), $timeout = 30)
     {
         log_message('DEBUG', '#TRAZA | #REST | #CURL | #URL >> ' . $url);
 
@@ -64,11 +64,10 @@ class REST
 
             //Tell cURL that it should only spend 10 seconds
             //trying to connect to the URL in question.
-            curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, 30);
+            curl_setopt($curl, CURLOPT_CONNECTTIMEOUT, min(30, (int) $timeout));
 
-            //A given cURL operation should only take
-            //30 seconds max.
-            curl_setopt($curl, CURLOPT_TIMEOUT, 30);
+            // El alta de empresa puede tardar más que el resto de las llamadas.
+            curl_setopt($curl, CURLOPT_TIMEOUT, (int) $timeout);
 
             if ($token) {
 

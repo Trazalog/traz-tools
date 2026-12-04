@@ -2,7 +2,8 @@ id: ADM-UC-150
 modulo: ADM
 titulo: Comparar los planes y ver lo que gano
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-04
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -54,12 +55,8 @@ validaciones:
   - "Solo el administrador de la empresa activa entra"
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), MinTest_SJ y Empresa Test, con nombres inventados"
-dudas:
-  - "Enterprise tiene precio 'Consultar' y la maqueta le pone el botón 'Consultar' en vez de 'Pedir cambio a'. ¿Qué hace? Propuesta: lo mismo que pedir (crea el pedido con el motivo que escriba), con el título 'Consultar por el plan Enterprise'; Trazalog lo contacta."
-  - "Hasta M-3 (REQ-016) las empresas existentes no tienen plan. ¿Qué muestra la comparativa? Propuesta: ninguna columna marcada como actual, todas con su botón, y arriba 'Tu empresa todavía no tiene un plan asignado'; en DEMO se prueba con planes cargados a mano."
-  - "Para un plan con menos de lo que tiene hoy (bajar de plan), la maqueta solo muestra 'Ganás'. Propuesta: en la ventana de pedido mostrar también 'Dejás de tener: …' y, si el tope es menor que los lugares usados, 'Usás N lugares y <plan> permite M'; el pedido se puede mandar igual."
-  - "¿Las herramientas de IA van como filas una por una o agrupadas? La maqueta las lista una por una bajo 'IA (herramientas MCP)'. Propuesta: una por una, con el nombre del catálogo."
-derivados: {}
+dudas: []
 notas:
-  - "Cubre RF-93, la parte del Portal de CP-19 y CP-19b, y 'Tu plan actual' de CP-30."
-  - "Con el plan vencido el Portal abre en Plan (CU-63); el resto de CP-19 es de REQ-008, REQ-009, REQ-011 y REQ-012."
+  - "Empresa sin plan: ninguna columna como actual, todas con su boton, y el aviso \"Tu empresa todavia no tiene un plan asignado\"."
+  - "Bajar de plan: la ventana muestra \"Dejas de tener: ...\" y, si no caben, \"Usas N lugares y el plan permite M\"; el pedido se puede mandar igual."
+  - "Herramientas de IA: una fila por cada una, con el nombre del catalogo."

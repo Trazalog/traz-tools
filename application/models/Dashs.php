@@ -29,6 +29,80 @@ class Dashs extends CI_Model {
   }
 
   /**
+  * Devuelve el menú resuelto (R3, REQ-009) de la persona y empresa de la sesión.
+  *
+  * Va directo al recurso del ADMDataService con un tiempo máximo corto. No usa
+  * REST::callAPI porque esa librería aborta la página cuando falla la conexión
+  * (trigger_error E_USER_ERROR) y acá hace falta caer al menú de hoy.
+  *
+  * @return array ok, filas, menu_nombre, ms, motivo
+  */
+  function obtenerMenuResuelto(){
+    log_message('DEBUG','#TRAZA | CORE | Dashs | obtenerMenuResuelto()');
+
+    $email = $this->session->userdata('email');
+    $empr_id = empresa();
+    $inicio = microtime(true);
+
+    if(empty($email) || empty($empr_id)){
+      return array('ok' => false, 'filas' => array(), 'motivo' => 'sin_sesion', 'ms' => 0);
+    }
+
+    if(!defined('REST_ADM')){
+      define('REST_ADM', HOST.'/services/ADMDataService');
+    }
+    $url = REST_ADM.'/menu-resuelto/'.rawurlencode($email).'/empresa/'.(int) $empr_id;
+
+    $ch = curl_init();
+    curl_setopt($ch, CURLOPT_URL, $url);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 2);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 3);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0);
+    curl_setopt($ch, CURLOPT_HTTPHEADER, array('Accept: application/json'));
+
+    $body = curl_exec($ch);
+    $codigo = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $error = curl_error($ch);
+    curl_close($ch);
+
+    $ms = round((microtime(true) - $inicio) * 1000, 2);
+
+    if($body === false || $codigo >= 300){
+      log_message('ERROR', '#TRAZA | CORE | Dashs | obtenerMenuResuelto() >> fallo | '
+        .$codigo.' | '.$error.' | '.$ms.' ms');
+      return array('ok' => false, 'filas' => array(), 'motivo' => 'servicio', 'ms' => $ms);
+    }
+
+    $data = json_decode($body);
+    if(!isset($data->menu_resuelto) || !isset($data->menu_resuelto->opcion)){
+      log_message('ERROR', '#TRAZA | CORE | Dashs | obtenerMenuResuelto() >> respuesta invalida | '.$ms.' ms');
+      return array('ok' => false, 'filas' => array(), 'motivo' => 'respuesta', 'ms' => $ms);
+    }
+
+    $opciones = $data->menu_resuelto->opcion;
+    if(!is_array($opciones)){
+      $opciones = array($opciones);
+    }
+    if(empty($opciones)){
+      log_message('ERROR', '#TRAZA | CORE | Dashs | obtenerMenuResuelto() >> sin opciones | '.$ms.' ms');
+      return array('ok' => false, 'filas' => array(), 'motivo' => 'vacio', 'ms' => $ms);
+    }
+
+    $menu_nombre = isset($opciones[0]->menu_nombre) ? (string) $opciones[0]->menu_nombre : '';
+    $origen = isset($opciones[0]->origen) ? (string) $opciones[0]->origen : '';
+
+    return array(
+      'ok' => true,
+      'filas' => $opciones,
+      'menu_nombre' => $menu_nombre,
+      'origen' => $origen,
+      'ms' => $ms,
+    );
+  }
+
+  /**
   * Obtiene las memberships por id de user en BPM para perfil
   * @param
   * @return

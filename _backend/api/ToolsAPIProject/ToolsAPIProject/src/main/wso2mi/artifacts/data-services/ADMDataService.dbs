@@ -2,8 +2,8 @@
    <config enableOData="false" id="ToolsDataSource">
       <property name="carbon_datasource_name">ToolsDataSource</property>
    </config>
-   <!-- Definición única de administrador (R7): membresía activa, rol base Administrador,
-        empresa resuelta por NOMBRE (criterio de Rodolfo, B.4), no por descripción. -->
+   <!-- DefiniciÃƒÆ’Ã‚Â³n ÃƒÆ’Ã‚Âºnica de administrador (R7): membresÃƒÆ’Ã‚Â­a activa, rol base Administrador,
+        empresa resuelta por NOMBRE (criterio de Rodolfo, B.4), no por descripciÃƒÆ’Ã‚Â³n. -->
    <query id="getEsAdminXEmailEmpresa" useConfig="ToolsDataSource">
       <sql>select case when exists ( select 1 from seg.memberships_users mu join core.empresas e on e.nombre = mu."group" and e.eliminado = false left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where lower(mu.email) = lower(:email) and e.empr_id = cast(:empr_id as integer) and mu.role ilike 'Administrador%' and coalesce(me.estado, 'activo') = 'activo' ) then 'true' else 'false' end as es_admin</sql>
       <result outputType="json">{"respuesta":{"es_admin":"$es_admin"}}</result>
@@ -16,12 +16,12 @@
       <result outputType="json">{"respuesta":{"es_super":"$es_super"}}</result>
       <param name="email" sqlType="STRING"/>
    </query>
-   <!-- Variables de sistema de RF-102, con quién y cuándo las cambió por última vez. -->
+   <!-- Variables de sistema de RF-102, con quiÃƒÆ’Ã‚Â©n y cuÃƒÆ’Ã‚Â¡ndo las cambiÃƒÆ’Ã‚Â³ por ÃƒÆ’Ã‚Âºltima vez. -->
    <query id="getVariables" useConfig="ToolsDataSource">
-      <sql>select t.tabla as clave, t.descripcion as grupo, t.valor, (select vh.quien from seg.variables_historial vh where vh.clave = t.tabla order by vh.fecha desc limit 1) as ultimo_quien, (select to_char(vh.fecha, 'YYYY-MM-DD HH24:MI') from seg.variables_historial vh where vh.clave = t.tabla order by vh.fecha desc limit 1) as ultimo_cambio from core.tablas t where t.empr_id is null and t.eliminado = false and ( t.tabla in ('texto_suspension_empresa','texto_suspension_miembro','contacto_soporte','validez_invitacion_dias','validez_recuperacion_horas','aviso_cuota_porcentaje','zona_horaria_cuotas','remitente_correo','monedas_permitidas') or t.tabla like 'precio_plan_%' ) order by t.descripcion, t.tabla</sql>
+      <sql>select t.tabla as clave, t.descripcion as grupo, t.valor, (select vh.quien from seg.variables_historial vh where vh.clave = t.tabla order by vh.fecha desc limit 1) as ultimo_quien, (select to_char(vh.fecha, 'YYYY-MM-DD HH24:MI') from seg.variables_historial vh where vh.clave = t.tabla order by vh.fecha desc limit 1) as ultimo_cambio from core.tablas t where t.empr_id is null and t.eliminado = false and ( t.tabla in ('texto_suspension_empresa','texto_suspension_miembro','contacto_soporte','validez_invitacion_dias','validez_recuperacion_horas','aviso_cuota_porcentaje','zona_horaria_cuotas','remitente_correo','monedas_permitidas','aviso_vencimiento_dias','notificacion_infra_url','notificacion_infra_email','correo_pedidos_plan') or t.tabla like 'precio_plan_%' ) order by t.descripcion, t.tabla</sql>
       <result outputType="json">{"variables":{"variable":[{"clave":"$clave","grupo":"$grupo","valor":"$valor","ultimo_quien":"$ultimo_quien","ultimo_cambio":"$ultimo_cambio"}]}}</result>
    </query>
-   <!-- Cambio de variable: valor + historial + auditoría en UNA operación de base. -->
+   <!-- Cambio de variable: valor + historial + auditorÃƒÆ’Ã‚Â­a en UNA operaciÃƒÆ’Ã‚Â³n de base. -->
    <query id="setVariable" useConfig="ToolsDataSource">
       <sql>select seg.cambiar_variable(:clave, :valor, :quien) as resultado</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
@@ -29,15 +29,17 @@
       <param name="valor" sqlType="STRING"/>
       <param name="quien" sqlType="STRING"/>
    </query>
-   <!-- Historial de una variable (más nuevo primero). -->
+   <!-- Historial de una variable (mÃƒÆ’Ã‚Â¡s nuevo primero). -->
    <query id="getHistorialVariable" useConfig="ToolsDataSource">
       <sql>select to_char(h.fecha, 'YYYY-MM-DD HH24:MI') as fecha, h.quien, h.valor_anterior, h.valor_nuevo from seg.variables_historial h where h.clave = :clave order by h.fecha desc</sql>
       <result outputType="json">{"historial":{"cambio":[{"fecha":"$fecha","quien":"$quien","valor_anterior":"$valor_anterior","valor_nuevo":"$valor_nuevo"}]}}</result>
       <param name="clave" sqlType="STRING"/>
    </query>
-   <!-- Auditoría: solo agrega. El servicio NO expone cambiar ni borrar. -->
+   <!-- AuditorÃƒÆ’Ã‚Â­a: solo agrega. El servicio NO expone cambiar ni borrar. -->
    <query id="setAuditoria" useConfig="ToolsDataSource">
-      <sql>insert into seg.auditoria (quien, empr_id, accion, entidad, identificador, detalle) values (:quien, case when :empr_id is null or :empr_id = '' then null else cast(:empr_id as integer) end, :accion, :entidad, :identificador, case when :detalle is null or :detalle = '' then null else cast(:detalle as jsonb) end)</sql>
+      <!-- EI 6.5 no bindea bien un parametro casteado a jsonb: la funcion recibe texto. -->
+      <sql>select seg.auditoria_agregar(:quien, cast(nullif(:empr_id, '') as integer), :accion, :entidad, :identificador, :detalle) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="quien" sqlType="STRING"/>
       <param name="empr_id" sqlType="STRING"/>
       <param name="accion" sqlType="STRING"/>
@@ -45,6 +47,13 @@
       <param name="identificador" sqlType="STRING"/>
       <param name="detalle" sqlType="STRING"/>
    </query>
+   <query id="getAdmVersion" useConfig="ToolsDataSource">
+      <sql>select 'adm-asig-1' as version</sql>
+      <result outputType="json">{"version":{"fila":[{"version":"$version"}]}}</result>
+   </query>
+   <resource method="GET" path="/version">
+      <call-query href="getAdmVersion"/>
+   </resource>
    <resource method="GET" path="/usuario/es-admin/{email}/empresa/{empr_id}">
       <call-query href="getEsAdminXEmailEmpresa">
          <with-param name="email" query-param="email"/>
@@ -81,4 +90,999 @@
          <with-param name="detalle" query-param="detalle"/>
       </call-query>
    </resource>
+
+   <!-- ================================================================ -->
+   <!-- REQ-005 Ãƒâ€šÃ‚Â· Planes                                                  -->
+   <!-- ================================================================ -->
+   <query id="getPlanes" useConfig="ToolsDataSource">
+      <sql>select p.plan_id, p.codigo, p.nombre, p.icono, p.orden, p.tope_usuarios, p.cuota_mcp, p.periodo, p.dia_renovacion, p.base, p.gratuito, p.vencimiento_dias, p.vencimiento_unidad, (select count(*) from core.empresas e where e.plan_id = p.plan_id and e.eliminado = false) as empresas from seg.planes p where p.activo = true order by p.orden, p.codigo</sql>
+      <result outputType="json">{"planes":{"plan":[{"plan_id":"$plan_id","codigo":"$codigo","nombre":"$nombre","icono":"$icono","orden":"$orden","tope_usuarios":"$tope_usuarios","cuota_mcp":"$cuota_mcp","periodo":"$periodo","dia_renovacion":"$dia_renovacion","base":"$base","gratuito":"$gratuito","vencimiento_dias":"$vencimiento_dias","vencimiento_unidad":"$vencimiento_unidad","empresas":"$empresas"}]}}</result>
+   </query>
+   <query id="getMatriz" useConfig="ToolsDataSource">
+      <sql>select pf.plan_id, pf.modulo, pf.opcion from seg.planes_funcionalidades pf join seg.planes p on p.plan_id = pf.plan_id and p.activo = true order by pf.plan_id, pf.modulo, pf.opcion</sql>
+      <result outputType="json">{"matriz":{"casilla":[{"plan_id":"$plan_id","modulo":"$modulo","opcion":"$opcion"}]}}</result>
+   </query>
+   <query id="getEmpresasAfectadas" useConfig="ToolsDataSource">
+      <sql>select e.empr_id, e.nombre, (select count(distinct mu.email) from seg.memberships_users mu left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where upper(trim(mu."group")) = upper(trim(e.nombre)) and coalesce(me.estado,'activo') &lt;&gt; 'baja') as lugares from core.empresas e where e.plan_id = cast(:plan_id as integer) and e.eliminado = false order by e.nombre</sql>
+      <result outputType="json">{"empresas":{"empresa":[{"empr_id":"$empr_id","nombre":"$nombre","lugares":"$lugares"}]}}</result>
+      <param name="plan_id" sqlType="STRING"/>
+   </query>
+   <query id="getAdministradoresEmpresa" useConfig="ToolsDataSource">
+      <sql>select distinct mu.email from seg.memberships_users mu join core.empresas e on upper(trim(e.nombre)) = upper(trim(mu."group")) and e.eliminado = false left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where e.empr_id = cast(:empr_id as integer) and mu.role ilike 'Administrador%' and coalesce(me.estado,'activo') = 'activo'</sql>
+      <result outputType="json">{"administradores":{"administrador":[{"email":"$email"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <query id="setPlan" useConfig="ToolsDataSource">
+      <sql>select seg.plan_guardar(cast(nullif(:plan_id,'') as integer), :codigo, :nombre, :icono, coalesce(cast(nullif(:orden,'') as integer),0), cast(nullif(:tope_usuarios,'') as integer), cast(nullif(:cuota_mcp,'') as integer), coalesce(nullif(:periodo,''),'mes'), cast(nullif(:dia_renovacion,'') as integer), coalesce(cast(nullif(:base,'') as boolean),false), coalesce(cast(nullif(:gratuito,'') as boolean),false), cast(nullif(:vencimiento_dias,'') as integer), coalesce(nullif(:vencimiento_unidad,''),'dias'), nullif(:precio,''), :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"plan_id":"$resultado"}}</result>
+      <param defaultValue="#{NULL}" name="plan_id" optional="true" sqlType="STRING"/>
+      <param name="codigo" sqlType="STRING"/>
+      <param name="nombre" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="icono" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="orden" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="tope_usuarios" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="cuota_mcp" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="periodo" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="dia_renovacion" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="base" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="gratuito" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="vencimiento_dias" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="vencimiento_unidad" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="precio" optional="true" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="setPlanCopia" useConfig="ToolsDataSource">
+      <sql>select seg.plan_copiar(cast(:plan_id as integer), :codigo_nuevo, :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"plan_id":"$resultado"}}</result>
+      <param name="plan_id" sqlType="STRING"/>
+      <param name="codigo_nuevo" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="setPlanBaja" useConfig="ToolsDataSource">
+      <sql>select seg.plan_baja(cast(:plan_id as integer), :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="plan_id" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="setPlanBase" useConfig="ToolsDataSource">
+      <sql>select seg.plan_base(cast(:plan_id as integer), :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="plan_id" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="addPlanFuncionalidad" useConfig="ToolsDataSource">
+      <sql>select seg.plan_funcionalidad(cast(:plan_id as integer), :modulo, :opcion, true, :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="plan_id" sqlType="STRING"/>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="quitarPlanFuncionalidad" useConfig="ToolsDataSource">
+      <sql>select seg.plan_funcionalidad(cast(:plan_id as integer), :modulo, :opcion, false, :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="plan_id" sqlType="STRING"/>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+
+   <!-- ================================================================ -->
+   <!-- REQ-005 Ãƒâ€šÃ‚Â· CatÃƒÆ’Ã‚Â¡logo y estructura del menÃƒÆ’Ã‚Âº                          -->
+   <!-- ================================================================ -->
+   <query id="getCatalogo" useConfig="ToolsDataSource">
+      <sql>select m.modulo, m.opcion, m.texto, m.tipo, m.publicacion, m.eliminado, m.url, m.opcion_padre, m.url_icono, m.texto_presentacion, m.ayuda, m.orden, (select count(*) from seg.planes_funcionalidades pf where pf.modulo = m.modulo and pf.opcion = m.opcion) as en_planes, (select count(*) from seg.intereses i where i.modulo = m.modulo and i.opcion = m.opcion) as intereses from seg.menues m order by m.modulo, coalesce(m.opcion_padre, m.opcion), m.orden</sql>
+      <result outputType="json">{"catalogo":{"opcion":[{"modulo":"$modulo","opcion":"$opcion","texto":"$texto","tipo":"$tipo","publicacion":"$publicacion","eliminado":"$eliminado","url":"$url","opcion_padre":"$opcion_padre","url_icono":"$url_icono","texto_presentacion":"$texto_presentacion","ayuda":"$ayuda","orden":"$orden","en_planes":"$en_planes","intereses":"$intereses"}]}}</result>
+   </query>
+   <query id="getIconos" useConfig="ToolsDataSource">
+      <sql>select icono from core.iconos order by icono</sql>
+      <result outputType="json">{"iconos":{"icono":[{"icono":"$icono"}]}}</result>
+   </query>
+   <query id="getIntereses" useConfig="ToolsDataSource">
+      <sql>select i.empr_id, coalesce(e.nombre,'') as empresa, count(*) as cantidad from seg.intereses i left join core.empresas e on e.empr_id = i.empr_id where i.modulo = :modulo and i.opcion = :opcion group by i.empr_id, e.nombre order by empresa</sql>
+      <result outputType="json">{"intereses":{"interes":[{"empr_id":"$empr_id","empresa":"$empresa","cantidad":"$cantidad"}]}}</result>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+   </query>
+   <query id="setCatalogoOpcion" useConfig="ToolsDataSource">
+      <sql>select seg.catalogo_opcion_crear(:modulo, :opcion, :texto, nullif(:url,''), nullif(:opcion_padre,''), nullif(:url_icono,''), :tipo, :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+      <param name="texto" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="url" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="opcion_padre" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="url_icono" optional="true" sqlType="STRING"/>
+      <param name="tipo" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="updateCatalogoOpcion" useConfig="ToolsDataSource">
+      <sql>select seg.catalogo_opcion_editar(:modulo, :opcion, :texto, nullif(:url_icono,''), :tipo, nullif(:url,''), nullif(:texto_presentacion,''), nullif(:ayuda,''), :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+      <param name="texto" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="url_icono" optional="true" sqlType="STRING"/>
+      <param name="tipo" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="url" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="texto_presentacion" optional="true" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="ayuda" optional="true" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="setCatalogoPublicacion" useConfig="ToolsDataSource">
+      <sql>select seg.catalogo_publicacion(:modulo, :opcion, cast(nullif(:publicar,'') as boolean), :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+      <param name="publicar" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="setCatalogoOrden" useConfig="ToolsDataSource">
+      <sql>select seg.catalogo_orden(:modulo, nullif(:opcion_padre,''), :opciones, :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="modulo" sqlType="STRING"/>
+      <param defaultValue="#{NULL}" name="opcion_padre" optional="true" sqlType="STRING"/>
+      <param name="opciones" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+
+   <resource method="GET" path="/planes">
+      <call-query href="getPlanes"/>
+   </resource>
+   <resource method="GET" path="/planes/matriz">
+      <call-query href="getMatriz"/>
+   </resource>
+   <resource method="GET" path="/plan/{plan_id}/empresas-afectadas">
+      <call-query href="getEmpresasAfectadas">
+         <with-param name="plan_id" query-param="plan_id"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/administradores">
+      <call-query href="getAdministradoresEmpresa">
+         <with-param name="empr_id" query-param="empr_id"/>
+      </call-query>
+   </resource>
+   <resource method="POST" path="/plan">
+      <call-query href="setPlan">
+         <with-param name="codigo" query-param="codigo"/>
+         <with-param name="nombre" query-param="nombre"/>
+         <with-param name="icono" query-param="icono"/>
+         <with-param name="orden" query-param="orden"/>
+         <with-param name="tope_usuarios" query-param="tope_usuarios"/>
+         <with-param name="cuota_mcp" query-param="cuota_mcp"/>
+         <with-param name="periodo" query-param="periodo"/>
+         <with-param name="dia_renovacion" query-param="dia_renovacion"/>
+         <with-param name="base" query-param="base"/>
+         <with-param name="gratuito" query-param="gratuito"/>
+         <with-param name="vencimiento_dias" query-param="vencimiento_dias"/>
+         <with-param name="vencimiento_unidad" query-param="vencimiento_unidad"/>
+         <with-param name="precio" query-param="precio"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/plan">
+      <call-query href="setPlan">
+         <with-param name="plan_id" query-param="plan_id"/>
+         <with-param name="codigo" query-param="codigo"/>
+         <with-param name="nombre" query-param="nombre"/>
+         <with-param name="icono" query-param="icono"/>
+         <with-param name="orden" query-param="orden"/>
+         <with-param name="tope_usuarios" query-param="tope_usuarios"/>
+         <with-param name="cuota_mcp" query-param="cuota_mcp"/>
+         <with-param name="periodo" query-param="periodo"/>
+         <with-param name="dia_renovacion" query-param="dia_renovacion"/>
+         <with-param name="base" query-param="base"/>
+         <with-param name="gratuito" query-param="gratuito"/>
+         <with-param name="vencimiento_dias" query-param="vencimiento_dias"/>
+         <with-param name="vencimiento_unidad" query-param="vencimiento_unidad"/>
+         <with-param name="precio" query-param="precio"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="POST" path="/plan/copia">
+      <call-query href="setPlanCopia">
+         <with-param name="plan_id" query-param="plan_id"/>
+         <with-param name="codigo_nuevo" query-param="codigo_nuevo"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/plan/baja">
+      <call-query href="setPlanBaja">
+         <with-param name="plan_id" query-param="plan_id"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/plan/base">
+      <call-query href="setPlanBase">
+         <with-param name="plan_id" query-param="plan_id"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="POST" path="/plan/funcionalidad">
+      <call-query href="addPlanFuncionalidad">
+         <with-param name="plan_id" query-param="plan_id"/>
+         <with-param name="modulo" query-param="modulo"/>
+         <with-param name="opcion" query-param="opcion"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/plan/funcionalidad/quitar">
+      <call-query href="quitarPlanFuncionalidad">
+         <with-param name="plan_id" query-param="plan_id"/>
+         <with-param name="modulo" query-param="modulo"/>
+         <with-param name="opcion" query-param="opcion"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/catalogo">
+      <call-query href="getCatalogo"/>
+   </resource>
+   <resource method="GET" path="/iconos">
+      <call-query href="getIconos"/>
+   </resource>
+   <resource method="GET" path="/catalogo/intereses/{modulo}/{opcion}">
+      <call-query href="getIntereses">
+         <with-param name="modulo" query-param="modulo"/>
+         <with-param name="opcion" query-param="opcion"/>
+      </call-query>
+   </resource>
+   <resource method="POST" path="/catalogo/opcion">
+      <call-query href="setCatalogoOpcion">
+         <with-param name="modulo" query-param="modulo"/>
+         <with-param name="opcion" query-param="opcion"/>
+         <with-param name="texto" query-param="texto"/>
+         <with-param name="url" query-param="url"/>
+         <with-param name="opcion_padre" query-param="opcion_padre"/>
+         <with-param name="url_icono" query-param="url_icono"/>
+         <with-param name="tipo" query-param="tipo"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/catalogo/opcion">
+      <call-query href="updateCatalogoOpcion">
+         <with-param name="modulo" query-param="modulo"/>
+         <with-param name="opcion" query-param="opcion"/>
+         <with-param name="texto" query-param="texto"/>
+         <with-param name="url_icono" query-param="url_icono"/>
+         <with-param name="tipo" query-param="tipo"/>
+         <with-param name="url" query-param="url"/>
+         <with-param name="texto_presentacion" query-param="texto_presentacion"/>
+         <with-param name="ayuda" query-param="ayuda"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/catalogo/opcion/publicacion">
+      <call-query href="setCatalogoPublicacion">
+         <with-param name="modulo" query-param="modulo"/>
+         <with-param name="opcion" query-param="opcion"/>
+         <with-param name="publicar" query-param="publicar"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/catalogo/orden">
+      <call-query href="setCatalogoOrden">
+         <with-param name="modulo" query-param="modulo"/>
+         <with-param name="opcion_padre" query-param="opcion_padre"/>
+         <with-param name="opciones" query-param="opciones"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <!-- ===== REQ-006 Ãƒâ€šÃ‚Â· Funcionalidades de la empresa ===== -->
+   <!-- Plan de la empresa (para la cabecera del Portal). -->
+   <query id="getEmpresaPlan" useConfig="ToolsDataSource">
+      <sql>select p.plan_id, p.codigo, p.nombre, p.icono, p.orden, e.estado_plan from core.empresas e left join seg.planes p on p.plan_id = e.plan_id where e.empr_id = cast(:empr_id as integer) and e.eliminado = false</sql>
+      <result outputType="json">{"plan":{"plan_id":"$plan_id","codigo":"$codigo","nombre":"$nombre","icono":"$icono","orden":"$orden","estado_plan":"$estado_plan"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Plan de la empresa (para la cabecera del Portal). REQ-010 suma vencimiento y uso del gratuito. -->
+   <query id="getEmpresaPlan" useConfig="ToolsDataSource">
+      <sql>select p.plan_id, p.codigo, p.nombre, p.icono, p.orden, p.gratuito, e.estado_plan, to_char(e.plan_vence, 'YYYY-MM-DD') as plan_vence, coalesce(e.uso_plan_gratuito, false) as uso_plan_gratuito from core.empresas e left join seg.planes p on p.plan_id = e.plan_id where e.empr_id = cast(:empr_id as integer) and e.eliminado = false</sql>
+      <result outputType="json">{"plan":{"plan_id":"$plan_id","codigo":"$codigo","nombre":"$nombre","icono":"$icono","orden":"$orden","gratuito":"$gratuito","estado_plan":"$estado_plan","plan_vence":"$plan_vence","uso_plan_gratuito":"$uso_plan_gratuito"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Pedido pendiente de la empresa (ADM-UC-151). -->
+   <query id="getPedidoPendiente" useConfig="ToolsDataSource">
+      <sql>select pedido_id, empr_id, plan_actual_id, plan_pedido_id, motivo, origen, estado, quien_pidio, to_char(cuando_pidio, 'YYYY-MM-DD HH24:MI') as cuando_pidio from seg.pedidos_plan where empr_id = cast(:empr_id as integer) and estado = 'pendiente' order by pedido_id desc limit 1</sql>
+      <result outputType="json">{"pedido":{"pedido_id":"$pedido_id","empr_id":"$empr_id","plan_actual_id":"$plan_actual_id","plan_pedido_id":"$plan_pedido_id","motivo":"$motivo","origen":"$origen","estado":"$estado","quien_pidio":"$quien_pidio","cuando_pidio":"$cuando_pidio"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Crear el pedido (ADM-UC-151); el índice único frena el doble pendiente. -->
+   <query id="setPedidoPlan" useConfig="ToolsDataSource">
+      <sql>insert into seg.pedidos_plan (empr_id, plan_actual_id, plan_pedido_id, motivo, origen, estado, quien_pidio, cuando_pidio) values (cast(:empr_id as integer), cast(nullif(:plan_actual, '') as integer), cast(:plan_pedido as integer), :motivo, 'portal', 'pendiente', :quien, now()) returning pedido_id</sql>
+      <result outputType="json">{"respuesta":{"pedido_id":"$pedido_id"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="plan_actual" sqlType="STRING"/>
+      <param name="plan_pedido" sqlType="STRING"/>
+      <param name="motivo" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <!-- Cancelar el pedido (ADM-UC-151). -->
+   <query id="setPedidoPlanCancelar" useConfig="ToolsDataSource">
+      <sql>update seg.pedidos_plan set estado = 'cancelado', quien_resolvio = :quien, cuando_resolvio = now(), motivo_resolucion = :motivo where pedido_id = cast(:pedido_id as integer) and empr_id = cast(:empr_id as integer) and estado = 'pendiente' returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="pedido_id" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+      <param name="motivo" sqlType="STRING"/>
+   </query>
+   <!-- Deja la empresa "plan pendiente" (alta del registro con un plan pago). -->
+   <query id="setEmpresaPlanPendiente" useConfig="ToolsDataSource">
+      <sql>update core.empresas set estado_plan = 'pendiente', plan_pedido_id = cast(:plan_pedido as integer) where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="plan_pedido" sqlType="STRING"/>
+   </query>
+   <!-- R1: estado de cada funcionalidad publicada para la empresa. -->
+   <query id="getEmpresaFuncionalidades" useConfig="ToolsDataSource">
+      <sql>select m.modulo, m.opcion, m.texto, m.tipo, case when e.estado_plan = 'vencido' then 'otros' when e.plan_id is null then (case when coalesce(ef.activa, false) then 'activa' else 'sin_activar' end) when pf.plan_id is not null then (case when coalesce(ef.activa, false) then 'activa' else 'sin_activar' end) else 'otros' end as grupo, pmin.nombre as plan_minimo, pmin.icono as plan_icono, coalesce(ef.orden, m.orden) as orden_empresa from seg.menues m join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false left join seg.planes_funcionalidades pf on pf.plan_id = e.plan_id and pf.modulo = m.modulo and pf.opcion = m.opcion left join seg.empresas_funcionalidades ef on ef.empr_id = e.empr_id and ef.modulo = m.modulo and ef.opcion = m.opcion left join lateral ( select p2.nombre, p2.icono from seg.planes p2 join seg.planes_funcionalidades pf2 on pf2.plan_id = p2.plan_id where pf2.modulo = m.modulo and pf2.opcion = m.opcion and p2.activo = true and (case when e.estado_plan = 'vencido' then p2.gratuito = false else true end) order by p2.orden limit 1 ) pmin on true where m.publicacion = 'publicada' and (coalesce(m.url,'') != '' or m.tipo = 'tool_mcp') order by m.modulo, m.orden, m.opcion</sql>
+      <result outputType="json">{"funcionalidades":{"funcionalidad":[{"modulo":"$modulo","opcion":"$opcion","texto":"$texto","tipo":"$tipo","grupo":"$grupo","plan_minimo":"$plan_minimo","plan_icono":"$plan_icono","orden":"$orden_empresa"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Activar / desactivar (fila de la empresa + auditorÃƒÆ’Ã‚Â­a en una operaciÃƒÆ’Ã‚Â³n). -->
+   <query id="setEmpresaFuncionalidad" useConfig="ToolsDataSource">
+      <sql>select seg.funcionalidad_empresa(cast(:empr_id as integer), :modulo, :opcion, cast(:activa as boolean), :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+      <param name="activa" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <!-- Guardar el orden de las activas. -->
+   <query id="setEmpresaFuncionalidadOrden" useConfig="ToolsDataSource">
+      <sql>select seg.funcionalidad_orden(cast(:empr_id as integer), :opciones, :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="opciones" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <!-- R2: hechos para calcular si una funcionalidad es visible para una persona.
+        El correo se liga UNA sola vez (cross join) porque el MI no soporta un
+        parÃƒÆ’Ã‚Â¡metro repetido en la misma consulta. -->
+   <query id="getFuncionalidadVisible" useConfig="ToolsDataSource">
+      <sql>select m.modulo, m.opcion, e.estado_plan, case when (coalesce(e.estado,'') != 'suspendida' and exists (select 1 from seg.membresias_estado me where lower(me.email) = p.email and me."group" = e.nombre and me.estado = 'activo')) then 'true' else 'false' end as acceso, case when (e.plan_id is null or exists (select 1 from seg.planes_funcionalidades pf where pf.plan_id = e.plan_id and pf.modulo = m.modulo and pf.opcion = m.opcion)) then 'true' else 'false' end as en_plan, case when coalesce((select ef.activa from seg.empresas_funcionalidades ef where ef.empr_id = e.empr_id and ef.modulo = m.modulo and ef.opcion = m.opcion), false) then 'true' else 'false' end as activa, case when ( exists (select 1 from seg.memberships_menues mm where mm.modulo = m.modulo and mm.opcion = m.opcion and mm."group" = e.nombre and mm.eliminado = 0 and mm.role in (select mu.role from seg.memberships_users mu where lower(mu.email) = p.email and mu."group" = e.nombre)) or (coalesce(m.opcion_padre,'') != '' and exists (select 1 from seg.memberships_menues mm where mm.modulo = m.modulo and mm.opcion = m.opcion_padre and mm."group" = e.nombre and mm.eliminado = 0 and mm.role in (select mu.role from seg.memberships_users mu where lower(mu.email) = p.email and mu."group" = e.nombre))) ) then 'true' else 'false' end as permiso from seg.menues m join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false cross join (select lower(:email) as email) p where m.modulo = :modulo and m.opcion = :opcion and m.publicacion = 'publicada' and (coalesce(m.url,'') != '' or m.tipo = 'tool_mcp')</sql>
+      <result outputType="json">{"visible":{"acceso":"$acceso","en_plan":"$en_plan","activa":"$activa","permiso":"$permiso","estado_plan":"$estado_plan"}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+   </query>
+   <resource method="GET" path="/empresa/{empr_id}/plan">
+      <call-query href="getEmpresaPlan">
+         <with-param name="empr_id" query-param="empr_id"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/pedido-pendiente">
+      <call-query href="getPedidoPendiente">
+         <with-param name="empr_id" query-param="empr_id"/>
+      </call-query>
+   </resource>
+   <resource method="POST" path="/pedido-plan">
+      <call-query href="setPedidoPlan">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="plan_actual" query-param="plan_actual"/>
+         <with-param name="plan_pedido" query-param="plan_pedido"/>
+         <with-param name="motivo" query-param="motivo"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/pedido-plan/cancelar">
+      <call-query href="setPedidoPlanCancelar">
+         <with-param name="pedido_id" query-param="pedido_id"/>
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="quien" query-param="quien"/>
+         <with-param name="motivo" query-param="motivo"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/empresa/plan-pendiente">
+      <call-query href="setEmpresaPlanPendiente">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="plan_pedido" query-param="plan_pedido"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/funcionalidades">
+      <call-query href="getEmpresaFuncionalidades">
+         <with-param name="empr_id" query-param="empr_id"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/empresa/funcionalidad">
+      <call-query href="setEmpresaFuncionalidad">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="modulo" query-param="modulo"/>
+         <with-param name="opcion" query-param="opcion"/>
+         <with-param name="activa" query-param="activa"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/empresa/funcionalidades/orden">
+      <call-query href="setEmpresaFuncionalidadOrden">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="opciones" query-param="opciones"/>
+         <with-param name="quien" query-param="quien"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/funcionalidad-visible/{email}/empresa/{empr_id}/{modulo}/{opcion}">
+      <call-query href="getFuncionalidadVisible">
+         <with-param name="email" query-param="email"/>
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="modulo" query-param="modulo"/>
+         <with-param name="opcion" query-param="opcion"/>
+      </call-query>
+   </resource>
+   <!-- ===== REQ-007 Ãƒâ€šÃ‚Â· Usuarios, roles y perfil ===== -->
+   <!-- Personas de la empresa con su estado y sus roles. -->
+   <query id="getEmpresaPersonas" useConfig="ToolsDataSource">
+      <sql>select p.email, p.first_name, p.last_name, p.last_login, coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(p.email)), 'activo') as estado, (select to_char(me2.fecha_cambio, 'YYYY-MM-DD') from seg.membresias_estado me2 where me2."group" = e.nombre and lower(me2.email) = lower(p.email)) as fecha_estado, (select string_agg(mu.role, ', ') from seg.memberships_users mu where mu."group" = e.nombre and lower(mu.email) = lower(p.email)) as roles from seg.users p join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false where exists (select 1 from seg.memberships_users mu3 where mu3."group" = e.nombre and lower(mu3.email) = lower(p.email)) order by p.first_name, p.last_name</sql>
+      <result outputType="json">{"personas":{"persona":[{"email":"$email","first_name":"$first_name","last_name":"$last_name","last_login":"$last_login","estado":"$estado","fecha_estado":"$fecha_estado","roles":"$roles"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Una persona de la empresa (verifica pertenencia). -->
+   <query id="getEmpresaPersona" useConfig="ToolsDataSource">
+      <sql>select p.id as user_id, p.email, p.first_name, p.last_name, coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(p.email)), 'activo') as estado, (select string_agg(mu.role, ', ') from seg.memberships_users mu where mu."group" = e.nombre and lower(mu.email) = lower(p.email)) as roles from seg.users p join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false where lower(p.email) = lower(:email) and exists (select 1 from seg.memberships_users mu3 where mu3."group" = e.nombre and lower(mu3.email) = lower(p.email))</sql>
+      <result outputType="json">{"persona":{"user_id":"$user_id","email":"$email","first_name":"$first_name","last_name":"$last_name","estado":"$estado","roles":"$roles"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="email" sqlType="STRING"/>
+   </query>
+   <!-- Lugares usados (estado distinto de baja) y tope del plan. -->
+   <query id="getEmpresaLugares" useConfig="ToolsDataSource">
+      <sql>select e.empr_id, coalesce(pl.tope_usuarios, 0) as tope, pl.nombre as plan, pl.icono as plan_icono, (select count(*) from seg.memberships_users mu where mu."group" = e.nombre and coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(mu.email)), 'activo') != 'baja') as usados from core.empresas e left join seg.planes pl on pl.plan_id = e.plan_id where e.empr_id = cast(:empr_id as integer) and e.eliminado = false</sql>
+      <result outputType="json">{"lugares":{"empr_id":"$empr_id","tope":"$tope","plan":"$plan","plan_icono":"$plan_icono","usados":"$usados"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Servicio "Estado de membresÃƒÆ’Ã‚Â­a". -->
+   <query id="getMembresiaEstado" useConfig="ToolsDataSource">
+      <sql>select coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(:email)), 'activo') as estado, e.estado as empresa_estado, e.estado_plan, coalesce(e.contacto_admin, (select mu.email from seg.memberships_users mu where mu."group" = e.nombre and mu.role ilike 'Administrador%' limit 1)) as contacto from core.empresas e where e.empr_id = cast(:empr_id as integer) and e.eliminado = false</sql>
+      <result outputType="json">{"membresia":{"estado":"$estado","empresa_estado":"$empresa_estado","estado_plan":"$estado_plan","contacto":"$contacto"}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Cambiar el estado (crea o actualiza la fila). -->
+   <query id="setMembresiaEstado" useConfig="ToolsDataSource">
+      <sql>insert into seg.membresias_estado (email, "group", estado, motivo, quien, fecha_cambio) select :email, e.nombre, :estado, :motivo, :quien, now() from core.empresas e where e.empr_id = cast(:empr_id as integer) on conflict (email, "group") do update set estado = excluded.estado, motivo = excluded.motivo, quien = excluded.quien, fecha_cambio = now() returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="estado" sqlType="STRING"/>
+      <param name="motivo" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <!-- InvitaciÃƒÆ’Ã‚Â³n por token. -->
+   <query id="getInvitacion" useConfig="ToolsDataSource">
+      <sql>select t.id, t.user_id, t.empr_id, to_char(t.vence, 'YYYY-MM-DD HH24:MI') as vence, t.usado, u.email, e.nombre as empresa from seg.tokens t join seg.users u on u.id = t.user_id join core.empresas e on e.empr_id = t.empr_id where t.token = :hash and t.tipo = 'invitacion'</sql>
+      <result outputType="json">{"invitacion":{"id":"$id","user_id":"$user_id","empr_id":"$empr_id","vence":"$vence","usado":"$usado","email":"$email","empresa":"$empresa"}}</result>
+      <param name="hash" sqlType="STRING"/>
+   </query>
+   <query id="setInvitacion" useConfig="ToolsDataSource">
+      <sql>insert into seg.tokens (token, user_id, created, tipo, vence, empr_id) values (:hash, cast(:user_id as bigint), current_date, 'invitacion', cast(:vence as timestamp), cast(:empr_id as integer)) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="hash" sqlType="STRING"/>
+      <param name="user_id" sqlType="STRING"/>
+      <param name="vence" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <query id="setInvitacionUsada" useConfig="ToolsDataSource">
+      <sql>update seg.tokens set usado = now() where token = :hash and tipo = 'invitacion' and usado is null returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="hash" sqlType="STRING"/>
+   </query>
+   <!-- Activar la cuenta (contraseÃƒÆ’Ã‚Â±a + estado) y la marca de cambiar contraseÃƒÆ’Ã‚Â±a. -->
+   <query id="setUsuarioActivar" useConfig="ToolsDataSource">
+      <sql>update seg.users set password = :password, status = 'approved', cambiar_password = cast(:cambiar as boolean) where lower(email) = lower(:email) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="password" sqlType="STRING"/>
+      <param name="cambiar" sqlType="STRING"/>
+   </query>
+   <query id="setUsuarioCambiarPassword" useConfig="ToolsDataSource">
+      <sql>update seg.users set cambiar_password = cast(:cambiar as boolean) where lower(email) = lower(:email) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="cambiar" sqlType="STRING"/>
+   </query>
+   <!-- Perfil. -->
+   <query id="getUsuarioPerfil" useConfig="ToolsDataSource">
+      <sql>select u.email, u.first_name, u.last_name, u.telefono, u.reg_pais_id, u.idioma, u.zona_horaria, u.image_name from seg.users u where lower(u.email) = lower(:email)</sql>
+      <result outputType="json">{"perfil":{"email":"$email","first_name":"$first_name","last_name":"$last_name","telefono":"$telefono","reg_pais_id":"$reg_pais_id","idioma":"$idioma","zona_horaria":"$zona_horaria","image_name":"$image_name"}}</result>
+      <param name="email" sqlType="STRING"/>
+   </query>
+   <query id="setUsuarioPerfil" useConfig="ToolsDataSource">
+      <sql>update seg.users set first_name = :first_name, last_name = :last_name, telefono = :telefono, reg_pais_id = :reg_pais_id, idioma = :idioma, zona_horaria = :zona_horaria where lower(email) = lower(:email) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="first_name" sqlType="STRING"/>
+      <param name="last_name" sqlType="STRING"/>
+      <param name="telefono" sqlType="STRING"/>
+      <param name="reg_pais_id" sqlType="STRING"/>
+      <param name="idioma" sqlType="STRING"/>
+      <param name="zona_horaria" sqlType="STRING"/>
+   </query>
+   <query id="getUsuarioPassword" useConfig="ToolsDataSource">
+      <sql>select u.password from seg.users u where lower(u.email) = lower(:email)</sql>
+      <result outputType="json">{"password":{"valor":"$password"}}</result>
+      <param name="email" sqlType="STRING"/>
+   </query>
+   <query id="setUsuarioPassword" useConfig="ToolsDataSource">
+      <sql>update seg.users set password = :password where lower(email) = lower(:email) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="password" sqlType="STRING"/>
+   </query>
+   <query id="getUsuarioEmpresas" useConfig="ToolsDataSource">
+      <sql>select e.nombre as empresa, mu.role as rol, pl.nombre as plan, pl.icono as plan_icono, coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(param.p_email)), 'activo') as estado from (select :email as p_email) param join seg.memberships_users mu on lower(mu.email) = lower(param.p_email) join core.empresas e on e.nombre = mu."group" and e.eliminado = false left join seg.planes pl on pl.plan_id = e.plan_id</sql>
+      <result outputType="json">{"empresas":{"empresa":[{"empresa":"$empresa","rol":"$rol","plan":"$plan","plan_icono":"$plan_icono","estado":"$estado"}]}}</result>
+      <param name="email" sqlType="STRING"/>
+   </query>
+   <!-- Accesos por rol (funcionalidades activas). -->
+   <query id="getRolAccesos" useConfig="ToolsDataSource">
+      <sql>select m.modulo, m.opcion, m.texto, coalesce(m.opcion_padre,'') as opcion_padre, case when ( exists (select 1 from seg.memberships_menues mm where mm.modulo = m.modulo and mm.opcion = m.opcion and mm."group" = e.nombre and mm.role = r.rol and mm.eliminado = 0) or ( coalesce(m.opcion_padre,'') != '' and exists (select 1 from seg.memberships_menues mp where mp.modulo = m.modulo and mp.opcion = m.opcion_padre and mp."group" = e.nombre and mp.role = r.rol and mp.eliminado = 0) and not exists (select 1 from seg.memberships_menues mh join seg.menues h on h.modulo = mh.modulo and h.opcion = mh.opcion where h.modulo = m.modulo and h.opcion_padre = m.opcion_padre and mh."group" = e.nombre and mh.role = r.rol and mh.eliminado = 0) ) ) then 'true' else 'false' end as marcada from seg.menues m join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false cross join (select :rol as rol) r where m.publicacion = 'publicada' and (coalesce(m.url,'') != '' or m.tipo = 'tool_mcp') and exists (select 1 from seg.empresas_funcionalidades ef where ef.empr_id = e.empr_id and ef.modulo = m.modulo and ef.opcion = m.opcion and ef.activa = true) order by m.modulo, m.orden</sql>
+      <result outputType="json">{"accesos":{"acceso":[{"modulo":"$modulo","opcion":"$opcion","texto":"$texto","opcion_padre":"$opcion_padre","marcada":"$marcada"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="rol" sqlType="STRING"/>
+   </query>
+   <query id="setRolAcceso" useConfig="ToolsDataSource">
+      <sql>select seg.rol_acceso(:modulo, :opcion, :grupo, :rol, cast(:marcar as boolean)) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+      <param name="grupo" sqlType="STRING"/>
+      <param name="rol" sqlType="STRING"/>
+      <param name="marcar" sqlType="STRING"/>
+   </query>
+   <resource method="GET" path="/empresa/{empr_id}/personas">
+      <call-query href="getEmpresaPersonas"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/persona/{email}">
+      <call-query href="getEmpresaPersona"><with-param name="empr_id" query-param="empr_id"/><with-param name="email" query-param="email"/></call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/lugares">
+      <call-query href="getEmpresaLugares"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/membresia/estado/{email}/empresa/{empr_id}">
+      <call-query href="getMembresiaEstado"><with-param name="email" query-param="email"/><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="PUT" path="/membresia/estado">
+      <call-query href="setMembresiaEstado"><with-param name="email" query-param="email"/><with-param name="empr_id" query-param="empr_id"/><with-param name="estado" query-param="estado"/><with-param name="motivo" query-param="motivo"/><with-param name="quien" query-param="quien"/></call-query>
+   </resource>
+   <resource method="GET" path="/invitacion/{hash}">
+      <call-query href="getInvitacion"><with-param name="hash" query-param="hash"/></call-query>
+   </resource>
+   <resource method="POST" path="/invitacion">
+      <call-query href="setInvitacion"><with-param name="hash" query-param="hash"/><with-param name="user_id" query-param="user_id"/><with-param name="vence" query-param="vence"/><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="PUT" path="/invitacion/usada">
+      <call-query href="setInvitacionUsada"><with-param name="hash" query-param="hash"/></call-query>
+   </resource>
+   <resource method="PUT" path="/usuario/activar">
+      <call-query href="setUsuarioActivar"><with-param name="email" query-param="email"/><with-param name="password" query-param="password"/><with-param name="cambiar" query-param="cambiar"/></call-query>
+   </resource>
+   <resource method="PUT" path="/usuario/cambiar-password">
+      <call-query href="setUsuarioCambiarPassword"><with-param name="email" query-param="email"/><with-param name="cambiar" query-param="cambiar"/></call-query>
+   </resource>
+   <resource method="GET" path="/usuario/{email}/perfil">
+      <call-query href="getUsuarioPerfil"><with-param name="email" query-param="email"/></call-query>
+   </resource>
+   <resource method="PUT" path="/usuario/perfil">
+      <call-query href="setUsuarioPerfil"><with-param name="email" query-param="email"/><with-param name="first_name" query-param="first_name"/><with-param name="last_name" query-param="last_name"/><with-param name="telefono" query-param="telefono"/><with-param name="reg_pais_id" query-param="reg_pais_id"/><with-param name="idioma" query-param="idioma"/><with-param name="zona_horaria" query-param="zona_horaria"/></call-query>
+   </resource>
+   <resource method="GET" path="/usuario/{email}/password">
+      <call-query href="getUsuarioPassword"><with-param name="email" query-param="email"/></call-query>
+   </resource>
+   <resource method="PUT" path="/usuario/password">
+      <call-query href="setUsuarioPassword"><with-param name="email" query-param="email"/><with-param name="password" query-param="password"/></call-query>
+   </resource>
+   <resource method="GET" path="/usuario/{email}/empresas">
+      <call-query href="getUsuarioEmpresas"><with-param name="email" query-param="email"/></call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/rol/{rol}/accesos">
+      <call-query href="getRolAccesos"><with-param name="empr_id" query-param="empr_id"/><with-param name="rol" query-param="rol"/></call-query>
+   </resource>
+   <resource method="PUT" path="/rol/acceso">
+      <call-query href="setRolAcceso"><with-param name="modulo" query-param="modulo"/><with-param name="opcion" query-param="opcion"/><with-param name="grupo" query-param="grupo"/><with-param name="rol" query-param="rol"/><with-param name="marcar" query-param="marcar"/></call-query>
+   </resource>
+   <!-- Foto del perfil. -->
+   <query id="getUsuarioFoto" useConfig="ToolsDataSource">
+      <sql>select u.image_name, encode(u.image, 'base64') as imagen from seg.users u where lower(u.email) = lower(:email)</sql>
+      <result outputType="json">{"foto":{"image_name":"$image_name","imagen":"$imagen"}}</result>
+      <param name="email" sqlType="STRING"/>
+   </query>
+   <query id="setUsuarioFoto" useConfig="ToolsDataSource">
+      <sql>update seg.users set image = null, image_name = :nombre where lower(email) = lower(:email) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="nombre" sqlType="STRING"/>
+   </query>
+   <resource method="GET" path="/usuario/{email}/foto">
+      <call-query href="getUsuarioFoto"><with-param name="email" query-param="email"/></call-query>
+   </resource>
+   <resource method="PUT" path="/usuario/foto">
+      <call-query href="setUsuarioFoto"><with-param name="email" query-param="email"/><with-param name="nombre" query-param="nombre"/></call-query>
+   </resource>
+   <!-- ===== REQ-008 Ãƒâ€šÃ‚Â· Consola de empresas ===== -->
+   <query id="getConsolaEmpresas" useConfig="ToolsDataSource">
+      <sql>with p as (select :buscar as buscar, :filtro as filtro, :plan as plan) select e.empr_id, e.nombre, e.descripcion, e.imagepath as logo, e.plan_id, pl.nombre as plan, pl.icono as plan_icono, e.estado, e.estado_plan, to_char(e.plan_vence, 'YYYY-MM-DD') as plan_vence, coalesce(pl.tope_usuarios, 0) as tope, (select count(distinct mu.email) from seg.memberships_users mu left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where upper(trim(mu."group")) = upper(trim(e.nombre)) and coalesce(me.estado, 'activo') != 'baja' and not exists (select 1 from seg.users us where lower(us.email) = lower(mu.email) and coalesce(us.superusuario, false) = true)) as lugares, (select count(*) from seg.eventos_registro er where er.empr_id = e.empr_id and er.origen = 'registro' and er.aprobacion = 'pendiente') as pendientes, (select count(distinct mu.email) from seg.memberships_users mu left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where upper(trim(mu."group")) = upper(trim(e.nombre)) and coalesce(me.estado, 'activo') = 'invitado' and mu.role ilike 'Administrador%') as admins_sin_aceptar, e.eliminado, count(*) over() as total from core.empresas e left join seg.planes pl on pl.plan_id = e.plan_id cross join p where ((p.filtro = 'dadas-baja' and e.eliminado = true) or (p.filtro != 'dadas-baja' and e.eliminado = false)) and (p.buscar = '' or lower(e.nombre || ' ' || coalesce(e.descripcion, '')) like '%' || lower(p.buscar) || '%') and (p.plan = '' or e.plan_id = cast(p.plan as integer)) and (p.filtro in ('', 'todas', 'dadas-baja') or (p.filtro = 'suspendidas' and e.estado = 'suspendida') or (p.filtro = 'por-vencer' and e.plan_vence is not null and e.plan_vence between current_date and current_date + 7) or (p.filtro = 'pedido' and exists (select 1 from seg.eventos_registro er2 where er2.empr_id = e.empr_id and er2.origen = 'registro' and er2.aprobacion = 'pendiente')) or (p.filtro = 'pendientes' and exists (select 1 from seg.eventos_registro er2 where er2.empr_id = e.empr_id and er2.origen = 'registro' and er2.aprobacion = 'pendiente')) or (p.filtro = 'sin-aceptar' and exists (select 1 from seg.memberships_users mu2 left join seg.membresias_estado me2 on me2.email = mu2.email and me2."group" = mu2."group" where upper(trim(mu2."group")) = upper(trim(e.nombre)) and coalesce(me2.estado, 'activo') = 'invitado' and mu2.role ilike 'Administrador%'))) order by e.nombre limit cast(:limite as integer) offset cast(:desde as integer)</sql>
+      <result outputType="json">{"empresas":{"empresa":[{"empr_id":"$empr_id","nombre":"$nombre","descripcion":"$descripcion","logo":"$logo","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","estado":"$estado","estado_plan":"$estado_plan","plan_vence":"$plan_vence","tope":"$tope","lugares":"$lugares","pendientes":"$pendientes","admins_sin_aceptar":"$admins_sin_aceptar","eliminado":"$eliminado","total":"$total"}]}}</result>
+      <param name="buscar" sqlType="STRING"/>
+      <param name="filtro" sqlType="STRING"/>
+      <param name="plan" sqlType="STRING"/>
+      <param name="limite" sqlType="STRING"/>
+      <param name="desde" sqlType="STRING"/>
+   </query>
+   <query id="getConsolaEmpresa" useConfig="ToolsDataSource">
+      <sql>select e.empr_id, e.nombre, e.descripcion, e.cuit, e.telefono, e.email, e.pais_id, e.contacto_admin, e.moneda, e.idioma, e.imagepath as logo, e.plan_id, pl.nombre as plan, pl.icono as plan_icono, pl.gratuito, pl.vencimiento_dias, pl.vencimiento_unidad, e.estado, e.estado_plan, to_char(e.plan_vence, 'YYYY-MM-DD') as plan_vence, e.uso_plan_gratuito, (select count(distinct mu.email) from seg.memberships_users mu left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where upper(trim(mu."group")) = upper(trim(e.nombre)) and coalesce(me.estado, 'activo') != 'baja' and not exists (select 1 from seg.users us where lower(us.email) = lower(mu.email) and coalesce(us.superusuario, false) = true)) as lugares, coalesce(pl.tope_usuarios, 0) as tope, (select count(distinct mu.email) from seg.memberships_users mu left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where upper(trim(mu."group")) = upper(trim(e.nombre)) and coalesce(me.estado, 'activo') = 'activo') as miembros_activos, e.eliminado from core.empresas e left join seg.planes pl on pl.plan_id = e.plan_id where e.empr_id = cast(:empr_id as integer)</sql>
+      <result outputType="json">{"empresa":{"empr_id":"$empr_id","nombre":"$nombre","descripcion":"$descripcion","cuit":"$cuit","telefono":"$telefono","email":"$email","pais_id":"$pais_id","contacto_admin":"$contacto_admin","moneda":"$moneda","idioma":"$idioma","logo":"$logo","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","gratuito":"$gratuito","vencimiento_dias":"$vencimiento_dias","vencimiento_unidad":"$vencimiento_unidad","estado":"$estado","estado_plan":"$estado_plan","plan_vence":"$plan_vence","uso_plan_gratuito":"$uso_plan_gratuito","lugares":"$lugares","miembros_activos":"$miembros_activos","tope":"$tope","eliminado":"$eliminado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <query id="setConsolaEmpresa" useConfig="ToolsDataSource">
+      <sql>update core.empresas set descripcion = :descripcion, cuit = :cuit, pais_id = :pais_id, contacto_admin = :contacto, moneda = :moneda, idioma = :idioma, imagepath = :logo, image = null where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="descripcion" sqlType="STRING"/>
+      <param name="cuit" sqlType="STRING"/>
+      <param name="pais_id" sqlType="STRING"/>
+      <param name="contacto" sqlType="STRING"/>
+      <param name="moneda" sqlType="STRING"/>
+      <param name="idioma" sqlType="STRING"/>
+      <param name="logo" sqlType="STRING"/>
+   </query>
+   <!-- REQ-010: el cambio de plan y el pedido se resuelven en la misma operación.
+        origen consola -> cancela el pendiente (CP-27); origen pedido/registro -> lo aprueba. -->
+   <query id="setConsolaEmpresaPlan" useConfig="ToolsDataSource">
+      <sql>with param as (select cast(:empr_id as integer) as p_empr, cast(:plan_id as integer) as p_plan, cast(nullif(:vence, '') as date) as p_vence, :origen as p_origen, :quien as p_quien, :motivo as p_motivo), cambiada as (update core.empresas e set plan_id = param.p_plan, plan_vence = param.p_vence, estado_plan = 'vigente', uso_plan_gratuito = coalesce(e.uso_plan_gratuito, false) or coalesce((select gratuito from seg.planes where plan_id = param.p_plan), false) from param where e.empr_id = param.p_empr returning e.empr_id), pedido as (update seg.pedidos_plan pp set estado = case when param.p_origen = 'consola' then 'cancelado' else 'aprobado' end, quien_resolvio = param.p_quien, cuando_resolvio = now(), motivo_resolucion = case when param.p_origen = 'consola' then 'resuelto por cambio directo' else coalesce(nullif(param.p_motivo, ''), 'aprobado por cambio de plan') end from param where pp.empr_id = param.p_empr and pp.estado = 'pendiente' returning pp.pedido_id) select 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="plan_id" sqlType="STRING"/>
+      <param name="vence" sqlType="STRING"/>
+      <param name="origen" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+      <param name="motivo" sqlType="STRING"/>
+   </query>
+   <query id="setConsolaEmpresaVencimiento" useConfig="ToolsDataSource">
+      <sql>update core.empresas set plan_vence = cast(:vence as date), estado_plan = 'vigente' where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="vence" sqlType="STRING"/>
+   </query>
+   <query id="setConsolaEmpresaEstado" useConfig="ToolsDataSource">
+      <sql>update core.empresas set estado = :estado, estado_motivo = :motivo where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="estado" sqlType="STRING"/>
+      <param name="motivo" sqlType="STRING"/>
+   </query>
+   <query id="setConsolaEmpresaRecuperar" useConfig="ToolsDataSource">
+      <sql>update core.empresas set eliminado = false where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <query id="setConsolaEmpresaBaja" useConfig="ToolsDataSource">
+      <sql>update core.empresas set eliminado = true where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <query id="getConsolaEmpresaAuditoria" useConfig="ToolsDataSource">
+      <sql>select to_char(a.fecha, 'YYYY-MM-DD HH24:MI') as fecha, a.quien, a.accion, a.entidad, a.identificador, a.detalle::text as detalle from seg.auditoria a where a.empr_id = cast(:empr_id as integer) order by a.fecha desc limit 30</sql>
+      <result outputType="json">{"auditoria":{"fila":[{"fecha":"$fecha","quien":"$quien","accion":"$accion","entidad":"$entidad","identificador":"$identificador","detalle":"$detalle"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <query id="getConsolaPlanesPorVencer" useConfig="ToolsDataSource">
+      <sql>select e.empr_id, e.nombre, e.plan_id, pl.nombre as plan, pl.icono as plan_icono, to_char(e.plan_vence, 'YYYY-MM-DD') as plan_vence, (select mu.email from seg.memberships_users mu where mu."group" = e.nombre and mu.role ilike 'Administrador%' limit 1) as administrador from core.empresas e join seg.planes pl on pl.plan_id = e.plan_id where e.eliminado = false and e.estado_plan = 'vigente' and e.plan_vence is not null and e.plan_vence &lt;= cast(:fecha as date) order by e.plan_vence</sql>
+      <result outputType="json">{"por_vencer":{"fila":[{"empr_id":"$empr_id","nombre":"$nombre","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","plan_vence":"$plan_vence","administrador":"$administrador"}]}}</result>
+      <param name="fecha" sqlType="STRING"/>
+   </query>
+   <query id="setConsolaEmpresaVencer" useConfig="ToolsDataSource">
+      <sql>update core.empresas set estado_plan = 'vencido' where empr_id = cast(:empr_id as integer) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- ===== REQ-010 · Resolución de pedidos de plan (Consola) ===== -->
+   <!-- Pedidos pendientes (Empresas, Registros y contador). -->
+   <query id="getConsolaPedidosPlan" useConfig="ToolsDataSource">
+      <sql>select pp.pedido_id, pp.empr_id, e.nombre as empresa, pp.plan_actual_id, pa.nombre as plan_actual, pa.icono as plan_actual_icono, pp.plan_pedido_id, pd.nombre as plan_pedido, pd.icono as plan_pedido_icono, coalesce(pd.gratuito, false) as plan_pedido_gratuito, coalesce(e.uso_plan_gratuito, false) as uso_plan_gratuito, pp.motivo, pp.origen, pp.estado, pp.quien_pidio, to_char(pp.cuando_pidio, 'YYYY-MM-DD HH24:MI') as cuando_pidio from seg.pedidos_plan pp join core.empresas e on e.empr_id = pp.empr_id left join seg.planes pa on pa.plan_id = pp.plan_actual_id left join seg.planes pd on pd.plan_id = pp.plan_pedido_id where pp.estado = 'pendiente' order by pp.cuando_pidio desc</sql>
+      <result outputType="json">{"pedidos":{"pedido":[{"pedido_id":"$pedido_id","empr_id":"$empr_id","empresa":"$empresa","plan_actual_id":"$plan_actual_id","plan_actual":"$plan_actual","plan_actual_icono":"$plan_actual_icono","plan_pedido_id":"$plan_pedido_id","plan_pedido":"$plan_pedido","plan_pedido_icono":"$plan_pedido_icono","plan_pedido_gratuito":"$plan_pedido_gratuito","uso_plan_gratuito":"$uso_plan_gratuito","motivo":"$motivo","origen":"$origen","estado":"$estado","quien_pidio":"$quien_pidio","cuando_pidio":"$cuando_pidio"}]}}</result>
+   </query>
+   <!-- Un pedido con los datos de los dos planes (ventana de resolución). -->
+   <query id="getConsolaPedidoPlan" useConfig="ToolsDataSource">
+      <sql>select pp.pedido_id, pp.empr_id, e.nombre as empresa, pp.plan_actual_id, coalesce(pa.nombre, 'Sin plan') as plan_actual, pa.icono as plan_actual_icono, coalesce(pa.tope_usuarios, 0) as plan_actual_tope, pp.plan_pedido_id, pd.nombre as plan_pedido, pd.icono as plan_pedido_icono, coalesce(pd.tope_usuarios, 0) as plan_pedido_tope, coalesce(pd.gratuito, false) as plan_pedido_gratuito, coalesce(e.uso_plan_gratuito, false) as uso_plan_gratuito, pp.motivo, pp.origen, pp.estado, pp.quien_pidio, to_char(pp.cuando_pidio, 'YYYY-MM-DD HH24:MI') as cuando_pidio, (select count(distinct mu.email) from seg.memberships_users mu where upper(trim(mu."group")) = upper(trim(e.nombre)) and coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(mu.email)), 'activo') != 'baja') as lugares from seg.pedidos_plan pp join core.empresas e on e.empr_id = pp.empr_id left join seg.planes pa on pa.plan_id = pp.plan_actual_id left join seg.planes pd on pd.plan_id = pp.plan_pedido_id where pp.pedido_id = cast(:pedido_id as integer)</sql>
+      <result outputType="json">{"pedido":{"pedido_id":"$pedido_id","empr_id":"$empr_id","empresa":"$empresa","plan_actual_id":"$plan_actual_id","plan_actual":"$plan_actual","plan_actual_icono":"$plan_actual_icono","plan_actual_tope":"$plan_actual_tope","plan_pedido_id":"$plan_pedido_id","plan_pedido":"$plan_pedido","plan_pedido_icono":"$plan_pedido_icono","plan_pedido_tope":"$plan_pedido_tope","plan_pedido_gratuito":"$plan_pedido_gratuito","uso_plan_gratuito":"$uso_plan_gratuito","motivo":"$motivo","origen":"$origen","estado":"$estado","quien_pidio":"$quien_pidio","cuando_pidio":"$cuando_pidio","lugares":"$lugares"}}</result>
+      <param name="pedido_id" sqlType="STRING"/>
+   </query>
+   <!-- Resolver: aprobar o rechazar (solo un pendiente). -->
+   <query id="setConsolaPedidoResolucion" useConfig="ToolsDataSource">
+      <sql>update seg.pedidos_plan set estado = :estado, quien_resolvio = :quien, cuando_resolvio = now(), motivo_resolucion = :motivo where pedido_id = cast(:pedido_id as integer) and estado = 'pendiente' returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="pedido_id" sqlType="STRING"/>
+      <param name="estado" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+      <param name="motivo" sqlType="STRING"/>
+   </query>
+   <!-- Destinatarios del correo de pedido nuevo. -->
+   <query id="getConsolaSuperusuarios" useConfig="ToolsDataSource">
+      <sql>select email from seg.users where coalesce(superusuario, false) = true order by email</sql>
+      <result outputType="json">{"superusuarios":{"usuario":[{"email":"$email"}]}}</result>
+   </query>
+   <query id="getConsolaRegistros" useConfig="ToolsDataSource">
+      <sql>select er.evento_id, to_char(er.fecha, 'YYYY-MM-DD HH24:MI') as fecha, er.tipo, er.empr_id, e.nombre as empresa, er.administrador, er.plan_id, pl.nombre as plan, pl.icono as plan_icono, er.origen, er.aprobacion, er.canal, er.resultado, er.reintentos from seg.eventos_registro er left join core.empresas e on e.empr_id = er.empr_id left join seg.planes pl on pl.plan_id = er.plan_id order by er.fecha desc limit 200</sql>
+      <result outputType="json">{"registros":{"registro":[{"evento_id":"$evento_id","fecha":"$fecha","tipo":"$tipo","empr_id":"$empr_id","empresa":"$empresa","administrador":"$administrador","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","origen":"$origen","aprobacion":"$aprobacion","canal":"$canal","resultado":"$resultado","reintentos":"$reintentos"}]}}</result>
+   </query>
+   <query id="setRegistro" useConfig="ToolsDataSource">
+      <sql>insert into seg.eventos_registro (tipo, empr_id, administrador, plan_id, origen, aprobacion, canal, resultado, reintentos) values (:tipo, cast(nullif(:empr_id, '') as integer), :administrador, cast(nullif(:plan_id, '') as integer), :origen, :aprobacion, :canal, :resultado, 0) returning evento_id</sql>
+      <result outputType="json">{"respuesta":{"evento_id":"$evento_id"}}</result>
+      <param name="tipo" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="administrador" sqlType="STRING"/>
+      <param name="plan_id" sqlType="STRING"/>
+      <param name="origen" sqlType="STRING"/>
+      <param name="aprobacion" sqlType="STRING"/>
+      <param name="canal" sqlType="STRING"/>
+      <param name="resultado" sqlType="STRING"/>
+   </query>
+   <query id="setRegistroNotificacion" useConfig="ToolsDataSource">
+      <sql>update seg.eventos_registro set canal = :canal, resultado = :resultado, reintentos = reintentos + 1 where evento_id = cast(:evento_id as bigint) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="evento_id" sqlType="STRING"/>
+      <param name="canal" sqlType="STRING"/>
+      <param name="resultado" sqlType="STRING"/>
+   </query>
+   <query id="setRegistroResolucion" useConfig="ToolsDataSource">
+      <sql>update seg.eventos_registro set aprobacion = :aprobacion, motivo_resolucion = :motivo, quien_resolvio = :quien, resuelto_en = now() where evento_id = cast(:evento_id as bigint) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="evento_id" sqlType="STRING"/>
+      <param name="aprobacion" sqlType="STRING"/>
+      <param name="motivo" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="getConsolaPersonas" useConfig="ToolsDataSource">
+      <sql>with p as (select :buscar as buscar, :empresa as empresa, :rol as rol, :estado as estado, :acceso as acceso, :solo_super as solo_super, :con_ban as con_ban) select u.email, u.first_name, u.last_name, u.last_login, u.superusuario, u.banned_users, coalesce((select json_agg(json_build_object('empr_id', (select e.empr_id from core.empresas e where e.nombre = mu."group" limit 1), 'empresa', mu."group", 'rol', mu.role, 'estado', coalesce((select me.estado from seg.membresias_estado me where me."group" = mu."group" and lower(me.email) = lower(u.email)), 'activo')) order by mu."group", mu.role) from seg.memberships_users mu where lower(mu.email) = lower(u.email)), '[]'::json)::text as membresias, count(*) over() as total from seg.users u cross join p where (p.buscar = '' or lower(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '') || ' ' || u.email) like '%' || lower(p.buscar) || '%') and (p.empresa = '' or exists (select 1 from seg.memberships_users mu where lower(mu.email) = lower(u.email) and upper(trim(mu."group")) = upper(trim(p.empresa)))) and (p.rol = '' or exists (select 1 from seg.memberships_users mu where lower(mu.email) = lower(u.email) and mu.role ilike p.rol || '%')) and (p.estado = '' or exists (select 1 from seg.memberships_users mu left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where lower(mu.email) = lower(u.email) and coalesce(me.estado, 'activo') = p.estado)) and (p.acceso = '' or (p.acceso = 'nunca' and u.last_login is null) or (p.acceso = '30' and u.last_login is not null and u.last_login != '' and cast(u.last_login as timestamp) &lt; (now() - interval '30 days')) or (p.acceso = 'reciente' and u.last_login is not null and u.last_login != '' and cast(u.last_login as timestamp) >= (now() - interval '30 days'))) and (p.solo_super = '' or (cast(p.solo_super as boolean) = coalesce(u.superusuario, false))) and (p.con_ban = '' or ((u.banned_users = 'ban') = cast(p.con_ban as boolean))) order by u.first_name, u.last_name limit cast(:limite as integer) offset cast(:desde as integer)</sql>
+      <result outputType="json">{"personas":{"persona":[{"email":"$email","first_name":"$first_name","last_name":"$last_name","last_login":"$last_login","superusuario":"$superusuario","banned_users":"$banned_users","membresias":"$membresias","total":"$total"}]}}</result>
+      <param name="buscar" sqlType="STRING"/>
+      <param name="empresa" sqlType="STRING"/>
+      <param name="rol" sqlType="STRING"/>
+      <param name="estado" sqlType="STRING"/>
+      <param name="acceso" sqlType="STRING"/>
+      <param name="solo_super" sqlType="STRING"/>
+      <param name="con_ban" sqlType="STRING"/>
+      <param name="limite" sqlType="STRING"/>
+      <param name="desde" sqlType="STRING"/>
+   </query>
+   <query id="setUsuarioSuperusuario" useConfig="ToolsDataSource">
+      <sql>select seg.superusuario_cambiar(:email, cast(:marcar as boolean), :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="marcar" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="setUsuarioBanGlobal" useConfig="ToolsDataSource">
+      <sql>update seg.users set banned_users = case when cast(:banear as boolean) then 'ban' else 'unban' end where lower(email) = lower(:email) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="banear" sqlType="STRING"/>
+   </query>
+   <query id="setEmpresaFuncionalidadesDesdePlan" useConfig="ToolsDataSource">
+      <sql>insert into seg.empresas_funcionalidades (empr_id, modulo, opcion, activa, orden) select param.p_empr, pf.modulo, pf.opcion, true, row_number() over (order by m.orden, pf.modulo, pf.opcion) from (select cast(:empr_id as integer) as p_empr, cast(:plan_id as integer) as p_plan) param join seg.planes_funcionalidades pf on pf.plan_id = param.p_plan join seg.menues m on m.modulo = pf.modulo and m.opcion = pf.opcion where m.publicacion = 'publicada' and not exists (select 1 from seg.empresas_funcionalidades ef where ef.empr_id = param.p_empr and ef.modulo = pf.modulo and ef.opcion = pf.opcion) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="plan_id" sqlType="STRING"/>
+   </query>
+   <resource method="GET" path="/consola/empresas">
+      <call-query href="getConsolaEmpresas"><with-param name="buscar" query-param="buscar"/><with-param name="filtro" query-param="filtro"/><with-param name="plan" query-param="plan"/><with-param name="limite" query-param="limite"/><with-param name="desde" query-param="desde"/></call-query>
+   </resource>
+   <resource method="GET" path="/consola/empresa/{empr_id}">
+      <call-query href="getConsolaEmpresa"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="PUT" path="/consola/empresa">
+      <call-query href="setConsolaEmpresa"><with-param name="empr_id" query-param="empr_id"/><with-param name="descripcion" query-param="descripcion"/><with-param name="cuit" query-param="cuit"/><with-param name="pais_id" query-param="pais_id"/><with-param name="contacto" query-param="contacto"/><with-param name="moneda" query-param="moneda"/><with-param name="idioma" query-param="idioma"/><with-param name="logo" query-param="logo"/></call-query>
+   </resource>
+   <resource method="PUT" path="/consola/empresa/plan">
+      <call-query href="setConsolaEmpresaPlan"><with-param name="empr_id" query-param="empr_id"/><with-param name="plan_id" query-param="plan_id"/><with-param name="vence" query-param="vence"/><with-param name="origen" query-param="origen"/><with-param name="quien" query-param="quien"/><with-param name="motivo" query-param="motivo"/></call-query>
+   </resource>
+   <resource method="PUT" path="/consola/empresa/vencimiento">
+      <call-query href="setConsolaEmpresaVencimiento"><with-param name="empr_id" query-param="empr_id"/><with-param name="vence" query-param="vence"/></call-query>
+   </resource>
+   <resource method="PUT" path="/consola/empresa/estado">
+      <call-query href="setConsolaEmpresaEstado"><with-param name="empr_id" query-param="empr_id"/><with-param name="estado" query-param="estado"/><with-param name="motivo" query-param="motivo"/></call-query>
+   </resource>
+   <resource method="PUT" path="/consola/empresa/recuperar">
+      <call-query href="setConsolaEmpresaRecuperar"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="PUT" path="/consola/empresa/baja">
+      <call-query href="setConsolaEmpresaBaja"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/consola/empresa/{empr_id}/auditoria">
+      <call-query href="getConsolaEmpresaAuditoria"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/consola/planes-por-vencer/{fecha}">
+      <call-query href="getConsolaPlanesPorVencer"><with-param name="fecha" query-param="fecha"/></call-query>
+   </resource>
+   <resource method="PUT" path="/consola/empresa/vencer">
+      <call-query href="setConsolaEmpresaVencer"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/consola/registros">
+      <call-query href="getConsolaRegistros"/>
+   </resource>
+   <resource method="POST" path="/registro">
+      <call-query href="setRegistro"><with-param name="tipo" query-param="tipo"/><with-param name="empr_id" query-param="empr_id"/><with-param name="administrador" query-param="administrador"/><with-param name="plan_id" query-param="plan_id"/><with-param name="origen" query-param="origen"/><with-param name="aprobacion" query-param="aprobacion"/><with-param name="canal" query-param="canal"/><with-param name="resultado" query-param="resultado"/></call-query>
+   </resource>
+   <resource method="PUT" path="/registro/notificacion">
+      <call-query href="setRegistroNotificacion"><with-param name="evento_id" query-param="evento_id"/><with-param name="canal" query-param="canal"/><with-param name="resultado" query-param="resultado"/></call-query>
+   </resource>
+   <resource method="PUT" path="/registro/resolucion">
+      <call-query href="setRegistroResolucion"><with-param name="evento_id" query-param="evento_id"/><with-param name="aprobacion" query-param="aprobacion"/><with-param name="motivo" query-param="motivo"/><with-param name="quien" query-param="quien"/></call-query>
+   </resource>
+   <resource method="GET" path="/consola/personas">
+      <call-query href="getConsolaPersonas"><with-param name="buscar" query-param="buscar"/><with-param name="empresa" query-param="empresa"/><with-param name="rol" query-param="rol"/><with-param name="estado" query-param="estado"/><with-param name="acceso" query-param="acceso"/><with-param name="solo_super" query-param="solo_super"/><with-param name="con_ban" query-param="con_ban"/><with-param name="limite" query-param="limite"/><with-param name="desde" query-param="desde"/></call-query>
+   </resource>
+   <resource method="PUT" path="/usuario/superusuario">
+      <call-query href="setUsuarioSuperusuario"><with-param name="email" query-param="email"/><with-param name="marcar" query-param="marcar"/><with-param name="quien" query-param="quien"/></call-query>
+   </resource>
+   <resource method="PUT" path="/usuario/ban-global">
+      <call-query href="setUsuarioBanGlobal"><with-param name="email" query-param="email"/><with-param name="banear" query-param="banear"/></call-query>
+   </resource>
+   <resource method="POST" path="/empresa/funcionalidades/desde-plan">
+      <call-query href="setEmpresaFuncionalidadesDesdePlan"><with-param name="empr_id" query-param="empr_id"/><with-param name="plan_id" query-param="plan_id"/></call-query>
+   </resource>
+   <!-- ===== REQ-010 · Pedidos de plan (Consola) ===== -->
+   <resource method="GET" path="/consola/pedidos-plan">
+      <call-query href="getConsolaPedidosPlan"/>
+   </resource>
+   <resource method="GET" path="/consola/pedido-plan/{pedido_id}">
+      <call-query href="getConsolaPedidoPlan"><with-param name="pedido_id" query-param="pedido_id"/></call-query>
+   </resource>
+   <resource method="PUT" path="/consola/pedido-plan/resolucion">
+      <call-query href="setConsolaPedidoResolucion"><with-param name="pedido_id" query-param="pedido_id"/><with-param name="estado" query-param="estado"/><with-param name="quien" query-param="quien"/><with-param name="motivo" query-param="motivo"/></call-query>
+   </resource>
+   <resource method="GET" path="/consola/superusuarios">
+      <call-query href="getConsolaSuperusuarios"/>
+   </resource>
+
+   <!-- ================================================================ -->
+   <!-- REQ-009 Ãƒâ€šÃ‚Â· MenÃƒÆ’Ã‚Âºs por rol o por persona                             -->
+   <!-- ================================================================ -->
+   <!-- Mis menÃƒÆ’Ã‚Âºs: cabecera y a quiÃƒÆ’Ã‚Â©n llegan (roles y personas directas). -->
+   <query id="getMenus" useConfig="ToolsDataSource">
+      <sql>select mc.menu_id, mc.nombre, mc.descripcion, to_char(mc.fec_alta, 'YYYY-MM-DD') as fec_alta, (select coalesce(string_agg(distinct a.role, ', '), '') from seg.menus_asignaciones a where a.menu_id = mc.menu_id and a.role is not null) as roles, (select coalesce(string_agg(distinct a.email, ', '), '') from seg.menus_asignaciones a where a.menu_id = mc.menu_id and a.email is not null) as personas, (select count(distinct mu.email) from seg.memberships_users mu join core.empresas e2 on e2.empr_id = mc.empr_id and e2.nombre = mu."group" where mu.role in (select a.role from seg.menus_asignaciones a where a.menu_id = mc.menu_id and a.role is not null)) as personas_rol, (select count(distinct a.email) from seg.menus_asignaciones a where a.menu_id = mc.menu_id and a.email is not null) as personas_directas from seg.menus_custom mc where mc.empr_id = cast(:empr_id as integer) and mc.eliminado = false order by mc.nombre</sql>
+      <result outputType="json">{"menus":{"menu":[{"menu_id":"$menu_id","nombre":"$nombre","descripcion":"$descripcion","fec_alta":"$fec_alta","roles":"$roles","personas":"$personas","personas_rol":"$personas_rol","personas_directas":"$personas_directas"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Un menÃƒÆ’Ã‚Âº con su ÃƒÆ’Ã‚Â¡rbol. Verifica la empresa: uno ajeno responde vacÃƒÆ’Ã‚Â­o. -->
+   <query id="getMenu" useConfig="ToolsDataSource">
+      <sql>select mc.menu_id, mc.nombre, mc.descripcion, i.item_id, i.tipo, i.padre_id, i.modulo, i.opcion, i.etiqueta, i.etiqueta_icono, i.orden, coalesce(m.texto, '') as catalogo_texto, coalesce(m.url, '') as url, coalesce(m.url_icono, '') as url_icono, case when i.tipo = 'opcion' then (case when (m.modulo is null or m.eliminado &lt;&gt; 0 or coalesce(m.url, '') = '' or m.tipo not in ('pantalla', 'accion') or not coalesce((select ef.activa from seg.empresas_funcionalidades ef where ef.empr_id = mc.empr_id and ef.modulo = i.modulo and ef.opcion = i.opcion), false)) then 'true' else 'false' end) else 'false' end as oculta, case when i.tipo &lt;&gt; 'opcion' then '' when m.modulo is null or m.eliminado &lt;&gt; 0 then 'no_existe' when m.publicacion &lt;&gt; 'publicada' then 'sin_publicar' when m.tipo = 'tool_mcp' then 'ia' when coalesce(m.url, '') = '' then 'sin_pantalla' when not coalesce((select ef.activa from seg.empresas_funcionalidades ef where ef.empr_id = mc.empr_id and ef.modulo = i.modulo and ef.opcion = i.opcion), false) then 'sin_activar' else '' end as motivo_oculta from seg.menus_custom mc left join seg.menus_custom_items i on i.menu_id = mc.menu_id left join seg.menues m on m.modulo = i.modulo and m.opcion = i.opcion where mc.menu_id = cast(:menu_id as integer) and mc.empr_id = cast(:empr_id as integer) and mc.eliminado = false order by case when i.tipo = 'grupo' then 0 else 1 end, i.orden, i.item_id</sql>
+      <result outputType="json">{"menu":{"item":[{"menu_id":"$menu_id","nombre":"$nombre","descripcion":"$descripcion","item_id":"$item_id","tipo":"$tipo","padre_id":"$padre_id","modulo":"$modulo","opcion":"$opcion","etiqueta":"$etiqueta","etiqueta_icono":"$etiqueta_icono","orden":"$orden","catalogo_texto":"$catalogo_texto","url":"$url","url_icono":"$url_icono","oculta":"$oculta","motivo_oculta":"$motivo_oculta"}]}}</result>
+      <param name="menu_id" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Roles de la empresa (misma fuente que Roles y accesos: membresÃƒÆ’Ã‚Â­as). -->
+   <query id="getEmpresaRoles" useConfig="ToolsDataSource">
+      <sql>select distinct mu.role as rol from seg.memberships_users mu join core.empresas e on e.nombre = mu."group" and e.empr_id = cast(:empr_id as integer) and e.eliminado = false order by mu.role</sql>
+      <result outputType="json">{"roles":{"rol":[{"rol":"$rol"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Personas de la empresa para asignar (estado distinto de baja). -->
+   <query id="getEmpresaPersonasMenus" useConfig="ToolsDataSource">
+      <sql>select p.email, p.first_name, p.last_name, (select string_agg(mu.role, ', ' order by mu.role) from seg.memberships_users mu where mu."group" = e.nombre and lower(mu.email) = lower(p.email)) as roles, coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(p.email)), 'activo') as estado from seg.users p join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false where exists (select 1 from seg.memberships_users mu2 where mu2."group" = e.nombre and lower(mu2.email) = lower(p.email)) order by p.first_name, p.last_name, p.email</sql>
+      <result outputType="json">{"personas":{"persona":[{"email":"$email","first_name":"$first_name","last_name":"$last_name","roles":"$roles","estado":"$estado"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Asignaciones (las dos direcciones): una fila por rol o persona asignada. -->
+   <query id="getMenusAsignaciones" useConfig="ToolsDataSource">
+      <sql>select case when a.email is not null then 'persona' else 'rol' end as tipo, coalesce(a.email, a.role) as clave, case when a.email is not null then trim(coalesce(p.first_name, '') || ' ' || coalesce(p.last_name, '')) else a.role end as etiqueta, a.menu_id, mc.nombre as menu, to_char(a.fecha, 'YYYY-MM-DD') as fecha, mc.nombre as resuelto from seg.menus_asignaciones a join seg.menus_custom mc on mc.menu_id = a.menu_id and mc.eliminado = false left join seg.users p on lower(p.email) = lower(a.email) where a.empr_id = cast(:empr_id as integer) and (a.role is not null or a.email is not null) order by tipo, etiqueta</sql>
+      <result outputType="json">{"asignaciones":{"asignacion":[{"tipo":"$tipo","clave":"$clave","etiqueta":"$etiqueta","menu_id":"$menu_id","menu":"$menu","fecha":"$fecha","resuelto":"$resuelto"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- MenÃƒÆ’Ã‚Âºs custom que contienen una funcionalidad (aviso de Funcionalidades). -->
+   <query id="getMenusCon" useConfig="ToolsDataSource">
+      <sql>select mc.menu_id, mc.nombre from seg.menus_custom mc where mc.empr_id = cast(:empr_id as integer) and mc.eliminado = false and exists (select 1 from seg.menus_custom_items i where i.menu_id = mc.menu_id and i.tipo = 'opcion' and i.modulo = :modulo and i.opcion = :opcion) order by mc.nombre</sql>
+      <result outputType="json">{"menus":{"menu":[{"menu_id":"$menu_id","nombre":"$nombre"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+   </query>
+   <!-- R3 Ãƒâ€šÃ‚Â· menÃƒÆ’Ã‚Âº predeterminado (vista del constructor, sin filtrar por rol). -->
+   <query id="getMenuResueltoPredeterminado" useConfig="ToolsDataSource">
+      <sql>select menu_nombre, origen, orden_grupo, grupo, grupo_icono, orden_opcion, modulo, opcion, etiqueta, icono, url, estado, plan_codigo, plan_nombre, plan_icono, url_presentacion from seg.menu_resuelto(null, cast(:empr_id as integer), null, true)</sql>
+      <result outputType="json">{"menu_resuelto":{"opcion":[{"menu_nombre":"$menu_nombre","origen":"$origen","orden_grupo":"$orden_grupo","grupo":"$grupo","grupo_icono":"$grupo_icono","orden_opcion":"$orden_opcion","modulo":"$modulo","opcion":"$opcion","etiqueta":"$etiqueta","icono":"$icono","url":"$url","estado":"$estado","plan_codigo":"$plan_codigo","plan_nombre":"$plan_nombre","plan_icono":"$plan_icono","url_presentacion":"$url_presentacion"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- R3 Ãƒâ€šÃ‚Â· menÃƒÆ’Ã‚Âº resuelto de una persona. -->
+   <query id="getMenuResueltoPersona" useConfig="ToolsDataSource">
+      <sql>select menu_nombre, origen, orden_grupo, grupo, grupo_icono, orden_opcion, modulo, opcion, etiqueta, icono, url, estado, plan_codigo, plan_nombre, plan_icono, url_presentacion from seg.menu_resuelto(:email, cast(:empr_id as integer), null)</sql>
+      <result outputType="json">{"menu_resuelto":{"opcion":[{"menu_nombre":"$menu_nombre","origen":"$origen","orden_grupo":"$orden_grupo","grupo":"$grupo","grupo_icono":"$grupo_icono","orden_opcion":"$orden_opcion","modulo":"$modulo","opcion":"$opcion","etiqueta":"$etiqueta","icono":"$icono","url":"$url","estado":"$estado","plan_codigo":"$plan_codigo","plan_nombre":"$plan_nombre","plan_icono":"$plan_icono","url_presentacion":"$url_presentacion"}]}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- R3 Ãƒâ€šÃ‚Â· menÃƒÆ’Ã‚Âº resuelto de un rol ("Ver comoÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦" de un rol). -->
+   <query id="getMenuResueltoRol" useConfig="ToolsDataSource">
+      <sql>select menu_nombre, origen, orden_grupo, grupo, grupo_icono, orden_opcion, modulo, opcion, etiqueta, icono, url, estado, plan_codigo, plan_nombre, plan_icono, url_presentacion from seg.menu_resuelto(null, cast(:empr_id as integer), :rol)</sql>
+      <result outputType="json">{"menu_resuelto":{"opcion":[{"menu_nombre":"$menu_nombre","origen":"$origen","orden_grupo":"$orden_grupo","grupo":"$grupo","grupo_icono":"$grupo_icono","orden_opcion":"$orden_opcion","modulo":"$modulo","opcion":"$opcion","etiqueta":"$etiqueta","icono":"$icono","url":"$url","estado":"$estado","plan_codigo":"$plan_codigo","plan_nombre":"$plan_nombre","plan_icono":"$plan_icono","url_presentacion":"$url_presentacion"}]}}</result>
+      <param name="rol" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Escritura: guardar (nuevo o existente), copiar, baja, asignar y quitar. -->
+   <query id="setMenu" useConfig="ToolsDataSource">
+      <sql>with r as (select seg.menu_guardar(cast(nullif(:menu_id, '') as integer), cast(:empr_id as integer), :nombre, :descripcion, cast(:items as varchar), :quien) as res) select case when res ~ '^\{"ok"\s*:\s*true' then 'ok' else coalesce(substring(res from '"error"\s*:\s*"([^"]+)"'), 'error') end as resultado from r</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="menu_id" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="nombre" sqlType="STRING"/>
+      <param name="descripcion" sqlType="STRING"/>
+      <param name="items" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="setMenuCopia" useConfig="ToolsDataSource">
+      <sql>with r as (select seg.menu_copiar(cast(:menu_id as integer), cast(:empr_id as integer), :quien) as res) select case when res ~ '^\{"ok"\s*:\s*true' then 'ok' else coalesce(substring(res from '"error"\s*:\s*"([^"]+)"'), 'error') end as resultado from r</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="menu_id" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="setMenuBaja" useConfig="ToolsDataSource">
+      <sql>with r as (select seg.menu_baja(cast(:menu_id as integer), cast(:empr_id as integer), :quien) as res) select case when res ~ '^\{"ok"\s*:\s*true' then 'ok' else coalesce(substring(res from '"error"\s*:\s*"([^"]+)"'), 'error') end as resultado from r</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="menu_id" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="setMenuAsignar" useConfig="ToolsDataSource">
+      <sql>with r as (select seg.menu_asignar(cast(:menu_id as integer), cast(:empr_id as integer), :grupo, :rol, :email, :quien) as res) select case when res ~ '^\{"ok"\s*:\s*true' then 'ok' else coalesce(substring(res from '"error"\s*:\s*"([^"]+)"'), 'error') end as resultado from r</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="menu_id" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="grupo" sqlType="STRING"/>
+      <param name="rol" sqlType="STRING"/>
+      <param name="email" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <query id="setMenuQuitarAsignacion" useConfig="ToolsDataSource">
+      <sql>with r as (select seg.menu_quitar_asignacion(cast(:menu_id as integer), cast(:empr_id as integer), :email, :quien) as res) select case when res ~ '^\{"ok"\s*:\s*true' then 'ok' else coalesce(substring(res from '"error"\s*:\s*"([^"]+)"'), 'error') end as resultado from r</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="menu_id" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="email" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <resource method="GET" path="/empresa/{empr_id}/menus">
+      <call-query href="getMenus"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/menu/{menu_id}/empresa/{empr_id}">
+      <call-query href="getMenu"><with-param name="menu_id" query-param="menu_id"/><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="POST" path="/menu">
+      <call-query href="setMenu"><with-param name="menu_id" query-param="menu_id"/><with-param name="empr_id" query-param="empr_id"/><with-param name="nombre" query-param="nombre"/><with-param name="descripcion" query-param="descripcion"/><with-param name="items" query-param="items"/><with-param name="quien" query-param="quien"/></call-query>
+   </resource>
+   <resource method="PUT" path="/menu">
+      <call-query href="setMenu"><with-param name="menu_id" query-param="menu_id"/><with-param name="empr_id" query-param="empr_id"/><with-param name="nombre" query-param="nombre"/><with-param name="descripcion" query-param="descripcion"/><with-param name="items" query-param="items"/><with-param name="quien" query-param="quien"/></call-query>
+   </resource>
+   <resource method="POST" path="/menu/copia">
+      <call-query href="setMenuCopia"><with-param name="menu_id" query-param="menu_id"/><with-param name="empr_id" query-param="empr_id"/><with-param name="quien" query-param="quien"/></call-query>
+   </resource>
+   <resource method="PUT" path="/menu/baja">
+      <call-query href="setMenuBaja"><with-param name="menu_id" query-param="menu_id"/><with-param name="empr_id" query-param="empr_id"/><with-param name="quien" query-param="quien"/></call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/roles">
+      <call-query href="getEmpresaRoles"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/personas/menus">
+      <call-query href="getEmpresaPersonasMenus"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/menus/asignaciones">
+      <call-query href="getMenusAsignaciones"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="PUT" path="/menu/asignacion">
+      <call-query href="setMenuAsignar"><with-param name="menu_id" query-param="menu_id"/><with-param name="empr_id" query-param="empr_id"/><with-param name="grupo" query-param="grupo"/><with-param name="rol" query-param="rol"/><with-param name="email" query-param="email"/><with-param name="quien" query-param="quien"/></call-query>
+   </resource>
+   <resource method="PUT" path="/menu/asignacion/quitar">
+      <call-query href="setMenuQuitarAsignacion"><with-param name="menu_id" query-param="menu_id"/><with-param name="empr_id" query-param="empr_id"/><with-param name="email" query-param="email"/><with-param name="quien" query-param="quien"/></call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/menus/con/{modulo}/{opcion}">
+      <call-query href="getMenusCon"><with-param name="empr_id" query-param="empr_id"/><with-param name="modulo" query-param="modulo"/><with-param name="opcion" query-param="opcion"/></call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/menu-resuelto/predeterminado">
+      <call-query href="getMenuResueltoPredeterminado"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/menu-resuelto/{email}/empresa/{empr_id}">
+      <call-query href="getMenuResueltoPersona"><with-param name="email" query-param="email"/><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/menu-resuelto/rol/{rol}/empresa/{empr_id}">
+      <call-query href="getMenuResueltoRol"><with-param name="rol" query-param="rol"/><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
 </data>
+

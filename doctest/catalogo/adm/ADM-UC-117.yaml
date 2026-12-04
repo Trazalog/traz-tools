@@ -2,7 +2,8 @@ id: ADM-UC-117
 modulo: ADM
 titulo: Revisar registros y aprobar o rechazar planes pendientes
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -61,13 +62,9 @@ validaciones:
 datos_prueba:
   empresas: "Matheu y Nueva SA, nombres inventados; el plan pendiente se carga a mano"
   infra: "en el ambiente de prueba, un servicio de notificaciones simulado"
-dudas:
-  - "El contrato de 'Notificar a infra' está a acordar con el especialista de infraestructura (dirección, autenticación, formato, respuesta, quién reintenta). Propuesta: hasta que se acuerde, el módulo guarda el evento con resultado 'sin canal configurado' y no manda nada; Rodolfo coordina el contrato y entra como un cambio chico a este requerimiento."
-  - "¿Quién reintenta las notificaciones fallidas: el módulo o el sistema de infraestructura? La maqueta muestra 'reintento 2/3'. Propuesta: el módulo, hasta 3 veces, en el proceso diario, y con el botón 'Reintentar'."
-  - "Hasta que REQ-010 agregue 'Elegí tu plan' al registro, no hay altas pendientes de aprobación ni pedidos de plan. Propuesta: la aprobación se construye acá y se prueba con datos cargados a mano; los pedidos de plan (CU-20) se resuelven en REQ-010 con el mismo paso."
-  - "El pie de la maqueta dice 'cada fila nace de un evento de DNATO'. Propuesta: 'de Trazalog', porque el registro y la Consola nuevos ya no son DNATO."
-  - "¿Las altas por el ingreso de DNATO (que sigue en paralelo) también aparecen? DNATO no escribe los eventos. Propuesta: no aparecen hasta la redirección final; se dice en el pie."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-117-119.consola-registros-usuarios.spec.ts
 notas:
   - "Cubre CP-29 (con el pendiente cargado a mano y la notificación según el contrato que se acuerde)."
   - "El registro copiado (REQ-003) suma la fila del evento al terminar el alta; no cambia nada visible para el visitante."

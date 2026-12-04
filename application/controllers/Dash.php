@@ -23,8 +23,35 @@ class Dash extends CI_Controller {
 			log_message('DEBUG','#TRAZA | CORE | Dash | index() $data: >> '.json_encode($data));
 				
 			$data['memberships'] = $this->Dashs->obtenerMemberships();
-			$aux = $this->Dashs->obtenerMenu();
-			$data['menu'] = menu($aux);
+
+			// REQ-009 (ADM-UC-135): con la variable encendida el menú lateral sale
+			// del servicio de menú resuelto. Si el servicio falla, tarda o no trae
+			// opciones, se dibuja el menú de hoy y se registra el motivo.
+			if($this->menuResueltoActivo()){
+				$inicio = microtime(true);
+				$resuelto = $this->Dashs->obtenerMenuResuelto();
+				$ms = round((microtime(true) - $inicio) * 1000, 2);
+
+				if(!empty($resuelto['ok']) AND !empty($resuelto['filas'])){
+					$html = menu_resuelto($resuelto['filas']);
+					if($html !== ''){
+						$data['menu'] = $html;
+						log_message('DEBUG', '#TRAZA | CORE | Dash | index() >> menu resuelto | '
+							.$ms.' ms | origen: '.(isset($resuelto['origen']) ? $resuelto['origen'] : ''));
+					}else{
+						$data['menu'] = menu($this->Dashs->obtenerMenu());
+						log_message('ERROR', '#TRAZA | CORE | Dash | index() >> menu resuelto vacio, se usa el respaldo | '.$ms.' ms');
+					}
+				}else{
+					$data['menu'] = menu($this->Dashs->obtenerMenu());
+					$motivo = isset($resuelto['motivo']) ? $resuelto['motivo'] : 'desconocido';
+					log_message('ERROR', '#TRAZA | CORE | Dash | index() >> respaldo del menu | '
+						.$motivo.' | '.$ms.' ms');
+				}
+			}else{
+				$aux = $this->Dashs->obtenerMenu();
+				$data['menu'] = menu($aux);
+			}
 
 			//Aterrizaje: el Administrador entra al tablero; el resto, a la vista por defecto (intacto).
 			//El rol admin se resuelve contra Postgres (no Bonita) — ver Dashs::esAdminEmpresa().
@@ -55,6 +82,34 @@ class Dash extends CI_Controller {
 		}
 	}
 
+
+	/**
+	 * ¿Está encendido el menú resuelto en este ambiente? (REQ-009)
+	 *
+	 * Lee la variable de sistema menu_resuelto_en_tools. Ante cualquier duda
+	 * (variable ausente, error del servicio) devuelve false: el menú de hoy.
+	 *
+	 * @return bool
+	 */
+	private function menuResueltoActivo()
+	{
+		try
+		{
+			$fila = $this->Tablas->obtenerTabla('menu_resuelto_en_tools');
+			if ( ! isset($fila['data'][0]->valor))
+			{
+				return false;
+			}
+
+			return strtolower(trim((string) $fila['data'][0]->valor)) === 'si';
+		}
+		catch (Exception $e)
+		{
+			log_message('ERROR', '#TRAZA | CORE | Dash | menuResueltoActivo() >> '.$e->getMessage());
+
+			return false;
+		}
+	}
 
 	/**
 	 * Contexto del usuario para los botones de la barra (REQ-004, ADM-UC-030).

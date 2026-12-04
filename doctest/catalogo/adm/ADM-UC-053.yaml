@@ -2,7 +2,8 @@ id: ADM-UC-053
 modulo: ADM
 titulo: Administrar la estructura del menú global
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-01
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -61,13 +62,9 @@ validaciones:
 datos_prueba:
   usuario_tools: "uno de los usuarios por defecto de la empresa DocTest, con su rol"
   ambiente: "copia de DEMO, nunca producción: los cambios de estructura se ven en todas las empresas"
-dudas:
-  - "Publicación y eliminado: para que una opción nueva 'sin publicar' no aparezca en el menú actual de Tools (regla 'si ningún hijo está habilitado se muestran todos'), se propone que sin publicar y despublicada pongan eliminado = 1 y publicada eliminado = 0. Hoy hay opciones con eliminado = 1 que M-2 de REQ-004 deja 'publicadas' por defecto. Propuesta: en M-2 las que tienen eliminado = 1 quedan 'despublicada', y desde la Consola publicación y eliminado van siempre juntos."
-  - "El control de módulos válidos de seg.menues no acepta MCP (es un objeto existente). Propuesta: ampliarlo con MCP en el script de este requerimiento, como ya se hizo con BPM; sin eso no se pueden crear las herramientas del agente en el catálogo."
-  - "¿Las herramientas del agente (módulo MCP) se crean a mano acá o las carga un script con la lista del frente del agente? REQ-004 (M-2) las dejó en duda. Propuesta: las carga un script con la lista que dé el frente del agente, aprobado por Rodolfo; acá se pueden editar textos y publicación, y crear alguna suelta."
-  - "¿Se pueden reordenar los módulos entre sí (la maqueta muestra '⋮⋮' en cada módulo) o solo las opciones dentro de cada uno? Propuesta: sí, se reordenan las opciones raíz con la misma regla de números del mismo largo."
-  - "¿Se permite un tercer nivel (opción hija de una hija)? Tools solo dibuja dos niveles (menu_helper.php:30,67). Propuesta: no; el padre solo puede ser una opción raíz."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-053.estructura-menu.spec.ts
 notas:
   - "Cubre CP-18 (menos 'aparece en el menú de MinTest_SJ al publicarla y sumarla a Free', que depende del menú resuelto de REQ-009)."
   - "Los cambios de estructura se ven en el menú de Tools de todas las empresas en el próximo pedido, como hoy con el ABM de DNATO: por eso el análisis de impacto de REQ-005."

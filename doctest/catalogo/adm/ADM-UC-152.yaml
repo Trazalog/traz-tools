@@ -2,7 +2,8 @@ id: ADM-UC-152
 modulo: ADM
 titulo: Resolver un pedido de cambio de plan
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-04
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -68,11 +69,8 @@ validaciones:
   - "Correo a los administradores y auditoría en los dos casos"
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), MinTest_SJ, Yudica, Matheu y Empresa Test, con nombres inventados"
-dudas:
-  - "CP-31 usa el asunto 'Tu pedido fue aprobado' y REQ-008 propuso 'Aprobamos tu plan <plan>' para el plan pendiente del registro, que ahora es el mismo paso. Propuesta: un solo correo 'Tu pedido fue aprobado' con el plan nuevo en el cuerpo, para los dos orígenes."
-  - "CU-20 pide mostrar el consumo de IA para ver si cabe en el plan pedido, y la cuota es REQ-011. Propuesta: la ventana muestra lugares usados acá y el consumo del período se agrega con REQ-011."
-  - "¿Se puede aprobar un pedido a un plan gratuito que la empresa ya usó (el administrador no puede pedirlo, pero el pedido podría venir de antes)? Propuesta: el botón 'Aprobar' se deshabilita con 'Ya usó un plan de prueba', igual que en el cambio directo de REQ-008."
-derivados: {}
+dudas: []
 notas:
-  - "Cubre CP-31, CP-32 y CU-20; la aprobación del plan pendiente del registro completa CP-29 de REQ-008 con datos reales."
-  - "El recálculo del período de cuota al cambiar de plan (RF-86) se engancha a este mismo paso en REQ-011."
+  - "Un solo asunto \"Tu pedido fue aprobado\" para los dos origenes, con el plan nuevo en el cuerpo."
+  - "La ventana muestra los lugares usados; el consumo de IA del periodo llega con REQ-011."
+  - "No se puede aprobar un plan gratuito ya usado: el boton queda deshabilitado con \"Ya uso un plan de prueba\" y el servidor tambien lo rechaza."

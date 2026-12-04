@@ -2,7 +2,8 @@ id: ADM-UC-090
 modulo: ADM
 titulo: Ver las personas de la empresa y los lugares del plan
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -64,12 +65,9 @@ validaciones:
 datos_prueba:
   personas: "membresías de prueba con nombres inventados (Ana Pérez, Bruno Díaz, Carla Ruiz, Darío Gómez, Elena Soto), del fixture dnato_v3_base"
   plan: "plan de prueba Free con tope 5, asignado a mano a la empresa de prueba"
-dudas:
-  - "'Pedir cambio de plan' lleva a Mi empresa → Plan, que llega con REQ-010. Propuesta: hasta entonces el botón no aparece y el aviso termina en 'Para invitar a alguien más, dá de baja a un usuario o escribile a <contacto_soporte>'."
-  - "'Último acceso' es seg.users.last_login, que es de la persona en toda la plataforma, no en esta empresa. Propuesta: se muestra igual, con ese significado, hasta que exista un registro de accesos por empresa (RF-101, REQ-013)."
-  - "Personas que DNATO sigue creando en paralelo no tienen fila de estado. Propuesta: cuentan como 'Activo' (y por eso pueden pasar el tope), y la migración final las completa."
-  - "¿Se muestran las personas dadas de baja? La maqueta no las muestra y el filtro de estados no trae 'Baja'. Propuesta: no se muestran; se encuentran al invitarlas de nuevo."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-090-091-093.usuarios.spec.ts
 notas:
   - "Cubre CP-71 (mensaje en pantalla) y CP-72 (quién ocupa lugar)."
   - "La columna Menú depende de REQ-009; sin él muestra 'Predeterminado'."

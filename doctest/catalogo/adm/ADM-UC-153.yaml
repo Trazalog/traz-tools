@@ -2,7 +2,8 @@ id: ADM-UC-153
 modulo: ADM
 titulo: Cambiar el plan directamente con un pedido pendiente
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-04
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -50,9 +51,7 @@ validaciones:
   - "Queda en la auditoría el cambio de plan y la cancelación"
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), Yudica y MinTest_SJ, con nombres inventados"
-dudas:
-  - "¿Un correo o dos para la administradora (cambio de plan + pedido cancelado)? Propuesta: uno solo, el de cambio de plan de REQ-008, con la línea 'Tu pedido de plan <plan> quedó resuelto por este cambio'."
-  - "Si el cambio directo es exactamente al plan pedido, ¿el pedido queda 'cancelado' o 'aprobado'? CP-27 dice cancelado con motivo 'resuelto por cambio directo'. Propuesta: cancelado, como dice CP-27, también cuando coincide con lo pedido."
-derivados: {}
+dudas: []
 notas:
-  - "Cubre CP-27 y la parte de RF-23 que REQ-008 dejó para acá (duda de ADM-UC-113)."
+  - "Un solo correo, el del cambio de plan, con la linea \"Tu pedido de plan <plan> quedo resuelto por este cambio\"."
+  - "Aunque coincida con lo pedido, el pedido queda \"cancelado\" con motivo \"resuelto por cambio directo\" (CP-27)."

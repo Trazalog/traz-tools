@@ -2,7 +2,8 @@ id: ADM-UC-112
 modulo: ADM
 titulo: Ver y editar la ficha de una empresa
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -61,12 +62,9 @@ validaciones:
 datos_prueba:
   empresas: "MinTest_SJ y Matheu del fixture dnato_v3_base"
   logo: "imagen de prueba sin marcas reales"
-dudas:
-  - "¿Cambiar el nombre de la empresa está permitido? Las membresías se unen a la empresa por el nombre (B.4), y los roles de Bonita y el disparador lo llevan en el texto; cambiarlo dejaría a todos sin empresa. Propuesta: el nombre no se edita desde la ficha (se muestra fijo) hasta que exista un procedimiento que renombre membresías y roles."
-  - "¿Qué tamaño y formato de logo? Propuesta: JPG o PNG de hasta 1 MB, en las mismas columnas que hoy usa el alta (image e imagepath)."
-  - "La ficha de la maqueta trae 'Uso de IA', bonificación y 'Formularios'. Propuesta: aparecen cuando existan REQ-011 y REQ-015; 'Menús' muestra los menús de REQ-009 en solo lectura."
-  - "'alta <fecha>': no está claro que core.empresas tenga fecha de alta. Propuesta: si existe la columna se usa; si no, la fecha de la fila empresa.crear de la auditoría, y vacía para las empresas viejas."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-110-112.consola-empresas.spec.ts
 notas:
   - "Cubre CP-28 y CP-26 en la parte de ficha (salvo '21 de 30 IA', que es REQ-011)."
   - "La edición de empresa no existe hoy (A-13)."

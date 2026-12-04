@@ -1,69 +1,63 @@
 id: ADM-UC-131
 modulo: ADM
-titulo: Asignar un menú a roles y a personas
+titulo: Asignar un menÃƒÂº a roles y a personas
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
   - repo: traz-tools
     path: requerimientos/REQ-009-administracion-menus.md
-    detalle: "sección 'Asignación (RF-62)'"
+    detalle: "secciÃƒÂ³n 'AsignaciÃƒÂ³n (RF-62)'"
   - repo: traz-tools
     path: doc/v3/dnato/mockups/empresa-menus.html
-    detalle: "chips 'Lo ven', pestaña Asignaciones 'Por rol / persona' y 'Por menú'"
+    detalle: "chips 'Lo ven', pestaÃƒÂ±a Asignaciones 'Por rol / persona' y 'Por menÃƒÂº'"
   - repo: traz-tools
     path: doc/v3/dnato/01_ESPECIFICACION_FUNCIONAL.md
     detalle: "RF-62; CU-33"
 pantallas:
-  - "Portal de la empresa → Menús → Asignaciones"
-  - "Portal de la empresa → Menús → Constructor (chips 'Lo ven')"
+  - "Portal de la empresa Ã¢â€ â€™ MenÃƒÂºs Ã¢â€ â€™ Asignaciones"
+  - "Portal de la empresa Ã¢â€ â€™ MenÃƒÂºs Ã¢â€ â€™ Constructor (chips 'Lo ven')"
 precondiciones:
-  - Usuario con sesión iniciada, administrador de la empresa activa
-  - "Menús Operación (asignado al rol Mantenedor), Solo equipos (asignado a Carla, Mantenedor) y Taller (sin asignar)"
-  - "Mantenedores: Carla, Darío y Elena; Supervisor: Bruno, sin asignación"
+  - Usuario con sesiÃƒÂ³n iniciada, administrador de la empresa activa
+  - "MenÃƒÂºs OperaciÃƒÂ³n (asignado al rol Mantenedor), Solo equipos (asignado a Carla, Mantenedor) y Taller (sin asignar)"
+  - "Mantenedores: Carla, DarÃƒÂ­o y Elena; Supervisor: Bruno, sin asignaciÃƒÂ³n"
 flujo_principal:
-  - paso: "Abre la pestaña 'Asignaciones', 'Por rol / persona'"
-    resultado: "Ve el rol Mantenedor con 'Operación' asignado y resuelto; Carla con 'Solo equipos' y resuelto 'Solo equipos por persona'; Bruno con '— por rol —' y resuelto 'Predeterminado'"
-  - paso: "Cambia el menú del rol Mantenedor a Taller"
-    resultado: "Ve 'El rol Mantenedor tenía Operación: se reemplaza' y confirma"
+  - paso: "Abre la pestaÃƒÂ±a 'Asignaciones', 'Por rol / persona'"
+    resultado: "Ve el rol Mantenedor con 'OperaciÃƒÂ³n' asignado y resuelto; Carla con 'Solo equipos' y resuelto 'Solo equipos por persona'; Bruno con 'Ã¢â‚¬â€ por rol Ã¢â‚¬â€' y resuelto 'Predeterminado'"
+  - paso: "Cambia el menÃƒÂº del rol Mantenedor a Taller"
+    resultado: "Ve 'El rol Mantenedor tenÃƒÂ­a OperaciÃƒÂ³n: se reemplaza' y confirma"
   - paso: "Mira la fila del rol Mantenedor"
-    resultado: "Tiene una sola asignación, Taller, con 'cambió el <fecha de hoy>'; la auditoría tiene menu.asignar"
-  - paso: "Abre la pestaña 'Por menú'"
-    resultado: "Ve por cada menú los roles, las personas directas y cuántos lo ven en total: Taller → Mantenedor (2), Solo equipos → Carla (1), Predeterminado → los demás roles"
+    resultado: "Tiene una sola asignaciÃƒÂ³n, Taller, con 'cambiÃƒÂ³ el <fecha de hoy>'; la auditorÃƒÂ­a tiene menu.asignar"
+  - paso: "Abre la pestaÃƒÂ±a 'Por menÃƒÂº'"
+    resultado: "Ve por cada menÃƒÂº los roles, las personas directas y cuÃƒÂ¡ntos lo ven en total: Taller Ã¢â€ â€™ Mantenedor (2), Solo equipos Ã¢â€ â€™ Carla (1), Predeterminado Ã¢â€ â€™ los demÃƒÂ¡s roles"
 flujos_alternativos:
   - nombre: "Asignar a una persona"
     pasos:
-      - paso: "Toca '＋ Asignar a una persona', elige a Bruno y el menú Taller"
+      - paso: "Toca 'Ã¯Â¼â€¹ Asignar a una persona', elige a Bruno y el menÃƒÂº Taller"
         resultado: "Bruno queda con 'Taller' y resuelto 'Taller por persona'"
-  - nombre: "Quitar una asignación por persona"
+  - nombre: "Quitar una asignaciÃƒÂ³n por persona"
     pasos:
       - paso: "Toca 'Quitar' en la fila de Carla"
-        resultado: "Carla pasa a resuelto por su rol; la auditoría tiene menu.quitar_asignacion"
+        resultado: "Carla pasa a resuelto por su rol; la auditorÃƒÂ­a tiene menu.quitar_asignacion"
   - nombre: "Desde el constructor"
     pasos:
-      - paso: "Abre el menú Taller en el Constructor"
-        resultado: "Ve 'Lo ven: 🎭 Mantenedor · 👤 Darío (por rol) · 👤 Elena (por rol)'; Carla no figura porque tiene menú por persona"
-      - paso: "Toca '＋ Asignar' y elige a una persona que ya tenía otro menú"
-        resultado: "Ve '<persona> tenía <menú>: se reemplaza' y confirma"
+      - paso: "Abre el menÃƒÂº Taller en el Constructor"
+        resultado: "Ve 'Lo ven: Ã°Å¸Å½Â­ Mantenedor Ã‚Â· Ã°Å¸â€˜Â¤ DarÃƒÂ­o (por rol) Ã‚Â· Ã°Å¸â€˜Â¤ Elena (por rol)'; Carla no figura porque tiene menÃƒÂº por persona"
+      - paso: "Toca 'Ã¯Â¼â€¹ Asignar' y elige a una persona que ya tenÃƒÂ­a otro menÃƒÂº"
+        resultado: "Ve '<persona> tenÃƒÂ­a <menÃƒÂº>: se reemplaza' y confirma"
   - nombre: "Persona o rol de otra empresa"
     pasos:
-      - paso: "Manda directo al servidor una asignación para un correo que no es de su empresa"
+      - paso: "Manda directo al servidor una asignaciÃƒÂ³n para un correo que no es de su empresa"
         resultado: "El servidor la rechaza y no guarda"
 validaciones:
-  - "Un rol tiene a lo sumo un menú y una persona también"
+  - "Un rol tiene a lo sumo un menÃƒÂº y una persona tambiÃƒÂ©n"
   - "Asignar sobre uno existente lo reemplaza con aviso"
-  - "Se ve en las dos direcciones: qué menú tiene cada rol o persona, y quién ve cada menú"
-  - "La columna Resuelto aplica persona, después rol, después predeterminado"
-  - "Solo se asigna a roles y personas de la empresa de la sesión"
-  - "Cada asignación y cada quitada queda en la auditoría"
+  - "Se ve en las dos direcciones: quÃƒÂ© menÃƒÂº tiene cada rol o persona, y quiÃƒÂ©n ve cada menÃƒÂº"
+  - "La columna Resuelto aplica persona, despuÃƒÂ©s rol, despuÃƒÂ©s predeterminado"
+  - "Solo se asigna a roles y personas de la empresa de la sesiÃƒÂ³n"
+  - "Cada asignaciÃƒÂ³n y cada quitada queda en la auditorÃƒÂ­a"
 datos_prueba:
-  personas: "membresías de prueba con nombres inventados (Carla Ruiz, Darío Gómez, Elena Soto, Bruno Díaz), del fixture dnato_v3_base"
-dudas:
-  - "¿De dónde sale la lista de roles de la empresa: de Bonita, de seg.memberships_users o de seg.memberships_menues? Propuesta: la misma fuente que use 'Roles y accesos' en REQ-007, para que las dos pantallas muestren los mismos roles."
-  - "Una persona con dos roles en la empresa que tienen menús distintos: ¿cuál ve? Propuesta: la columna Resuelto avisa 'tiene dos roles con menús distintos' y se usa el del rol que viene primero en orden alfabético, hasta que el administrador le asigne uno por persona."
-  - "¿Quién cuenta en 'Lo ven' y en 'Lo ven en total'? CP-69 cuenta a una persona invitada y a una baneada. Propuesta: toda membresía que no esté de baja."
-  - "¿Se puede asignar un menú al rol Administrador? La maqueta lo permite. Propuesta: sí."
-derivados: {}
-notas:
-  - "Cubre CP-66 y CP-69."
+  personas: "membresÃƒÂ­as de prueba con nombres inventados (Carla Ruiz, DarÃƒÂ­o GÃƒÂ³mez, Elena Soto, Bruno DÃƒÂ­az), del fixture dnato_v3_base"
+dudas: []

@@ -2,7 +2,8 @@ id: ADM-UC-115
 modulo: ADM
 titulo: Dar de baja una empresa y recuperarla
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -48,12 +49,9 @@ validaciones:
   - "Queda en la auditoría, con el motivo"
 datos_prueba:
   empresa: "Baja SA, empresa de prueba con nombre inventado creada para el caso"
-dudas:
-  - "RF-28 dice 'solo si no tiene miembros activos', pero la baja suele ser por falta de pago y es reversible, y en ese caso la empresa tiene gente activa. Propuesta: se respeta RF-28, y para la falta de pago se usa Suspender (ADM-UC-114), que corta el acceso sin dar de baja; si Rodolfo prefiere que la baja se pueda hacer con gente activa, se saca la condición y la baja también corta el acceso, como la suspensión."
-  - "Hoy la baja lógica la usa solo la reversión del registro, y no sé si el ingreso, Tools o AssetPlanner miran 'eliminado'. Propuesta: el análisis de impacto lo revisa; si alguno no la mira, la baja va siempre después de suspender."
-  - "¿Dónde está el botón? La maqueta no lo muestra. Propuesta: en la ficha, al final de los botones, y 'Recuperar' con el filtro 'Dadas de baja'."
-  - "¿La baja avisa a infraestructura y queda en Registros? Propuesta: sí, como la suspensión."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-113-116.consola-plan-estado.spec.ts
 notas:
   - "Usa el recurso existente de baja lógica de COREDataService (DELETE /empresa, CORE.dbs:325); recuperar es un recurso nuevo."
   - "Reemplaza a empresa/borrarEmpresa de DNATO, que está roto (A-14)."

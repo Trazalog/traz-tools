@@ -2,7 +2,8 @@ id: ADM-UC-151
 modulo: ADM
 titulo: Pedir un cambio de plan y cancelarlo
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-04
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -61,12 +62,9 @@ validaciones:
   - "Cada pedido y cancelación queda en la auditoría"
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), MinTest_SJ y Yudica, con nombres inventados"
-dudas:
-  - "RF-30 dice que se puede pedir 'desde Mi empresa → Plan o desde Uso de IA cuando está bloqueado'. Propuesta: el botón de Uso de IA (REQ-011) y el del tope de Usuarios (REQ-007) llevan a Plan, y el pedido siempre se hace desde ahí; origen 'portal' en los dos casos."
-  - "¿A quién le llega el correo de pedido nuevo? RF-32 dice 'el súper usuario'. Propuesta: a todos los que tienen la marca de superusuario (REQ-004), con el enlace a la ventana de resolución en la Consola."
-  - "¿Cancelar el pedido avisa a alguien? La especificación no lo dice. Propuesta: no manda correo; queda en la auditoría y en Registros como 'cancelado'."
-  - "El aviso del pedido pendiente en el Inicio del Portal (CU-30) es de REQ-013. Propuesta: acá solo en Plan."
-derivados: {}
+dudas: []
 notas:
-  - "Cubre CP-30 (salvo 'Tu plan actual', que es ADM-UC-150), CP-33 y la parte del pedido de CP-19b."
-  - "El mensaje 'Listo: le mandamos tu pedido a Trazalog.' es propuesta: la maqueta muestra solo el aviso de pendiente."
+  - "Se pide siempre desde Plan: los botones de Uso de IA y del tope de Usuarios llevan ahi, con origen \"portal\"."
+  - "El correo de pedido nuevo llega a todos los superusuarios, con el enlace a la Consola."
+  - "Cancelar el pedido no manda correo: queda en la auditoria y en Registros como \"cancelado\"."
+  - "El aviso en el Inicio del Portal es de REQ-013: aca solo se ve en Plan."
