@@ -17,4 +17,10 @@ create unique index if not exists pedidos_plan_un_pendiente_por_empresa
 	on seg.pedidos_plan (empr_id)
 	where estado = 'pendiente';
 
+-- 3. Casilla del equipo que recibe los avisos de pedidos de plan.
+--    Vacía = solo se avisa a los superusuarios.
+insert into core.tablas (tabl_id, tabla, valor, descripcion, fec_alta, usuario, eliminado, empr_id)
+select 'correo_pedidos_plan', 'correo_pedidos_plan', '', 'Casilla del equipo para los avisos de pedidos de plan (vacía = solo superusuarios)', now(), 'migracion', false, null
+where not exists (select 1 from core.tablas where tabla = 'correo_pedidos_plan');
+
 commit;
