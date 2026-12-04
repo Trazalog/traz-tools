@@ -101,6 +101,7 @@
 | H-54 | 🤖 **La tarjeta del plan mostraba la meta como «>= 90 al 2027-01-04»** y el recuadro de propuestas tenía una barra horizontal de 5 px (F35) | ✅ 2026-12-04: «≥ 90 para el 04/01/2027», como la tarjeta de meta, y sin barra horizontal | 🤖 |
 | H-55 | 🤖 **Después de entrar a Pedidos Trabajo, Enter dejaba de mandar la pregunta** en el panel (F38). Esa pantalla le aplica su validador de formularios a toda la página, también al formulario del panel | ✅ 2026-12-04: Enter y el botón ➤ mandan la pregunta directamente, sin depender del formulario. Vuelto a probar en el navegador | 🤖 |
 | H-56 | 🤖 **Otras 7 herramientas de lectura tampoco andaban en el ambiente de prueba** (como H-47): las 4 de pañol (herramientas, una herramienta, movimientos y certificaciones), una orden de trabajo, un pedido de materiales y los datos de la empresa. Fallaban «Funciones sin usar» y las sugerencias de certificaciones por vencer | ✅ 2026-12-04: el motor conoce sus rutas. La prueba automática de H-47 ahora controla todas | 🤖 |
+| H-60 | 🤖 **Con la letra agrandada (A+), «Lo que te propone Kuntur» abierto tapaba la conversación**: le dejaba 54 px de 905, y la tarjeta de carga casi no se veía (F39) | ✅ 2026-12-04: el tope del recuadro tiene en cuenta el tamaño de letra. Vuelto a probar en el navegador | 🤖 |
 
 ## Glosario
 

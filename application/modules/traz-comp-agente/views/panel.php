@@ -159,7 +159,9 @@
 .agp-plegable.abierta .agp-pleg-flecha { transform: rotate(90deg); }
 .agp-plegable.fijada .agp-pleg-tit { color: #3c8dbc; }
 .agp-plegable .agp-pleg-cuerpo { display: none; }
-.agp-plegable.abierta .agp-pleg-cuerpo { display: block; max-height: 45vh; overflow-y: auto; }
+/* El tope se divide por la escala de letra: con zoom, 45vh se agrandaba igual y con A+ el recuadro
+   dejaba 54 px a la conversación (prueba en navegador 2026-12-04, F39). */
+.agp-plegable.abierta .agp-pleg-cuerpo { display: block; max-height: calc(45vh / var(--agp-escala, 1)); overflow-y: auto; }
 .agp-pleg-tit.titila { animation: agp-titilar .7s ease-in-out 5; }
 @keyframes agp-titilar { 50% { background: #fff3cd; color: #8a6d3b; } }
 @media (prefers-reduced-motion: reduce) { .agp-pleg-tit.titila { animation: none; background: #fff3cd; } }
