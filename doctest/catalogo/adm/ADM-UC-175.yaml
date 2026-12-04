@@ -2,7 +2,8 @@ id: ADM-UC-175
 modulo: ADM
 titulo: Ver cuánta IA queda desde la barra
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-04
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -45,15 +46,16 @@ flujos_alternativos:
 validaciones:
   - "El indicador lo ve solo el administrador de la empresa activa"
   - "Muestra consumidas sobre cuota más bonificación del período, o solo consumidas si es ilimitado"
+  - "Con cuota 0 (sin IA), el indicador no se muestra"
+  - "El indicador se muestra ámbar en aviso y rojo en bloqueado, con el mismo umbral de la variable"
   - "Si el Contexto falla, la barra de Tools queda como hoy"
   - "La columna de Usuarios cuenta las consultas ok de cada persona en el período"
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), con nombres inventados"
-dudas:
-  - "Con IA sin incluir (cuota 0), ¿se muestra el indicador? Propuesta: no se muestra."
-  - "El indicador cambia de color con el estado (aviso, bloqueado)? La maqueta lo muestra neutro. Propuesta: ámbar en aviso y rojo en bloqueado, con el mismo umbral de la variable."
-  - "Las copias de la barra en los submódulos (por ejemplo traz-comp-pan/views/layout/perfil.php) no tienen el indicador. Propuesta: quedan como hoy; se igualan cuando se unifiquen las barras (T-3)."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-172-174-175.cuota.spec.ts
 notas:
+  - "Las copias de la barra en los submódulos (ej. traz-comp-pan/views/layout/perfil.php) quedan como hoy; se igualan cuando se unifiquen las barras (T-3)."
   - "Cubre el 'indicador en Contexto' de E8 y la columna 'IA esta semana' que REQ-007 dejó para acá."
   - "La tarjeta del tablero de Tools (T-1) con la cuota resumida queda para REQ-013 (supuesto, a confirmar)."

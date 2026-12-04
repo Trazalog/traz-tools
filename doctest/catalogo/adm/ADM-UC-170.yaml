@@ -2,7 +2,8 @@ id: ADM-UC-170
 modulo: ADM
 titulo: Descontar una consulta del agente de IA
 perfil: Supervisor
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-04
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -40,11 +41,11 @@ flujos_alternativos:
   - nombre: "Sin acceso"
     pasos:
       - paso: "Se pide consumir para carla@ (baneada), dario@ (invitado), una persona dada de baja y una de Tierras de Capayán (suspendida)"
-        resultado: "Responde sin_acceso con código 401 en los cuatro casos, sin descontar"
+        resultado: "Responde sin_acceso con código 401 y 'No tenés acceso a <empresa>. Comunicate con el administrador de tu empresa.' en los cuatro casos, sin descontar"
   - nombre: "Plan vencido"
     pasos:
       - paso: "Se pide consumir para una persona de Empresa Test con el plan de prueba vencido"
-        resultado: "Responde plan_vencido con 'El período de prueba de tu empresa terminó. Tu administrador puede pedir un plan desde Mi empresa → Plan', sin descontar"
+        resultado: "Responde plan_vencido con código 403 y 'El período de prueba de tu empresa terminó. Tu administrador puede pedir un plan desde Mi empresa → Plan', sin descontar"
   - nombre: "Sin IA e ilimitado"
     pasos:
       - paso: "Se pide consumir para alguien de Prueba SinIA (cuota 0)"
@@ -67,16 +68,15 @@ validaciones:
   - "Sin período abierto, lo abre al vuelo"
   - "Los mensajes son los de la especificación, legibles para la persona"
   - "Responde en menos de 50 ms en la copia de DEMO"
+  - "Sin plan (hasta M-3): ilimitado, se registra igual"
+  - "Herramienta en el plan pero sin activar o sin acceso para el rol: responde fuera_plan con 'La herramienta <tool> no está activa para tu empresa.' (sin el plan), registrado como fuera_plan"
+  - "Sin correo de la persona en el token: sin_acceso"
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), con nombres inventados"
   ambiente: "pedidos directos al recurso en una copia de DEMO, nunca producción"
-dudas:
-  - "El correo de la persona no está entre los claims que el APIM pasa hoy al MI (ADR-009 mapea empr_id y empr_id_mysql). Propuesta: el frente del agente agrega el mapeo del claim de la persona (sub o email del JWT de DNATO) en X-JWT-Assertion, igual que empr_id; sin correo, el servicio responde sin_acceso."
-  - "Si el servicio no responde, ¿el portero de WSO2 deja pasar la consulta o la frena? La especificación no lo dice y es una decisión comercial. Propuesta: la frena con 'No pudimos verificar tu cuota de IA. Probá de nuevo en un rato.', porque RNF-01 pide que el servidor valide todo; Rodolfo decide con el frente del agente."
-  - "Hasta M-3 (REQ-016) las empresas existentes no tienen plan. Propuesta: sin plan = ilimitado (como el plan 'Completo' de M-3), para que nadie pierda el agente el día que se enganche el freno; queda registrado igual."
-  - "R5 paso 2 mira 'publicada y en el plan', pero R2 pide además que esté activa y que el rol tenga acceso. Propuesta: si está en el plan pero sin activar o sin acceso para el rol, responde fuera_plan con 'La herramienta <tool> no está activa para tu empresa.' (sin el plan), y se registra como fuera_plan; no se agrega un resultado nuevo."
-  - "plan_vencido no tiene código en la especificación. Propuesta: 403, como los demás rechazos de plan."
-  - "El mensaje de sin_acceso no está en la especificación. Propuesta: 'No tenés acceso a <empresa>. Comunicate con el administrador de tu empresa.' (el de RF-03 sin el correo, para no exponerlo al agente)."
+dudas: []
 derivados: {}
 notas:
+  - "Contrato con el frente del agente: el correo de la persona no viaja hoy en X-JWT-Assertion (ADR-009 mapea empr_id y empr_id_mysql); el frente agrega el mapeo del claim de la persona (sub o email del JWT de DNATO). Sin correo, el servicio responde sin_acceso."
+  - "Contrato con el frente del agente: si el servicio no responde, el portero de WSO2 frena la consulta con 'No pudimos verificar tu cuota de IA. Probá de nuevo en un rato.' (no deja pasar)."
   - "Cubre CP-80, CP-81, CP-82, CP-83, CP-88 y CP-89 contra el servicio, y la parte del agente de CP-19, CP-04 y CP-73. Que el portero de WSO2 llame al servicio y corte la herramienta es del frente del agente."

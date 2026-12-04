@@ -512,8 +512,8 @@
    <!-- ===== REQ-007 Ãƒâ€šÃ‚Â· Usuarios, roles y perfil ===== -->
    <!-- Personas de la empresa con su estado y sus roles. -->
    <query id="getEmpresaPersonas" useConfig="ToolsDataSource">
-      <sql>select p.email, p.first_name, p.last_name, p.last_login, coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(p.email)), 'activo') as estado, (select to_char(me2.fecha_cambio, 'YYYY-MM-DD') from seg.membresias_estado me2 where me2."group" = e.nombre and lower(me2.email) = lower(p.email)) as fecha_estado, (select string_agg(mu.role, ', ') from seg.memberships_users mu where mu."group" = e.nombre and lower(mu.email) = lower(p.email)) as roles from seg.users p join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false where exists (select 1 from seg.memberships_users mu3 where mu3."group" = e.nombre and lower(mu3.email) = lower(p.email)) order by p.first_name, p.last_name</sql>
-      <result outputType="json">{"personas":{"persona":[{"email":"$email","first_name":"$first_name","last_name":"$last_name","last_login":"$last_login","estado":"$estado","fecha_estado":"$fecha_estado","roles":"$roles"}]}}</result>
+      <sql>select p.email, p.first_name, p.last_name, p.last_login, coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(p.email)), 'activo') as estado, (select to_char(me2.fecha_cambio, 'YYYY-MM-DD') from seg.membresias_estado me2 where me2."group" = e.nombre and lower(me2.email) = lower(p.email)) as fecha_estado, (select string_agg(mu.role, ', ') from seg.memberships_users mu where mu."group" = e.nombre and lower(mu.email) = lower(p.email)) as roles, (select count(*) from seg.consumos_mcp c join seg.cuota_periodos cp on cp.periodo_id = c.periodo_id where cp.empr_id = e.empr_id and (now() at time zone 'UTC') &gt;= cp.inicio and (now() at time zone 'UTC') &lt; cp.fin and lower(c.usuario) = lower(p.email) and c.resultado = 'ok') as ia_periodo from seg.users p join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false where exists (select 1 from seg.memberships_users mu3 where mu3."group" = e.nombre and lower(mu3.email) = lower(p.email)) order by p.first_name, p.last_name</sql>
+      <result outputType="json">{"personas":{"persona":[{"email":"$email","first_name":"$first_name","last_name":"$last_name","last_login":"$last_login","estado":"$estado","fecha_estado":"$fecha_estado","roles":"$roles","ia_periodo":"$ia_periodo"}]}}</result>
       <param name="empr_id" sqlType="STRING"/>
    </query>
    <!-- Una persona de la empresa (verifica pertenencia). -->
@@ -699,8 +699,8 @@
    </resource>
    <!-- ===== REQ-008 Ãƒâ€šÃ‚Â· Consola de empresas ===== -->
    <query id="getConsolaEmpresas" useConfig="ToolsDataSource">
-      <sql>with p as (select :buscar as buscar, :filtro as filtro, :plan as plan) select e.empr_id, e.nombre, e.descripcion, e.imagepath as logo, e.plan_id, pl.nombre as plan, pl.icono as plan_icono, e.estado, e.estado_plan, to_char(e.plan_vence, 'YYYY-MM-DD') as plan_vence, coalesce(pl.tope_usuarios, 0) as tope, (select count(distinct mu.email) from seg.memberships_users mu left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where upper(trim(mu."group")) = upper(trim(e.nombre)) and coalesce(me.estado, 'activo') != 'baja' and not exists (select 1 from seg.users us where lower(us.email) = lower(mu.email) and coalesce(us.superusuario, false) = true)) as lugares, (select count(*) from seg.eventos_registro er where er.empr_id = e.empr_id and er.origen = 'registro' and er.aprobacion = 'pendiente') as pendientes, (select count(distinct mu.email) from seg.memberships_users mu left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where upper(trim(mu."group")) = upper(trim(e.nombre)) and coalesce(me.estado, 'activo') = 'invitado' and mu.role ilike 'Administrador%') as admins_sin_aceptar, e.eliminado, count(*) over() as total from core.empresas e left join seg.planes pl on pl.plan_id = e.plan_id cross join p where ((p.filtro = 'dadas-baja' and e.eliminado = true) or (p.filtro != 'dadas-baja' and e.eliminado = false)) and (p.buscar = '' or lower(e.nombre || ' ' || coalesce(e.descripcion, '')) like '%' || lower(p.buscar) || '%') and (p.plan = '' or e.plan_id = cast(p.plan as integer)) and (p.filtro in ('', 'todas', 'dadas-baja') or (p.filtro = 'suspendidas' and e.estado = 'suspendida') or (p.filtro = 'por-vencer' and e.plan_vence is not null and e.plan_vence between current_date and current_date + 7) or (p.filtro = 'pedido' and exists (select 1 from seg.eventos_registro er2 where er2.empr_id = e.empr_id and er2.origen = 'registro' and er2.aprobacion = 'pendiente')) or (p.filtro = 'pendientes' and exists (select 1 from seg.eventos_registro er2 where er2.empr_id = e.empr_id and er2.origen = 'registro' and er2.aprobacion = 'pendiente')) or (p.filtro = 'sin-aceptar' and exists (select 1 from seg.memberships_users mu2 left join seg.membresias_estado me2 on me2.email = mu2.email and me2."group" = mu2."group" where upper(trim(mu2."group")) = upper(trim(e.nombre)) and coalesce(me2.estado, 'activo') = 'invitado' and mu2.role ilike 'Administrador%'))) order by e.nombre limit cast(:limite as integer) offset cast(:desde as integer)</sql>
-      <result outputType="json">{"empresas":{"empresa":[{"empr_id":"$empr_id","nombre":"$nombre","descripcion":"$descripcion","logo":"$logo","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","estado":"$estado","estado_plan":"$estado_plan","plan_vence":"$plan_vence","tope":"$tope","lugares":"$lugares","pendientes":"$pendientes","admins_sin_aceptar":"$admins_sin_aceptar","eliminado":"$eliminado","total":"$total"}]}}</result>
+      <sql>with p as (select :buscar as buscar, :filtro as filtro, :plan as plan) select e.empr_id, e.nombre, e.descripcion, e.imagepath as logo, e.plan_id, pl.nombre as plan, pl.icono as plan_icono, e.estado, e.estado_plan, to_char(e.plan_vence, 'YYYY-MM-DD') as plan_vence, coalesce(pl.tope_usuarios, 0) as tope, (select count(distinct mu.email) from seg.memberships_users mu left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where upper(trim(mu."group")) = upper(trim(e.nombre)) and coalesce(me.estado, 'activo') != 'baja' and not exists (select 1 from seg.users us where lower(us.email) = lower(mu.email) and coalesce(us.superusuario, false) = true)) as lugares, (select count(*) from seg.eventos_registro er where er.empr_id = e.empr_id and er.origen = 'registro' and er.aprobacion = 'pendiente') as pendientes, (select count(distinct mu.email) from seg.memberships_users mu left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where upper(trim(mu."group")) = upper(trim(e.nombre)) and coalesce(me.estado, 'activo') = 'invitado' and mu.role ilike 'Administrador%') as admins_sin_aceptar, e.eliminado, coalesce((select cp.consumidas from seg.cuota_periodos cp where cp.empr_id = e.empr_id and (now() at time zone 'UTC') &gt;= cp.inicio and (now() at time zone 'UTC') &lt; cp.fin order by cp.inicio desc limit 1), 0) as ia_consumidas, (select case when cp.cuota is null then null else cp.cuota + coalesce(cp.bonificacion,0) end from seg.cuota_periodos cp where cp.empr_id = e.empr_id and (now() at time zone 'UTC') &gt;= cp.inicio and (now() at time zone 'UTC') &lt; cp.fin order by cp.inicio desc limit 1) as ia_total, count(*) over() as total from core.empresas e left join seg.planes pl on pl.plan_id = e.plan_id cross join p where ((p.filtro = 'dadas-baja' and e.eliminado = true) or (p.filtro != 'dadas-baja' and e.eliminado = false)) and (p.buscar = '' or lower(e.nombre || ' ' || coalesce(e.descripcion, '')) like '%' || lower(p.buscar) || '%') and (p.plan = '' or e.plan_id = cast(p.plan as integer)) and (p.filtro in ('', 'todas', 'dadas-baja') or (p.filtro = 'suspendidas' and e.estado = 'suspendida') or (p.filtro = 'por-vencer' and e.plan_vence is not null and e.plan_vence between current_date and current_date + 7) or (p.filtro = 'pedido' and exists (select 1 from seg.eventos_registro er2 where er2.empr_id = e.empr_id and er2.origen = 'registro' and er2.aprobacion = 'pendiente')) or (p.filtro = 'pendientes' and exists (select 1 from seg.eventos_registro er2 where er2.empr_id = e.empr_id and er2.origen = 'registro' and er2.aprobacion = 'pendiente')) or (p.filtro = 'sin-aceptar' and exists (select 1 from seg.memberships_users mu2 left join seg.membresias_estado me2 on me2.email = mu2.email and me2."group" = mu2."group" where upper(trim(mu2."group")) = upper(trim(e.nombre)) and coalesce(me2.estado, 'activo') = 'invitado' and mu2.role ilike 'Administrador%'))) order by e.nombre limit cast(:limite as integer) offset cast(:desde as integer)</sql>
+      <result outputType="json">{"empresas":{"empresa":[{"empr_id":"$empr_id","nombre":"$nombre","descripcion":"$descripcion","logo":"$logo","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","estado":"$estado","estado_plan":"$estado_plan","plan_vence":"$plan_vence","tope":"$tope","lugares":"$lugares","pendientes":"$pendientes","admins_sin_aceptar":"$admins_sin_aceptar","eliminado":"$eliminado","ia_consumidas":"$ia_consumidas","ia_total":"$ia_total","total":"$total"}]}}</result>
       <param name="buscar" sqlType="STRING"/>
       <param name="filtro" sqlType="STRING"/>
       <param name="plan" sqlType="STRING"/>
@@ -727,7 +727,7 @@
    <!-- REQ-010: el cambio de plan y el pedido se resuelven en la misma operación.
         origen consola -> cancela el pendiente (CP-27); origen pedido/registro -> lo aprueba. -->
    <query id="setConsolaEmpresaPlan" useConfig="ToolsDataSource">
-      <sql>with param as (select cast(:empr_id as integer) as p_empr, cast(:plan_id as integer) as p_plan, cast(nullif(:vence, '') as date) as p_vence, :origen as p_origen, :quien as p_quien, :motivo as p_motivo), cambiada as (update core.empresas e set plan_id = param.p_plan, plan_vence = param.p_vence, estado_plan = 'vigente', uso_plan_gratuito = coalesce(e.uso_plan_gratuito, false) or coalesce((select gratuito from seg.planes where plan_id = param.p_plan), false) from param where e.empr_id = param.p_empr returning e.empr_id), pedido as (update seg.pedidos_plan pp set estado = case when param.p_origen = 'consola' then 'cancelado' else 'aprobado' end, quien_resolvio = param.p_quien, cuando_resolvio = now(), motivo_resolucion = case when param.p_origen = 'consola' then 'resuelto por cambio directo' else coalesce(nullif(param.p_motivo, ''), 'aprobado por cambio de plan') end from param where pp.empr_id = param.p_empr and pp.estado = 'pendiente' returning pp.pedido_id) select 'ok' as resultado</sql>
+      <sql>with param as (select cast(:empr_id as integer) as p_empr, cast(:plan_id as integer) as p_plan, cast(nullif(:vence, '') as date) as p_vence, :origen as p_origen, :quien as p_quien, :motivo as p_motivo), cambiada as (update core.empresas e set plan_id = param.p_plan, plan_vence = param.p_vence, estado_plan = 'vigente', uso_plan_gratuito = coalesce(e.uso_plan_gratuito, false) or coalesce((select gratuito from seg.planes where plan_id = param.p_plan), false) from param where e.empr_id = param.p_empr returning e.empr_id), pedido as (update seg.pedidos_plan pp set estado = case when param.p_origen = 'consola' then 'cancelado' else 'aprobado' end, quien_resolvio = param.p_quien, cuando_resolvio = now(), motivo_resolucion = case when param.p_origen = 'consola' then 'resuelto por cambio directo' else coalesce(nullif(param.p_motivo, ''), 'aprobado por cambio de plan') end from param where pp.empr_id = param.p_empr and pp.estado = 'pendiente' returning pp.pedido_id), recalculo as (select seg.recalcular_periodo(param.p_empr, param.p_plan) as r from param) select 'ok' as resultado from recalculo</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="empr_id" sqlType="STRING"/>
       <param name="plan_id" sqlType="STRING"/>
@@ -832,8 +832,8 @@
       <param name="quien" sqlType="STRING"/>
    </query>
    <query id="getConsolaPersonas" useConfig="ToolsDataSource">
-      <sql>with p as (select :buscar as buscar, :empresa as empresa, :rol as rol, :estado as estado, :acceso as acceso, :solo_super as solo_super, :con_ban as con_ban) select u.email, u.first_name, u.last_name, u.last_login, u.superusuario, u.banned_users, coalesce((select json_agg(json_build_object('empr_id', (select e.empr_id from core.empresas e where e.nombre = mu."group" limit 1), 'empresa', mu."group", 'rol', mu.role, 'estado', coalesce((select me.estado from seg.membresias_estado me where me."group" = mu."group" and lower(me.email) = lower(u.email)), 'activo')) order by mu."group", mu.role) from seg.memberships_users mu where lower(mu.email) = lower(u.email)), '[]'::json)::text as membresias, count(*) over() as total from seg.users u cross join p where (p.buscar = '' or lower(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '') || ' ' || u.email) like '%' || lower(p.buscar) || '%') and (p.empresa = '' or exists (select 1 from seg.memberships_users mu where lower(mu.email) = lower(u.email) and upper(trim(mu."group")) = upper(trim(p.empresa)))) and (p.rol = '' or exists (select 1 from seg.memberships_users mu where lower(mu.email) = lower(u.email) and mu.role ilike p.rol || '%')) and (p.estado = '' or exists (select 1 from seg.memberships_users mu left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where lower(mu.email) = lower(u.email) and coalesce(me.estado, 'activo') = p.estado)) and (p.acceso = '' or (p.acceso = 'nunca' and u.last_login is null) or (p.acceso = '30' and u.last_login is not null and u.last_login != '' and cast(u.last_login as timestamp) &lt; (now() - interval '30 days')) or (p.acceso = 'reciente' and u.last_login is not null and u.last_login != '' and cast(u.last_login as timestamp) >= (now() - interval '30 days'))) and (p.solo_super = '' or (cast(p.solo_super as boolean) = coalesce(u.superusuario, false))) and (p.con_ban = '' or ((u.banned_users = 'ban') = cast(p.con_ban as boolean))) order by u.first_name, u.last_name limit cast(:limite as integer) offset cast(:desde as integer)</sql>
-      <result outputType="json">{"personas":{"persona":[{"email":"$email","first_name":"$first_name","last_name":"$last_name","last_login":"$last_login","superusuario":"$superusuario","banned_users":"$banned_users","membresias":"$membresias","total":"$total"}]}}</result>
+      <sql>with p as (select :buscar as buscar, :empresa as empresa, :rol as rol, :estado as estado, :acceso as acceso, :solo_super as solo_super, :con_ban as con_ban) select u.email, u.first_name, u.last_name, u.last_login, u.superusuario, u.banned_users, coalesce((select json_agg(json_build_object('empr_id', (select e.empr_id from core.empresas e where e.nombre = mu."group" limit 1), 'empresa', mu."group", 'rol', mu.role, 'estado', coalesce((select me.estado from seg.membresias_estado me where me."group" = mu."group" and lower(me.email) = lower(u.email)), 'activo')) order by mu."group", mu.role) from seg.memberships_users mu where lower(mu.email) = lower(u.email)), '[]'::json)::text as membresias, (select count(*) from seg.consumos_mcp c join seg.cuota_periodos cp on cp.periodo_id = c.periodo_id and (now() at time zone 'UTC') &gt;= cp.inicio and (now() at time zone 'UTC') &lt; cp.fin where lower(c.usuario) = lower(u.email) and c.resultado = 'ok') as ia_periodo, count(*) over() as total from seg.users u cross join p where (p.buscar = '' or lower(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '') || ' ' || u.email) like '%' || lower(p.buscar) || '%') and (p.empresa = '' or exists (select 1 from seg.memberships_users mu where lower(mu.email) = lower(u.email) and upper(trim(mu."group")) = upper(trim(p.empresa)))) and (p.rol = '' or exists (select 1 from seg.memberships_users mu where lower(mu.email) = lower(u.email) and mu.role ilike p.rol || '%')) and (p.estado = '' or exists (select 1 from seg.memberships_users mu left join seg.membresias_estado me on me.email = mu.email and me."group" = mu."group" where lower(mu.email) = lower(u.email) and coalesce(me.estado, 'activo') = p.estado)) and (p.acceso = '' or (p.acceso = 'nunca' and u.last_login is null) or (p.acceso = '30' and u.last_login is not null and u.last_login != '' and cast(u.last_login as timestamp) &lt; (now() - interval '30 days')) or (p.acceso = 'reciente' and u.last_login is not null and u.last_login != '' and cast(u.last_login as timestamp) >= (now() - interval '30 days'))) and (p.solo_super = '' or (cast(p.solo_super as boolean) = coalesce(u.superusuario, false))) and (p.con_ban = '' or ((u.banned_users = 'ban') = cast(p.con_ban as boolean))) order by u.first_name, u.last_name limit cast(:limite as integer) offset cast(:desde as integer)</sql>
+      <result outputType="json">{"personas":{"persona":[{"email":"$email","first_name":"$first_name","last_name":"$last_name","last_login":"$last_login","superusuario":"$superusuario","banned_users":"$banned_users","membresias":"$membresias","ia_periodo":"$ia_periodo","total":"$total"}]}}</result>
       <param name="buscar" sqlType="STRING"/>
       <param name="empresa" sqlType="STRING"/>
       <param name="rol" sqlType="STRING"/>
@@ -1083,6 +1083,84 @@
    </resource>
    <resource method="GET" path="/menu-resuelto/rol/{rol}/empresa/{empr_id}">
       <call-query href="getMenuResueltoRol"><with-param name="rol" query-param="rol"/><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+
+   <!-- ================================================================ -->
+   <!-- REQ-011 · Cuota del agente de IA                                  -->
+   <!-- ================================================================ -->
+   <!-- R5: el portero de WSO2 llama a este recurso antes de cada tools/call. -->
+   <query id="setConsumirCuota" useConfig="ToolsDataSource">
+      <sql>select resultado, codigo_http, mensaje, restantes, to_char(fin_periodo, 'YYYY-MM-DD HH24:MI') as fin_periodo from seg.consumir_cuota(cast(:empr_id as integer), :email, :herramienta)</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado","codigo_http":"$codigo_http","mensaje":"$mensaje","restantes":"$restantes","fin_periodo":"$fin_periodo"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="email" sqlType="STRING"/>
+      <param name="herramienta" sqlType="STRING"/>
+   </query>
+   <query id="getEmpresaCuota" useConfig="ToolsDataSource">
+      <sql>select cp.periodo_id, cp.empr_id, cp.plan_id, pl.nombre as plan, pl.icono as plan_icono, pl.periodo, to_char(cp.inicio,'YYYY-MM-DD HH24:MI') as inicio, to_char(cp.fin,'YYYY-MM-DD HH24:MI') as fin, cp.cuota, coalesce(cp.bonificacion,0) as bonificacion, cp.consumidas, cp.aviso_umbral, cp.aviso_total from seg.cuota_periodos cp left join seg.planes pl on pl.plan_id = cp.plan_id where cp.empr_id = cast(:empr_id as integer) and (now() at time zone 'UTC') &gt;= cp.inicio and (now() at time zone 'UTC') &lt; cp.fin order by cp.inicio desc limit 1</sql>
+      <result outputType="json">{"cuota":{"periodo_id":"$periodo_id","empr_id":"$empr_id","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","periodo":"$periodo","inicio":"$inicio","fin":"$fin","cuota":"$cuota","bonificacion":"$bonificacion","consumidas":"$consumidas","aviso_umbral":"$aviso_umbral","aviso_total":"$aviso_total"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <query id="getEmpresaCuotaDetalle" useConfig="ToolsDataSource">
+      <sql>select to_char(c.fecha,'YYYY-MM-DD HH24:MI') as fecha, c.usuario, c.herramienta, c.resultado from seg.consumos_mcp c where c.empr_id = cast(:empr_id as integer) and c.periodo_id = cast(:periodo_id as integer) order by c.fecha</sql>
+      <result outputType="json">{"detalle":{"consumo":[{"fecha":"$fecha","usuario":"$usuario","herramienta":"$herramienta","resultado":"$resultado"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="periodo_id" sqlType="STRING"/>
+   </query>
+   <query id="getEmpresaCuotaPeriodos" useConfig="ToolsDataSource">
+      <sql>select cp.periodo_id, to_char(cp.inicio,'YYYY-MM-DD') as inicio, to_char(cp.fin,'YYYY-MM-DD') as fin, cp.cuota, cp.consumidas, coalesce(cp.bonificacion,0) as bonificacion, (select to_char(max(c.fecha),'YYYY-MM-DD HH24:MI') from seg.consumos_mcp c where c.periodo_id = cp.periodo_id and c.resultado = 'ok') as ultimo_ok from seg.cuota_periodos cp where cp.empr_id = cast(:empr_id as integer) order by cp.inicio desc limit 6</sql>
+      <result outputType="json">{"periodos":{"periodo":[{"periodo_id":"$periodo_id","inicio":"$inicio","fin":"$fin","cuota":"$cuota","consumidas":"$consumidas","bonificacion":"$bonificacion","ultimo_ok":"$ultimo_ok"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <query id="setCuotaRenovar" useConfig="ToolsDataSource">
+      <sql>select seg.renovar_cuotas((now() at time zone 'UTC')) as abiertos</sql>
+      <result outputType="json">{"respuesta":{"abiertos":"$abiertos"}}</result>
+   </query>
+   <query id="getCuotaAvisosPendientes" useConfig="ToolsDataSource">
+      <sql>select cp.periodo_id, cp.empr_id, e.nombre as empresa, cp.cuota, coalesce(cp.bonificacion,0) as bonificacion, cp.consumidas, cp.aviso_umbral, cp.aviso_total, to_char(cp.fin,'YYYY-MM-DD') as fin from seg.cuota_periodos cp join core.empresas e on e.empr_id = cp.empr_id where (cp.aviso_umbral = 'pendiente' or cp.aviso_total = 'pendiente') and (now() at time zone 'UTC') &gt;= cp.inicio and (now() at time zone 'UTC') &lt; cp.fin order by cp.empr_id</sql>
+      <result outputType="json">{"avisos":{"aviso":[{"periodo_id":"$periodo_id","empr_id":"$empr_id","empresa":"$empresa","cuota":"$cuota","bonificacion":"$bonificacion","consumidas":"$consumidas","aviso_umbral":"$aviso_umbral","aviso_total":"$aviso_total","fin":"$fin"}]}}</result>
+   </query>
+   <query id="setCuotaAvisoEnviado" useConfig="ToolsDataSource">
+      <sql>update seg.cuota_periodos set aviso_umbral = case when :tipo = 'umbral' then 'enviado' else aviso_umbral end, aviso_total = case when :tipo = 'total' then 'enviado' else aviso_total end where periodo_id = cast(:periodo_id as integer) returning 'ok' as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="periodo_id" sqlType="STRING"/>
+      <param name="tipo" sqlType="STRING"/>
+   </query>
+   <query id="setConsolaEmpresaCuotaBonificacion" useConfig="ToolsDataSource">
+      <sql>select seg.bonificar_cuota(cast(:empr_id as integer), cast(:cantidad as integer), :motivo, :quien) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="cantidad" sqlType="STRING"/>
+      <param name="motivo" sqlType="STRING"/>
+      <param name="quien" sqlType="STRING"/>
+   </query>
+   <resource method="POST" path="/cuota/consumir">
+      <call-query href="setConsumirCuota">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="email" query-param="email"/>
+         <with-param name="herramienta" query-param="herramienta"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/cuota">
+      <call-query href="getEmpresaCuota"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/cuota/detalle/{periodo_id}">
+      <call-query href="getEmpresaCuotaDetalle"><with-param name="empr_id" query-param="empr_id"/><with-param name="periodo_id" query-param="periodo_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/cuota/periodos">
+      <call-query href="getEmpresaCuotaPeriodos"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="POST" path="/cuota/renovar">
+      <call-query href="setCuotaRenovar"/>
+   </resource>
+   <resource method="GET" path="/cuota/avisos-pendientes">
+      <call-query href="getCuotaAvisosPendientes"/>
+   </resource>
+   <resource method="PUT" path="/cuota/aviso-enviado">
+      <call-query href="setCuotaAvisoEnviado"><with-param name="periodo_id" query-param="periodo_id"/><with-param name="tipo" query-param="tipo"/></call-query>
+   </resource>
+   <resource method="PUT" path="/consola/empresa/cuota/bonificacion">
+      <call-query href="setConsolaEmpresaCuotaBonificacion"><with-param name="empr_id" query-param="empr_id"/><with-param name="cantidad" query-param="cantidad"/><with-param name="motivo" query-param="motivo"/><with-param name="quien" query-param="quien"/></call-query>
    </resource>
 </data>
 

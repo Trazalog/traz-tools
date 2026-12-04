@@ -83,6 +83,22 @@
 		<li class="nav-item">
 			<a class="nav-link" href="<?php echo html_escape($adm_contexto['url_portal']); ?>" data-testid="adm-tools-mi-empresa" title="Ir al Portal de la empresa">🏢 Mi empresa</a>
 		</li>
+		<?php if ( ! empty($adm_contexto['cuota']) ): ?>
+		<?php
+			$adm_cuota = $adm_contexto['cuota'];
+			$adm_cuota_txt = '';
+			if ($adm_cuota['estado'] === 'ilimitado') {
+				$adm_cuota_txt = '🤖 '.$adm_cuota['consumidas'];
+			} elseif ($adm_cuota['estado'] !== 'sin_ia') {
+				$adm_cuota_txt = '🤖 '.$adm_cuota['consumidas'].'/'.$adm_cuota['total'];
+			}
+		?>
+		<?php if ($adm_cuota_txt !== ''): ?>
+		<li class="nav-item">
+			<a class="nav-link" href="<?php echo html_escape(rtrim($adm_contexto['url_portal'], '/').'/uso_ia'); ?>" data-testid="adm-tools-cuota" title="Consultas de IA del período"><?php echo html_escape($adm_cuota_txt); ?></a>
+		</li>
+		<?php endif; ?>
+		<?php endif; ?>
 		<?php endif; ?>
 		<?php if ( ! empty($adm_contexto['es_super'])): ?>
 		<li class="nav-item">

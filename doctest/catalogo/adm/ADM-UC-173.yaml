@@ -2,7 +2,8 @@ id: ADM-UC-173
 modulo: ADM
 titulo: Recibir el aviso de que se está acabando la cuota de IA
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-04
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -49,13 +50,13 @@ validaciones:
   - "Cada aviso se manda una sola vez por período, a todos los administradores"
   - "Un correo fallido se reintenta y no frena el consumo"
   - "Las empresas con IA ilimitada o sin IA no reciben avisos"
+  - "Si una bonificación sube el total después de mandar 'Usaste toda tu cuota de IA', no se vuelve a avisar: un aviso de cada tipo por período"
+  - "Se avisa solo a los administradores, no a la persona que consultó"
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), con nombres inventados"
-dudas:
-  - "RF-84 pide el correo 'al cruzar' el umbral, pero el portero de WSO2 y la base no mandan correos. Propuesta: la función de consumo marca el aviso y un proceso del módulo lo manda cada 5 minutos; el correo llega con hasta 5 minutos de demora. La alternativa (una secuencia de MI que mande el correo) es una API nueva que no despliega el script de despliegue."
-  - "Si con una bonificación el total sube después de haber mandado 'Usaste toda tu cuota de IA', ¿se vuelve a avisar al llegar al nuevo total? Propuesta: no, un aviso de cada tipo por período."
-  - "¿Se avisa también a la persona que consultó? RF-84 dice a los administradores. Propuesta: solo administradores; la persona ya ve el mensaje en Claude."
+dudas: []
 derivados: {}
 notas:
+  - "El correo 'al cruzar' el umbral lo manda un proceso del módulo cada 5 minutos (la función de consumo solo marca el aviso); llega con hasta 5 minutos de demora."
   - "Cubre CP-86 y CU-62."
   - "Los cuerpos de los correos son propuesta: la especificación solo da los asuntos."

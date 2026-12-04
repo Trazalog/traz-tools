@@ -2,7 +2,8 @@ id: ADM-UC-174
 modulo: ADM
 titulo: Regalar consultas de IA a una empresa
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-04
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -49,12 +50,13 @@ validaciones:
   - "Se suma al período en curso y la empresa bloqueada vuelve a tener consultas en el momento"
   - "Queda en la auditoría con cantidad y motivo, y se avisa a los administradores"
   - "La ficha y los listados de la Consola muestran el uso del período"
+  - "No hay tope para la bonificación; si supera la cuota del plan, se pide confirmación"
+  - "No se puede bonificar a una empresa con IA ilimitada ni sin IA (el formulario no aparece y el servidor lo rechaza)"
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), con nombres inventados"
-dudas:
-  - "¿Hay un tope para la bonificación? La especificación no lo dice. Propuesta: sin tope, con confirmación si supera la cuota del plan ('Vas a sumar más consultas que la cuota del plan. ¿Continuar?')."
-  - "¿Se puede bonificar a una empresa con IA ilimitada o sin IA? Propuesta: no; el formulario no aparece y el servidor lo rechaza con 'Esta empresa no tiene un tope de consultas.' para ilimitado y 'El plan de esta empresa no incluye IA.' para cuota 0."
-  - "¿El texto del correo a la administradora? Propuesta: asunto 'Trazalog te sumó <N> consultas de IA' y el motivo en el cuerpo."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-172-174-175.cuota.spec.ts
 notas:
+  - "El correo a la administradora: asunto 'Trazalog te sumó <N> consultas de IA' y el motivo en el cuerpo."
   - "Cubre CP-25 y la parte de uso de IA de RF-27 y CP-26 ('21 de 30 IA') que REQ-008 dejó para acá."
