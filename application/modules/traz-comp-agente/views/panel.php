@@ -146,6 +146,8 @@
 #agp-sonido-cfg { padding: 6px 12px; font-size: 12px; background: #f7f9fa; border-bottom: 1px solid #e5e5e5; }
 #agp-sonido-cfg[hidden] { display: none; }
 #agp-sonido-cfg label { display: block; font-weight: normal; margin: 2px 0; }
+/* Con iCheck la casilla destildada era un gris casi igual al fondo (prueba 2026-12-04, F49). */
+#agp-sonido-cfg .icheckbox_flat:not(.checked) { box-shadow: inset 0 0 0 2px #8a959c; border-radius: 3px; }
 /* Bloques plegables: sugerencias de Quirqui y lo de Kuntur. Pasando el mouse se abren;
    con un clic quedan fijos; otro clic los vuelve a plegar. */
 .agp-plegable { border-bottom: 1px solid #e5e5e5; }

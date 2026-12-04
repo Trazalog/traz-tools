@@ -82,6 +82,7 @@
 | H-38 | 🤖 **Las sugerencias decían «Quedan 10.0»** (F02) | ✅ 2026-12-03: «Quedan 10». Vuelto a probar en el navegador. Prueba: `test_las_sugerencias_escriben_las_cantidades_como_una_persona` | 🤖 |
 | H-39 | 🤖 **Al aceptar la práctica general, la respuesta quedaba vacía** (F12): Quirqui dio frecuencias y normas de memoria y el control de cifras lo bloqueó | ✅ 2026-12-03: la cuenta sin cifras ni normas de memoria (las busca en internet con cita o remite al fabricante). Vuelto a probar en el navegador el 2026-12-04. Prueba: `test_la_practica_general_se_cuenta_sin_cifras_de_memoria` | 🤖 |
 | H-40 | 🤖 **Al abrir Quirqui desde el menú «Agente Minero» y achicarlo con ⤡, el menú de la izquierda quedaba achicado** (F13/F48) | ✅ 2026-12-04: el panel recuerda cómo estaba el menú antes de agrandarse. Además el guion ya no dice «casi a todo el ancho»: agrandado llega hasta 960 píxeles (en una pantalla grande, la mitad) | 🤖 |
+| H-41 | 🤖 **Destildar un sonido no se guardaba ni pasaba el ícono a 🔇** (F49), y la casilla destildada casi no se veía | ✅ 2026-12-04: Tools le aplica iCheck a todas las casillas y avisa el cambio de otra forma; el panel escucha las dos. La casilla destildada tiene borde marcado. Vuelto a probar en el navegador, también después de recargar | 🤖 |
 
 ## Glosario
 
