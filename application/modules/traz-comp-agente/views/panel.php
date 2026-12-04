@@ -165,6 +165,11 @@
 .agp-pleg-tit.titila { animation: agp-titilar .7s ease-in-out 5; }
 @keyframes agp-titilar { 50% { background: #fff3cd; color: #8a6d3b; } }
 @media (prefers-reduced-motion: reduce) { .agp-pleg-tit.titila { animation: none; background: #fff3cd; } }
+/* Celular: los botones de las tarjetas, del tamaño de un dedo (prueba en navegador 2026-12-04, F47: 22 px de alto). */
+@media (max-width: 600px) {
+  .agp-plan-acciones, .agp-carga-acciones, .agp-fun-acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+  .agp-plan-acciones a, .agp-carga a, .agp-fun a, .agp-meta a { display: inline-block; min-height: 40px; line-height: 40px; padding: 0 8px; }
+}
 /* Tablas de las respuestas: se desplazan solas si no entran. */
 .agp-tabla-env { overflow-x: auto; margin: 4px 0; }
 .agp-tabla { border-collapse: collapse; font-size: 12px; min-width: 100%; }

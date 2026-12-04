@@ -226,7 +226,7 @@ flowchart LR
 |---|---|---|---|
 | F43 | 👤 `operario.minero`: abrí el panel | **Solo Quirqui**: no hay pestaña Kuntur | |
 | F44 🆕 | 👤 `operario.minero`: menú **Agente Minero** | Abre el panel. **No hay** «Feedback del agente» ni «Capturar conocimiento» en ningún lado (antes los veía, H-1 y H-3) | |
-| F45 🆕 | 👤 `experto.minero` (Juan Pérez, experto **del cliente**): mirá el menú | Ve lo mismo que un usuario común: **nada de Faustino**. Desde esta ronda, Faustino es solo para los expertos de Trazalog (H-18) | |
+| F45 🆕 | 👤 `experto.minero` (Juan Pérez, experto **del cliente**): mirá el menú | **Nada de Faustino**: ni Capturar conocimiento, ni validación, ni curaduría. El resto del menú (por ejemplo «Configuración») depende del rol «Experto» de la empresa, no del agente. Desde esta ronda, Faustino es solo para los expertos de Trazalog (H-18) | |
 | F46 | 👤 `admin.electrica`: en Quirqui, `¿Qué órdenes de trabajo están abiertas?` | **Ninguna**: no ve las de la minera | |
 
 ### 🅹 Bloque J · En el celular (5 minutos)
