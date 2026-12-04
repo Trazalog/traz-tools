@@ -2,7 +2,8 @@ id: ADM-UC-191
 modulo: ADM
 titulo: Avisarle al administrador que me interesa una funcionalidad
 perfil: Supervisor
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-04
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -57,10 +58,9 @@ validaciones:
   - "Solo se acepta para funcionalidades que la vista mostraría"
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), con nombres inventados; fecha de hoy jueves 29/10/2026"
-dudas:
-  - "La especificación deja abierta la pregunta '¿Me interesa lo puede tocar cualquier rol?' (01 §10, pregunta 2). Propuesta: sí, cualquier persona con membresía activa en la empresa."
-  - "¿'Ya avisaste' es para siempre? Si la empresa pasa a un plan con la funcionalidad y después vuelve a bajar, la persona no podría volver a avisar. Propuesta: para siempre en esta versión; se puede volver a avisar después de 90 días si Rodolfo lo prefiere."
-  - "El mensaje de error de correo dice que el administrador lo ve 'en el catálogo de intereses', pero el contador solo lo ve el superusuario (REQ-005). Propuesta: cambiar el texto a 'Guardamos tu aviso, pero no pudimos mandar el correo.' o sumar en Funcionalidades del Portal cuántas personas pidieron cada una (fuera de E9)."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-191.interes.spec.ts
 notas:
   - "Cubre CP-93 y RF-92."
+  - "Dudas resueltas y aprobadas el 2026-12-04; el detalle de cada resolución está en el plan de REQ-012, sección 'Dudas resueltas'."
