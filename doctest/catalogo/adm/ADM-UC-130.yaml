@@ -3,6 +3,7 @@ modulo: ADM
 titulo: Armar un menÃƒÂº para la empresa
 perfil: Administrador
 estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -80,12 +81,4 @@ validaciones:
   - "Cada alta, cambio, copia y baja queda en la auditorÃƒÂ­a"
 datos_prueba:
   empresa: "empresa de prueba con funcionalidades activas cargadas (M-4 o a mano) y planes de REQ-005"
-dudas:
-  - "Borrar un menÃƒÂº que tiene roles o personas asignadas: la especificaciÃƒÂ³n pide la baja pero no quÃƒÂ© pasa con quienes lo ven. Propuesta: aviso 'Lo ven N personas. Si lo borrÃƒÂ¡s, pasan a ver el menÃƒÂº de su rol o el predeterminado. Ã‚Â¿Continuar?', se quitan sus asignaciones y la baja es lÃƒÂ³gica."
-  - "Ã‚Â¿El ÃƒÂ­cono de un grupo se elige de core.iconos, como las opciones del catÃƒÂ¡logo? La maqueta muestra emojis. Propuesta: de core.iconos, igual que el catÃƒÂ¡logo (REQ-005)."
-  - "Ã‚Â¿Una misma funcionalidad puede estar dos veces en un menÃƒÂº (en dos grupos)? Propuesta: no; el panel la marca como ya usada y el servidor lo rechaza."
-  - "El enlace 'Lo que trae tu plan Ã¢â€ â€™' lleva a Mi empresa Ã¢â€ â€™ Plan, que llega con REQ-010. Propuesta: hasta entonces lleva a Funcionalidades."
-derivados: {}
-notas:
-  - "Cubre CP-60, CP-61, CP-62, CP-63, CP-68 y la parte de CP-53 sobre el constructor (las herramientas de IA no estÃƒÂ¡n en el panel)."
-  - "Lo que se arma acÃƒÂ¡ no se ve todavÃƒÂ­a en el menÃƒÂº de Tools: se ve con 'Ver comoÃ¢â‚¬Â¦' (ADM-UC-132)."
+dudas: []

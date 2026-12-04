@@ -56,4 +56,20 @@ test.describe('@adm @ADM-UC-150 Comparativa de planes', () => {
     expect([200, 302, 303, 401]).toContain(respuesta.status());
     await contexto.close();
   });
+
+  test('la ventana avisa qué se gana y qué se deja al bajar de plan', async ({ paginaEmpresa1 }) => {
+    const plan = new PlanPage(paginaEmpresa1);
+    await plan.abrir();
+
+    const botones = plan.comparativa.locator('[data-testid^="adm-plan-pedir-"]');
+    if (await botones.count() === 0) {
+      test.skip(true, 'No hay planes para pedir.');
+    }
+
+    await botones.first().click();
+
+    await expect(plan.modal).toBeVisible();
+    await expect(plan.modal.locator('[data-testid="adm-plan-modal-ganas"]')).toContainText('Ganás');
+    await expect(plan.modal.locator('[data-testid="adm-plan-modal-dejas"]')).toHaveCount(1);
+  });
 });

@@ -3,6 +3,7 @@ modulo: ADM
 titulo: Ver el menÃƒÂº que le toca a cada persona
 perfil: Administrador
 estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -64,10 +65,4 @@ validaciones:
   - "El servicio toma la persona de la sesiÃƒÂ³n y sin sesiÃƒÂ³n responde 401"
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md Ã‚Â§1), MinTest_SJ, con nombres inventados"
-dudas:
-  - "R3 dice que el predeterminado respeta la jerarquÃƒÂ­a del catÃƒÂ¡logo y RF-61 que va en el orden de Funcionalidades. Propuesta: grupos = opciones raÃƒÂ­z en el orden del catÃƒÂ¡logo; dentro de cada una, las activas en el orden de Funcionalidades y las de otro plan a continuaciÃƒÂ³n de la opciÃƒÂ³n que las precede en el catÃƒÂ¡logo."
-  - "La vista de presentaciÃƒÂ³n de una opciÃƒÂ³n de otro plan es REQ-012. Propuesta: el servicio ya devuelve su direcciÃƒÂ³n (traz-comp-adm/presentacion/<mÃƒÂ³dulo>/<opciÃƒÂ³n>) y en 'Ver comoÃ¢â‚¬Â¦' la opciÃƒÂ³n sombreada no se puede tocar hasta REQ-012."
-  - "En un menÃƒÂº custom, Ã‚Â¿una opciÃƒÂ³n de otro plan que el administrador agregÃƒÂ³ cuando estaba en el plan queda en su lugar sombreada (otro_plan) o se oculta? R3 dice que queda; RF-51 dice que lo apagado se oculta. Propuesta: lo de otro plan queda sombreado en su lugar; lo apagado (sin activar) se oculta."
-derivados: {}
-notas:
-  - "Cubre CP-64, CP-65, CP-67 contra el servicio, y la parte de menÃƒÂº de CP-15 y CP-53. Que la barra lateral de Tools lo dibuje es ADM-UC-135 (decisiÃƒÂ³n de Rodolfo: entra en REQ-009)."
+dudas: []
