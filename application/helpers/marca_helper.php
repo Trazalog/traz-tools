@@ -224,6 +224,23 @@ if (!function_exists('marca_atributo_body')) {
     }
 }
 
+if (!function_exists('marca_version')) {
+    /**
+     * Sufijo "?v=<fecha del archivo>" para que el navegador vuelva a bajar la
+     * hoja de estilos o el código de la marca cuando cambian (si no, sigue
+     * usando la copia vieja que guardó). Ruta relativa a la carpeta de la app.
+     */
+    function marca_version($ruta)
+    {
+        $raiz = defined('FCPATH') ? FCPATH : '';
+        $archivo = $raiz . $ruta;
+        if ($ruta === '' || !is_file($archivo)) {
+            return '';
+        }
+        return '?v=' . filemtime($archivo);
+    }
+}
+
 if (!function_exists('marca_head')) {
     /**
      * Etiquetas extra para el <head>: ícono de pestaña y hoja de estilos de la
@@ -244,7 +261,7 @@ if (!function_exists('marca_head')) {
         }
         $css = marca('css', '');
         if ($css !== '') {
-            $html .= '<link rel="stylesheet" href="' . htmlspecialchars($base . $css, ENT_QUOTES, 'UTF-8') . '">' . "\n";
+            $html .= '<link rel="stylesheet" href="' . htmlspecialchars($base . $css . marca_version($css), ENT_QUOTES, 'UTF-8') . '">' . "\n";
         }
         return $html;
     }
