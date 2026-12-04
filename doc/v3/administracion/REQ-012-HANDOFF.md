@@ -152,7 +152,11 @@ con el permiso correspondiente, hay que volver a correr los dos comandos.
   bloqueada en este entorno por el sandbox de Windows (`browserType.launch: spawn EPERM`), no por
   las pruebas.
 - **Pendiente:** correr `npm run doctest -- --entorno local` fuera del sandbox y publicar la
-  corrida; abrir los PR (el del módulo primero).
+  corrida; hacer el push de las dos ramas y abrir los PR (el del módulo primero).
+- **Push bloqueado en este entorno:** `git push` falla con
+  `schannel: AcquireCredentialsHandle failed: SEC_E_NO_CREDENTIALS`; no hay credenciales de GitHub
+  configuradas (tampoco está `gh`). Los commits quedan locales y hay que empujarlos desde una
+  máquina con credenciales.
 
 
 

@@ -220,8 +220,9 @@ flowchart TD
 
 ### Tarea 10 — Cierre: revisar, mover el puntero y abrir los PR
 
-- **Estado:** **commits y push hechos el 2026-12-04** en las ramas `feature/req-012-visibilidad` de
-  los dos repos; falta correr DocTest fuera del sandbox y abrir los PR.
+- **Estado:** **commits hechos el 2026-12-04** en las ramas `feature/req-012-visibilidad` de los dos
+  repos; **push y PR pendientes**: este entorno no tiene credenciales de GitHub
+  (`schannel: SEC_E_NO_CREDENTIALS`). Falta además correr DocTest fuera del sandbox.
 - **Qué hace:** secretos, `phpcs` PHP 5.6, `./mvnw clean install`, `validate:catalog`, última corrida
   DocTest, mover el puntero del submódulo y abrir los PR (módulo primero, después `traz-tools`) con
   enlace cruzado; completar la descripción con los resultados reales. Aviso para el despliegue: el
