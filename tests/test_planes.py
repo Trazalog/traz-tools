@@ -230,6 +230,8 @@ async def test_si_se_bloquea_solo_el_texto_la_tarjeta_del_plan_vuelve_con_el_rei
     assert len(res.propuestas_plan) == 1, res.incidentes
     aviso = llm.llamadas_chat[-1]["mensajes"][-1]["content"]
     assert "no los vuelvas a proponer" in aviso
+    # Prueba en navegador 2026-12-04 (F35): el reintento decía «la tarjeta está lista de nuevo».
+    assert "sin «de nuevo»" in aviso
 
 
 async def test_si_el_plan_se_cae_la_respuesta_lo_dice_en_vez_de_hablar_de_una_tarjeta(con, monkeypatch, llm_falso):

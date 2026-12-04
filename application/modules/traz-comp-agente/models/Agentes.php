@@ -11,8 +11,10 @@
  */
 class Agentes extends CI_Model
 {
-    /** Una consulta puede tardar: el modelo razona y quizas consulta tools. */
-    const TIMEOUT_CONSULTA = 120;
+    /** Una consulta puede tardar: el modelo razona y quizas consulta tools. Un plan de
+     *  accion con reintento tardo 135 s y el panel decia "no esta disponible" aunque el
+     *  motor termino (prueba en navegador 2026-12-04, F35). */
+    const TIMEOUT_CONSULTA = 180;
 
     public function __construct()
     {

@@ -452,7 +452,8 @@ class Orquestador:
                                          "está lista sin proponerla. ")
                         mensajes.append({"role": "assistant", "content": texto})
                         mensajes.append({"role": "system", "content":
-                            "Esa respuesta no se le mostró al usuario: tiene cifras que no aparecen tal cual "
+                            "Esa respuesta no se le mostró al usuario (no la vio: escribí la respuesta completa, "
+                            "sin «de nuevo» ni «otra vez»). Tiene cifras que no aparecen tal cual "
                             f"en los datos ({', '.join(map(str, cifras)) or 'ver arriba'}). Reescribila sin esas "
                             "cifras y sin cuentas propias (sumas, totales, promedios): nombrá cada valor como vino "
                             "de las herramientas. " + (tarjetas or "Las tarjetas que propusiste en esta respuesta tampoco se "
