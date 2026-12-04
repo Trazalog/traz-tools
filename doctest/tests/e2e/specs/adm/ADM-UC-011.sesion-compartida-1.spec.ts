@@ -10,7 +10,10 @@ import { expect, test, credenciales } from '../../fixtures/auth.ts';
 import { requerirUrlDeApp, urlDnato } from '../../config/apps.ts';
 import { LoginAdmPage } from '../../pages/adm/LoginAdmPage.ts';
 
-const BASE_TOOLS = requerirUrlDeApp('tools').replace(/\/$/, '');
+// La dirección se lee dentro de cada prueba: al cargar el archivo todavía no hay entorno.
+function baseTools(): string {
+  return requerirUrlDeApp('tools').replace(/\/$/, '');
+}
 
 test.describe('@adm @ADM-UC-011 Ingresar por el módulo y seguir en DNATO', () => {
   test('@smoke la sesión abierta por la copia sirve en DNATO', async ({ browser }) => {
@@ -45,7 +48,7 @@ test.describe('@adm @ADM-UC-011 Ingresar por el módulo y seguir en DNATO', () =
     await pagina.waitForLoadState('domcontentloaded');
 
     // Sale por la copia.
-    await pagina.goto(`${BASE_TOOLS}/traz-comp-adm/main/logout`);
+    await pagina.goto(`${baseTools()}/traz-comp-adm/main/logout`);
     await pagina.waitForLoadState('domcontentloaded');
 
     // DNATO ya no reconoce la sesión: manda al ingreso.
