@@ -545,7 +545,7 @@ window.MARCA = <?php echo json_encode(array(
     'logo_impresos' => marca('logo_impresos', '') === '' ? '' : base_url() . marca('logo_impresos', ''),
 )) ?>;
 </script>
-<script src="<?php echo base_url() . marca('js', 'lib/marcas/marca.js') ?>"></script>
+<script src="<?php echo base_url() . marca('js', 'lib/marcas/marca.js') . marca_version(marca('js', 'lib/marcas/marca.js')) ?>"></script>
 <?php endif; ?>
 </body>
 

@@ -86,6 +86,19 @@ body[data-marca="pirkai"] .panel-primary {
 body[data-marca="pirkai"] .box.box-primary {
     border-top-color: var(--marca-primario) !important;
 }
+/* lib/dist/css/AdminLTE.min.css de Trazalog está retocado: pinta de rojo el
+ * título de las cajas (.box-header.with-border, p. ej. "Stock") y la clase
+ * .bg-blue (encabezados de ventanas emergentes). Visto en la prueba local
+ * del 2026-12-04. */
+body[data-marca="pirkai"] .box-header.with-border {
+    background-color: var(--marca-primario) !important;
+}
+body[data-marca="pirkai"] .bg-blue {
+    background-color: var(--marca-primario) !important;
+}
+body[data-marca="pirkai"] .todo-list > li .tools {
+    color: var(--marca-primario);
+}
 
 /* ---------- Acentos de marca escritos a mano en pantallas (#dd4b39) ----------
  * Censo de develop (2026-11-26): líneas divisorias de títulos (border-bottom /
@@ -100,4 +113,15 @@ body[data-marca="pirkai"] [style*="background-color:#dd4b39" i],
 body[data-marca="pirkai"] [style*="background: #dd4b39" i],
 body[data-marca="pirkai"] [style*="background:#dd4b39" i] {
     background-color: var(--marca-primario) !important;
+}
+
+/* ---------- Tablero del administrador (views/dashboard/admin_dashboard.php) ----------
+ * Tiene su propio azul (--tz-brand) y un cartel de bienvenida con degradé azul. */
+body[data-marca="pirkai"] .tzdash {
+    --tz-brand: #C8622A;
+    --tz-brand-soft: #F6E7DD;
+}
+body[data-marca="pirkai"] .tzdash .tz-welcome {
+    background: linear-gradient(135deg, #2E3337 0%, #1C2023 100%) !important;
+    border-left: 4px solid var(--marca-primario) !important;
 }
