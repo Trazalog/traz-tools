@@ -1,6 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="180" height="40" viewBox="0 0 180 40" role="img" aria-label="pirkai.net">
-  <!-- PROVISORIO (REQ-019): reemplazar por el logo definitivo de Pirkai con el mismo nombre de archivo -->
-  <rect x="2" y="6" width="28" height="28" rx="7" fill="#ffffff"/>
-  <path d="M11 28V12h7a5 5 0 0 1 0 10h-7" fill="none" stroke="#0f766e" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="38" y="27" font-family="Source Sans Pro, Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#ffffff">pirkai<tspan font-weight="400" fill="#ccfbf1">.net</tspan></text>
+<!-- Logo Pirkai para fondo oscuro (barra superior). Armado con el isotipo de https://www.pirkai.net/ (pirkia-isotipo-negativo.svg) y su wordmark "pirk<ai>". Ese isotipo está marcado PROVISORIO en el sitio de Pirkai: reemplazar por el del kit oficial manteniendo este nombre de archivo. REQ-019 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 64" width="170" height="64" role="img" aria-label="Pirkai">
+  <g stroke-linejoin="round" stroke-width="2">
+    <polygon points="5,6 30,4 31,21 6,23" fill="#C9CCC6" stroke="#C9CCC6"/>
+    <polygon points="34,4 59,6 58,22 35,21" fill="#8E948D" stroke="#8E948D"/>
+    <polygon points="6,27 20,26 21,41 5,40" fill="#8E948D" stroke="#8E948D"/>
+    <polygon points="24,25 42,24 43,41 25,42" fill="#E0743A" stroke="#E0743A"/>
+    <polygon points="46,25 59,27 59,40 47,41" fill="#C9CCC6" stroke="#C9CCC6"/>
+    <polygon points="5,45 28,46 27,59 7,58" fill="#C9CCC6" stroke="#C9CCC6"/>
+    <polygon points="31,46 59,45 57,58 32,59" fill="#8E948D" stroke="#8E948D"/>
+  </g>
+  <text x="72" y="43" font-family="Sora, Helvetica, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="-0.5" fill="#FFFFFF">pirk<tspan fill="#E0743A">ai</tspan></text>
 </svg>

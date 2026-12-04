@@ -13,7 +13,7 @@ servidor. **No modifica nada**. No cubre el diseño del cambio ([ADR-015](../adr
 | Servidor | `vm-demo-trazalog`, IP interna 10.142.0.11, CentOS 7.9 | `vm-production-assetplanner-inst1`, IP interna 10.142.0.2, CentOS 7.9 |
 | Proyecto GCP | `trazasuite-cloud` | `trazasuite-cloud` |
 | Dominio de Trazalog hoy | `demo.cloudtrazalog.com` | `www.cloudtrazalog.com` |
-| Dominio Pirkai (propuesto) | `demo.pirkai.net` | `app.pirkai.net` |
+| Dominio Pirkai | `demo.pirkai.net` (primero) | `app.pirkai.net` (después de verificar DEMO) |
 
 ## Orden de todas las guías
 

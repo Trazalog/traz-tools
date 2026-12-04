@@ -130,7 +130,7 @@ logo, nombre y colores sobre el mismo código y los mismos datos
 
 | Ambiente | Dominio de marca | Estado (2026-11-26) |
 |---|---|---|
-| DEMO | `demo.pirkai.net` | Propuesto; sin registro de dominio todavía |
+| DEMO | `demo.pirkai.net` | Confirmado (2026-12-04), se habilita primero; sin registro de dominio todavía |
 | Producción | `app.pirkai.net` | Propuesto; sin registro de dominio todavía |
 
 Puesta en marcha y operación: guías [`pirkai-00`](pirkai-00-relevamiento-servidor.md) a
