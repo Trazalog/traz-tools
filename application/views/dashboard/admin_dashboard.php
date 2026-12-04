@@ -13,7 +13,7 @@
   color:var(--tz-slate);font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:4px 2px 18px;}
 .tzdash *{box-sizing:border-box;}
 .tzdash [hidden]{display:none !important;}
-.tzdash .tz-hero{display:grid;grid-template-columns:1.4fr .9fr;gap:16px;margin-bottom:16px;}
+.tzdash .tz-hero{display:grid;grid-template-columns:1.4fr .9fr;gap:16px;margin-bottom:16px;clear:both;} /* celular: el encabezado de Tools flota y corría esta fila (prueba 2026-12-04, F47) */
 @media(max-width:900px){.tzdash .tz-hero{grid-template-columns:1fr;}}
 .tzdash .tz-card{background:var(--tz-card);border:1px solid var(--tz-border);border-radius:14px;
   box-shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);}
@@ -64,7 +64,7 @@
   color:var(--tz-muted);margin:6px 4px 12px;}
 .tzdash .tz-kpis{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;}
 .tzdash .tz-kpi-col{grid-column:span 6;min-width:0;}
-@media(max-width:900px){.tzdash .tz-kpi-col{grid-column:1 / -1;}}
+@media(max-width:900px){.tzdash .tz-kpi-col{grid-column:1 / -1 !important;}} /* gana al ancho elegido por el usuario (style en línea): en el celular quedaban dos por fila (prueba 2026-12-04, F47) */
 .tzdash .tz-kpi{position:relative;overflow:hidden;}
 .tzdash .tz-kpi .tz-kpi-head{display:flex;align-items:center;gap:8px;padding:14px 16px 10px;}
 .tzdash .tz-kpi .tz-kpi-accent{width:4px;align-self:stretch;border-radius:3px;}

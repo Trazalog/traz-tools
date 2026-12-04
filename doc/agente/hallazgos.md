@@ -106,6 +106,7 @@
 | H-62 | 🤖 **La carga de la planilla terminaba en «No tengo ese dato confirmado» y sin tarjetas** (F41): el control de cifras tomaba «filas 2-4» y «filas 5-6» como datos sin fuente y frenó los dos intentos | ✅ 2026-12-04: las posiciones en una planilla («fila 3», «filas 2-4», «columna 5») no se controlan, igual que los números de una lista. Un dato al lado sigue controlado. Prueba automática nueva | 🤖 |
 | H-63 | 🤖 **La tarjeta de la carga masiva mostraba un dato crudo de programación**: «tipo ← {'2': 'EPP', '3': 'EPP', …}» (F41) | ✅ 2026-12-04: «tipo: EPP en las filas 2, 3 y 4; Insumo en las filas 5 y 6», y el mapeo con palabras («código», «unidad medida»). Prueba automática nueva | 🤖 |
 | H-64 | 📱 **En el celular, los botones de las tarjetas eran chicos para un dedo** (F47): «Aceptar», «Pedir cambios» y «Cargar» medían 22 píxeles de alto | ✅ 2026-12-04: en pantallas angostas miden 40 píxeles y se separan entre sí | 📱 |
+| H-65 | 📱 **El Tablero en el celular** (F47): la primera fila (saludo y empresa) quedaba corrida a la derecha, porque el encabezado de Tools flota encima. Y los indicadores seguían de a dos por fila, con los textos cortados | ✅ 2026-12-04: solo en la vista del Tablero, sin tocar el encabezado. La primera fila usa todo el ancho y en el celular va un indicador por fila | 📱 |
 
 ## Glosario
 
