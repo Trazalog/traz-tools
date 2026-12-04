@@ -269,6 +269,11 @@ def sembrar_tools() -> tuple[dict[str, int], int]:
         if k:
             c.execute("UPDATE tst.hitos SET eliminado = true WHERE petr_id = ANY(%s)", ([f[0] for f in k],))
             print(f"  {EMPRESA_MINERA}: {len(k)} pedidos de trabajo de planes de Kuntur marcados como eliminados")
+        # El cliente de los pedidos de los planes (F37) no tenía domicilio y Pedidos Trabajo
+        # mostraba «null» (H-58). Es el único de DEV sin domicilio (el alta lo pide): se le
+        # carga uno inventado, en vez de tocar la pantalla del núcleo.
+        c.execute("""UPDATE core.clientes SET dir_entrega = 'Ruta 40 km 3200, Calingasta, San Juan'
+                      WHERE empr_id = %s AND (dir_entrega IS NULL OR dir_entrega = '')""", (EMPRESA_MINERA,))
         # Las metas que se cargaron en una vuelta anterior (F33), de las dos empresas de prueba.
         m = c.execute("DELETE FROM kpi.objetivos WHERE empr_id IN (%s, %s)", (EMPRESA_MINERA, empr_nueva)).rowcount
         if m:
@@ -446,6 +451,14 @@ def sembrar_mantenimiento() -> None:
         sys.exit(f"falló la carga en AssetPlanner:\n{r.stderr[-800:]}")
     print(f"  {len(equipos)} equipos y {len(fallas)} órdenes "
           f"({sum(f[3] == 'S' for f in fallas)} abiertas; 3 fallas de la chancadora primaria en 50 días)")
+
+    # Los indicadores del Tablero los recalcula una tarea programada del servidor de DEV
+    # (crontab, `select kpi.correr()` cada 5 minutos). Desde el 13/11/2026 no corre (H-51):
+    # se recalculan acá para que la ronda arranque con los datos sembrados recién.
+    with tools() as c:
+        c.execute("SELECT kpi.correr()")
+        cuando = c.execute("SELECT max(calculado_en) FROM kpi.cache WHERE empr_id = %s", (EMPRESA_MINERA,)).fetchone()[0]
+    print(f"  indicadores recalculados ({cuando:%d/%m %H:%M})")
 
 
 # ------------------------------------------------------------------ chequeo
