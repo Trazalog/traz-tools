@@ -80,7 +80,8 @@
 | H-36 | 🤖 **Quirqui no podía repetir cifras de una respuesta suya anterior** (F07): citó «punto de pedido 100, faltan 90» de la tabla de F06 y el control lo bloqueó | ✅ 2026-12-03: lo ya dicho en la charla (que pasó el control al mostrarse) vale como fuente. Vuelto a probar en el navegador. Prueba: `test_las_cifras_de_la_charla_anterior_valen_como_fuente` | 🤖 |
 | H-37 | 🤖 **Los lotes «sin vencimiento» aparecían como «fecha 3000-12-31, placeholder»** (F05) | ✅ 2026-12-03: esos lotes no le llegan a la IA. Vuelto a probar en el navegador. Prueba: `test_los_lotes_sin_vencimiento_no_llegan_a_la_ia` | 🤖 |
 | H-38 | 🤖 **Las sugerencias decían «Quedan 10.0»** (F02) | ✅ 2026-12-03: «Quedan 10». Vuelto a probar en el navegador. Prueba: `test_las_sugerencias_escriben_las_cantidades_como_una_persona` | 🤖 |
-| H-39 | 🤖 **Al aceptar la práctica general, la respuesta quedaba vacía** (F12): Quirqui dio frecuencias y normas de memoria y el control de cifras lo bloqueó | 🟡 2026-12-03: la cuenta sin cifras ni normas de memoria (las busca en internet con cita o remite al fabricante). Falta volver a probarlo en el navegador (se cayó la VPN). Prueba: `test_la_practica_general_se_cuenta_sin_cifras_de_memoria` | 🤖 |
+| H-39 | 🤖 **Al aceptar la práctica general, la respuesta quedaba vacía** (F12): Quirqui dio frecuencias y normas de memoria y el control de cifras lo bloqueó | ✅ 2026-12-03: la cuenta sin cifras ni normas de memoria (las busca en internet con cita o remite al fabricante). Vuelto a probar en el navegador el 2026-12-04. Prueba: `test_la_practica_general_se_cuenta_sin_cifras_de_memoria` | 🤖 |
+| H-40 | 🤖 **Al abrir Quirqui desde el menú «Agente Minero» y achicarlo con ⤡, el menú de la izquierda quedaba achicado** (F13/F48) | ✅ 2026-12-04: el panel recuerda cómo estaba el menú antes de agrandarse. Además el guion ya no dice «casi a todo el ancho»: agrandado llega hasta 960 píxeles (en una pantalla grande, la mitad) | 🤖 |
 
 ## Glosario
 

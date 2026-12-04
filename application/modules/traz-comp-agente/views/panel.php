@@ -401,7 +401,9 @@
     var ANCHO = 'tzag-ancho', menuYaAchicado = null;
     function menuChico(si) {
         var $b = $('body');
-        if (si) { menuYaAchicado = $b.hasClass('sidebar-collapse'); $b.addClass('sidebar-collapse'); }
+        // Se anota cómo estaba solo la primera vez: abrir agrandado desde el menú pasaba dos
+        // veces por acá y la segunda lo veía ya achicado (prueba en navegador 2026-12-04, F48).
+        if (si) { if (menuYaAchicado === null) { menuYaAchicado = $b.hasClass('sidebar-collapse'); } $b.addClass('sidebar-collapse'); }
         else if (menuYaAchicado === false) { $b.removeClass('sidebar-collapse'); menuYaAchicado = null; }
     }
     try { var w = parseInt(localStorage.getItem(ANCHO), 10); if (w >= 320) { $panel.css('width', w + 'px'); } } catch (e) {}
