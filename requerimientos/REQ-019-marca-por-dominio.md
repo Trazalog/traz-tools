@@ -11,7 +11,7 @@ de agentes (MCP), que siguen con Trazalog. Las tareas de servidor y dominio est�
 
 | Campo | Valor |
 |---|---|
-| Estado | **Etapa A construida**, en pedido de cambio (PR) en `traz-tools` y `traz-comp-dnato`, rama `feat/marca-por-dominio-pirkai` desde `develop`. Falta: aprobación del análisis de impacto, prueba en DEMO y logo/colores definitivos |
+| Estado | **Etapa A construida**, en pedido de cambio (PR) en `traz-tools` (#690) y `traz-comp-dnato` (#53), rama `feat/marca-por-dominio-pirkai` desde `develop`. Análisis de impacto aprobado (2026-12-04). Logo y colores tomados de `https://www.pirkai.net/`. Falta: unir, desplegar y probar en DEMO con `demo.pirkai.net` (guías 00 a 05) |
 | Origen | Backlog v3: "Acceso al sistema via Pirkai y logo" (CORE, v3.2). Pedido de Rodolfo del 2026-11-26 |
 | Decisión de arquitectura | [ADR-015](../doc/adr/ADR-015-marca-por-dominio.md) |
 | Análisis de impacto | [`doc/analisis/impacto-marca-por-dominio.md`](../doc/analisis/impacto-marca-por-dominio.md) |
@@ -33,7 +33,7 @@ Decisiones que tomó al pedirlo (2026-11-26):
 | Tema | Decisión |
 |---|---|
 | Base de código | `develop` (v3.0.0.4), que es lo que corre en DEMO |
-| Dirección | Subdominio: `app.pirkai.net` en producción. Para DEMO se propone `demo.pirkai.net` (supuesto, a confirmar) |
+| Dirección | Subdominio: `app.pirkai.net` en producción y `demo.pirkai.net` en DEMO (confirmado 2026-12-04). Primero se hace andar DEMO |
 | Dominio | `pirkai.net` ya está comprado y lo administra Rodolfo |
 | Alcance | Tools + ingreso/registración (DNATO). Afuera: AssetPlanner, mails, ayuda, agentes |
 
@@ -71,7 +71,7 @@ flowchart LR
 | `application/controllers/Dash.php` | Logo y texto de la barra superior, y logo del tablero del administrador, según la marca |
 | `application/config/constants.php` | `DNATO` envuelto con `marca_url_host()` (en los servidores se hace a mano: guía 04) |
 | `application/config/config.php` | `base_url` detecta `https` (en los servidores, solo si hace falta: guías 00 y 04) |
-| `lib/marcas/marca.js`, `lib/marcas/pirkai/*` | Nuevos. Hoja de estilos, logos (barra y fondo claro), ícono y manifest **provisorios** |
+| `lib/marcas/marca.js`, `lib/marcas/pirkai/*` | Nuevos. Hoja de estilos, logos (barra y fondo claro), ícono y manifest, con logo y colores de `https://www.pirkai.net/` |
 
 **`traz-comp-dnato`**
 
@@ -83,7 +83,7 @@ flowchart LR
 | `application/config/jwt.php` | El emisor de tokens no cambia si se entra por otro dominio |
 | `application/views/header.php` | Hoja de estilos, ícono y `data-marca` |
 | `login.php`, `login_empresa.php`, `forgot.php`, `reset_password.php`, `reset-pass-info.php`, `register.php`, `formulario_page.php`, `crear_empresa_page.php`, `complete_password.php`, `bienvenida_page.php`, `register_success.php`, `registro_completo.php`, `footer.php`, `navbar.php` | Textos "Trazalog", logos y link del pie según la marca |
-| `public/marcas/pirkai/*` | Nuevos. Hoja de estilos, logos e ícono **provisorios** |
+| `public/marcas/pirkai/*` | Nuevos. Hoja de estilos, logos e ícono, con logo y colores de `https://www.pirkai.net/` |
 
 ## Qué queda con Trazalog (Etapa B y fuera de alcance)
 
@@ -105,17 +105,32 @@ flowchart LR
   apunta al dominio de Trazalog (usa `DS` sin transformar, a propósito).
 - **Entradas del menú con dirección absoluta** (por ejemplo, a AssetPlanner) llevan al dominio que tengan
   cargado en la base.
-- **Con logo y colores provisorios** hasta que Rodolfo pase los definitivos (ver Pendientes).
+- **Logo y colores**: salen del sitio `https://www.pirkai.net/` (ver "Logo y colores"). El propio sitio marca su isotipo como provisorio; cuando Pirkai publique el kit oficial se reemplazan los archivos sin tocar código.
 
-## Pendientes de Rodolfo
+## Logo y colores
 
-1. Logo definitivo de Pirkai: versión para fondo oscuro (barra superior) y para fondo blanco
-   (impresiones, ingreso), más el ícono de la pestaña. Se reemplazan los archivos con el mismo nombre.
-2. Paleta de colores (primario, oscuro, fondo del menú). Se cambian las variables al principio de los dos
-   `marca.css`.
-3. Razón social y link del pie bajo Pirkai (hoy: "pirkai.net" y `https://pirkai.net/`).
-4. Confirmar `demo.pirkai.net` para DEMO.
-5. Aprobar el análisis de impacto.
+Por indicación de Rodolfo (2026-12-04) salen del sitio de Pirkai, `https://www.pirkai.net/`:
+
+| Qué | Origen en el sitio | Uso |
+|---|---|---|
+| Isotipo (bloques de piedra con el centro cobre) | `assets/logo/pirkia-isotipo-negativo.svg` y `pirkia-isotipo-color.svg` | Armado con la palabra "pirk**ai**" (el "ai" en cobre), igual que el encabezado del sitio: `logo.svg` (fondo oscuro, barra) y `logo-impresos.svg` (fondo claro: ingreso, impresiones, tablero) |
+| Ícono de la aplicación | `assets/logo/pirkia-icono-app.svg` | `favicon.svg` |
+| Paleta | Variables `--pk-*` de `assets/css/pirkia.css` | Cobre `#C8622A` (activos, paneles, botones), grafito `#2E3337` (barra), noche `#1C2023` (fondo del logo y paneles del ingreso), tinta `#1F2326` (menú lateral), piedra clara `#C9CCC6` (texto del menú) |
+
+- Los logos horizontales que el sitio nombra (`pirkia-horizontal-*.svg`) no están publicados (dan 404); por eso
+  se armó el logo con el isotipo y la palabra.
+- El sitio marca sus propios logos como "PROVISORIO: reemplazar por el archivo oficial del kit". Cuando llegue
+  ese kit, se reemplazan los archivos de `lib/marcas/pirkai/` y `public/marcas/pirkai/` con el mismo nombre
+  (guía 06, sección 3).
+- No se cambió la tipografía del sistema (el sitio usa Sora e IBM Plex Sans): cambiarla mueve el tamaño de
+  textos en todas las pantallas y queda para la Etapa B si se pide.
+
+## Decisiones de Rodolfo (2026-12-04)
+
+1. Análisis de impacto **aprobado**.
+2. Logo y colores: tomarlos de `https://www.pirkai.net/`.
+3. `demo.pirkai.net` para DEMO; primero se hace andar DEMO.
+4. Pie y texto legal quedan como están: "pirkai.net" y `https://pirkai.net/`.
 
 ## Guías de infraestructura
 

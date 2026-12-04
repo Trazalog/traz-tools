@@ -11,7 +11,7 @@ Lo aprueba Rodolfo antes de unir el pedido de cambio. **No** explica el diseño 
 |---|---|
 | Fecha | 2026-11-26 |
 | Ramas | `feat/marca-por-dominio-pirkai` en `traz-tools` y en `traz-comp-dnato`, desde `develop` |
-| Estado | Pendiente de aprobación de Rodolfo |
+| Estado | **Aprobado por Rodolfo el 2026-12-04** |
 
 ---
 

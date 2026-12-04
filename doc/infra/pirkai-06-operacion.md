@@ -62,6 +62,9 @@ correo (el de la guía 03, paso 2) unos 20 días antes de vencer si no se renov�
 
 ## 3. Cambiar el logo o los colores
 
+Hoy salen del sitio `https://www.pirkai.net/`, que marca su isotipo como provisorio. Cuando Pirkai
+publique su kit oficial de logos, se reemplazan así.
+
 No hace falta tocar código PHP. **Dónde:** repositorios, en una rama nueva y con pedido de cambio:
 
 | Qué | Archivos (mantener los nombres) |

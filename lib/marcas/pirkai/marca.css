@@ -4,8 +4,8 @@
  * Se carga SOLO cuando el usuario entra por un dominio de Pirkai
  * (application/config/marcas.php). Con el dominio de Trazalog no se carga.
  *
- * ⚠ Colores PROVISORIOS: elegidos sin definición del dueño del producto.
- *   Para cambiarlos alcanza con editar las variables de abajo.
+ * Colores: paleta oficial de https://www.pirkai.net/ (assets/css/pirkia.css,
+ * variables --pk-*). Para cambiarlos alcanza con editar las variables de abajo.
  *
  * Todas las reglas van bajo body[data-marca="pirkai"] para ganarle a los
  * estilos del skin de AdminLTE y a los bloques <style> de cada pantalla.
@@ -16,28 +16,32 @@
  */
 
 body[data-marca="pirkai"] {
-    --marca-primario: #0f766e;        /* barra superior, activos */
-    --marca-primario-oscuro: #115e59; /* logo, menú lateral */
-    --marca-primario-claro: #14b8a6;  /* realces */
-    --marca-lateral: #134e4a;         /* fondo del menú lateral */
-    --marca-lateral-sub: #0f3d3a;     /* submenús */
-    --marca-texto-lateral: #ccfbf1;
+    --marca-barra: #2E3337;           /* --pk-grafito: barra superior */
+    --marca-logo-fondo: #1C2023;      /* --pk-noche: fondo del logo */
+    --marca-primario: #C8622A;        /* --pk-cobre: activos, paneles, acentos */
+    --marca-primario-oscuro: #A44E1F; /* --pk-cobre-oscuro */
+    --marca-primario-claro: #E0743A;  /* --pk-cobre-claro */
+    --marca-lateral: #1F2326;         /* --pk-tinta: fondo del menú lateral */
+    --marca-lateral-sub: #171A1C;     /* submenús */
+    --marca-lateral-hover: #2E3337;   /* --pk-grafito */
+    --marca-texto-lateral: #C9CCC6;   /* --pk-piedra-clara */
 }
 
 /* ---------- Barra superior y logo ---------- */
 body[data-marca="pirkai"] .main-header .navbar,
 body[data-marca="pirkai"] .main-header li.user-header {
-    background-color: var(--marca-primario) !important;
+    background-color: var(--marca-barra) !important;
 }
 body[data-marca="pirkai"] .main-header .navbar .sidebar-toggle:hover,
 body[data-marca="pirkai"] .main-header .navbar .dropdown-menu li a:hover {
-    background-color: var(--marca-primario-oscuro) !important;
+    background-color: var(--marca-logo-fondo) !important;
 }
-body[data-marca="pirkai"] .main-header .logo {
-    background-color: var(--marca-primario-oscuro) !important;
-}
+body[data-marca="pirkai"] .main-header .logo,
 body[data-marca="pirkai"] .main-header .logo:hover {
-    background-color: var(--marca-lateral) !important;
+    background-color: var(--marca-logo-fondo) !important;
+}
+body[data-marca="pirkai"] .main-header {
+    border-bottom: 3px solid var(--marca-primario);
 }
 
 /* ---------- Menú lateral ---------- */
@@ -50,22 +54,25 @@ body[data-marca="pirkai"] .sidebar a {
     color: var(--marca-texto-lateral);
 }
 body[data-marca="pirkai"] .sidebar-menu > li.header {
-    background: var(--marca-primario-oscuro) !important;
+    background: var(--marca-logo-fondo) !important;
 }
 body[data-marca="pirkai"] .sidebar-menu > li:hover > a,
 body[data-marca="pirkai"] .sidebar-menu > li.menu-open > a {
-    background: var(--marca-primario-oscuro) !important;
+    background: var(--marca-lateral-hover) !important;
+    color: #FFFFFF;
 }
 body[data-marca="pirkai"] .sidebar-menu > li.active > a {
-    background: var(--marca-primario) !important;
-    border-left-color: var(--marca-primario-claro) !important;
+    background: var(--marca-lateral-hover) !important;
+    border-left-color: var(--marca-primario) !important;
+    color: #FFFFFF;
 }
 body[data-marca="pirkai"] .sidebar-menu > li > .treeview-menu {
     background: var(--marca-lateral-sub) !important;
 }
 body[data-marca="pirkai"] .sidebar-menu .treeview-menu > li.active > a,
 body[data-marca="pirkai"] .sidebar-menu .treeview-menu > li > a:hover {
-    background-color: var(--marca-primario) !important;
+    background-color: var(--marca-lateral-hover) !important;
+    color: var(--marca-primario-claro) !important;
 }
 
 /* ---------- Paneles y cajas que hoy fuerzan el rojo de Trazalog ---------- */

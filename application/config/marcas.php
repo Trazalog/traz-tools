@@ -33,10 +33,9 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 |   url_sitio         link del pie de página
 |   razon_social      titular de los derechos en el texto legal
 |
-| ⚠ Los valores de pirkai son PROVISORIOS (logo de texto y colores elegidos
-|   sin definición del dueño del producto). Reemplazar los archivos en
-|   lib/marcas/pirkai/ cuando lleguen los definitivos; no hace falta tocar
-|   este archivo si se mantienen los nombres.
+| Logo, ícono y colores de pirkai salen de https://www.pirkai.net/ (REQ-019,
+| "Logo y colores"). Para cambiarlos, reemplazar los archivos de
+| lib/marcas/pirkai/ manteniendo los nombres; no hace falta tocar este archivo.
 */
 
 $config['marcas'] = array(
