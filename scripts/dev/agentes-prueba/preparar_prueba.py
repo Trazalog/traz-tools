@@ -252,6 +252,15 @@ def sembrar_tools() -> tuple[dict[str, int], int]:
         e = c.execute("DELETE FROM prd.establecimientos WHERE empr_id = %s", (empr_nueva,)).rowcount
         if d or e:
             print(f"  {EMPRESA_NUEVA}: se borraron {d} depósitos y {e} establecimientos de la vuelta anterior")
+        # El depósito que se da de alta en F40, si no se usó (sin lotes ni pedidos): si no,
+        # la vuelta siguiente lo crea dos veces.
+        r = c.execute("""DELETE FROM alm.alm_depositos d WHERE d.empr_id = %s AND d.nombre = 'Depósito Rampa Norte'
+                           AND NOT EXISTS (SELECT 1 FROM alm.alm_lotes l WHERE l.depo_id = d.depo_id)
+                           AND NOT EXISTS (SELECT 1 FROM alm.alm_deta_pedidos_materiales p WHERE p.depo_id = d.depo_id)
+                           AND NOT EXISTS (SELECT 1 FROM alm.alm_deta_entrega_materiales e WHERE e.depo_id = d.depo_id)""",
+                      (EMPRESA_MINERA,)).rowcount
+        if r:
+            print(f"  {EMPRESA_MINERA}: se borró el depósito «Depósito Rampa Norte» de la vuelta anterior")
         # Las metas que se cargaron en una vuelta anterior (F33), de las dos empresas de prueba.
         m = c.execute("DELETE FROM kpi.objetivos WHERE empr_id IN (%s, %s)", (EMPRESA_MINERA, empr_nueva)).rowcount
         if m:
