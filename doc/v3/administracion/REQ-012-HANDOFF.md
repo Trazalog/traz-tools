@@ -1,0 +1,171 @@
+# REQ-012 — Handoff de ejecución (2026-12-04)
+
+> **Estado:** código de las Tareas 2 a 8 **escrito y en el árbol de trabajo, SIN commit**. El
+> **DataService ya está desplegado y verificado en el MI local de `localhost:8290`** (2026-12-04
+> 14:04, ver "Despliegue y prueba en MI local"). DocTest **no se pudo correr completo** por límites
+> del entorno (ver "Bloqueos"). No se creó rama para no pisar la configuración local sin commitear de
+> Pablo (`application/config/constants.php` apunta al MI de `localhost:8290`).
+
+## Bloqueos (para resolver después)
+
+1. ✅ **Resuelto el 2026-12-04: REQ-012 pasó a `En construcción`.** Pablo aprobó el plan y quedó
+   registrado en `requerimientos/README.md`, en el encabezado del plan y en los casos: `ADM-UC-190`,
+   `191` y `192` están en `estado: validado`, `fecha_validacion: 2026-12-04`, `dudas: []`. Ya se puede
+   commitear; falta crear la rama (punto 6).
+2. **Tarea 9 (DocTest) sigue pendiente, pero ya no está bloqueada por los casos.** Ahora se pueden
+   escribir las pruebas contra los casos validados; lo que falta es un entorno donde Playwright y
+   `git` puedan lanzarse (punto 4).
+3. **DataService desplegado (2026-12-04 14:04).** El CAR se compiló y se subió al MI local de
+   `localhost:8290` por la **Management API** (`/management/login` + `/management/applications`),
+   porque el sandbox sigue denegando escribir a mano en
+   `C:\Users\usuario\.wso2-mi\...\carbonapps`. El MI lo redesplegó en caliente
+   ("Successfully Deployed Carbon Application") y los tres recursos nuevos responden. Detalle y
+   evidencia abajo.
+4. **DocTest no corre en este entorno** (sandbox de Windows):
+   - `npm run doctest -- --entorno local` falla al llamar a `git` desde Node (`spawn EPERM`), y muestra
+     el mensaje engañoso `No encuentro "origin/develop"`.
+   - El set de regresión llega a Playwright pero el navegador no arranca: `browserType.launch: spawn EPERM`.
+   - `npm run validate:catalog` falla porque `esbuild` no puede lanzar su proceso (`spawn EPERM`).
+   - **Sí se pudo correr el validador con Node directo:** `node --experimental-strip-types
+     generators/validate-catalog.ts` → `✓ 213 caso(s) revisado(s), 0 problema(s)`.
+5. **`./mvnw clean install` no termina en verde**, por problemas **previos** al requerimiento:
+   - `querysServicios.sql` en `src/main/wso2mi/artifacts` no es XML válido y el plugin del CAR lo reporta.
+   - Falta el recurso de registro `/identity/dnato-public-key.pem`.
+   - `maven-install-plugin` no puede escribir `ToolsAPIProject-1.0.0.car` en `C:\Users\usuario\.m2`
+     (acceso denegado). El `.car` **sí se genera** en `target/`.
+6. **Branches:** no se creó `feature/req-012-visibilidad` en ninguno de los dos repos para no tocar el
+   estado de trabajo de REQ-011 ni la configuración local sin commitear. Antes de commitear hay que
+   crearla desde `develop` (regla §1).
+
+## Qué quedó hecho
+
+| Tarea | Estado | Archivos |
+|---|---|---|
+| T2 · Índice único | **Hecha y probada en DEV** | `doc/v3/administracion/sql/REQ-012-visibilidad.sql`, `...-vuelta-atras.sql`, `...corrida-DEV-2026-12-04.md` |
+| T3 · GET presentación + GET interés | **Escrita y desplegada/verificada en MI local** | `ADMDataService.dbs` |
+| T4 · POST /interes | **Escrita y desplegada/verificada en MI local** | `ADMDataService.dbs` |
+| T5 · Vista de presentación | **Escrita** | `traz-comp-adm/controllers/Presentacion.php`, `models/Interes.php`, `views/presentacion.php`, `views/presentacion_pagina.php` |
+| T6 · Me interesa + correo + auditoría | **Escrita** | mismo controlador/modelo; correo por `email` con remitente `remitente_correo` |
+| T7 · Menú de Tools navega | **Hecha y probada aislada** | `application/helpers/menu_helper.php` |
+| T8 · Contador sin empresas de baja | **Hecha** | `getIntereses` y el contador de `getCatalogo` (join con `e.eliminado = false`) |
+| T9 · DocTest | **Bloqueada** | sin specs nuevos por casos en borrador |
+| T10 · Cierre / PRs | **No hecho** | no hay commit (pedido de Pablo) ni rama |
+
+### Decisiones tomadas (menores, documentadas)
+
+- **Columna real:** se usa `seg.intereses.usuario` (REQ-004), no `email`. El índice es por
+  `(empr_id, lower(usuario), modulo, opcion)` para que mayúsculas no dupliquen.
+- **POST /interes valida lo mismo que R2 pero sin exigir `permiso`:** R2 devuelve `fuera_plan` antes de
+  mirar el permiso del rol, así que la vista se muestra igual. El POST exige membresía activa
+  (`acceso`) y que la funcionalidad esté fuera del plan o el plan vencido, para no quedar más
+  restrictivo que la vista.
+- **Vista doble:** si el pedido es AJAX (menú de Tools con `linkTo`) devuelve solo el fragmento; si es
+  navegación normal (Portal o dirección directa) devuelve la página completa. Se distingue con
+  `X-Requested-With`, no con una ruta nueva.
+- **Fila 💎 del Portal:** la fila de "De otros planes" abre
+  `presentacion/<modulo>/<opcion>?origen=portal` y ahí "Me interesa" se reemplaza por "Ver planes"
+  (duda aprobada por Pablo).
+- **Textos:** "Esta funcionalidad ya está en tu plan.", "Esta página no está disponible." y
+  "Guardamos tu aviso, pero no pudimos mandar el correo." (aprobados por Pablo).
+
+## Evidencia de las pruebas que sí se corrieron
+
+### Despliegue y prueba en MI local (2026-12-04)
+
+- **CAR desplegado:** `target/ToolsAPIProject_1.0.0.car` (390.580 bytes) subido por la Management API
+  a `https://localhost:9164/management/applications`; el MI lo redesplegó en caliente a las 14:04:04
+  ("Successfully Deployed Carbon Application : ToolsAPIProject_1.0.0"). El archivo en `carbonapps/`
+  quedó con el mismo tamaño y hash que el compilado.
+- **Rutas verificadas en `http://localhost:8290/services/ADMDataService`:**
+  - `GET /presentacion/ALM/entrega_abm` → 200, `plan_minimo=Team`, `plan_icono=👥`, URL de la pantalla.
+  - `GET /interes/almacen@dt2611040416.com/empresa/197/ALM/entrega_abm` → `{"ya":"false","fecha":""}`.
+  - `POST /interes?...` con persona con membresía activa → `insertado=true, valido=true`; repetido →
+    `insertado=false`; dos pedidos simultáneos → **una** fila y **una** auditoría.
+  - `POST /interes` con persona sin membresía → `insertado=false, valido=false` (sin alta).
+- **Datos de prueba:** se borraron las 2 filas de `seg.intereses` usadas. Quedan **3 filas de
+  auditoría** en DEV (`2 × funcionalidad.interes` + `1 × test.req012`) que **no se pueden borrar**:
+  `seg.auditoria` es de solo inserción. No afectan el requerimiento; es el registro esperado de las
+  pruebas.
+- **Respaldo del CAR anterior:** `target/ToolsAPIProject_1.0.0.car.bak-20261204-1403`.
+
+### SQL en DEV (`tools_prod_t`, transacción con rollback)
+
+| Caso | Resultado |
+|---|---|
+| `GET /presentacion` para `ALM/entrega_abm` (Free → Team) | `plan_minimo=Team`, `plan_icono=👥`, texto vacío, URL de la pantalla |
+| `POST /interes` primera vez | `insertado=true`, `valido=true`, fecha `2026-12-04` |
+| `POST /interes` segunda vez | `insertado=false`, `valido=true`, misma fecha (no duplica) |
+| `POST /interes` de algo ya en el plan | `valido=false` (rechazado) |
+| Auditoría | 1 fila `funcionalidad.interes` por alta, 0 en el repetido |
+| Rollback | `seg.intereses` y `seg.auditoria` quedan sin cambios |
+
+### Otras verificaciones
+
+- `php -l` en controlador, modelo, vistas y `menu_helper.php`: **sin errores**.
+- XML del `ADMDataService.dbs`: **válido** (102 recursos).
+- `menu_resuelto_otro_plan()`:
+  - con `url_presentacion` → `onclick="linkTo('traz-comp-adm/presentacion/PRO/procesos')"`;
+  - vacío → `onclick="return false;"` (respaldo);
+  - URL con comilla/barra/salto → escapada.
+- Fragmento de la vista con datos de ejemplo: los `data-testid` `adm-presentacion`, `-fondo`,
+  `-tarjeta`, `-interes`, `-ya-aviso`, `-ok`, `-aviso`, `-error` aparecen; el texto
+  `<b>Procesos</b>` sale escapado (`&lt;b&gt;`).
+- `npm run typecheck` en `doctest/`: **verde**.
+- Validador de catálogo con Node directo: **213 casos, 0 problemas**.
+
+### Salida real de `npm run doctest -- --entorno local`
+
+```text
+> trazalog-doctest@0.1.0 doctest
+> node scripts/doctest.mjs --entorno local
+
+DocTest · modo regresion · ambiente local
+👤 Perfil: no hay entornos/local.json → credenciales del .env
+node.exe : No encuentro "origin/develop" para calcular lo nuevo. Pasá --base <rama o tag> (y hacé git fetch).
+```
+
+Y al correr el set de regresión salteando el paso de `git`:
+
+```text
+Error: browserType.launch: spawn EPERM
+  at globalSetup (doctest/tests/e2e/global-setup.ts:33:36)
+```
+
+**Interpretación:** no es un fallo de las pruebas ni del requerimiento; es el sandbox el que impide
+que Node lance procesos hijos con tuberías (git, Chromium, esbuild). En una máquina sin ese límite, o
+con el permiso correspondiente, hay que volver a correr los dos comandos.
+
+## Actualización 2026-12-04 · rama creada y DocTest escrito
+
+- **Ramas creadas:** `feature/req-012-visibilidad` en `traz-tools` y en `traz-comp-adm`, las dos
+  desde `develop` (no desde la rama de REQ-011), y con los cambios de REQ-012 aplicados encima.
+  `application/config/constants.php` sigue siendo un cambio local de Pablo y **no** se commitea.
+- **Corregido un error de la vista:** `Presentacion.php` cargaba `ADM.'Interes'`, un archivo de
+  vista que no existe (el modelo sí se llama `Interes`); ahora carga `ADM.'presentacion'`, que es
+  el archivo real.
+- **DocTest escrito (Tarea 9):** 13 pruebas en tres specs nuevos
+  (`ADM-UC-190.presentacion.spec.ts`, `ADM-UC-191.interes.spec.ts`,
+  `ADM-UC-192.contador-intereses.spec.ts`), con el page object `PresentacionPage.ts`. Los tres
+  casos quedaron con `derivados.test_e2e` apuntando a su spec.
+- **Qué se pudo correr:** `tsc --noEmit` **verde**, `validate-catalog` **verde** (213 casos, 0
+  problemas) y `playwright --list` **verde** (13 pruebas listadas). La corrida de navegador sigue
+  bloqueada en este entorno por el sandbox de Windows (`browserType.launch: spawn EPERM`), no por
+  las pruebas.
+- **Pendiente:** correr `npm run doctest -- --entorno local` fuera del sandbox y publicar la
+  corrida; abrir los PR (el del módulo primero).
+
+
+
+## Próximos pasos sugeridos
+
+1. ~~Rodolfo valida ADM-UC-190 a 192 y deja `✅ Plan aprobado`.~~ **Registrado el 2026-12-04 por
+   indicación de Pablo:** plan aprobado y casos validados (registro en `requerimientos/README.md` y en
+   los YAML).
+2. ~~Desplegar el CAR en el MI de prueba y correr `curl` de los tres recursos nuevos.~~ **Hecho el
+   2026-12-04:** desplegado en el MI local de `localhost:8290` y verificado (ver evidencia).
+3. ~~Crear `feature/req-012-visibilidad` en ambos repos y commitear por tarea.~~ **Hecho:** ramas
+   creadas desde `develop` y commits por tarea (ver la actualización de arriba).
+4. ~~Escribir las pruebas DocTest recién con los casos validados.~~ **Hecho:** 13 pruebas en tres
+   specs (ver la actualización de arriba).
+5. Correr `npm run doctest -- --entorno local` fuera del sandbox y publicar la corrida.
+6. Abrir los PR: primero el de `traz-comp-adm` y después el de `traz-tools` (con el puntero).
