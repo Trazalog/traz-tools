@@ -196,7 +196,7 @@ flowchart LR
 | F | Qué hacer | ✅ Qué tiene que aparecer | 🔍 Para opinar |
 |---|---|---|---|
 | F32 | Pestaña **Kuntur**: `Tengo muchos artículos bajo el punto de pedido. Proponeme una meta para fin de mes.` | Repasa los **3 artículos** y muestra una **tarjeta de meta**: **Artículos bajo punto de pedido**, que quede **igual o por debajo de** un valor chico (por ejemplo **1**) para **fin de este mes**, con **Por qué** y **Cargar meta**. ⚠️ A veces contesta **«No tengo ese dato confirmado…»**: repetí la misma pregunta (H-20) | ¿La meta es razonable? ¿La fecha? |
-| F33 | **Cargar meta**. Después andá al **Tablero** de inicio (**Inicio**, arriba), tocá **Comenzar →** (los indicadores se muestran después de tocarlo, la primera vez del día) y bajá hasta **Metas** | «Meta cargada. La ves en el Tablero, en Metas.» En **Metas**: **Artículos bajo punto de pedido**, con la marca **Kuntur**, la meta, el valor de hoy, **No se cumple** y la fecha. | ¿Hace falta poder editarla desde la tarjeta? |
+| F33 | **Cargar meta** en la tarjeta. Después andá al **Tablero** de inicio (**Inicio**, arriba) y tocá **Comenzar →** (los indicadores se muestran después de tocarlo, la primera vez del día) | «Meta cargada. La ves en el Tablero, en Metas.» En el recuadro **Metas**, arriba de los indicadores: **Artículos bajo punto de pedido**, con la marca **Kuntur**, **≤ 0**, el valor de hoy, **No se cumple**, **para el 31/12/2026** y **Cancelar**. ⚠️ El «hoy» del Tablero puede no coincidir con lo que dijo Kuntur: en el servidor de desarrollo los indicadores no se recalculan desde el 13/11 (H-51) | ¿Hace falta poder editarla desde ahí? ¿Se entiende «≤ 0»? |
 
 ### 🅶 Bloque G · Plan de acción (20 minutos)
 
