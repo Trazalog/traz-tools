@@ -3,6 +3,7 @@ modulo: ADM
 titulo: Apagar una funcionalidad que estÃƒÂ¡ en menÃƒÂºs
 perfil: Administrador
 estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -54,9 +55,4 @@ validaciones:
   - "Lo que sale del plan queda en su lugar como de otro plan y vuelve igual al volver al plan"
 datos_prueba:
   empresa: "empresa de prueba con plan_id de Free cargado a mano y el menÃƒÂº OperaciÃƒÂ³n del fixture dnato_v3_base"
-dudas:
-  - "CP-51 dice que carla@ (menÃƒÂº 'Solo equipos') tampoco ve Ãƒâ€œrdenes de trabajo, pero 'Solo equipos' no la tiene. Propuesta: el caso prueba solo los menÃƒÂºs que la contienen; lo de carla@ no aporta."
-  - "Ã‚Â¿El aviso tambiÃƒÂ©n aparece cuando el superusuario quita del plan algo que estÃƒÂ¡ en menÃƒÂºs de una empresa? RF-16 ya avisa cuÃƒÂ¡ntas empresas afecta. Propuesta: no; el aviso de REQ-005 alcanza."
-derivados: {}
-notas:
-  - "Cubre CP-51 y la parte de menÃƒÂºs de CP-14 y CP-52. La parte de activaciÃƒÂ³n y orden es ADM-UC-071 (REQ-006)."
+dudas: []

@@ -3,6 +3,7 @@ modulo: ADM
 titulo: Asignar un menÃƒÂº a roles y a personas
 perfil: Administrador
 estado: validado
+fecha_validacion: 2026-12-02
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -59,11 +60,4 @@ validaciones:
   - "Cada asignaciÃƒÂ³n y cada quitada queda en la auditorÃƒÂ­a"
 datos_prueba:
   personas: "membresÃƒÂ­as de prueba con nombres inventados (Carla Ruiz, DarÃƒÂ­o GÃƒÂ³mez, Elena Soto, Bruno DÃƒÂ­az), del fixture dnato_v3_base"
-dudas:
-  - "Ã‚Â¿De dÃƒÂ³nde sale la lista de roles de la empresa: de Bonita, de seg.memberships_users o de seg.memberships_menues? Propuesta: la misma fuente que use 'Roles y accesos' en REQ-007, para que las dos pantallas muestren los mismos roles."
-  - "Una persona con dos roles en la empresa que tienen menÃƒÂºs distintos: Ã‚Â¿cuÃƒÂ¡l ve? Propuesta: la columna Resuelto avisa 'tiene dos roles con menÃƒÂºs distintos' y se usa el del rol que viene primero en orden alfabÃƒÂ©tico, hasta que el administrador le asigne uno por persona."
-  - "Ã‚Â¿QuiÃƒÂ©n cuenta en 'Lo ven' y en 'Lo ven en total'? CP-69 cuenta a una persona invitada y a una baneada. Propuesta: toda membresÃƒÂ­a que no estÃƒÂ© de baja."
-  - "Ã‚Â¿Se puede asignar un menÃƒÂº al rol Administrador? La maqueta lo permite. Propuesta: sÃƒÂ­."
-derivados: {}
-notas:
-  - "Cubre CP-66 y CP-69."
+dudas: []
