@@ -436,14 +436,14 @@ _TOOLS_DEV = [
           "Tareas no finalizadas cuyo vencimiento ya paso, de la mas atrasada a la menos, con los dias de atraso."),
     # --- Panol ----------------------------------------------------------
     _tool("pan_get_herramientas",
-          "Herramientas del panol: estado, ubicacion y certificacion. Puede filtrar las que tienen "
+          "Herramientas del pañol: estado, ubicacion y certificacion. Puede filtrar las que tienen "
           "la certificacion por vencer.",
           {"cert_vencer": {"type": "boolean", "description": "true: solo las de certificacion por vencer"},
            "dias_vencimiento": {"type": "integer", "description": "Dias hacia adelante para 'por vencer'"},
            "buscar": {"type": "string", "description": "Texto a buscar (codigo, descripcion)"},
            "tipo": {"type": "string", "description": "Tipo de herramienta"}}),
     _tool("pan_get_herramienta",
-          "Ficha de una herramienta del panol: datos, estado y certificaciones.",
+          "Ficha de una herramienta del pañol: datos, estado y certificaciones.",
           {"herr_id": {"type": "string", "description": "Id de la herramienta"}}, ["herr_id"]),
     _tool("pan_get_movimientos",
           "Historial de entregas y devoluciones de herramientas: quien la tiene y desde cuando.",
