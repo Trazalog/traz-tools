@@ -171,15 +171,17 @@
    <!-- REQ-005 Ãƒâ€šÃ‚Â· CatÃƒÆ’Ã‚Â¡logo y estructura del menÃƒÆ’Ã‚Âº                          -->
    <!-- ================================================================ -->
    <query id="getCatalogo" useConfig="ToolsDataSource">
-      <sql>select m.modulo, m.opcion, m.texto, m.tipo, m.publicacion, m.eliminado, m.url, m.opcion_padre, m.url_icono, m.texto_presentacion, m.ayuda, m.orden, (select count(*) from seg.planes_funcionalidades pf where pf.modulo = m.modulo and pf.opcion = m.opcion) as en_planes, (select count(*) from seg.intereses i where i.modulo = m.modulo and i.opcion = m.opcion) as intereses from seg.menues m order by m.modulo, coalesce(m.opcion_padre, m.opcion), m.orden</sql>
+      <sql>select m.modulo, m.opcion, m.texto, m.tipo, m.publicacion, m.eliminado, m.url, m.opcion_padre, m.url_icono, m.texto_presentacion, m.ayuda, m.orden, (select count(*) from seg.planes_funcionalidades pf where pf.modulo = m.modulo and pf.opcion = m.opcion) as en_planes, (select count(*) from seg.intereses i join core.empresas ie on ie.empr_id = i.empr_id and ie.eliminado = false where i.modulo = m.modulo and i.opcion = m.opcion) as intereses from seg.menues m order by m.modulo, coalesce(m.opcion_padre, m.opcion), m.orden</sql>
       <result outputType="json">{"catalogo":{"opcion":[{"modulo":"$modulo","opcion":"$opcion","texto":"$texto","tipo":"$tipo","publicacion":"$publicacion","eliminado":"$eliminado","url":"$url","opcion_padre":"$opcion_padre","url_icono":"$url_icono","texto_presentacion":"$texto_presentacion","ayuda":"$ayuda","orden":"$orden","en_planes":"$en_planes","intereses":"$intereses"}]}}</result>
    </query>
    <query id="getIconos" useConfig="ToolsDataSource">
       <sql>select icono from core.iconos order by icono</sql>
       <result outputType="json">{"iconos":{"icono":[{"icono":"$icono"}]}}</result>
    </query>
+   <!-- REQ-012: no cuenta intereses de empresas dadas de baja (ADM-UC-192).
+        La base conserva las filas; solo cambia el contador. -->
    <query id="getIntereses" useConfig="ToolsDataSource">
-      <sql>select i.empr_id, coalesce(e.nombre,'') as empresa, count(*) as cantidad from seg.intereses i left join core.empresas e on e.empr_id = i.empr_id where i.modulo = :modulo and i.opcion = :opcion group by i.empr_id, e.nombre order by empresa</sql>
+      <sql>select i.empr_id, coalesce(e.nombre,'') as empresa, count(*) as cantidad from seg.intereses i join core.empresas e on e.empr_id = i.empr_id and e.eliminado = false where i.modulo = :modulo and i.opcion = :opcion group by i.empr_id, e.nombre order by empresa</sql>
       <result outputType="json">{"intereses":{"interes":[{"empr_id":"$empr_id","empresa":"$empresa","cantidad":"$cantidad"}]}}</result>
       <param name="modulo" sqlType="STRING"/>
       <param name="opcion" sqlType="STRING"/>
@@ -1083,6 +1085,53 @@
    </resource>
    <resource method="GET" path="/menu-resuelto/rol/{rol}/empresa/{empr_id}">
       <call-query href="getMenuResueltoRol"><with-param name="rol" query-param="rol"/><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+
+   <!-- ================================================================ -->
+   <!-- REQ-012 · Visibilidad de funcionalidades de otro plan             -->
+   <!-- ================================================================ -->
+   <!-- Vista de presentación: SOLO campos del catálogo y de los planes.
+        No trae ningún dato de la empresa (CP-90, RNF-07). Devuelve el plan
+        de menor orden que trae la funcionalidad y, aparte, el no gratuito de
+        menor orden, para la variante "plan vencido" (RF-14). -->
+   <query id="getPresentacionOpcion" useConfig="ToolsDataSource">
+      <sql>select m.modulo, m.opcion, m.texto, coalesce(m.texto_presentacion,'') as texto_presentacion, m.tipo, coalesce(m.url,'') as url, pmin.nombre as plan_minimo, pmin.icono as plan_icono, coalesce(ppago.nombre,'') as plan_pago, coalesce(ppago.icono,'') as plan_pago_icono from seg.menues m join lateral ( select p2.nombre, p2.icono from seg.planes p2 join seg.planes_funcionalidades pf2 on pf2.plan_id = p2.plan_id where pf2.modulo = m.modulo and pf2.opcion = m.opcion and p2.activo = true order by p2.orden limit 1 ) pmin on true left join lateral ( select p3.nombre, p3.icono from seg.planes p3 join seg.planes_funcionalidades pf3 on pf3.plan_id = p3.plan_id where pf3.modulo = m.modulo and pf3.opcion = m.opcion and p3.activo = true and p3.gratuito = false order by p3.orden limit 1 ) ppago on true where m.modulo = :modulo and m.opcion = :opcion and m.publicacion = 'publicada' and (coalesce(m.url,'') != '' or m.tipo = 'tool_mcp')</sql>
+      <result outputType="json">{"presentacion":{"modulo":"$modulo","opcion":"$opcion","texto":"$texto","texto_presentacion":"$texto_presentacion","tipo":"$tipo","url":"$url","plan_minimo":"$plan_minimo","plan_icono":"$plan_icono","plan_pago":"$plan_pago","plan_pago_icono":"$plan_pago_icono"}}</result>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+   </query>
+   <!-- ¿Ya avisó esta persona por esta funcionalidad en esta empresa? -->
+   <query id="getInteresPersona" useConfig="ToolsDataSource">
+      <sql>with p as ( select cast(:empr_id as integer) as empr_id, lower(:email) as email, :modulo as modulo, :opcion as opcion ) select case when exists ( select 1 from p join seg.intereses i on i.empr_id = p.empr_id and lower(i.usuario) = p.email and i.modulo = p.modulo and i.opcion = p.opcion ) then 'true' else 'false' end as ya, coalesce(( select to_char(max(i.fecha), 'YYYY-MM-DD') from p join seg.intereses i on i.empr_id = p.empr_id and lower(i.usuario) = p.email and i.modulo = p.modulo and i.opcion = p.opcion ), '') as fecha</sql>
+      <result outputType="json">{"interes":{"ya":"$ya","fecha":"$fecha"}}</result>
+      <param name="email" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+   </query>
+   <!-- Alta de "Me interesa" + auditoría en UNA sola sentencia.
+        Solo inserta si la funcionalidad es de otro plan para la persona o la
+        empresa tiene el plan vencido, y la persona tiene membresía activa,
+        acceso al rol y la funcionalidad está publicada (mismo criterio que R2
+        de REQ-006, sin datos de la empresa en la respuesta).
+        El índice único de la Tarea 2 hace que el segundo toque (también
+        simultáneo) no cree otra fila ni otra auditoría. -->
+   <query id="setInteres" useConfig="ToolsDataSource">
+      <sql>with p as ( select cast(:empr_id as integer) as empr_id, lower(:email) as email, :modulo as modulo, :opcion as opcion ), f as ( select m.modulo, m.opcion, e.estado_plan, e.plan_id, case when (coalesce(e.estado,'') != 'suspendida' and exists ( select 1 from seg.membresias_estado me where lower(me.email) = p.email and me."group" = e.nombre and me.estado = 'activo' )) then true else false end as acceso, case when (e.plan_id is null or exists ( select 1 from seg.planes_funcionalidades pf where pf.plan_id = e.plan_id and pf.modulo = m.modulo and pf.opcion = m.opcion )) then true else false end as en_plan, case when ( exists ( select 1 from seg.memberships_menues mm where mm.modulo = m.modulo and mm.opcion = m.opcion and mm."group" = e.nombre and mm.eliminado = 0 and mm.role in ( select mu.role from seg.memberships_users mu where lower(mu.email) = p.email and mu."group" = e.nombre ) ) or ( coalesce(m.opcion_padre,'') != '' and exists ( select 1 from seg.memberships_menues mm where mm.modulo = m.modulo and mm.opcion = m.opcion_padre and mm."group" = e.nombre and mm.eliminado = 0 and mm.role in ( select mu.role from seg.memberships_users mu where lower(mu.email) = p.email and mu."group" = e.nombre ) ) ) ) then true else false end as permiso from seg.menues m cross join p join core.empresas e on e.empr_id = p.empr_id and e.eliminado = false where m.modulo = p.modulo and m.opcion = p.opcion and m.publicacion = 'publicada' and (coalesce(m.url,'') != '' or m.tipo = 'tool_mcp') and m.tipo != 'tool_mcp' ), ins as ( insert into seg.intereses (empr_id, usuario, modulo, opcion, fecha) select p.empr_id, p.email, p.modulo, p.opcion, now() from p join f on true where f.acceso and (f.estado_plan = 'vencido' or not f.en_plan) on conflict (empr_id, lower(usuario), modulo, opcion) do nothing returning interes_id, fecha ), aud as ( insert into seg.auditoria (quien, empr_id, accion, entidad, identificador, detalle) select p.email, p.empr_id, 'funcionalidad.interes', 'funcionalidad', p.modulo || '/' || p.opcion, jsonb_build_object('persona', p.email, 'modulo', p.modulo, 'opcion', p.opcion) from p join ins on true returning auditoria_id ) select case when exists ( select 1 from ins ) then 'true' else 'false' end as insertado, case when exists ( select 1 from f where f.acceso and (f.estado_plan = 'vencido' or not f.en_plan) ) then 'true' else 'false' end as valido, coalesce(( select to_char(fecha, 'YYYY-MM-DD') from ins ), ( select to_char(max(i.fecha), 'YYYY-MM-DD') from p join seg.intereses i on i.empr_id = p.empr_id and lower(i.usuario) = p.email and i.modulo = p.modulo and i.opcion = p.opcion ), '') as fecha</sql>
+      <result outputType="json">{"interes":{"insertado":"$insertado","valido":"$valido","fecha":"$fecha"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="email" sqlType="STRING"/>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="opcion" sqlType="STRING"/>
+   </query>
+   <resource method="GET" path="/presentacion/{modulo}/{opcion}">
+      <call-query href="getPresentacionOpcion"><with-param name="modulo" query-param="modulo"/><with-param name="opcion" query-param="opcion"/></call-query>
+   </resource>
+   <resource method="GET" path="/interes/{email}/empresa/{empr_id}/{modulo}/{opcion}">
+      <call-query href="getInteresPersona"><with-param name="email" query-param="email"/><with-param name="empr_id" query-param="empr_id"/><with-param name="modulo" query-param="modulo"/><with-param name="opcion" query-param="opcion"/></call-query>
+   </resource>
+   <resource method="POST" path="/interes">
+      <call-query href="setInteres"><with-param name="empr_id" query-param="empr_id"/><with-param name="email" query-param="email"/><with-param name="modulo" query-param="modulo"/><with-param name="opcion" query-param="opcion"/></call-query>
    </resource>
 </data>
 
