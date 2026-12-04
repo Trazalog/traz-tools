@@ -209,6 +209,8 @@ class ClienteMCP:
         ruta = _RUTAS_DEV.get(nombre)
         if ruta is None:
             raise MCPError(nombre, "tool desconocida en modo 'mi'")
+        if nombre.startswith("kpi_"):
+            argumentos = {_ALIAS_DEV.get(k, k): v for k, v in argumentos.items()}
         # Los argumentos que no van en la ruta salen como parametros de la URL
         # (por ejemplo, tar_get_tareas?hito_id=3). Vacios o nulos no se mandan.
         en_ruta = {f for _, f, _, _ in string.Formatter().parse(ruta) if f}
@@ -305,7 +307,16 @@ _RUTAS_DEV = {
     "tar_get_pedido": "/tar/pedido/{petr_id}",
     "tar_get_tareas": "/tar/tareas",
     "tar_get_atrasadas": "/tar/atrasadas",
+    # Indicadores (KPI-TOOLS, ADR-A9). Faltaban: Kuntur, la revision diaria de metas y
+    # las mediciones recibian "tool desconocida" (prueba en navegador 2026-12-04, F32).
+    "kpi_get_valor": "/kpi/valor",
+    "kpi_get_historico": "/kpi/historico",
+    "kpi_get_objetivos": "/kpi/objetivos",
+    "kpi_get_desvios": "/kpi/desvios",
 }
+
+# Las mediciones guardan el indicador como {"kpi": ...}; la operacion lo recibe como nombre.
+_ALIAS_DEV = {"kpi": "nombre"}
 
 # Escrituras del plan de accion (anexo A del analisis de impacto, aprobado el
 # 2026-11-22). No son tools del modelo: las llama planes.DestinoMCP al aceptar.
@@ -405,6 +416,21 @@ _TOOLS_DEV = [
            "estado": {"type": "string", "description": "creada, planificada, iniciada o finalizada"}}),
     _tool("tar_get_atrasadas",
           "Tareas no finalizadas cuyo vencimiento ya paso, de la mas atrasada a la menos, con los dias de atraso."),
+    # --- Indicadores (los mismos numeros del Tablero) --------------------
+    _tool("kpi_get_valor",
+          "Valor de hoy de un indicador de la empresa (o de todos, sin nombre). Es el mismo numero "
+          "del Tablero. Usala antes de proponer o evaluar una meta.",
+          {"nombre": {"type": "string", "description": "Nombre del indicador, por ejemplo alm_reorder"}}),
+    _tool("kpi_get_historico",
+          "Historia diaria de un indicador entre dos fechas (por defecto, los ultimos 90 dias).",
+          {"nombre": {"type": "string", "description": "Nombre del indicador"},
+           "desde": {"type": "string", "description": "Primer dia, YYYY-MM-DD"},
+           "hasta": {"type": "string", "description": "Ultimo dia, YYYY-MM-DD"}}, ["nombre"]),
+    _tool("kpi_get_objetivos",
+          "Metas que tiene la empresa sobre sus indicadores: meta, plazo, valor de hoy y si se cumple.",
+          {"todos": {"type": "boolean", "description": "true para sumar las canceladas y vencidas"}}),
+    _tool("kpi_get_desvios",
+          "Metas vigentes que hoy no se cumplen, con la tendencia de los ultimos 30 dias."),
     # --- Configuracion (solo se proponen: graba el administrador) -------
     _tool("core_alta_establecimiento",
           "Alta de un establecimiento (planta, obra, base operativa) de la empresa. Es lo primero "

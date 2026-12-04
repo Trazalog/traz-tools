@@ -22,6 +22,7 @@ import re
 import time
 import uuid
 from dataclasses import dataclass, field
+from datetime import date
 
 import logging
 
@@ -37,6 +38,17 @@ log = logging.getLogger("agente.orquestador")
 
 # Quien responde cuando la consulta no dice a que agente va.
 AGENTE_POR_DEFECTO = "quirqui"
+
+
+_DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+_MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+          "septiembre", "octubre", "noviembre", "diciembre")
+
+
+def fecha_de_hoy(hoy: date) -> str:
+    """La fecha del día para el modelo: «Hoy es viernes 4 de diciembre de 2026 (2026-12-04)»."""
+    return (f"Hoy es {_DIAS[hoy.weekday()]} {hoy.day} de {_MESES[hoy.month - 1]} de {hoy.year} "
+            f"({hoy.isoformat()}). Usala para «fin de mes», «la semana que viene» y cualquier plazo.")
 
 
 @dataclass
@@ -270,6 +282,9 @@ class Orquestador:
         contexto = rag.armar_contexto(fragmentos)
         mensajes = [
             {"role": "system", "content": sistema},
+            # Sin la fecha, Kuntur propuso una meta «para fin de mes» en agosto de 2025
+            # (prueba en navegador 2026-12-04, F32).
+            {"role": "system", "content": fecha_de_hoy(date.today())},
             {"role": "system", "content":
                 "Contexto recuperado para esta consulta:\n\n" + contexto},
         ]
@@ -728,8 +743,6 @@ class Orquestador:
         La corrida queda registrada como cualquier otra (R8), con disparador
         'apertura_pantalla'.
         """
-        from datetime import date
-
         t0 = time.monotonic()
         res = Resultado(interaccion_id=str(uuid.uuid4()), respuesta="")
         consulta.disparador = "apertura_pantalla"

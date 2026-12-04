@@ -121,3 +121,26 @@ def test_la_confianza_del_conocimiento_va_en_palabras():
     texto = armar_contexto([f])
     assert "confianza alta" in texto
     assert "0.90" not in texto
+
+
+def test_las_tools_de_indicadores_tienen_ruta_en_desarrollo():
+    """Prueba en navegador 2026-12-04 (F32): «kpi_get_valor: tool desconocida en modo 'mi'».
+    Tambien fallaban la revision diaria de metas (kpi_get_objetivos) y las mediciones."""
+    nombres = {t["function"]["name"] for t in _TOOLS_DEV}
+    for tool in ("kpi_get_valor", "kpi_get_historico", "kpi_get_objetivos", "kpi_get_desvios"):
+        assert tool in _RUTAS_DEV and tool in nombres, tool
+
+
+def test_el_modelo_sabe_la_fecha_de_hoy():
+    """Prueba en navegador 2026-12-04 (F32): propuso una meta «para fin de mes» en 2025-08-31."""
+    from datetime import date
+    from agente.orquestador import fecha_de_hoy
+    assert fecha_de_hoy(date(2026, 12, 4)).startswith("Hoy es viernes 4 de diciembre de 2026 (2026-12-04)")
+
+
+@pytest.mark.parametrize("archivo", ["quirqui.md", "kuntur.md"])
+def test_las_cantidades_se_escriben_como_una_persona(archivo):
+    """Prueba en navegador 2026-12-04 (F32): «faltante 40.0» y «el sistema solo acepta
+    fechas a partir de 2026-12-04»."""
+    p = cargar(RAIZ / "prompts" / archivo)
+    assert "«40», no «40.0»" in p
