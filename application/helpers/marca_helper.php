@@ -125,7 +125,15 @@ if (!function_exists('marca')) {
         }
         $marcas = marca_definiciones();
         $actual = $marcas[marca_id()];
-        return array_key_exists($clave, $actual) ? $actual[$clave] : $defecto;
+        if (!array_key_exists($clave, $actual)) {
+            return $defecto;
+        }
+        $valor = $actual[$clave];
+        // Logos: con la fecha del archivo, para que el navegador baje el nuevo
+        if (strpos($clave, 'logo_') === 0 && is_string($valor)) {
+            $valor .= marca_version($valor);
+        }
+        return $valor;
     }
 }
 
@@ -142,7 +150,10 @@ if (!function_exists('marca_constante')) {
     {
         $valor = defined($nombre) ? constant($nombre) : $respaldo;
         $propias = marca('constantes', array());
-        return isset($propias[$nombre]) ? $propias[$nombre] : $valor;
+        if (!isset($propias[$nombre])) {
+            return $valor;
+        }
+        return $propias[$nombre] . marca_version($propias[$nombre]);
     }
 }
 
