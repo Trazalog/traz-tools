@@ -84,6 +84,10 @@
 | H-39 | 🤖 **Al aceptar la práctica general, la respuesta quedaba vacía** (F12): Quirqui dio frecuencias y normas de memoria y el control de cifras lo bloqueó | ✅ 2026-12-03: la cuenta sin cifras ni normas de memoria (las busca en internet con cita o remite al fabricante). Vuelto a probar en el navegador el 2026-12-04. Prueba: `test_la_practica_general_se_cuenta_sin_cifras_de_memoria` | 🤖 |
 | H-40 | 🤖 **Al abrir Quirqui desde el menú «Agente Minero» y achicarlo con ⤡, el menú de la izquierda quedaba achicado** (F13/F48) | ✅ 2026-12-04: el panel recuerda cómo estaba el menú antes de agrandarse. Además el guion ya no dice «casi a todo el ancho»: agrandado llega hasta 960 píxeles (en una pantalla grande, la mitad) | 🤖 |
 | H-41 | 🤖 **Destildar un sonido no se guardaba ni pasaba el ícono a 🔇** (F49), y la casilla destildada casi no se veía | ✅ 2026-12-04: Tools le aplica iCheck a todas las casillas y avisa el cambio de otra forma; el panel escucha las dos. La casilla destildada tiene borde marcado. Vuelto a probar en el navegador, también después de recargar | 🤖 |
+| H-43 | 🤖 **Validación cruzada quedaba en blanco** al opinar sobre la última frase, sin decir que no queda nada (F29) | ✅ 2026-12-04: muestra «No hay nada esperando tu opinión. ¡Gracias!», el mismo cartel que al entrar sin nada | 🤖 |
+| H-44 | 🤖 **En Curaduría, una frase con «Depende» decía «Revisado por el experto» y no avisaba que conviene revisarla** (F30). El motor no cambia el estado con «Depende», a propósito | ✅ 2026-12-04: si otro experto opinó dice «Con opiniones de otros expertos», y con «Depende» o «No coincido» aparece un recuadro naranja. Vuelto a probar en el navegador | 🤖 |
+| H-45 | 🤖 **«visto 1 veces, en 1 empresas»** en Aprendido en los clientes (F54) | ✅ 2026-12-04: «visto una vez, en una empresa». Vuelto a probar en el navegador | 🤖 |
+| H-46 | 🤖 **Quirqui le decía al operario «confianza 0.90»** al citar lo que contó el experto (F57) | ✅ 2026-12-04: al motor le llega «confianza alta/media/baja» en vez del número. Prueba automática nueva | 🤖 |
 
 ## Glosario
 

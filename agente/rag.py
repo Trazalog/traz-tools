@@ -225,7 +225,9 @@ def armar_contexto(fragmentos: list[Fragmento]) -> str:
                     {"man": "área: mantenimiento", "alm": "área: almacenes"}.get(modulo, modulo)
                 )
             if conf is not None:
-                etiquetas.append(f"confianza: {conf:.2f}")
+                # En palabras: con el número, Quirqui le decía al operario «confianza 0.90»
+                # (prueba en navegador 2026-12-04, F57).
+                etiquetas.append("confianza " + ("alta" if conf >= 0.8 else "media" if conf >= 0.6 else "baja"))
             if f.metadata.get("tipo_equipo"):
                 etiquetas.append(f"equipo: {f.metadata['tipo_equipo']}")
             if f.metadata.get("vertical") in _NOMBRE_VERTICAL:

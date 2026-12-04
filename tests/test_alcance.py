@@ -111,3 +111,13 @@ def test_la_practica_general_se_cuenta_sin_cifras_de_memoria():
     «IEC 60422» de memoria, el control de cifras lo bloqueó y no contó nada."""
     p = cargar(PROMPT)
     assert "sin cifras ni normas" in p
+
+
+def test_la_confianza_del_conocimiento_va_en_palabras():
+    """Prueba en navegador 2026-12-04 (F57): Quirqui le dijo al operario «confianza 0.90»."""
+    from agente.rag import Fragmento, armar_contexto
+    f = Fragmento("conocimiento", 1, "Los mantos se miden cada 200 horas.", 0.1,
+                  {"fuente": "experto Ernesto Vidal", "confianza": 0.9})
+    texto = armar_contexto([f])
+    assert "confianza alta" in texto
+    assert "0.90" not in texto
