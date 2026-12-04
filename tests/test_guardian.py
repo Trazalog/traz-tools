@@ -289,3 +289,13 @@ def test_un_numero_que_no_es_el_largo_de_la_lista_sigue_bloqueado():
     from agente import guardian
     r = "Completá estos 7 campos obligatorios:\n- Código\n- Descripción\n- Tipo\n- Unidad de medida\n"
     assert guardian.revisar(r, tools=[]).bloquear
+
+
+def test_las_posiciones_en_una_planilla_no_son_cifras():
+    """Prueba en navegador 2026-12-04 (F41): «filas 2‑4 EPP, filas 5‑6 Insumo» bloqueaba la carga."""
+    from agente import guardian
+    for texto in ("tipo: filas 2‑4 «EPP», filas 5‑6 «Insumo»", "la fila 3 no tiene unidad",
+                  "filas 2 a 4 y columna 5"):
+        assert not guardian.revisar(texto, tools=[]).bloquear, texto
+    # Un dato de verdad al lado sigue controlado.
+    assert guardian.revisar("filas 2-4: stock mínimo 75", tools=[]).bloquear

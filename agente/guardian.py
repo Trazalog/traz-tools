@@ -29,6 +29,9 @@ QUE NO SE CONTROLA (para no bloquear de mas):
   * Codigos de letras seguidas de numeros (COMP-001, OT-1234). Un codigo es un
     identificador, no una cifra.
   * Marcadores de lista al principio de una linea ("1.", "2)", "Paso 3:").
+  * Posiciones en una planilla ("fila 3", "filas 2-4", "columna 5"): como un
+    marcador de lista, dicen donde esta algo, no un dato (prueba en navegador
+    2026-12-04, F41: «filas 2-4 EPP, filas 5-6 Insumo» bloqueaba la carga).
   * Numeros chicos de discurso: "en 3 pasos", "2 opciones". La lista de
     palabras es configurable (PALABRAS_DE_DISCURSO).
 
@@ -77,6 +80,9 @@ _FECHA = re.compile(
 # H-086). "ISO 55000" NO es codigo (hay un espacio): el 55000 se controla.
 _CODIGO = re.compile(r"\b[A-Za-z]+[-_]?\d[\w-]*")
 _MARCADOR_LISTA = re.compile(r"(?m)^\s*(?:[-*]\s*)?(?:paso\s+)?\d{1,2}\s*[.)\-:]\s", re.IGNORECASE)
+_POSICION_PLANILLA = re.compile(
+    r"\b(?:filas?|columnas?|renglon(?:es)?|renglón)\s+\d{1,4}(?:\s*(?:[-‐‑–—]|a|al|y|,)\s*\d{1,4})*",
+    re.IGNORECASE)
 _URL = re.compile(r"https?://[^\s)\]\"'<>]+")
 # Identificadores (uuid, o hexadecimales largos con letras y numeros): no son cifras
 # y no pueden servir de fuente. Un «0f5a…» de un plan_id hacia pasar un «0»
@@ -242,6 +248,7 @@ def _sin_lo_que_no_se_controla(texto: str) -> str:
     texto = _URL.sub(" ", texto)
     texto = _FECHA.sub(" ", texto)
     texto = _MARCADOR_LISTA.sub(" ", texto)
+    texto = _POSICION_PLANILLA.sub(" ", texto)
     texto = _CODIGO.sub(" ", texto)
     return texto
 
