@@ -146,3 +146,8 @@ def test_las_cantidades_se_escriben_como_una_persona(archivo):
     fechas a partir de 2026-12-04»."""
     p = cargar(RAIZ / "prompts" / archivo)
     assert "«40», no «40.0»" in p
+
+
+def test_kuntur_no_muestra_numeros_internos():
+    """Prueba en navegador 2026-12-04 (F40): «Depósito Central (el número del establecimiento 104)»."""
+    assert "Los números internos del sistema no se muestran" in cargar(RAIZ / "prompts" / "kuntur.md")

@@ -100,9 +100,16 @@ class Propuesta:
     def para_el_modelo(self) -> dict:
         """Lo que vuelve al modelo. Sin 'ya esta': todavia no se grabo nada."""
         filas = _filas(self.argumentos)
+        # Cada carga dice si es simulada: sin esto, despues de una simulada Kuntur decia
+        # «es simulado» tambien del alta real de un deposito (prueba en navegador 2026-12-04, F40).
+        simulado = self.tool in simulados.SERVICIOS or (self.tool == planillas.NOMBRE and planillas.SIMULADO)
         return {"carga_propuesta": self.carga_id, "total_filas": len(filas) if filas is not None else 1,
+                "simulado": simulado,
                 "nota": "No se grabó nada. Se le muestra al administrador como tarjeta y se graba "
-                        "solo si toca «Cargar». Decíselo así; no digas que ya está cargado."}
+                        "solo si toca «Cargar». Decíselo así; no digas que ya está cargado. "
+                        + ("Es una simulación: al cargarla todavía no llega al sistema real; decíselo."
+                           if simulado else
+                           "Es real: al tocar «Cargar» se graba en el sistema. No digas que es simulado.")}
 
 
 async def proponer(con: psycopg.AsyncConnection, *, empr_id: int, interaccion_id: str, agente: str,

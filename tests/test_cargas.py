@@ -246,3 +246,13 @@ async def test_si_el_reintento_pasa_la_tarjeta_de_carga_vuelve(con, monkeypatch,
     assert any(c.get("control") == "reintento" for c in res.controles)
     assert len(res.propuestas_carga) == 1
     assert "quedan en pie" in llm.llamadas_chat[-1]["mensajes"][-1]["content"]
+
+
+def test_el_modelo_sabe_si_la_carga_es_real_o_simulada():
+    """Prueba en navegador 2026-12-04 (F40): del alta real de un depósito dijo «es simulado»."""
+    from agente import simulados
+    real = cargas.Propuesta("c-1", "alm_alta_deposito", "Alta de un depósito", {"nombre": "Rampa Norte"})
+    assert real.para_el_modelo()["simulado"] is False
+    assert "No digas que es simulado" in real.para_el_modelo()["nota"]
+    sim = cargas.Propuesta("c-2", next(iter(simulados.SERVICIOS)), "Alta simulada", {"descripcion": "X"})
+    assert sim.para_el_modelo()["simulado"] is True
