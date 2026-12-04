@@ -1059,13 +1059,20 @@
         pintar(agente.nombre, r.error ? 'agp-agente agp-error' : 'agp-agente', html);
     }
 
-    $('#agp-form').on('submit', function (e) {
-        e.preventDefault();
+    /* Enter y el botón mandan sin pasar por el submit del formulario: algunas pantallas de Tools
+       (Pedidos Trabajo) le aplican su validador a todos los formularios de la página y el envío
+       quedaba trabado (prueba en navegador 2026-12-04, F38). */
+    function enviarDesdeCaja(e) {
+        if (e) { e.preventDefault(); e.stopImmediatePropagation(); }
+        if ($('#agp-enviar').prop('disabled')) { return; }
         var texto = $.trim($('#agp-pregunta').val());
         if (!texto) { return; }
         $('#agp-pregunta').val('');
         enviar(texto);
-    });
+    }
+    $('#agp-form').on('submit', enviarDesdeCaja);
+    $('#agp-pregunta').on('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { enviarDesdeCaja(e); } });
+    $('#agp-enviar').on('click', enviarDesdeCaja);
 
     // --- planilla para la Carga Masiva (ADR-A12, lote 2) ---------------------
     // Se sube una vez; mientras esté, cada pregunta a Kuntur lleva su id. Kuntur

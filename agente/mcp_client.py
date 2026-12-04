@@ -288,6 +288,7 @@ _RUTAS_DEV = {
     "man_get_equipos": "/man/equipos",
     "man_get_equipo": "/man/equipo/{equi_id}",
     "man_get_ots": "/man/ot",
+    "man_get_ot": "/man/ot/{id_solicitud}",
     "man_get_preventivos": "/man/preventivos",
     "man_get_lecturas": "/man/lecturas",
     "man_get_kpi_disponibilidad": "/man/kpi/disponibilidad",
@@ -302,11 +303,20 @@ _RUTAS_DEV = {
     "alm_get_entregas": "/alm/entregas",
     "alm_get_vencimientos": "/alm/vencimientos",
     "alm_get_pedidos_materiales": "/alm/pedidos",
+    "alm_get_pedido_material": "/alm/pedido/{pema_id}",
+    # Empresa (las tres de este bloque, sin ruta hasta la prueba en navegador 2026-12-04)
+    "core_get_empresa_actual": "/core/empresa",
     # Tareas (AGENTE-TAR-01)
     "tar_get_pedidos": "/tar/pedidos",
     "tar_get_pedido": "/tar/pedido/{petr_id}",
     "tar_get_tareas": "/tar/tareas",
     "tar_get_atrasadas": "/tar/atrasadas",
+    # Panol. Faltaban igual que los indicadores: «Funciones sin usar» y las sugerencias de
+    # certificaciones fallaban con "tool desconocida" (prueba en navegador 2026-12-04).
+    "pan_get_herramientas": "/pan/herramientas",
+    "pan_get_herramienta": "/pan/herramienta/{herr_id}",
+    "pan_get_movimientos": "/pan/movimientos",
+    "pan_get_certificaciones": "/pan/certificaciones",
     # Indicadores (KPI-TOOLS, ADR-A9). Faltaban: Kuntur, la revision diaria de metas y
     # las mediciones recibian "tool desconocida" (prueba en navegador 2026-12-04, F32).
     "kpi_get_valor": "/kpi/valor",
@@ -367,6 +377,9 @@ _TOOLS_DEV = [
           {"equi_id": {"type": "string", "description": "Id del equipo"}}, ["equi_id"]),
     _tool("man_get_ots",
           "Ordenes de trabajo de la empresa: estado, equipo, asignado y fechas."),
+    _tool("man_get_ot",
+          "Una orden de trabajo con su detalle: equipo, tareas, estado, asignado y fechas.",
+          {"id_solicitud": {"type": "string", "description": "Numero de la orden de trabajo"}}, ["id_solicitud"]),
     _tool("man_get_preventivos",
           "Planes de mantenimiento preventivo y su frecuencia."),
     _tool("man_get_lecturas",
@@ -401,6 +414,11 @@ _TOOLS_DEV = [
           "Articulos vencidos o proximos a vencer. Importante para no entregar material fuera de fecha."),
     _tool("alm_get_pedidos_materiales",
           "Pedidos de materiales: que se pidio, su estado y para que obra o equipo."),
+    _tool("alm_get_pedido_material",
+          "Un pedido de materiales con sus articulos, cantidades y estado.",
+          {"pema_id": {"type": "string", "description": "Numero del pedido de materiales"}}, ["pema_id"]),
+    _tool("core_get_empresa_actual",
+          "Datos de la empresa del usuario: nombre, rubro y modulos habilitados."),
     # --- Tareas ----------------------------------------------------------
     _tool("tar_get_pedidos",
           "Pedidos de trabajo de la empresa (sin los finalizados): codigo, estado, cliente y fechas.",
@@ -416,6 +434,27 @@ _TOOLS_DEV = [
            "estado": {"type": "string", "description": "creada, planificada, iniciada o finalizada"}}),
     _tool("tar_get_atrasadas",
           "Tareas no finalizadas cuyo vencimiento ya paso, de la mas atrasada a la menos, con los dias de atraso."),
+    # --- Panol ----------------------------------------------------------
+    _tool("pan_get_herramientas",
+          "Herramientas del panol: estado, ubicacion y certificacion. Puede filtrar las que tienen "
+          "la certificacion por vencer.",
+          {"cert_vencer": {"type": "boolean", "description": "true: solo las de certificacion por vencer"},
+           "dias_vencimiento": {"type": "integer", "description": "Dias hacia adelante para 'por vencer'"},
+           "buscar": {"type": "string", "description": "Texto a buscar (codigo, descripcion)"},
+           "tipo": {"type": "string", "description": "Tipo de herramienta"}}),
+    _tool("pan_get_herramienta",
+          "Ficha de una herramienta del panol: datos, estado y certificaciones.",
+          {"herr_id": {"type": "string", "description": "Id de la herramienta"}}, ["herr_id"]),
+    _tool("pan_get_movimientos",
+          "Historial de entregas y devoluciones de herramientas: quien la tiene y desde cuando.",
+          {"herr_id": {"type": "string", "description": "Solo los de esta herramienta"},
+           "desde": {"type": "string", "description": "Primer dia, YYYY-MM-DD"},
+           "hasta": {"type": "string", "description": "Ultimo dia, YYYY-MM-DD"},
+           "buscar": {"type": "string", "description": "Texto a buscar"}}),
+    _tool("pan_get_certificaciones",
+          "Certificaciones de las herramientas: entidad, fecha de vencimiento y estado.",
+          {"herr_id": {"type": "string", "description": "Solo las de esta herramienta"},
+           "buscar": {"type": "string", "description": "Texto a buscar"}}),
     # --- Indicadores (los mismos numeros del Tablero) --------------------
     _tool("kpi_get_valor",
           "Valor de hoy de un indicador de la empresa (o de todos, sin nombre). Es el mismo numero "

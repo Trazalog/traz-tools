@@ -127,7 +127,9 @@ def test_las_tools_de_indicadores_tienen_ruta_en_desarrollo():
     """Prueba en navegador 2026-12-04 (F32): «kpi_get_valor: tool desconocida en modo 'mi'».
     Tambien fallaban la revision diaria de metas (kpi_get_objetivos) y las mediciones."""
     nombres = {t["function"]["name"] for t in _TOOLS_DEV}
-    for tool in ("kpi_get_valor", "kpi_get_historico", "kpi_get_objetivos", "kpi_get_desvios"):
+    for tool in ("kpi_get_valor", "kpi_get_historico", "kpi_get_objetivos", "kpi_get_desvios",
+                 "pan_get_herramientas", "pan_get_herramienta", "pan_get_movimientos", "pan_get_certificaciones",
+                 "man_get_ot", "alm_get_pedido_material", "core_get_empresa_actual"):
         assert tool in _RUTAS_DEV and tool in nombres, tool
 
 
