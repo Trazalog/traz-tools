@@ -388,9 +388,9 @@ def test_la_meta_que_fija_el_plan_no_la_bloquea_el_guardian():
     """Prueba real contra DEV (2026-11-23): "meta al 13/12" se bloqueaba por cifra sin fuente."""
     from agente import guardian
     p = planes.validar(_plan(meta={"kpi": "man_disponibilidad", "operador": ">=", "meta": 85,
-                                   "hasta": "2026-12-13"}), hoy=HOY)
+                                   "hasta": "2026-12-31"}), hoy=HOY)
     vista = [("kuntur_proponer_plan", json.dumps(planes.Propuesta("p-3", p).para_el_modelo(), ensure_ascii=False))]
-    v = guardian.revisar("La meta: disponibilidad de 85 o más al 13/12.", tools=vista)
+    v = guardian.revisar("La meta: disponibilidad de 85 o más al 31/12.", tools=vista)
     assert not v.bloquear, v.sin_fuente
 
 
@@ -441,3 +441,36 @@ async def test_las_cifras_de_la_charla_anterior_valen_como_fuente(con, monkeypat
     res = await _consultar(con, monkeypatch, llm)
     assert not res.incidentes, res.incidentes
     assert "faltan 90" in res.respuesta
+
+
+def test_la_meta_del_plan_no_vence_antes_de_que_termine_el_plan():
+    """Prueba en navegador 2026-12-04 (F36, H-59): al pasar de 4 a 6 semanas, la meta siguió
+    con la fecha del plan de 4."""
+    from datetime import timedelta
+    hitos = _plan()["hitos"] + [{"nombre": "Cerrar", "semana_desde": 6, "semana_hasta": 6,
+                                  "tareas": [{"nombre": "Registrar lecciones"}]}]
+    corta = (HOY + timedelta(weeks=4)).isoformat()
+    p = planes.validar(_plan(hitos=hitos, meta={"kpi": "man_disponibilidad", "operador": ">=", "meta": 85,
+                                                "hasta": corta}), hoy=HOY)
+    assert p["meta"]["hasta"] == (HOY + timedelta(weeks=6)).isoformat()
+    # Una fecha que ya cae después del plan no se toca.
+    lejos = (HOY + timedelta(weeks=10)).isoformat()
+    p = planes.validar(_plan(meta={"kpi": "man_disponibilidad", "operador": ">=", "meta": 85, "hasta": lejos}), hoy=HOY)
+    assert p["meta"]["hasta"] == lejos
+
+
+async def test_un_plan_nuevo_sobre_lo_mismo_reemplaza_al_que_espera(con):
+    """Prueba en navegador 2026-12-04 (F35, F36, H-57): llegaron a esperar 4 planes casi iguales."""
+    viejo = await _propuesta(con)
+    otro_tema = await planes.proponer(con, empr_id=EMPRESA, interaccion_id=None, usuario="admin@empresa",
+                                      plan=planes.validar(_plan(pedido={"nombre": "Ordenar el pañol"})))
+    await con.commit()
+    nuevo = await _propuesta(con)
+    async with con.cursor() as cur:
+        await cur.execute("SELECT plan_id::text, estado, resultado FROM agente.plan_propuesta "
+                          "WHERE plan_id::text = ANY(%s)", ([viejo, otro_tema.plan_id, nuevo],))
+        estados = {f["plan_id"]: f for f in await cur.fetchall()}
+    assert estados[viejo]["estado"] == "vencida" and estados[viejo]["resultado"]["reemplazada_por"] == nuevo
+    assert estados[otro_tema.plan_id]["estado"] == "propuesta"
+    assert estados[nuevo]["estado"] == "propuesta"
+    assert [t["plan_id"] for t in await planes.pendientes(con)].count(viejo) == 0

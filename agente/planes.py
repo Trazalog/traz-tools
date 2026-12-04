@@ -257,6 +257,12 @@ def validar(argumentos: Any, *, hoy: date | None = None) -> dict:
         except metas.PropuestaInvalida as e:
             raise PlanInvalido(f"Meta del plan: {e}") from None
         plan["meta"] = {k: m[k] for k in ("kpi", "titulo", "operador", "meta", "hasta")}
+        # La meta mide si el plan funcionó: no puede vencer antes de que el plan termine.
+        # Al pasar un plan de 4 a 6 semanas quedaba con la fecha del de 4 (prueba en
+        # navegador 2026-12-04, F36, H-59).
+        fin = (hoy or date.today()) + timedelta(weeks=plan["semanas"])
+        if date.fromisoformat(plan["meta"]["hasta"]) < fin:
+            plan["meta"]["hasta"] = fin.isoformat()
     return plan
 
 
@@ -290,6 +296,19 @@ async def proponer(con: psycopg.AsyncConnection, *, empr_id: int, interaccion_id
                    usuario: str, plan: dict, agente: str = "kuntur") -> Propuesta:
     plan_id = str(uuid.uuid4())
     async with con.cursor() as cur:
+        # Un plan nuevo sobre lo mismo (el mismo pedido, o una meta sobre el mismo
+        # indicador) reemplaza al que todavía espera respuesta: con cada «Pedir cambios»
+        # quedaba otro y llegaron a ser 4 casi iguales (prueba en navegador 2026-12-04,
+        # F35 y F36, H-57). El viejo queda 'vencida', con quién lo reemplazó.
+        await cur.execute(
+            """UPDATE agente.plan_propuesta
+                  SET estado = 'vencida', fec_respuesta = now(),
+                      resultado = jsonb_build_object('reemplazada_por', %s::text)
+                WHERE empr_id = %s AND estado = 'propuesta' AND agente = %s
+                  AND (lower(plan->'pedido'->>'nombre') = lower(%s)
+                       OR (%s::text IS NOT NULL AND plan->'meta'->>'kpi' = %s::text))""",
+            (plan_id, empr_id, agente, plan["pedido"]["nombre"],
+             (plan.get("meta") or {}).get("kpi"), (plan.get("meta") or {}).get("kpi")))
         await cur.execute(
             "INSERT INTO agente.plan_propuesta (plan_id, empr_id, interaccion_id, agente, usuario, plan) "
             "VALUES (%s, %s, %s, %s, %s, %s::jsonb)",

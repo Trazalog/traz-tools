@@ -261,6 +261,14 @@ def sembrar_tools() -> tuple[dict[str, int], int]:
                       (EMPRESA_MINERA,)).rowcount
         if r:
             print(f"  {EMPRESA_MINERA}: se borró el depósito «Depósito Rampa Norte» de la vuelta anterior")
+        # Los pedidos de trabajo que crearon los planes aceptados de Kuntur (F37, código «K-…»):
+        # se marcan como eliminados (no se borran) y la pantalla Pedidos Trabajo ya no los muestra.
+        k = c.execute("""UPDATE pro.pedidos_trabajo SET eliminado = true
+                          WHERE empr_id = %s AND cod_proyecto LIKE 'K-%%' AND NOT eliminado
+                          RETURNING petr_id""", (EMPRESA_MINERA,)).fetchall()
+        if k:
+            c.execute("UPDATE tst.hitos SET eliminado = true WHERE petr_id = ANY(%s)", ([f[0] for f in k],))
+            print(f"  {EMPRESA_MINERA}: {len(k)} pedidos de trabajo de planes de Kuntur marcados como eliminados")
         # Las metas que se cargaron en una vuelta anterior (F33), de las dos empresas de prueba.
         m = c.execute("DELETE FROM kpi.objetivos WHERE empr_id IN (%s, %s)", (EMPRESA_MINERA, empr_nueva)).rowcount
         if m:
