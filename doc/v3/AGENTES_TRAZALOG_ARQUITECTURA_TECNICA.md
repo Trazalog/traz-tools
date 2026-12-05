@@ -152,7 +152,7 @@ Cada uno tiene un juego de **estados** (saludo, escuchando, pensando, hablando, 
 - **ADR-A1 — Modelo configurable vía OpenRouter.** LLM como parámetro; failover; pago unificado desde Argentina; routing por costo/calidad. *Vigente.*
 - **ADR-A2 — RAG por acceso directo, NO vía MCP.** El conocimiento es maquinaria interna. *Vigente.*
 - **ADR-A3 — Datos del cliente SIEMPRE vía MCP.** Con el token del usuario o, en jobs, el token de máquina de esa empresa (ADR-A10). *Vigente, ampliado.*
-- **ADR-A4 — Conocimiento compartido solo con revisión humana.** Memoria por empresa automática y aislada; lo compartido pasa por cola de candidatos + curaduría, sin cifras ni referencia a empresas. *Vigente.*
+- **ADR-A4 — Conocimiento compartido solo con revisión humana.** Memoria por empresa automática y aislada; lo compartido pasa por cola de candidatos + curaduría, sin cifras ni referencia a empresas. *Vigente, con un cambio (2026-12-02, aprobado por el PM):* la curaduría se hace desde la **consola de Trazalog** (Dnato) y el **motor** escribe el conocimiento compartido con las credenciales de base del curador (`AGENTE_DB_CURADOR_USER`), **solo** en los recursos `/trazalog/curaduria/*` y **solo** si el permiso trae la empresa de Trazalog y el rol «Curador Trazalog». El resto del motor sigue sin poder escribir `agente.chunk`. Ver la Parte 3-bis.
 - **ADR-A5 — Canal MVP: panel embebido en Tools; WhatsApp fase 2; app diferida.** *Vigente; el chat pasa a panel con contexto de pantalla.*
 - **ADR-A6 — Notificaciones: cola propia + Streaming Integrator + `FirebaseConnectorAPI`** (Opción C de E0). *Vigente; ahora para los dos agentes.*
 - **ADR-A7 — Un motor único con configuraciones por agente** (2026-10-27). Cada agente declara quién lo usa, prompt, tools permitidas (lista blanca), disparadores, fuentes, autonomía e identidad. **Por qué:** el comportamiento común (aislamiento, auditoría, guardián, permisos) se escribe y se prueba una sola vez; un agente nuevo es una configuración.
@@ -256,7 +256,7 @@ Cada pieza de conocimiento lleva su `modulo` (`man`, `alm` o `general`). El `gen
 | `agente/rag.py` | Acceso a pgvector: conocimiento compartido, memoria por empresa, y el armado del bloque de contexto que ve el modelo |
 | `agente/mcp_client.py` | Cliente MCP (ADR-A3). Passthrough del Bearer, dos modos (`apim` / `mi`), y traza de cada llamada |
 | `agente/orquestador.py` | El loop: recupera, conversa, ejecuta tools, registra |
-| `agente/api.py` | FastAPI: `/salud`, `/consulta`, `/feedback`, `/admin/feedback` |
+| `agente/api.py` | FastAPI: `/salud`, `/consulta`, `/feedback`, y la consola de Trazalog en `/trazalog/*` (`/admin/feedback` se retiró en la etapa 3: el feedback de todos se lee en `/trazalog/feedback`) |
 | `agente/ingesta.py` | CLI de ingesta documental: PDF/MD/TXT → chunks → embeddings → `agente.chunk` |
 
 ---
@@ -269,7 +269,7 @@ Kuntur, Quirqui y Faustino no son tres servicios: son tres filas de `agente.agen
 |---|---|---|---|
 | Quirqui (asistente) | Todo usuario | `prompts/quirqui.md` | Activo; es el que responde si `/consulta` no dice otro |
 | Kuntur (coach) | Solo `role = 1` de Dnato (administrador) | `prompts/kuntur.md` (esqueleto) | **Inactivo** hasta la Fase 5 |
-| Faustino (entrevistador) | Expertos y curadores, por menú | `prompts/faustino.md` | Activo, solo por `/entrevista/*` |
+| Faustino (entrevistador) | Expertos y curadores **de Trazalog**, desde la consola de Dnato | `prompts/faustino.md` | Activo, solo por `/trazalog/entrevista/*` |
 
 Tres decisiones:
 
@@ -701,9 +701,9 @@ Al promover, el chunk queda con `metadata` que apunta al `hecho_id`, al curador 
 
 ### Cómo se usa
 
-**Menú → Agente Minero → Capturar conocimiento.**
+**Consola de Trazalog (Dnato) → Entrevistas.** Hasta la etapa 3 del plan de la consola era «Agente Minero → Capturar conocimiento» en Tools.
 
-1. Elegís quién responde (los expertos se dan de alta en `POST /entrevista/expertos`).
+1. Responde quien entró: el experto se reconoce por su usuario de Dnato (ya no se elige de una lista).
 2. Elegís un tema de la agenda, que viene ordenada.
 3. Conversás. El agente repregunta hasta que considera cubierto el tema, o cortás vos con "Terminar y ordenar lo que conté".
 4. Revisás los hechos, corregís el texto donde haga falta, aprobás o descartás.
@@ -716,8 +716,57 @@ Al promover, el chunk queda con `metadata` que apunta al `hecho_id`, al curador 
 ### Lo que quedó fuera de esta versión
 
 - **Entrada por voz.** Es la mejora más importante pendiente: un experto de terreno habla mucho mejor de lo que tipea, y la entrevista por voz cambiaría la calidad de lo capturado. Requiere transcripción (Whisper vía OpenRouter o local).
-- **La UI de validación cruzada.** Los endpoints (`/entrevista/para-validar`, `/entrevista/opinar`) y el modelo están completos y probados; falta la pantalla. Se decidió así en el alcance de E4.
+- ~~**La UI de validación cruzada.**~~ Hecha en la consola de Trazalog (Dnato, pantalla Validación cruzada), sobre `/trazalog/validacion*`.
 - **El recálculo automático de la agenda.** `recalcular_prioridades()` está implementado y probado, pero todavía no hay un job que lo corra con datos MCP reales — eso entra con el scheduler de E5.
+
+---
+
+## Parte 3-bis — La consola de Trazalog: Faustino y la curaduría (etapa 1, motor)
+
+Plan aprobado por el PM el 2026-12-02: [`doc/agente/plan-faustino-consola-trazalog.md`](../agente/plan-faustino-consola-trazalog.md). Faustino y la curaduría son **herramientas internas de Trazalog**: las usan expertos y curadores de Trazalog desde Dnato, no los usuarios del cliente. La lógica está en `agente/trazalog.py`; Dnato solo muestra las pantallas (etapa 2).
+
+### Quién entra
+
+Todos los recursos `/trazalog/*` exigen, sobre el permiso (JWT) que emite Dnato:
+
+- la **empresa de Trazalog** (`AGENTE_EMPRESA_TRAZALOG`, en DEV la 9000, «INTERNA»);
+- el claim **`rol_trazalog`** = `experto` o `curador` (el curador puede todo lo del experto). **Dnato lo agrega en la etapa 2**, a partir de los roles «Experto Trazalog» y «Curador Trazalog»; hasta entonces ningún permiso real pasa;
+- el usuario (`usr_id`): el experto es quien entra, no se elige de una lista.
+
+Si falta cualquiera, responde 403.
+
+### Los recursos
+
+| Recurso | Rol | Qué hace |
+|---|---|---|
+| `GET /trazalog/yo` | Experto | Quién entró, su rol y su experto |
+| `GET /trazalog/temas` · `POST /trazalog/temas` · `PUT /trazalog/temas/{id}` | Experto | Listar (en el orden de la agenda, con el porqué en palabras), dar de alta, editar |
+| `POST /trazalog/temas/{id}/archivar` | Experto | Sacar de la agenda (`{"archivar": false}` lo vuelve) |
+| `POST /trazalog/temas/{id}/orden` | Experto | Orden a mano (`prioridad_manual`, más alto = antes); `null` lo libera |
+| `POST /trazalog/documentos` · `GET /trazalog/documentos` | Experto | Subir PDF, Word (.docx), Excel (.xlsx), Markdown o texto, en base64, con industria, módulo y tema. Queda pendiente en la bandeja |
+| `GET /trazalog/entrevista/agenda` · `POST …/iniciar` · `…/responder` · `…/estructurar` · `…/validar` · `…/cerrar` | Experto | La entrevista de siempre; solo sobre las entrevistas y hechos propios |
+| `GET /trazalog/entrevista/abiertas` · `GET /trazalog/entrevista/{sesion_id}` | Experto | **Retomar** una entrevista cortada (pedido del PM, 2026-12-03): las propias sin terminar (en charla, para ordenar o en revisión) y, de una, la charla hasta ahora, la última pregunta y los hechos ya ordenados. La de otro experto da 403; una cerrada, 400 |
+| `GET /trazalog/validacion` · `POST /trazalog/validacion/opinar` | Experto | Opinar sobre lo que contó **otro** experto |
+| `GET /trazalog/curaduria` | Curador | Una sola bandeja: hechos de entrevistas, documentos y candidatos de Quirqui y Kuntur |
+| `POST /trazalog/curaduria/aprobar` | Curador | `{tipo, id, texto?}`: pasa a la base de su industria (con el texto corregido, si viene) |
+| `POST /trazalog/curaduria/descartar` | Curador | `{tipo, id, texto?}`: no pasa; `texto` es el porqué |
+| `GET /trazalog/feedback` | Curador | Feedback negativo de **todas** las empresas, con totales por motivo y por empresa |
+
+Las rutas viejas `/entrevista/*` y `/admin/feedback` **se retiraron en la etapa 3** (2026-12-03): las podía usar cualquier token de cliente. Un pedido a ellas da 404.
+
+### Las dos conexiones a la base
+
+- **La del motor** (`agente_app`): temas, documentos y sus piezas pendientes, entrevistas y validación cruzada. Nada de eso es conocimiento todavía.
+- **La del curador** (`agente_curador`, `AGENTE_DB_CURADOR_USER`/`PASSWORD`): la abren **solo** los recursos de curaduría y feedback. Es la única que escribe `agente.chunk`. Sin esas variables, esos recursos responden 503.
+- **Feedback de todas las empresas:** el script `037` suma, solo para `agente_curador`, una regla de **solo lectura** sobre `agente.interaccion` y `agente.feedback`. El motor sigue viendo solo la empresa del permiso.
+
+### Lo que queda registrado
+
+- Quién subió: `agente.documento.subido_por` y `agente.candidato.propuesto_por`; en las entrevistas, el experto de la sesión.
+- Quién aprobó o descartó: `curador` y `fec_revision` en `agente.hecho`, `agente.candidato` y `agente.documento`, y en la `metadata` de cada chunk.
+- Un curador **puede** aprobar lo que subió él mismo (decisión C del PM). La validación cruzada sigue igual: nadie opina sobre lo suyo.
+
+Decisiones tomadas al construirlo: 45 a 53 de [`doc/agente/decisiones.md`](../agente/decisiones.md).
 
 ---
 
@@ -1134,11 +1183,7 @@ graph LR
 
 ### Cómo se revisa
 
-El endpoint de administración devuelve el feedback negativo sin triar, agrupado por motivo y con el detalle:
-
-```
-curl -s -H "Authorization: Bearer <token>" http://127.0.0.1:8099/admin/feedback | python3 -m json.tool
-```
+En la consola de Trazalog (Dnato), pantalla **Feedback**, con el rol Curador Trazalog: el feedback negativo de **todas** las empresas, con totales por motivo y por empresa. Por debajo es `GET /trazalog/feedback`, que pide un permiso de la consola (ADR-016); `/admin/feedback` se retiró en la etapa 3.
 
 O directo contra la base, que da más libertad para investigar:
 

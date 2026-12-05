@@ -59,11 +59,42 @@ def _filas(argumentos: dict) -> list | None:
     return filas if isinstance(filas, list) else None
 
 
+def _filas_en_texto(filas: list[str]) -> str:
+    """["2", "3", "4"] -> "las filas 2, 3 y 4"; ["5"] -> "la fila 5"."""
+    if len(filas) == 1:
+        return f"la fila {filas[0]}"
+    return "las filas " + ", ".join(filas[:-1]) + " y " + filas[-1]
+
+
 def _legible(v):
-    """Un mapeo {columna: encabezado} como texto, para la tarjeta."""
+    """Un mapeo {columna: encabezado} como texto, para la tarjeta. Los valores por fila
+    ({columna: {fila: valor}}) se agrupan por valor: se mostraba el diccionario crudo,
+    «tipo ← {'2': 'EPP', ...}» (prueba en navegador 2026-12-04, F41)."""
+    if isinstance(v, str) and v in _LISTAS:
+        return _LISTAS[v]
+    if isinstance(v, dict) and v and all(isinstance(x, dict) for x in v.values()):
+        partes = []
+        for col, por_fila in v.items():
+            grupos: dict[str, list[str]] = {}
+            for fila, valor in sorted(por_fila.items(), key=lambda kv: (len(str(kv[0])), str(kv[0]))):
+                grupos.setdefault(str(valor), []).append(str(fila))
+            partes.append(f"{_etiqueta(col)}: " + "; ".join(
+                f"{valor} en {_filas_en_texto(filas)}" for valor, filas in grupos.items()))
+        return " · ".join(partes)
     if isinstance(v, dict):
-        return ", ".join(f"{k} ← {x}" for k, x in v.items())
+        return ", ".join(f"{_etiqueta(k)} ← {x}" for k, x in v.items())
     return v
+
+
+# Lo que ve el administrador en la tarjeta (prueba en navegador 2026-12-03: decía «esta_id»).
+ETIQUETAS = {"esta_id": "establecimiento (número)", "depo_id": "depósito (número)",
+             "descripcion": "descripción", "lista": "lista", "valor": "valor", "codigo": "código"}
+_LISTAS = {"unidades_medida": "unidades de medida", "tipo_articulo": "tipos de artículo",
+           "tipos_herramienta": "tipos de herramienta"}
+
+
+def _etiqueta(clave: str) -> str:
+    return ETIQUETAS.get(clave, clave.replace("_", " "))
 
 
 @dataclass
@@ -77,7 +108,7 @@ class Propuesta:
         """Lo que ve el administrador: que se va a grabar. Con muchas filas, una muestra."""
         filas = _filas(self.argumentos)
         # Para leer, no para ejecutar: lo que se ejecuta es self.argumentos tal cual.
-        datos = {k: _legible(v) for k, v in self.argumentos.items()
+        datos = {_etiqueta(k): _legible(v) for k, v in self.argumentos.items()
                  if k not in ("filas", "planilla_id") and v not in ({}, None, "")}
         return {"carga_id": self.carga_id, "tool": self.tool, "titulo": self.titulo,
                 "simulado": self.tool in simulados.SERVICIOS or (self.tool == planillas.NOMBRE and planillas.SIMULADO),
@@ -87,9 +118,16 @@ class Propuesta:
     def para_el_modelo(self) -> dict:
         """Lo que vuelve al modelo. Sin 'ya esta': todavia no se grabo nada."""
         filas = _filas(self.argumentos)
+        # Cada carga dice si es simulada: sin esto, despues de una simulada Kuntur decia
+        # «es simulado» tambien del alta real de un deposito (prueba en navegador 2026-12-04, F40).
+        simulado = self.tool in simulados.SERVICIOS or (self.tool == planillas.NOMBRE and planillas.SIMULADO)
         return {"carga_propuesta": self.carga_id, "total_filas": len(filas) if filas is not None else 1,
+                "simulado": simulado,
                 "nota": "No se grabó nada. Se le muestra al administrador como tarjeta y se graba "
-                        "solo si toca «Cargar». Decíselo así; no digas que ya está cargado."}
+                        "solo si toca «Cargar». Decíselo así; no digas que ya está cargado. "
+                        + ("Es una simulación: al cargarla todavía no llega al sistema real; decíselo."
+                           if simulado else
+                           "Es real: al tocar «Cargar» se graba en el sistema. No digas que es simulado.")}
 
 
 async def proponer(con: psycopg.AsyncConnection, *, empr_id: int, interaccion_id: str, agente: str,
@@ -165,6 +203,34 @@ async def confirmar(con: psycopg.AsyncConnection, cfg: Config, *, empr_id: int, 
     await con.commit()
     await rag.fijar_empresa(con, empr_id)
     return {"carga_id": carga_id, "estado": estado, **resultado}
+
+
+async def confirmadas_recientes(con: psycopg.AsyncConnection, horas: int = 24, limite: int = 10) -> list[dict]:
+    """Las cargas que el administrador confirmo hace poco, con lo que devolvio el sistema.
+
+    Prueba en navegador (2026-12-03): Kuntur proponia el establecimiento, el
+    administrador lo cargaba, y al pedirle el deposito no sabia el numero del
+    establecimiento nuevo: el resultado de la tarjeta no le volvia. La empresa
+    la fija la RLS (rag.fijar_empresa).
+    """
+    async with con.cursor() as cur:
+        await cur.execute(
+            """SELECT tool, argumentos, resultado FROM agente.carga_propuesta
+                WHERE estado = 'ejecutada' AND fec_respuesta > now() - make_interval(hours => %s)
+                ORDER BY fec_respuesta DESC LIMIT %s""", (horas, limite))
+        return list(await cur.fetchall())
+
+
+def contexto_confirmadas(filas: list[dict]) -> str:
+    """Texto para el modelo: que se cargo y que devolvio (los ids nuevos)."""
+    lineas = []
+    for f in filas:
+        resp = (f.get("resultado") or {}).get("respuesta")
+        lineas.append(f"- {f['tool']} con {json.dumps(f['argumentos'], ensure_ascii=False)} "
+                      f"-> devolvio {json.dumps(resp, ensure_ascii=False)[:300]}")
+    return ("Cargas que el administrador ya confirmó en las últimas 24 horas (están grabadas; "
+            "usá los números que devolvieron, por ejemplo el del establecimiento nuevo, "
+            "y no se los pidas):\n" + "\n".join(lineas))
 
 
 async def descartar(con: psycopg.AsyncConnection, *, empr_id: int, carga_id: str, usuario: str) -> dict:

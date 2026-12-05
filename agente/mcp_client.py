@@ -31,6 +31,28 @@ from .config import Config
 PROTOCOL_VERSION = "2025-06-18"
 
 
+# Almacenes guarda «sin vencimiento» como una fecha lejana (3000-12-31). Esos
+# lotes no son «vencidos o próximos a vencer»: si llegan a la IA, los muestra
+# como «Sin vencimiento real (fecha 3000-12-31, placeholder)» (prueba en
+# navegador 2026-12-03, F05).
+_SIN_VENCIMIENTO = "2999"
+
+
+def depurar(nombre: str, salida: Any) -> Any:
+    """Saca de una respuesta lo que es una convención interna y no un dato."""
+    if nombre != "alm_get_vencimientos":
+        return salida
+
+    def limpiar(x):
+        if isinstance(x, list):
+            return [limpiar(e) for e in x
+                    if not (isinstance(e, dict) and str(e.get("fec_vencimiento") or "")[:4] > _SIN_VENCIMIENTO)]
+        if isinstance(x, dict):
+            return {k: limpiar(v) for k, v in x.items()}
+        return x
+    return limpiar(salida)
+
+
 class MCPError(RuntimeError):
     def __init__(self, tool: str, mensaje: str, status: int | None = None, cuerpo: Any = None):
         self.tool, self.status, self.cuerpo = tool, status, cuerpo
@@ -178,15 +200,17 @@ class ClienteMCP:
         self.llamadas.append(LlamadaTool(
             nombre, argumentos, "ok", int((time.monotonic() - t0) * 1000)
         ))
-        return salida
+        return depurar(nombre, salida)
 
     # ------------------------------------------------------- modo desarrollo
     async def _llamar_rest(self, nombre: str, argumentos: dict) -> Any:
-        if nombre in _ESCRITURAS_PLAN_DEV:
+        if nombre in _ESCRITURAS_PLAN_DEV or nombre in _ALTAS_CONFIG_DEV:
             return await self._escribir_rest(nombre, argumentos)
         ruta = _RUTAS_DEV.get(nombre)
         if ruta is None:
             raise MCPError(nombre, "tool desconocida en modo 'mi'")
+        if nombre.startswith("kpi_"):
+            argumentos = {_ALIAS_DEV.get(k, k): v for k, v in argumentos.items()}
         # Los argumentos que no van en la ruta salen como parametros de la URL
         # (por ejemplo, tar_get_tareas?hito_id=3). Vacios o nulos no se mandan.
         en_ruta = {f for _, f, _, _ in string.Formatter().parse(ruta) if f}
@@ -217,7 +241,7 @@ class ClienteMCP:
         Solo las usa planes.aceptar() cuando el administrador toco "Aceptar":
         no estan en _TOOLS_DEV, asi que el modelo nunca las ve ni las puede pedir.
         Los datos viajan en el cuerpo JSON, como los espera la fachada."""
-        metodo, ruta = _ESCRITURAS_PLAN_DEV[nombre]
+        metodo, ruta = _ESCRITURAS_PLAN_DEV.get(nombre) or _ALTAS_CONFIG_DEV[nombre]
         url = self.cfg.mcp_url.rstrip("/") + ruta
         try:
             r = await self.cliente.request(metodo, url, headers=self._headers, json=argumentos)
@@ -264,6 +288,7 @@ _RUTAS_DEV = {
     "man_get_equipos": "/man/equipos",
     "man_get_equipo": "/man/equipo/{equi_id}",
     "man_get_ots": "/man/ot",
+    "man_get_ot": "/man/ot/{id_solicitud}",
     "man_get_preventivos": "/man/preventivos",
     "man_get_lecturas": "/man/lecturas",
     "man_get_kpi_disponibilidad": "/man/kpi/disponibilidad",
@@ -278,12 +303,30 @@ _RUTAS_DEV = {
     "alm_get_entregas": "/alm/entregas",
     "alm_get_vencimientos": "/alm/vencimientos",
     "alm_get_pedidos_materiales": "/alm/pedidos",
+    "alm_get_pedido_material": "/alm/pedido/{pema_id}",
+    # Empresa (las tres de este bloque, sin ruta hasta la prueba en navegador 2026-12-04)
+    "core_get_empresa_actual": "/core/empresa",
     # Tareas (AGENTE-TAR-01)
     "tar_get_pedidos": "/tar/pedidos",
     "tar_get_pedido": "/tar/pedido/{petr_id}",
     "tar_get_tareas": "/tar/tareas",
     "tar_get_atrasadas": "/tar/atrasadas",
+    # Panol. Faltaban igual que los indicadores: «Funciones sin usar» y las sugerencias de
+    # certificaciones fallaban con "tool desconocida" (prueba en navegador 2026-12-04).
+    "pan_get_herramientas": "/pan/herramientas",
+    "pan_get_herramienta": "/pan/herramienta/{herr_id}",
+    "pan_get_movimientos": "/pan/movimientos",
+    "pan_get_certificaciones": "/pan/certificaciones",
+    # Indicadores (KPI-TOOLS, ADR-A9). Faltaban: Kuntur, la revision diaria de metas y
+    # las mediciones recibian "tool desconocida" (prueba en navegador 2026-12-04, F32).
+    "kpi_get_valor": "/kpi/valor",
+    "kpi_get_historico": "/kpi/historico",
+    "kpi_get_objetivos": "/kpi/objetivos",
+    "kpi_get_desvios": "/kpi/desvios",
 }
+
+# Las mediciones guardan el indicador como {"kpi": ...}; la operacion lo recibe como nombre.
+_ALIAS_DEV = {"kpi": "nombre"}
 
 # Escrituras del plan de accion (anexo A del analisis de impacto, aprobado el
 # 2026-11-22). No son tools del modelo: las llama planes.DestinoMCP al aceptar.
@@ -293,6 +336,16 @@ _ESCRITURAS_PLAN_DEV = {
     "tar_alta_tarea": ("POST", "/tar/tarea"),
     "tar_baja_pedido": ("DELETE", "/tar/pedido"),
     "tar_baja_tarea": ("DELETE", "/tar/tarea"),
+}
+
+# Altas de configuracion de Kuntur (ADR-A12, script 027; H-4). A diferencia de
+# las del plan, el modelo SI las ve: pedirlas no graba nada, deja una carga
+# PROPUESTA (agente/cargas.py). Se ejecutan recien cuando el administrador toca
+# "Cargar", con su token, en su empresa.
+_ALTAS_CONFIG_DEV = {
+    "core_alta_establecimiento": ("POST", "/core/establecimiento"),
+    "alm_alta_deposito": ("POST", "/alm/deposito"),
+    "core_alta_valor": ("POST", "/core/valor"),
 }
 
 
@@ -324,6 +377,9 @@ _TOOLS_DEV = [
           {"equi_id": {"type": "string", "description": "Id del equipo"}}, ["equi_id"]),
     _tool("man_get_ots",
           "Ordenes de trabajo de la empresa: estado, equipo, asignado y fechas."),
+    _tool("man_get_ot",
+          "Una orden de trabajo con su detalle: equipo, tareas, estado, asignado y fechas.",
+          {"id_solicitud": {"type": "string", "description": "Numero de la orden de trabajo"}}, ["id_solicitud"]),
     _tool("man_get_preventivos",
           "Planes de mantenimiento preventivo y su frecuencia."),
     _tool("man_get_lecturas",
@@ -358,6 +414,11 @@ _TOOLS_DEV = [
           "Articulos vencidos o proximos a vencer. Importante para no entregar material fuera de fecha."),
     _tool("alm_get_pedidos_materiales",
           "Pedidos de materiales: que se pidio, su estado y para que obra o equipo."),
+    _tool("alm_get_pedido_material",
+          "Un pedido de materiales con sus articulos, cantidades y estado.",
+          {"pema_id": {"type": "string", "description": "Numero del pedido de materiales"}}, ["pema_id"]),
+    _tool("core_get_empresa_actual",
+          "Datos de la empresa del usuario: nombre, rubro y modulos habilitados."),
     # --- Tareas ----------------------------------------------------------
     _tool("tar_get_pedidos",
           "Pedidos de trabajo de la empresa (sin los finalizados): codigo, estado, cliente y fechas.",
@@ -373,4 +434,58 @@ _TOOLS_DEV = [
            "estado": {"type": "string", "description": "creada, planificada, iniciada o finalizada"}}),
     _tool("tar_get_atrasadas",
           "Tareas no finalizadas cuyo vencimiento ya paso, de la mas atrasada a la menos, con los dias de atraso."),
+    # --- Panol ----------------------------------------------------------
+    _tool("pan_get_herramientas",
+          "Herramientas del pañol: estado, ubicacion y certificacion. Puede filtrar las que tienen "
+          "la certificacion por vencer.",
+          {"cert_vencer": {"type": "boolean", "description": "true: solo las de certificacion por vencer"},
+           "dias_vencimiento": {"type": "integer", "description": "Dias hacia adelante para 'por vencer'"},
+           "buscar": {"type": "string", "description": "Texto a buscar (codigo, descripcion)"},
+           "tipo": {"type": "string", "description": "Tipo de herramienta"}}),
+    _tool("pan_get_herramienta",
+          "Ficha de una herramienta del pañol: datos, estado y certificaciones.",
+          {"herr_id": {"type": "string", "description": "Id de la herramienta"}}, ["herr_id"]),
+    _tool("pan_get_movimientos",
+          "Historial de entregas y devoluciones de herramientas: quien la tiene y desde cuando.",
+          {"herr_id": {"type": "string", "description": "Solo los de esta herramienta"},
+           "desde": {"type": "string", "description": "Primer dia, YYYY-MM-DD"},
+           "hasta": {"type": "string", "description": "Ultimo dia, YYYY-MM-DD"},
+           "buscar": {"type": "string", "description": "Texto a buscar"}}),
+    _tool("pan_get_certificaciones",
+          "Certificaciones de las herramientas: entidad, fecha de vencimiento y estado.",
+          {"herr_id": {"type": "string", "description": "Solo las de esta herramienta"},
+           "buscar": {"type": "string", "description": "Texto a buscar"}}),
+    # --- Indicadores (los mismos numeros del Tablero) --------------------
+    _tool("kpi_get_valor",
+          "Valor de hoy de un indicador de la empresa (o de todos, sin nombre). Es el mismo numero "
+          "del Tablero. Usala antes de proponer o evaluar una meta.",
+          {"nombre": {"type": "string", "description": "Nombre del indicador, por ejemplo alm_reorder"}}),
+    _tool("kpi_get_historico",
+          "Historia diaria de un indicador entre dos fechas (por defecto, los ultimos 90 dias).",
+          {"nombre": {"type": "string", "description": "Nombre del indicador"},
+           "desde": {"type": "string", "description": "Primer dia, YYYY-MM-DD"},
+           "hasta": {"type": "string", "description": "Ultimo dia, YYYY-MM-DD"}}, ["nombre"]),
+    _tool("kpi_get_objetivos",
+          "Metas que tiene la empresa sobre sus indicadores: meta, plazo, valor de hoy y si se cumple.",
+          {"todos": {"type": "boolean", "description": "true para sumar las canceladas y vencidas"}}),
+    _tool("kpi_get_desvios",
+          "Metas vigentes que hoy no se cumplen, con la tendencia de los ultimos 30 dias."),
+    # --- Configuracion (solo se proponen: graba el administrador) -------
+    _tool("core_alta_establecimiento",
+          "Alta de un establecimiento (planta, obra, base operativa) de la empresa. Es lo primero "
+          "que se carga: los depositos van dentro de un establecimiento. Requiere confirmacion "
+          "del administrador.",
+          {"nombre": {"type": "string", "description": "Nombre del establecimiento"},
+           "calle": {"type": "string"}, "altura": {"type": "string"}}, ["nombre"]),
+    _tool("alm_alta_deposito",
+          "Alta de un deposito dentro de un establecimiento de la empresa (esta_id: el del "
+          "establecimiento, que figura en alm_get_depositos). Requiere confirmacion del administrador.",
+          {"nombre": {"type": "string"}, "descripcion": {"type": "string"},
+           "esta_id": {"type": "string", "description": "Establecimiento de la empresa"}},
+          ["nombre", "esta_id"]),
+    _tool("core_alta_valor",
+          "Agrega un valor a una lista de la empresa: unidades_medida, tipo_articulo o "
+          "tipos_herramienta. Si ya esta, devuelve el existente. Requiere confirmacion del administrador.",
+          {"lista": {"type": "string", "enum": ["unidades_medida", "tipo_articulo", "tipos_herramienta"]},
+           "valor": {"type": "string"}, "descripcion": {"type": "string"}}, ["lista", "valor"]),
 ]

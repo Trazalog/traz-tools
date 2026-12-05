@@ -61,13 +61,15 @@ async def agenda(con: psycopg.AsyncConnection, *, limite: int = 15,
     """
     sql = """
         SELECT tema_id, nombre, descripcion, modulo, tipo_equipo, situacion,
-               prioridad, origen_prioridad
+               coalesce(prioridad_manual, prioridad) AS prioridad, origen_prioridad
         FROM agente.tema
         WHERE estado = 'pendiente'
-          AND prioridad > 0
+          AND coalesce(prioridad_manual, prioridad) > 0
           AND (%(modulo)s::text IS NULL OR modulo IN (%(modulo)s, 'general'))
           AND (%(vertical)s::text IS NULL OR vertical IN (%(vertical)s, 'general'))
-        ORDER BY prioridad DESC, nombre
+        -- El orden a mano del experto le gana al calculado (037, plan de la
+        -- consola de Trazalog): el sistema propone, el experto decide.
+        ORDER BY coalesce(prioridad_manual, prioridad) DESC, nombre
         LIMIT %(limite)s
     """
     async with con.cursor() as cur:
@@ -467,8 +469,8 @@ async def promover(con: psycopg.AsyncConnection, cfg: Config, llm: OpenRouter,
         chunk_id = (await cur.fetchone())["chunk_id"]
 
         await cur.execute(
-            "UPDATE agente.hecho SET estado_validacion = 'aprobado', chunk_id = %s "
-            "WHERE hecho_id = %s", (chunk_id, hecho_id),
+            "UPDATE agente.hecho SET estado_validacion = 'aprobado', chunk_id = %s, "
+            "curador = %s, fec_revision = now() WHERE hecho_id = %s", (chunk_id, curador, hecho_id),
         )
     await con.commit()
     return {"hecho_id": hecho_id, "chunk_id": chunk_id, "confianza": confianza}

@@ -262,7 +262,9 @@ def contexto(p: Planilla) -> str:
         "Plantillas de la Carga Masiva:\n" + plantillas + "\n\n"
         f"Para cargarla, usá {NOMBRE}: elegí la plantilla, decí qué encabezado de la planilla va en "
         "cada columna (mapeo) y, si a la planilla le falta una columna obligatoria que tiene el mismo "
-        "valor para todas las filas, poné ese valor en valores_fijos. No copies ni corrijas datos: "
+        "valor para todas las filas, poné ese valor en valores_fijos. Si ese valor cambia según la fila (por "
+        "ejemplo, un tipo para unas filas y otro para otras), usá valores_por_fila con el número de fila "
+        "como lo ve el administrador (la primera fila de datos es la 2). No copies ni corrijas datos: "
         "la transformación la hace el sistema con todas las filas."
     )
 
@@ -284,6 +286,12 @@ DEFINICION = {
                           "description": "Columna de la plantilla -> encabezado de la planilla."},
                 "valores_fijos": {"type": "object", "additionalProperties": {"type": "string"},
                                   "description": "Columna de la plantilla -> valor para todas las filas."},
+                "valores_por_fila": {"type": "object",
+                                     "additionalProperties": {"type": "object",
+                                                              "additionalProperties": {"type": "string"}},
+                                     "description": ("Columna de la plantilla -> {número de fila de la planilla "
+                                                     "(la primera de datos es la 2) -> valor}. Pisa a "
+                                                     "valores_fijos en esas filas.")},
             },
             "required": ["planilla_id", "entidad", "mapeo"],
         },
@@ -292,8 +300,13 @@ DEFINICION = {
 
 
 # ===================================================== transformacion
-def transformar(p: Planilla, entidad: str, mapeo: dict, fijos: dict | None = None) -> list[dict]:
-    """TODAS las filas en la plantilla, o PlanillaInvalida con lo que falta."""
+def transformar(p: Planilla, entidad: str, mapeo: dict, fijos: dict | None = None,
+                por_fila: dict | None = None) -> list[dict]:
+    """TODAS las filas en la plantilla, o PlanillaInvalida con lo que falta.
+
+    `por_fila` (prueba en navegador 2026-12-03, H-29): un valor distinto según la
+    fila, como «EPP para las tres primeras, insumo para las otras dos».
+    """
     t = PLANTILLAS.get(entidad)
     if not t:
         raise PlanillaInvalida(f"No hay plantilla «{entidad}». Las que hay: {', '.join(PLANTILLAS)}")
@@ -302,13 +315,18 @@ def transformar(p: Planilla, entidad: str, mapeo: dict, fijos: dict | None = Non
     fijos = fijos or {}
     if not isinstance(fijos, dict):
         raise PlanillaInvalida("valores_fijos tiene que ser columna -> valor")
-    ajenas = sorted((set(mapeo) | set(fijos)) - set(t.columnas))
+    por_fila = por_fila or {}
+    if not isinstance(por_fila, dict) or not all(isinstance(v, dict) for v in por_fila.values()):
+        raise PlanillaInvalida("valores_por_fila tiene que ser columna -> {fila -> valor}")
+    por_fila = {c: {str(k).strip(): str(v) for k, v in m.items()} for c, m in por_fila.items()}
+    ajenas = sorted((set(mapeo) | set(fijos) | set(por_fila)) - set(t.columnas))
     if ajenas:
         raise PlanillaInvalida(f"La plantilla «{entidad}» no tiene {', '.join(ajenas)}. Tiene: {', '.join(t.columnas)}")
     inexistentes = sorted(set(mapeo.values()) - set(p.encabezados))
     if inexistentes:
         raise PlanillaInvalida(f"La planilla no tiene los encabezados {', '.join(inexistentes)}")
-    faltan = [c for c in t.requeridas if c not in mapeo and not str(fijos.get(c, "")).strip()]
+    faltan = [c for c in t.requeridas
+              if c not in mapeo and not str(fijos.get(c, "")).strip() and c not in por_fila]
     if faltan:
         raise PlanillaInvalida(f"Faltan columnas obligatorias de «{entidad}»: {', '.join(faltan)}")
 
@@ -321,6 +339,8 @@ def transformar(p: Planilla, entidad: str, mapeo: dict, fijos: dict | None = Non
                 fila[c] = (origen[pos[mapeo[c]]] if pos[mapeo[c]] < len(origen) else "").strip()
             else:
                 fila[c] = str(fijos.get(c, "")).strip()
+            if str(n) in por_fila.get(c, {}):
+                fila[c] = por_fila[c][str(n)].strip()
         if not any(fila[c] for c in mapeo):
             continue  # fila vacia en lo que importa
         vacias = [c for c in t.requeridas if not fila[c]]
@@ -349,10 +369,11 @@ async def preparar(con: psycopg.AsyncConnection, argumentos: dict) -> dict:
     Lo que se ejecuta despues es exactamente esto (cargas.py)."""
     p = await obtener(con, str(argumentos.get("planilla_id", "")))
     entidad = str(argumentos.get("entidad", ""))
-    filas = transformar(p, entidad, argumentos.get("mapeo") or {}, argumentos.get("valores_fijos"))
+    filas = transformar(p, entidad, argumentos.get("mapeo") or {}, argumentos.get("valores_fijos"),
+                        argumentos.get("valores_por_fila"))
     return {"entidad": entidad, "planilla": p.nombre, "planilla_id": p.planilla_id,
             "mapeo": argumentos.get("mapeo"), "valores_fijos": argumentos.get("valores_fijos") or {},
-            "filas": filas}
+            "valores_por_fila": argumentos.get("valores_por_fila") or {}, "filas": filas}
 
 
 def a_csv(entidad: str, filas: list[dict]) -> str:

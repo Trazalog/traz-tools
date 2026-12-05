@@ -29,6 +29,9 @@ QUE NO SE CONTROLA (para no bloquear de mas):
   * Codigos de letras seguidas de numeros (COMP-001, OT-1234). Un codigo es un
     identificador, no una cifra.
   * Marcadores de lista al principio de una linea ("1.", "2)", "Paso 3:").
+  * Posiciones en una planilla ("fila 3", "filas 2-4", "columna 5"): como un
+    marcador de lista, dicen donde esta algo, no un dato (prueba en navegador
+    2026-12-04, F41: «filas 2-4 EPP, filas 5-6 Insumo» bloqueaba la carga).
   * Numeros chicos de discurso: "en 3 pasos", "2 opciones". La lista de
     palabras es configurable (PALABRAS_DE_DISCURSO).
 
@@ -77,7 +80,15 @@ _FECHA = re.compile(
 # H-086). "ISO 55000" NO es codigo (hay un espacio): el 55000 se controla.
 _CODIGO = re.compile(r"\b[A-Za-z]+[-_]?\d[\w-]*")
 _MARCADOR_LISTA = re.compile(r"(?m)^\s*(?:[-*]\s*)?(?:paso\s+)?\d{1,2}\s*[.)\-:]\s", re.IGNORECASE)
+_POSICION_PLANILLA = re.compile(
+    r"\b(?:filas?|columnas?|renglon(?:es)?|renglón)\s+\d{1,4}(?:\s*(?:[-‐‑–—]|a|al|y|,)\s*\d{1,4})*",
+    re.IGNORECASE)
 _URL = re.compile(r"https?://[^\s)\]\"'<>]+")
+# Identificadores (uuid, o hexadecimales largos con letras y numeros): no son cifras
+# y no pueden servir de fuente. Un «0f5a…» de un plan_id hacia pasar un «0»
+# inventado en 1 de cada 13 corridas (H-30, 2026-12-03).
+_IDENTIFICADOR = re.compile(
+    r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 # Un numero: 1.500 / 1,5 / 72 / 0.72 / 12.345,67, con % opcional. Sin signo: en
 # "10-20" el guion es un rango, no un menos. Puede ir pegado a una unidad
 # ("250hs"): la unidad no lo salva de tener que tener origen.
@@ -150,6 +161,7 @@ def _decimales(token: str) -> int:
 
 def _numeros_en(texto: str) -> set[Decimal]:
     valores: set[Decimal] = set()
+    texto = _IDENTIFICADOR.sub(" ", texto)
     for m in _NUMERO.finditer(texto):
         valores |= _interpretaciones(m.group(0))
     return valores
@@ -173,6 +185,37 @@ def _largos_de_listas(texto: str) -> set[Decimal]:
                 recorrer(v)
 
     recorrer(data)
+    return largos
+
+
+_ITEM_MD = re.compile(r"^\s*(?:[-*•]|\d{1,2}[.)])\s+\S")
+_FILA_MD = re.compile(r"^\s*\|.*\|\s*$")
+_SEPARADOR_MD = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
+
+
+def _largos_de_listas_propias(texto: str) -> set[Decimal]:
+    """Cuántos ítems tiene cada lista (o filas cada tabla) de la misma respuesta.
+
+    H-2, decisión del PM del 2026-12-03: «completá estos cuatro campos» seguido
+    de los cuatro campos no es una cifra inventada, es contar lo que se muestra.
+    Solo listas de 2 o más ítems seguidos; en una tabla no cuentan el
+    encabezado ni la línea de separación.
+    """
+    largos: set[Decimal] = set()
+    items = filas = 0
+    for linea in texto.splitlines() + [""]:
+        if _ITEM_MD.match(linea):
+            items += 1
+            continue
+        if _FILA_MD.match(linea):
+            if not _SEPARADOR_MD.match(linea):
+                filas += 1
+            continue
+        if items >= 2:
+            largos.add(Decimal(items))
+        if filas >= 3:
+            largos.add(Decimal(filas - 1))
+        items = filas = 0
     return largos
 
 
@@ -205,6 +248,7 @@ def _sin_lo_que_no_se_controla(texto: str) -> str:
     texto = _URL.sub(" ", texto)
     texto = _FECHA.sub(" ", texto)
     texto = _MARCADOR_LISTA.sub(" ", texto)
+    texto = _POSICION_PLANILLA.sub(" ", texto)
     texto = _CODIGO.sub(" ", texto)
     return texto
 
@@ -263,6 +307,7 @@ def _entorno(texto: str, ini: int, fin: int) -> frozenset[str]:
 
 
 def _numeros_con_entorno(texto: str) -> list[tuple[str, frozenset[str]]]:
+    texto = _IDENTIFICADOR.sub(" ", texto)
     return [(m.group(0), _entorno(texto, m.start(), m.end())) for m in _NUMERO.finditer(texto)]
 
 
@@ -279,13 +324,50 @@ def _origen_en_contexto(token: str, entorno: frozenset[str],
 
 
 # --------------------------------------------------------------- veredicto
+# Cuentas con datos verdaderos (H-49, decisión del PM del 2026-12-05): una cifra que es
+# la suma o la resta de 2 o 3 números con fuente también tiene fuente («50 horas de
+# diferencia» entre 200 y 250). Para que un número inventado no pase por casualidad:
+# los sumandos son números con fuente ESCRITOS EN LA MISMA RESPUESTA (hasta 3), o de
+# lecturas cortas (hasta MAX_FUENTES_PARA_CUENTAS valores) pero entonces solo 2, y el
+# resultado tiene que dar exacto. Con 3 de una lectura, «100 de aceite» pasaba como
+# stock 10 + mínimo 50 + faltante 40, y era inventado.
+MAX_FUENTES_PARA_CUENTAS = 30
+MAX_SUMANDOS = 3
+
+
+def _es_cuenta(token: str, escritos: set[Decimal], leidos: set[Decimal]) -> bool:
+    """Suma o resta de 2 o 3 escritos, o de 2 entre escritos y leídos."""
+    return (_cuenta(token, escritos, MAX_SUMANDOS)
+            or _cuenta(token, escritos | leidos, 2))
+
+
+def _cuenta(token: str, operandos: set[Decimal], max_sumandos: int) -> bool:
+    from itertools import combinations, product
+    try:
+        objetivo = {v for v in _interpretaciones(token) if v != 0}
+    except InvalidOperation:
+        return False
+    ops = sorted(o for o in operandos if o != 0)
+    if not objetivo or len(ops) < 2:
+        return False
+    for n in range(2, min(max_sumandos, len(ops)) + 1):
+        for combo in combinations(ops, n):
+            if any(v in combo for v in objetivo):
+                continue  # el número mismo no cuenta como cuenta
+            for signos in product((1, -1), repeat=n - 1):
+                total = combo[0] + sum(s * x for s, x in zip(signos, combo[1:]))
+                if abs(total) in objetivo:
+                    return True
+    return False
+
+
 def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
             pregunta: str = "") -> Veredicto:
     """Revisa las cifras de una respuesta contra lo que leyo el modelo.
 
     tools: [(nombre_de_tool, contenido_que_vio_el_modelo), ...]
     """
-    fuentes = _numeros_en(pregunta)
+    fuentes = _numeros_en(pregunta) | _largos_de_listas_propias(respuesta)
     del_contexto = _numeros_con_entorno(contexto)
     web_textos: list[str] = []
     for nombre, contenido in tools:
@@ -306,6 +388,13 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
 
     v = Veredicto()
     limpio = _sin_lo_que_no_se_controla(respuesta)
+    # Los números con fuente que la respuesta misma escribe: los sumandos de una cuenta.
+    escritos: set[Decimal] = set()
+    for m in _NUMERO.finditer(limpio):
+        t = m.group(0).strip()
+        if not _es_de_discurso(limpio, m) and _tiene_origen(t, fuentes):
+            escritos |= {x for x in _interpretaciones(t) if x in fuentes} or _interpretaciones(t)
+    leidos = fuentes if len(fuentes) <= MAX_FUENTES_PARA_CUENTAS else set()
     for m in _NUMERO.finditer(limpio):
         token = m.group(0).strip()
         if _es_de_discurso(limpio, m):
@@ -314,6 +403,8 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
         if _tiene_origen(token, fuentes):
             continue
         if _origen_en_contexto(token, _entorno(limpio, m.start(), m.end()), del_contexto):
+            continue
+        if not token.rstrip().endswith("%") and _es_cuenta(token, escritos, leidos):
             continue
         if _tiene_origen(token, fuentes_web):
             if not cita_web:

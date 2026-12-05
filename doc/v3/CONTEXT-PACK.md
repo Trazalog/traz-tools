@@ -1,6 +1,6 @@
 # CONTEXT-PACK — traz-tools
 
-> Versión -> 1.9, "último ADR: ADR-015" (ADR-014 está en `develop-v3`, no en esta rama), "último ADR de agentes: ADR-A14", fecha 2026-11-26
+> Versión -> 1.10, "último ADR: ADR-016 (aceptado)" (ADR-014 está en `develop-v3`, no en esta rama), "último ADR de agentes: ADR-A14", fecha 2026-12-03
 
 ## Objetivo
 
@@ -41,6 +41,7 @@ Trazalog es una plataforma SaaS de gestión de operaciones industriales (manteni
 | **ADR-012** | doc/adr/ADR-012-almacenes-aislamiento.md                 | Almacenes reusa patrón de Mantenimiento: empr_id del JWT (ADR-009), crear_pedido_materiales con BPM+rollback estilo create_ot. Solo pedidos, sin operaciones de stock                                                                                                                                              |
 | **ADR-013** | ADR-013-unificacion-mcp.md                               | Unificación MCP: fachada delgada toolsMCPAPI resuelve empr_id y rutea a DataServices existentes. Un solo Virtual MCP Server, tools con prefijo de módulo (man_, alm_)                                                                                                                                              |
 | **ADR-015** | ADR-015-avisos-tools.md                                 | Mecanismo único de avisos (campanita y push): PostgreSQL de Tools como cola canónica (esquema `ntf`, `publicar()`/`tomar_envios()`/`depurar()`), MariaDB solo como entrada por un puente Siddhi sin objetos nuevos, un solo emisor de push. Reemplaza las tablas de avisos del esquema `agente` |
+| **ADR-016** | ADR-016-permiso-consola-trazalog.md                     | **Aceptado (2026-12-03).** Permiso de la consola de Trazalog: Dnato emite (`JwtIssuer::issueConsola`) un JWT de 5 minutos con `usr_id` y `rol_trazalog` (experto/curador, del rol de la membresía en la empresa de Trazalog) para llamar al motor de los agentes desde el servidor; no cambia el permiso de usuario ni el de máquina |
 | **ADR-A1…A6** | ❌ (en `AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md`)       | Agentes: LLM vía OpenRouter (A1); RAG directo, no vía MCP (A2); datos del cliente siempre vía MCP (A3); conocimiento compartido solo con revisión humana (A4); canal MVP embebido en Tools (A5); notificaciones con cola propia + Streaming Integrator + Firebase (A6)                                              |
 | **ADR-A7**  | ❌ (en `AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md`)        | Un motor único de agentes con configuraciones (Kuntur, Quirqui, Faustino): quién lo usa, prompt, lista blanca de tools, disparadores, fuentes, identidad                                                                                                                                                           |
 | **ADR-A8**  | ❌ (en `AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md`)        | Agentes de solo lectura (ninguna tool de escritura en sus listas); toda cifra sale de una tool de la corrida o de `web_buscar` con URL citada, si no se bloquea la respuesta (R4)                                                                                                                                  |

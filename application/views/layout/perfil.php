@@ -8,8 +8,12 @@
 </style>
 <div class="navbar-header-tzl">
 <ul class="nav navbar-nav">
+      <!-- Inicio: lo mismo que tocar el logo, que no es fácil de deducir (prueba del PM 2026-12-02, F08). -->
       <li class="nav-item">
-        <a class="nav-link" href="#" onclick="linkTo('traz-comp-bpm/Proceso')">Mis Tareas <span class="sr-only">(current)</span></a>
+        <a class="nav-link" href="<?php echo base_url() ?>" title="Volver al inicio"><i class="fa fa-home"></i> Inicio</a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" href="#" onclick="linkTo('traz-comp-bpm/Proceso')"><i class="fa fa-tasks"></i> Mis Tareas <span class="sr-only">(current)</span></a>
       </li>
     </ul>
 </div>

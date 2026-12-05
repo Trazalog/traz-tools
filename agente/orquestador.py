@@ -18,9 +18,11 @@ prompt de sistema le dice cuando corresponde cada fuente.
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
+from datetime import date
 
 import logging
 
@@ -38,6 +40,17 @@ log = logging.getLogger("agente.orquestador")
 AGENTE_POR_DEFECTO = "quirqui"
 
 
+_DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
+_MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+          "septiembre", "octubre", "noviembre", "diciembre")
+
+
+def fecha_de_hoy(hoy: date) -> str:
+    """La fecha del día para el modelo: «Hoy es viernes 4 de diciembre de 2026 (2026-12-04)»."""
+    return (f"Hoy es {_DIAS[hoy.weekday()]} {hoy.day} de {_MESES[hoy.month - 1]} de {hoy.year} "
+            f"({hoy.isoformat()}). Usala para «fin de mes», «la semana que viene» y cualquier plazo.")
+
+
 @dataclass
 class Consulta:
     empr_id: int
@@ -51,6 +64,8 @@ class Consulta:
     # La pantalla de Tools donde esta el usuario (AGENTE-AS-01), ej.
     # "traz-comp-almacenes/Articulo". None = no se sabe (el chat de pagina).
     pantalla: str | None = None
+    # La ventana emergente abierta sobre esa pantalla, si hay (ej. "Nuevo artículo").
+    ventana: str | None = None
     # El agente ya resuelto y con el acceso verificado (agentes.para_consulta).
     # None = el agente por defecto.
     agente: Agente | None = None
@@ -78,12 +93,23 @@ class Resultado:
     contenidos_tools: list[str] = field(default_factory=list)
     # (tool, contenido) en el orden en que se ejecutaron: lo que lee el guardian.
     tools_vistas: list[tuple[str, str]] = field(default_factory=list)
+    # Lo que ya se dijo en la charla reciente. Pasó por el guardián al mostrarse,
+    # así que sus cifras valen como fuente por valor, igual que una tool: en una
+    # tabla («| 100 |») no hay palabras alrededor para el control por entorno
+    # (prueba en navegador 2026-12-03, F07 bloqueado por el 100 y el 90 del F06).
+    charla_vista: list[tuple[str, str]] = field(default_factory=list)
     # Metas que Kuntur propuso con kpi_proponer_meta (AGENTE-CO-03). No se
     # graban: el panel las muestra y las carga el administrador.
     propuestas_meta: list[dict] = field(default_factory=list)
+    # Como los planes: las metas de una respuesta bloqueada cuyo motivo esta sano vuelven
+    # si el reintento pasa; las otras se cuentan (prueba en navegador 2026-12-04, F32).
+    metas_limpias: list[dict] = field(default_factory=list)
+    metas_caidas: int = 0
     # Cargas de configuracion que propuso Kuntur (ADR-A12): no se ejecutaron;
     # el panel las muestra y se ejecutan si el administrador toca "Cargar".
     propuestas_carga: list[dict] = field(default_factory=list)
+    # Las cargas de una respuesta bloqueada: vuelven si el reintento pasa.
+    cargas_guardadas: list[dict] = field(default_factory=list)
     # Planes de accion que propuso Kuntur (ADR-A13): no se creo nada en Tareas;
     # el panel los muestra y se crean si el administrador toca "Aceptar".
     propuestas_plan: list[dict] = field(default_factory=list)
@@ -101,6 +127,78 @@ def _args_normalizados(crudo) -> dict:
     return v if isinstance(v, dict) else {"_valor": v}
 
 
+# Prueba en navegador (2026-12-03, H-6): aunque las instrucciones lo prohíben,
+# la IA a veces nombra la herramienta («dalo de alta con `core_alta_establecimiento`»).
+# El administrador no programa: el nombre se cambia por palabras antes de mostrarlo.
+NOMBRES_EN_PALABRAS = {
+    "core_alta_establecimiento": "el alta de establecimientos",
+    "alm_alta_deposito": "el alta de depósitos",
+    "core_alta_valor": "el alta de valores de las listas",
+    "kuntur_carga_masiva": "la carga de planillas",
+    "kpi_proponer_meta": "la tarjeta de meta",
+    "kuntur_proponer_plan": "la tarjeta de plan",
+    # Campos internos que también se escaparon (H-6)
+    "esta_id": "el número del establecimiento",
+    "depo_id": "el número del depósito",
+    "valores_fijos": "los valores fijos",
+}
+
+
+_AREA_EN_PALABRAS = {"alm": "la consulta de almacenes", "man": "la consulta de mantenimiento",
+                     "kpi": "la consulta de indicadores", "pan": "la consulta del pañol",
+                     "tst": "la consulta de tareas", "core": "los datos de la empresa"}
+
+
+def sin_nombres_internos(texto: str, nombres: set[str]) -> str:
+    """Cambia los nombres internos de las herramientas por palabras."""
+    if not texto:
+        return texto
+    todos = set(nombres) | set(NOMBRES_EN_PALABRAS)
+    def cambiar(m: re.Match) -> str:
+        nombre = m.group(1)
+        if nombre in NOMBRES_EN_PALABRAS:
+            return NOMBRES_EN_PALABRAS[nombre]
+        # Por el área, no un genérico: «stock del sistema (la función que corresponde)»
+        # no le decía nada al usuario (prueba en navegador 2026-12-05).
+        return _AREA_EN_PALABRAS.get(nombre.split("_", 1)[0], "el sistema")
+    patron = r"`?\b(" + "|".join(sorted(map(re.escape, todos), key=len, reverse=True)) + r")\b`?"
+    texto = planes.sin_campos_id(re.sub(patron, cambiar, texto))
+    # Cualquier otro nombre_con_guiones entre acentos graves queda como palabras.
+    texto = re.sub(r"`([a-z]+(?:_[a-z0-9]+)+)`", lambda m: m.group(1).replace("_", " "), texto)
+    # Y ningún texto entre acentos graves: en el panel se ve como código
+    # (prueba en navegador 2026-12-03, F41: «`tipo`», «`"Cod. interno"`»).
+    return re.sub(r"(?<!`)`([^`\n]+)`(?!`)", r"\1", texto)
+
+
+CHARLA_VUELTAS = 3
+CHARLA_MINUTOS = 30
+
+
+async def charla_reciente(con: psycopg.AsyncConnection, consulta: "Consulta") -> list[dict]:
+    """Las últimas vueltas del mismo usuario con el mismo agente, de la más vieja a la más nueva.
+
+    La empresa la fija la RLS; además se filtra por usuario y agente, así nadie ve
+    la charla de otro.
+    """
+    agente = consulta.agente.clave if consulta.agente else None
+    async with con.cursor() as cur:
+        await cur.execute(
+            """SELECT pregunta, respuesta FROM agente.interaccion
+                WHERE empr_id = %s AND usuario_nick = %s AND agente IS NOT DISTINCT FROM %s
+                  AND disparador = 'consulta' AND error IS NULL AND respuesta IS NOT NULL
+                  AND fec_alta > now() - make_interval(mins => %s)
+                ORDER BY fec_alta DESC LIMIT %s""",
+            (consulta.empr_id, consulta.usuario_nick, agente, CHARLA_MINUTOS, CHARLA_VUELTAS))
+        filas = list(await cur.fetchall())
+    mensajes: list[dict] = []
+    for f in reversed(filas):
+        mensajes.append({"role": "user", "content": f["pregunta"][:1500]})
+        mensajes.append({"role": "assistant", "content": f["respuesta"][:2000]})
+    return mensajes
+
+
+AVISO_META_CAIDA = ("\n\n_Armé la meta, pero tenía una cifra que no sale de tus datos y no te "
+                    "muestro la tarjeta. Pedímela de nuevo y la rehago._")
 AVISO_PLAN_CAIDO = ("\n\n_Armé un plan, pero tenía una cifra que no sale de tus datos y no te lo "
                     "muestro. Pedímelo de nuevo y lo rehago._")
 
@@ -200,6 +298,9 @@ class Orquestador:
         contexto = rag.armar_contexto(fragmentos)
         mensajes = [
             {"role": "system", "content": sistema},
+            # Sin la fecha, Kuntur propuso una meta «para fin de mes» en agosto de 2025
+            # (prueba en navegador 2026-12-04, F32).
+            {"role": "system", "content": fecha_de_hoy(date.today())},
             {"role": "system", "content":
                 "Contexto recuperado para esta consulta:\n\n" + contexto},
         ]
@@ -208,7 +309,7 @@ class Orquestador:
         # para el guardian de cifras.
         if consulta.pantalla and pantalla.ruta_valida(consulta.pantalla):
             casos = await pantalla.casos_de(con, consulta.pantalla)
-            texto_pantalla = pantalla.contexto(consulta.pantalla, casos)
+            texto_pantalla = pantalla.contexto(consulta.pantalla, casos, consulta.ventana)
             mensajes.append({"role": "system", "content": texto_pantalla})
             contexto += "\n\n" + texto_pantalla
             res.controles.append({"control": "pantalla", "ruta": consulta.pantalla,
@@ -240,6 +341,23 @@ class Orquestador:
                 mensajes.append({"role": "system", "content":
                                  "Planes de acción que el administrador no quiso en los últimos 90 días "
                                  "(no los vuelvas a proponer igual):\n" + "\n".join(lineas)})
+            texto_planes = planes.contexto_pendientes(await planes.pendientes(con))
+            if texto_planes:
+                mensajes.append({"role": "system", "content": texto_planes})
+                contexto += "\n\n" + texto_planes
+            confirmadas = await cargas.confirmadas_recientes(con)
+            if confirmadas:
+                texto_cargas = cargas.contexto_confirmadas(confirmadas)
+                mensajes.append({"role": "system", "content": texto_cargas})
+                contexto += "\n\n" + texto_cargas
+        # La charla reciente: sin esto cada pregunta llegaba sola y una respuesta
+        # corta («Sí, en Mina Angaco») perdía el hilo (prueba en navegador 2026-12-03).
+        if consulta.disparador == "consulta" and consulta.usuario_nick:
+            previos = await charla_reciente(con, consulta)
+            mensajes.extend(previos)
+            # Lo que ya se dijo en la charla pasó por el guardián al mostrarse: vale como fuente.
+            contexto += "".join("\n\n" + m["content"] for m in previos)
+            res.charla_vista = [("charla_reciente", m["content"]) for m in previos]
         mensajes.append({"role": "user", "content": consulta.pregunta})
         # Lista blanca (ADR-A8, AGENTE-M-02). Primera barrera: el modelo solo
         # VE las tools que este agente puede usar. Las de escritura no estan,
@@ -319,13 +437,33 @@ class Orquestador:
                                           "motivo": "vacia" if not texto else "cifras_sin_fuente"})
                     # Los planes sanos vuelven a la respuesta: el reintento los controla de nuevo.
                     res.propuestas_plan, res.planes_limpios = res.planes_limpios, []
+                    res.propuestas_meta, res.metas_limpias = res.metas_limpias, []
+                    # Las cargas son datos que dio el administrador: vuelven igual
+                    # (prueba en navegador 2026-12-03: la tarjeta del depósito se perdía).
+                    res.propuestas_carga, res.cargas_guardadas = res.cargas_guardadas, []
                     if texto:
                         cifras = res.incidentes[-1].get("cifras", []) if res.incidentes else []
                         tarjetas = ("Los planes que ya propusiste quedan en pie: no los vuelvas a proponer. "
                                     if res.propuestas_plan else "")
+                        if res.propuestas_carga:
+                            tarjetas += ("Las cargas que propusiste quedan en pie como tarjeta: no las "
+                                         "vuelvas a proponer. ")
+                        if res.planes_caidos and not res.propuestas_plan:
+                            # Prueba en navegador (2026-12-03): en el reintento describió el
+                            # plan en el texto («te propuse un plan revisado») sin tarjeta.
+                            tarjetas = ("El plan que propusiste NO se mostró. Volvé a proponerlo con la "
+                                        "herramienta del plan, sin esas cifras ni cuentas propias; no lo "
+                                        "describas en el texto. ")
+                        if res.propuestas_meta:
+                            tarjetas += "Las metas que propusiste quedan en pie como tarjeta: no las vuelvas a proponer. "
+                        elif res.metas_caidas:
+                            tarjetas += ("La meta que propusiste NO se mostró. Volvé a proponerla con la herramienta "
+                                         "de la meta, con un motivo sin cuentas propias; no digas que la tarjeta "
+                                         "está lista sin proponerla. ")
                         mensajes.append({"role": "assistant", "content": texto})
                         mensajes.append({"role": "system", "content":
-                            "Esa respuesta no se le mostró al usuario: tiene cifras que no aparecen tal cual "
+                            "Esa respuesta no se le mostró al usuario (no la vio: escribí la respuesta completa, "
+                            "sin «de nuevo» ni «otra vez»). Tiene cifras que no aparecen tal cual "
                             f"en los datos ({', '.join(map(str, cifras)) or 'ver arriba'}). Reescribila sin esas "
                             "cifras y sin cuentas propias (sumas, totales, promedios): nombrá cada valor como vino "
                             "de las herramientas. " + (tarjetas or "Las tarjetas que propusiste en esta respuesta tampoco se "
@@ -342,6 +480,8 @@ class Orquestador:
                     # Prueba contra DEV (2026-11-24): el reintento paso, el plan no, y la
                     # respuesta decia "te deje el plan en una tarjeta" sin tarjeta.
                     res.respuesta += AVISO_PLAN_CAIDO
+                if texto and res.metas_caidas and not res.propuestas_meta and not bloqueada:
+                    res.respuesta += AVISO_META_CAIDA
                 cerrada = True
                 break
 
@@ -394,6 +534,7 @@ class Orquestador:
             )
             res.error = "max_iteraciones alcanzado"
 
+        res.respuesta = sin_nombres_internos(res.respuesta, {t["function"]["name"] for t in tools})
         res.tools_llamadas = [ll.a_dict() for ll in mcp.llamadas]
         return res
 
@@ -408,7 +549,7 @@ class Orquestador:
         # tarjeta: sus cifras se controlan igual que las de la respuesta.
         texto = "\n\n".join([res.respuesta] + [p["motivo"] for p in res.propuestas_meta]
                               + [t for p in res.propuestas_plan for t in _textos_del_plan(p)])
-        veredicto = guardian.revisar(texto, tools=res.tools_vistas, contexto=contexto,
+        veredicto = guardian.revisar(texto, tools=res.tools_vistas + res.charla_vista, contexto=contexto,
                                      pregunta=consulta.pregunta)
         res.controles.append(veredicto.control())
         if veredicto.bloquear:
@@ -417,16 +558,23 @@ class Orquestador:
             res.incidentes.append(veredicto.incidente(texto))
             res.respuesta = guardian.MENSAJE_BLOQUEO
             # Una tarjeta de meta al lado de "no tengo datos" confunde: se cae con la respuesta.
+            # Las de motivo sano se guardan aparte y vuelven si el reintento pasa.
+            res.metas_limpias = [
+                m for m in res.propuestas_meta
+                if not guardian.revisar(m["motivo"], tools=res.tools_vistas + res.charla_vista,
+                                        contexto=contexto, pregunta=consulta.pregunta).bloquear]
+            res.metas_caidas += len(res.propuestas_meta) - len(res.metas_limpias)
             res.propuestas_meta = []
             # Las cargas quedan guardadas como propuesta, pero no se muestran: sin
             # tarjeta nadie las confirma y vencen solas.
+            res.cargas_guardadas += res.propuestas_carga
             res.propuestas_carga = []
             # Igual con los planes: quedan como propuesta y vencen solos. Los que no
             # tienen cifras sin fuente en su propio texto se guardan aparte: si el
             # reintento pasa, vuelven a mostrarse (2026-11-23, prueba contra DEV).
             res.planes_limpios = [
                 p for p in res.propuestas_plan
-                if not guardian.revisar("\n\n".join(_textos_del_plan(p)), tools=res.tools_vistas,
+                if not guardian.revisar("\n\n".join(_textos_del_plan(p)), tools=res.tools_vistas + res.charla_vista,
                                         contexto=contexto, pregunta=consulta.pregunta).bloquear]
             res.planes_caidos += len(res.propuestas_plan) - len(res.planes_limpios)
             res.propuestas_plan = []
@@ -627,8 +775,6 @@ class Orquestador:
         La corrida queda registrada como cualquier otra (R8), con disparador
         'apertura_pantalla'.
         """
-        from datetime import date
-
         t0 = time.monotonic()
         res = Resultado(interaccion_id=str(uuid.uuid4()), respuesta="")
         consulta.disparador = "apertura_pantalla"
@@ -692,13 +838,15 @@ class Orquestador:
             for c in cands:
                 if len(salida) >= maximo:
                     break
+                # Lo que insiste (los depositos, F18) solo se calla hasta el dia siguiente.
+                dias = 1 if (getattr(c, "accion", None) or {}).get("insiste") else silencio
                 await cur.execute(
                     """
                     SELECT 1 FROM agente.propuesta
                     WHERE empr_id = %s AND clave = %s AND (%s OR usuario = %s)
                       AND estado = 'descartada'
                       AND fec_respuesta > now() - make_interval(days => %s)
-                    """, (consulta.empr_id, c.clave, silencio_por_empresa, usuario, silencio))
+                    """, (consulta.empr_id, c.clave, silencio_por_empresa, usuario, dias))
                 if await cur.fetchone():
                     continue
                 await cur.execute(

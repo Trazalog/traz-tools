@@ -230,6 +230,8 @@ async def test_si_se_bloquea_solo_el_texto_la_tarjeta_del_plan_vuelve_con_el_rei
     assert len(res.propuestas_plan) == 1, res.incidentes
     aviso = llm.llamadas_chat[-1]["mensajes"][-1]["content"]
     assert "no los vuelvas a proponer" in aviso
+    # Prueba en navegador 2026-12-04 (F35): el reintento decía «la tarjeta está lista de nuevo».
+    assert "sin «de nuevo»" in aviso
 
 
 async def test_si_el_plan_se_cae_la_respuesta_lo_dice_en_vez_de_hablar_de_una_tarjeta(con, monkeypatch, llm_falso):
@@ -244,6 +246,10 @@ async def test_si_el_plan_se_cae_la_respuesta_lo_dice_en_vez_de_hablar_de_una_ta
     res = await _consultar(con, monkeypatch, llm)
     assert res.propuestas_plan == [] and res.planes_caidos == 1
     assert res.respuesta.endswith(orquestador.AVISO_PLAN_CAIDO)
+    # Prueba en navegador (2026-12-03): el reintento tiene que pedir la tarjeta de nuevo,
+    # no que el plan se describa en el texto.
+    pedido = llm.llamadas_chat[-1]["mensajes"][-1]["content"]
+    assert "NO se mostró" in pedido and "no lo describas" in pedido
 
 
 async def _propuesta(con, empr_id=EMPRESA) -> str:
@@ -382,7 +388,93 @@ def test_la_meta_que_fija_el_plan_no_la_bloquea_el_guardian():
     """Prueba real contra DEV (2026-11-23): "meta al 13/12" se bloqueaba por cifra sin fuente."""
     from agente import guardian
     p = planes.validar(_plan(meta={"kpi": "man_disponibilidad", "operador": ">=", "meta": 85,
-                                   "hasta": "2026-12-13"}), hoy=HOY)
+                                   "hasta": "2026-12-31"}), hoy=HOY)
     vista = [("kuntur_proponer_plan", json.dumps(planes.Propuesta("p-3", p).para_el_modelo(), ensure_ascii=False))]
-    v = guardian.revisar("La meta: disponibilidad de 85 o más al 13/12.", tools=vista)
+    v = guardian.revisar("La meta: disponibilidad de 85 o más al 31/12.", tools=vista)
     assert not v.bloquear, v.sin_fuente
+
+
+def test_kuntur_sabe_que_planes_esperan_respuesta():
+    """Prueba en navegador 2026-12-03 (F36): con «Pedir cambios» buscaba el plan en Tareas."""
+    t = planes.contexto_pendientes([{"plan_id": "x", "pedido": "Plan chancadoras", "hitos": []}])
+    assert "Plan chancadoras" in t and "NO están en Tareas" in t
+    assert planes.contexto_pendientes([]) == ""
+
+
+def test_el_plan_no_muestra_campos_internos():
+    """Prueba en navegador 2026-12-03: «Verificar estado OC pema_id 1489»."""
+    assert planes.sin_campos_id("Verificar estado OC pema_id 1489") == "Verificar estado OC pedido 1489"
+    assert "_id" not in planes.sin_campos_id("ver `xyz_id` 3")
+
+
+def test_el_plan_nombra_los_indicadores_en_castellano():
+    """Prueba en navegador 2026-12-03: «que el indicador **alm_reorder** (artículos bajo punto de pedido)»."""
+    t = planes.sin_campos_id("que el indicador **alm_reorder** (artículos bajo punto de pedido) llegue a 0")
+    assert t == "que el indicador artículos bajo punto de pedido llegue a 0"
+    assert planes.sin_campos_id("Comparar alm_reorder antes") == "Comparar artículos bajo punto de pedido antes"
+
+
+async def test_la_segunda_pregunta_ve_la_charla_anterior(con, monkeypatch, llm_falso):
+    """Prueba en navegador 2026-12-03 (F40): «Sí, en Mina Angaco» llegaba sin la
+    pregunta del depósito y Kuntur perdía el hilo."""
+    llm = llm_falso([respuesta_texto("¿En qué establecimiento va el depósito?"),
+                     respuesta_texto("Listo, te dejo la tarjeta.")])
+    await _consultar(con, monkeypatch, llm)
+    await _consultar(con, monkeypatch, llm)
+    mensajes = llm.llamadas_chat[-1]["mensajes"]
+    textos = [m["content"] for m in mensajes if m["role"] in ("user", "assistant")]
+    assert "¿En qué establecimiento va el depósito?" in textos
+    assert textos[-1] == "La disponibilidad viene mal, ¿qué hacemos?"
+
+
+async def test_las_cifras_de_la_charla_anterior_valen_como_fuente(con, monkeypatch, llm_falso):
+    """Prueba en navegador 2026-12-03 (F07): Quirqui citó «punto de pedido 100,
+    faltan 90» de la tabla que había mostrado en F06 y el control lo bloqueó."""
+    from agente import orquestador
+
+    async def charla(_con, _consulta):
+        return [{"role": "user", "content": "¿Qué está bajo el punto de pedido?"},
+                {"role": "assistant", "content": "| Artículo | Stock | Punto de pedido | Faltante |\n"
+                                                 "|---|---|---|---|\n| Filtro de aire | 10 | 100 | **90** |"}]
+    monkeypatch.setattr(orquestador, "charla_reciente", charla)
+    llm = llm_falso([respuesta_texto("Ojo con el filtro de aire: punto de pedido 100, faltan 90.")])
+    res = await _consultar(con, monkeypatch, llm)
+    assert not res.incidentes, res.incidentes
+    assert "faltan 90" in res.respuesta
+
+
+def test_la_meta_del_plan_no_vence_antes_de_que_termine_el_plan():
+    """Prueba en navegador 2026-12-04 (F36, H-59): al pasar de 4 a 6 semanas, la meta siguió
+    con la fecha del plan de 4."""
+    from datetime import timedelta
+    hitos = _plan()["hitos"] + [{"nombre": "Cerrar", "semana_desde": 6, "semana_hasta": 6,
+                                  "tareas": [{"nombre": "Registrar lecciones"}]}]
+    corta = (HOY + timedelta(weeks=4)).isoformat()
+    p = planes.validar(_plan(hitos=hitos, meta={"kpi": "man_disponibilidad", "operador": ">=", "meta": 85,
+                                                "hasta": corta}), hoy=HOY)
+    assert p["meta"]["hasta"] == (HOY + timedelta(weeks=6)).isoformat()
+    # El modelo sabe que se corrió (en el navegador ofrecía «ponerla para el 8/01»); la tarjeta no lo muestra.
+    prop = planes.Propuesta("p-9", p)
+    assert "no ofrezcas ponerla antes" in prop.para_el_modelo()["nota"]
+    assert "meta_corrida_desde" not in prop.tarjeta()
+    # Una fecha que ya cae después del plan no se toca.
+    lejos = (HOY + timedelta(weeks=10)).isoformat()
+    p = planes.validar(_plan(meta={"kpi": "man_disponibilidad", "operador": ">=", "meta": 85, "hasta": lejos}), hoy=HOY)
+    assert p["meta"]["hasta"] == lejos
+
+
+async def test_un_plan_nuevo_sobre_lo_mismo_reemplaza_al_que_espera(con):
+    """Prueba en navegador 2026-12-04 (F35, F36, H-57): llegaron a esperar 4 planes casi iguales."""
+    viejo = await _propuesta(con)
+    otro_tema = await planes.proponer(con, empr_id=EMPRESA, interaccion_id=None, usuario="admin@empresa",
+                                      plan=planes.validar(_plan(pedido={"nombre": "Ordenar el pañol"})))
+    await con.commit()
+    nuevo = await _propuesta(con)
+    async with con.cursor() as cur:
+        await cur.execute("SELECT plan_id::text, estado, resultado FROM agente.plan_propuesta "
+                          "WHERE plan_id::text = ANY(%s)", ([viejo, otro_tema.plan_id, nuevo],))
+        estados = {f["plan_id"]: f for f in await cur.fetchall()}
+    assert estados[viejo]["estado"] == "vencida" and estados[viejo]["resultado"]["reemplazada_por"] == nuevo
+    assert estados[otro_tema.plan_id]["estado"] == "propuesta"
+    assert estados[nuevo]["estado"] == "propuesta"
+    assert [t["plan_id"] for t in await planes.pendientes(con)].count(viejo) == 0

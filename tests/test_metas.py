@@ -210,6 +210,40 @@ async def test_si_el_guardian_bloquea_la_tarjeta_se_cae(con, monkeypatch, llm_fa
     assert res.incidentes and res.propuestas_meta == []
 
 
+
+async def test_si_se_bloquea_solo_el_texto_la_tarjeta_de_la_meta_vuelve(con, monkeypatch, llm_falso):
+    """Prueba en navegador 2026-12-04 (F32): el texto se bloqueó por una suma (147), el
+    reintento pasó y decía «la tarjeta ya está lista» sin tarjeta."""
+    import json
+    from agente import orquestador
+    llm = llm_falso([
+        respuesta_tool("kpi_get_valor", "{}"),
+        respuesta_tool(metas.NOMBRE, json.dumps(_args())),
+        respuesta_texto("Faltan 147 unidades en total."),
+        respuesta_texto("Te dejé la meta en la tarjeta."),
+    ])
+    res = await _consultar(con, monkeypatch, llm, "kuntur",
+                           salidas={"kpi_get_valor": {"kpi": {"nombre": "alm_reorder", "valor": "37"}}})
+    assert {"control": "reintento", "motivo": "cifras_sin_fuente"} in res.controles
+    assert [p["kpi"] for p in res.propuestas_meta] == ["alm_reorder"], res.incidentes
+    assert not res.respuesta.endswith(orquestador.AVISO_META_CAIDA)
+    assert "no las vuelvas a proponer" in llm.llamadas_chat[-1]["mensajes"][-1]["content"]
+
+
+async def test_si_la_meta_se_cae_se_pide_de_nuevo_y_si_no_llega_se_avisa(con, monkeypatch, llm_falso):
+    import json
+    from agente import orquestador
+    llm = llm_falso([
+        respuesta_tool(metas.NOMBRE, json.dumps(_args())),      # el 37 del motivo no tiene fuente
+        respuesta_texto("Te dejé la meta."),
+        respuesta_texto("La tarjeta quedó lista."),
+    ])
+    res = await _consultar(con, monkeypatch, llm, "kuntur")
+    assert res.propuestas_meta == [] and res.metas_caidas == 1
+    assert "NO se mostró" in llm.llamadas_chat[-1]["mensajes"][-1]["content"]
+    assert res.respuesta.endswith(orquestador.AVISO_META_CAIDA)
+
+
 # ================================================= el trabajo programado
 OBJETIVOS = {"objetivos": {"objetivo": [
     _fila(),                                                     # no se cumple

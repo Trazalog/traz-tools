@@ -80,6 +80,9 @@ La lista completa con explicaciones está en `.env.example`. Estas son las que m
 | `AGENTE_PROMPTS_DIR` | Carpeta con un prompt por agente | Casi nunca: por defecto es `prompts/` del repo |
 | `AGENTE_WEB_URL` | URL de SearXNG para la tool `web_buscar` | Vacía = sin búsqueda en internet. Para levantarlo, ver `instalacion.md` §1-ter |
 | `AGENTE_DNATO_TOKEN_URL` · `AGENTE_CLAVE_CREDENCIALES` | Token de máquina de los jobs (ADR-A10): el endpoint de Dnato y la clave con que se cifran los secretos | Sin las dos, los jobs no corren. **La clave no se cambia** sin volver a cargar las credenciales: con otra clave no se pueden descifrar |
+| `AGENTE_EMPRESA_TRAZALOG` | La empresa con la que entran los expertos y curadores de Trazalog a la consola (Faustino y la curaduría) | 9000 por defecto («INTERNA» en DEV). Cambiarla si en otro ambiente la empresa de Trazalog tiene otro número |
+| `AGENTE_DB_CURADOR_USER` · `AGENTE_DB_CURADOR_PASSWORD` | Usuario de base con el rol `agente_curador`. Solo lo usan los recursos de curaduría de la consola de Trazalog para aprobar y para leer el feedback de todas las empresas (cambio a ADR-A4) | Vacías = la curaduría responde 503. **No van en archivos versionados**: en el `.env` del servidor. Antes de usarlas, aplicar `db/agente/037-consola-trazalog.sql` |
+| Dnato: `AGENTE_MOTOR_URL` (variable del VirtualHost o constante en `constants.php`) | Dónde la consola de Trazalog de Dnato llama al motor (`application/config/consola_trazalog.php`). Dnato también lee `AGENTE_EMPRESA_TRAZALOG` | `http://127.0.0.1:8099` por defecto, solo para local. En un ambiente compartido, la ruta del APIM, **nunca el motor directo** (ADR-016) |
 | `AGENTE_SUGERENCIAS_MAX` · `AGENTE_SUGERENCIA_SILENCIO_DIAS` · `AGENTE_SUGERENCIA_DIAS_CERTIFICACION` | El siguiente paso de Quirqui: cuántas propuestas (3), cuántos días no repetir una descartada (7), con cuánta anticipación avisar una certificación (30) | Valores por defecto: ajustarlos con lo que digan los usuarios |
 
 #### Los modelos: cuáles funcionan y cuáles cuestan
@@ -260,17 +263,13 @@ Procedimientos internos, instructivos propios: van a la **memoria privada de esa
 
 ### El chat dentro de Tools
 
-La vista vive en `application/modules/traz-comp-agente/` y se entra por:
+La vista vive en `application/modules/traz-comp-agente/`. Los agentes se usan desde el **panel** (botón redondo abajo a la derecha, en todas las pantallas). Esta dirección ya no es un chat aparte ni una página (decisiones del PM del 2026-12-02, rondas 1 y 2): solo abre el panel agrandado, por si alguien llega con un enlace viejo. En el menú, **Agente Minero** es una opción sin hijos con dirección `traz-comp-agente/agente`: el panel ataja el clic y se abre agrandado, sin vaciar la pantalla actual. **Capturar conocimiento** y **Feedback del agente** ya no están en Tools: pasaron a la consola de Trazalog en Dnato (etapa 3 de [plan-faustino-consola-trazalog.md](plan-faustino-consola-trazalog.md)). El panel se muestra si el menú del usuario contiene `traz-comp-agente/agente` (`layout/Admin.php`):
 
 ```
 <base_url>/traz-comp-agente/agente
 ```
 
-El panel de feedback negativo, por:
-
-```
-<base_url>/traz-comp-agente/agente/admin
-```
+El feedback negativo de todos los clientes se lee en la consola de Trazalog (Dnato, pantalla **Feedback**, rol Curador Trazalog).
 
 #### Antes de que funcione, tres cosas
 
@@ -487,7 +486,7 @@ Todo desde **el navegador**, salvo el primer paso.
 http://traz-comp.local/traz-tools/Dash
 ```
 
-**3. Buscar "Agente Minero" en el menú lateral.** Ya está dado de alta para el rol Administrador de la empresa de prueba, con su submenú "Feedback del agente".
+**3. Buscar "Agente Minero" en el menú lateral.** Ya está dado de alta para el rol Administrador de la empresa de prueba. Al tocarlo se abre el panel agrandado.
 
 **4. No te va a pedir nada más.** El módulo obtiene su token de Dnato **desde el servidor**, aprovechando que Tools y Dnato comparten la sesión. La primera consulta tarda un segundo más que las siguientes porque incluye ese paso.
 
@@ -519,7 +518,7 @@ El panel es el botón redondo "Q" abajo a la derecha, en **todas** las pantallas
    `psql -h 127.0.0.1 -U postgres -d agente_minero -c "SELECT fec_alta, controles FROM agente.interaccion ORDER BY fec_alta DESC LIMIT 1;"`
    Tiene que aparecer `{"control": "pantalla", "ruta": "traz-comp-almacenes/...", "casos": ["ALM-UC-..."]}`.
 6. Cambiar de pantalla sin recargar y volver a preguntar: la ruta del control tiene que ser la nueva.
-7. **Siguiente paso (AGENTE-AS-02):** en Almacenes, al abrir el panel tienen que aparecer arriba hasta 3 propuestas (lotes vencidos o críticos, artículos bajo el punto de pedido) si la empresa los tiene. "Ver cómo" muestra qué hacer y el link a la ayuda; "Descartar" la saca y no vuelve por 7 días. Requiere `017` aplicado.
+7. **Siguiente paso (AGENTE-AS-02):** en Almacenes, al abrir el panel tiene que aparecer la línea plegable «💡 Sugerencias (n)» (se abre pasando el mouse, se fija con un clic) con hasta 3 propuestas (lotes vencidos o críticos, artículos bajo el punto de pedido) si la empresa los tiene. "Ver cómo" muestra qué hacer y el link a la ayuda; "Descartar" la saca y no vuelve por 7 días. Requiere `017` aplicado.
 
 **Quién ve el panel:** solo los usuarios que tienen en su menú el ítem del agente (`traz-comp-agente/agente`, en `seg.menues`). Mostrárselo a todos es una decisión comercial pendiente.
 

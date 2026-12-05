@@ -43,6 +43,17 @@ class Config:
     db_name: str = field(default_factory=lambda: _env("AGENTE_DB_NAME", "agente_minero"))
     db_user: str = field(default_factory=lambda: _env("AGENTE_DB_USER", "agente_orq"))
     db_password: str = field(default_factory=lambda: _env("AGENTE_DB_PASSWORD"))
+    # Usuario de base con el rol agente_curador. Solo lo usan los recursos de
+    # curaduria de la consola de Trazalog, y solo si el permiso dice "Curador
+    # Trazalog" (cambio a ADR-A4, 2026-12-02). Vacio = no se puede aprobar
+    # desde la consola (la curaduria responde 503).
+    db_curador_user: str = field(default_factory=lambda: _env("AGENTE_DB_CURADOR_USER", ""))
+    db_curador_password: str = field(default_factory=lambda: _env("AGENTE_DB_CURADOR_PASSWORD", ""))
+
+    # --- Consola de Trazalog (Faustino y la curaduria) -----------------------
+    # La empresa con la que entran los expertos y curadores de Trazalog. En
+    # DEV es "INTERNA", la 9000.
+    empresa_trazalog: int = field(default_factory=lambda: _env_int("AGENTE_EMPRESA_TRAZALOG", 9000))
 
     # --- OpenRouter (ADR-A1: unico proveedor de LLM) ------------------------
     openrouter_base_url: str = field(
@@ -135,6 +146,16 @@ class Config:
         return (
             f"host={self.db_host} port={self.db_port} dbname={self.db_name} "
             f"user={self.db_user} password={self.db_password}"
+        )
+
+    @property
+    def dsn_curador(self) -> str | None:
+        """La misma base con el usuario curador, o None si no esta configurado."""
+        if not (self.db_curador_user and self.db_curador_password):
+            return None
+        return (
+            f"host={self.db_host} port={self.db_port} dbname={self.db_name} "
+            f"user={self.db_curador_user} password={self.db_curador_password}"
         )
 
     def validar(self) -> list[str]:
