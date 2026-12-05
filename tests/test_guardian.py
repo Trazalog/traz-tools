@@ -299,3 +299,25 @@ def test_las_posiciones_en_una_planilla_no_son_cifras():
         assert not guardian.revisar(texto, tools=[]).bloquear, texto
     # Un dato de verdad al lado sigue controlado.
     assert guardian.revisar("filas 2-4: stock mínimo 75", tools=[]).bloquear
+
+
+def test_una_cuenta_con_datos_verdaderos_pasa():
+    """H-49, decisión del PM del 2026-12-05: sumas y restas de 2 o 3 números con fuente."""
+    from agente import guardian
+    tool = [("man_get_planes", '{"frecuencias": [{"horas": 200}, {"horas": 250}]}')]
+    assert not guardian.revisar("Hoy es cada 200 horas y el fabricante dice 250: 50 horas de diferencia.",
+                                tools=tool).bloquear
+    stock = [("alm_get_stock", '{"faltantes": [{"cantidad": 100}, {"cantidad": 40}, {"cantidad": 7}]}')]
+    assert not guardian.revisar("Faltan 100, 40 y 7: en total 147 unidades.", tools=stock).bloquear
+    assert not guardian.revisar("Faltan 140 entre las dos primeras.", tools=stock).bloquear  # 2 leídos
+    assert guardian.revisar("En total faltan 147 unidades.", tools=stock).bloquear  # 3 sin escribirlos
+
+
+def test_una_cifra_inventada_sigue_bloqueada_aunque_haya_cuentas():
+    from agente import guardian
+    tool = [("man_get_planes", '{"frecuencias": [{"horas": 200}, {"horas": 250}]}')]
+    assert guardian.revisar("Son 200 y 250 horas: 73 horas de diferencia.", tools=tool).bloquear
+    # Con muchos números leídos, solo valen como sumandos los que la respuesta escribe.
+    muchos = [("alm_get_stock", "[" + ", ".join(str(n) for n in range(100, 160)) + "]")]
+    assert guardian.revisar("Faltan 37 unidades.", tools=muchos).bloquear
+    assert not guardian.revisar("Hay 150 y 113: faltan 37 unidades.", tools=muchos).bloquear

@@ -324,6 +324,43 @@ def _origen_en_contexto(token: str, entorno: frozenset[str],
 
 
 # --------------------------------------------------------------- veredicto
+# Cuentas con datos verdaderos (H-49, decisión del PM del 2026-12-05): una cifra que es
+# la suma o la resta de 2 o 3 números con fuente también tiene fuente («50 horas de
+# diferencia» entre 200 y 250). Para que un número inventado no pase por casualidad:
+# los sumandos son números con fuente ESCRITOS EN LA MISMA RESPUESTA (hasta 3), o de
+# lecturas cortas (hasta MAX_FUENTES_PARA_CUENTAS valores) pero entonces solo 2, y el
+# resultado tiene que dar exacto. Con 3 de una lectura, «100 de aceite» pasaba como
+# stock 10 + mínimo 50 + faltante 40, y era inventado.
+MAX_FUENTES_PARA_CUENTAS = 30
+MAX_SUMANDOS = 3
+
+
+def _es_cuenta(token: str, escritos: set[Decimal], leidos: set[Decimal]) -> bool:
+    """Suma o resta de 2 o 3 escritos, o de 2 entre escritos y leídos."""
+    return (_cuenta(token, escritos, MAX_SUMANDOS)
+            or _cuenta(token, escritos | leidos, 2))
+
+
+def _cuenta(token: str, operandos: set[Decimal], max_sumandos: int) -> bool:
+    from itertools import combinations, product
+    try:
+        objetivo = {v for v in _interpretaciones(token) if v != 0}
+    except InvalidOperation:
+        return False
+    ops = sorted(o for o in operandos if o != 0)
+    if not objetivo or len(ops) < 2:
+        return False
+    for n in range(2, min(max_sumandos, len(ops)) + 1):
+        for combo in combinations(ops, n):
+            if any(v in combo for v in objetivo):
+                continue  # el número mismo no cuenta como cuenta
+            for signos in product((1, -1), repeat=n - 1):
+                total = combo[0] + sum(s * x for s, x in zip(signos, combo[1:]))
+                if abs(total) in objetivo:
+                    return True
+    return False
+
+
 def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
             pregunta: str = "") -> Veredicto:
     """Revisa las cifras de una respuesta contra lo que leyo el modelo.
@@ -351,6 +388,13 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
 
     v = Veredicto()
     limpio = _sin_lo_que_no_se_controla(respuesta)
+    # Los números con fuente que la respuesta misma escribe: los sumandos de una cuenta.
+    escritos: set[Decimal] = set()
+    for m in _NUMERO.finditer(limpio):
+        t = m.group(0).strip()
+        if not _es_de_discurso(limpio, m) and _tiene_origen(t, fuentes):
+            escritos |= {x for x in _interpretaciones(t) if x in fuentes} or _interpretaciones(t)
+    leidos = fuentes if len(fuentes) <= MAX_FUENTES_PARA_CUENTAS else set()
     for m in _NUMERO.finditer(limpio):
         token = m.group(0).strip()
         if _es_de_discurso(limpio, m):
@@ -359,6 +403,8 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
         if _tiene_origen(token, fuentes):
             continue
         if _origen_en_contexto(token, _entorno(limpio, m.start(), m.end()), del_contexto):
+            continue
+        if not token.rstrip().endswith("%") and _es_cuenta(token, escritos, leidos):
             continue
         if _tiene_origen(token, fuentes_web):
             if not cita_web:
