@@ -332,3 +332,10 @@ def test_no_deja_texto_entre_acentos_graves():
     from agente.orquestador import sin_nombres_internos
     assert sin_nombres_internos('Falta `tipo`: la columna `"Cod. interno"` va en código.', set()) == \
         'Falta tipo: la columna "Cod. interno" va en código.'
+
+
+def test_una_herramienta_sin_nombre_propio_se_nombra_por_su_area():
+    """Prueba en navegador 2026-12-05: «stock del sistema (la función que corresponde)»."""
+    from agente.orquestador import sin_nombres_internos
+    t = sin_nombres_internos("Fuente: stock del sistema (alm_get_stock).", {"alm_get_stock"})
+    assert t == "Fuente: stock del sistema (la consulta de almacenes)."

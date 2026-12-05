@@ -144,13 +144,23 @@ NOMBRES_EN_PALABRAS = {
 }
 
 
+_AREA_EN_PALABRAS = {"alm": "la consulta de almacenes", "man": "la consulta de mantenimiento",
+                     "kpi": "la consulta de indicadores", "pan": "la consulta del pañol",
+                     "tst": "la consulta de tareas", "core": "los datos de la empresa"}
+
+
 def sin_nombres_internos(texto: str, nombres: set[str]) -> str:
     """Cambia los nombres internos de las herramientas por palabras."""
     if not texto:
         return texto
     todos = set(nombres) | set(NOMBRES_EN_PALABRAS)
     def cambiar(m: re.Match) -> str:
-        return NOMBRES_EN_PALABRAS.get(m.group(1), "la función que corresponde")
+        nombre = m.group(1)
+        if nombre in NOMBRES_EN_PALABRAS:
+            return NOMBRES_EN_PALABRAS[nombre]
+        # Por el área, no un genérico: «stock del sistema (la función que corresponde)»
+        # no le decía nada al usuario (prueba en navegador 2026-12-05).
+        return _AREA_EN_PALABRAS.get(nombre.split("_", 1)[0], "el sistema")
     patron = r"`?\b(" + "|".join(sorted(map(re.escape, todos), key=len, reverse=True)) + r")\b`?"
     texto = planes.sin_campos_id(re.sub(patron, cambiar, texto))
     # Cualquier otro nombre_con_guiones entre acentos graves queda como palabras.

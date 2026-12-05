@@ -107,6 +107,7 @@
 | H-63 | 🤖 **La tarjeta de la carga masiva mostraba un dato crudo de programación**: «tipo ← {'2': 'EPP', '3': 'EPP', …}» (F41) | ✅ 2026-12-04: «tipo: EPP en las filas 2, 3 y 4; Insumo en las filas 5 y 6», y el mapeo con palabras («código», «unidad medida»). Prueba automática nueva | 🤖 |
 | H-64 | 📱 **En el celular, los botones de las tarjetas eran chicos para un dedo** (F47): «Aceptar», «Pedir cambios» y «Cargar» medían 22 píxeles de alto | ✅ 2026-12-04: en pantallas angostas miden 40 píxeles y se separan entre sí | 📱 |
 | H-65 | 📱 **El Tablero en el celular** (F47): la primera fila (saludo y empresa) quedaba corrida a la derecha, porque el encabezado de Tools flota encima. Y los indicadores seguían de a dos por fila, con los textos cortados | ✅ 2026-12-04: solo en la vista del Tablero, sin tocar el encabezado. La primera fila usa todo el ancho y en el celular va un indicador por fila | 📱 |
+| H-66 | 🤖 **Cuando la IA nombraba una consulta interna, el usuario leía «(la función que corresponde)»** («Fuente: stock del sistema (la función que corresponde)») | ✅ 2026-12-05: se nombra por el área («la consulta de almacenes», «la consulta de mantenimiento»…). Prueba automática nueva | 🤖 |
 
 ## Glosario
 
