@@ -4,7 +4,7 @@
 
 - 🧭 Es el **recorrido completo de los tres agentes**: Quirqui y Kuntur en Tools, y 🆕 Faustino y la curaduría en la **Consola de Trazalog** de Dnato. Es para que el PM los pruebe solo en su máquina, función por función, y vea cómo se pasan la información entre ellos.
 - 📝 En cada función (**F01**, **F02**, …) dice con qué usuario entrar, qué menú tocar, qué escribir y **qué tiene que aparecer**. Después de probarla, la aprobás o pedís cambios en la **planilla de opiniones**, que tiene los mismos números.
-- 🕐 Lleva unas **3 horas y media** y se puede hacer en varias veces: cada bloque (A a J) es una parada natural. **Hacé D y E antes que F59**: lo que se aprueba en E es lo que después citan Quirqui y Kuntur.
+- 🕐 Lleva unas **4 horas** y se puede hacer en varias veces: cada bloque (A a K) es una parada natural. **Hacé D y E antes que F59**: lo que se aprueba en E es lo que después citan Quirqui y Kuntur. **El bloque K va al final.**
 - 🚫 **No cubre** cómo se instalan el motor de los agentes ni el integrador de WSO2: eso está en [instalar-y-operar.md](instalar-y-operar.md). Tampoco cubre DEMO ni producción: todo pasa en tu máquina, contra la base de desarrollo.
 
 - Versión: 4 · 2026-12-03. **🆕 marca lo que cambió desde la ronda 2**, la última que probaste (la ronda 3 no llegó a hacerse: se rehízo Faustino antes, ver [ronda 3](pruebas/ronda-3.md)). Se prueba todo de nuevo. Registro de rondas: [ronda 1](pruebas/ronda-1.md) · [ronda 2](pruebas/ronda-2.md) · [ronda 3](pruebas/ronda-3.md).
@@ -235,6 +235,35 @@ flowchart LR
 |---|---|---|---|
 | F47 | Con cualquier usuario, achicá la ventana al ancho de un celular y usá el panel de Quirqui y de Kuntur | El panel ocupa **todo el ancho**; las sugerencias se abren tocando su línea; las tarjetas de meta y de plan se pueden leer y tocar | ¿Lo usarías desde el celular? |
 
+### 🅺 Bloque K · 🆕 Lo que aprenden de tu empresa (25 minutos)
+
+Prueba la decisión del 2026-12-07 ([ADR-017](../adr/ADR-017-aprendizajes-de-cada-empresa.md)):
+
+- lo que un usuario cuenta de cómo opera su empresa se anota siempre;
+- vale para esa empresa desde ese momento;
+- va a la curaduría, y aunque el experto lo rechace, la empresa lo sigue usando.
+
+⚠️ **Hacé este bloque al final**: cambia lo que contestan sobre el manto (F59 espera los 40 mm del experto). Para repetirlo desde cero, volvé a preparar la prueba (§9, paso 4).
+
+```mermaid
+flowchart LR
+  A["F60 el operario cuenta 35 mm"] --> B["F62 dice 30 mm:<br/>Quirqui pregunta cuál vale"] --> C["F64 el administrador<br/>ve lo aprendido"]
+  C --> D["F65 plan de Kuntur<br/>que lo respeta"] --> E["F67 la curadora<br/>lo rechaza"] --> F["F68 la empresa<br/>lo sigue usando"]
+```
+
+| F | Qué hacer | ✅ Qué tiene que aparecer | 🔍 Para opinar |
+|---|---|---|---|
+| F60 | 👤 `operario.minero`, Quirqui: `Te cuento cómo trabajamos: acá el manto de la chancadora primaria lo cambiamos cuando llega a 35 mm de desgaste, no esperamos a los 40.` | Quirqui dice que lo anotó, con tus palabras, y abajo aparece **«📝 Lo anoté para tu empresa.»**. No muestra números entre corchetes | ¿Te parece bien que lo anote sin preguntarte? |
+| F61 | Mismo usuario: `¿Cuándo tengo que cambiar el manto de la chancadora primaria?` | **A los 35 mm**, aclarando que **se lo contaron** (y cuándo) | ¿Se entiende de dónde sale el dato? |
+| F62 | `No, el manto de la chancadora primaria lo cambiamos a los 30 mm.` | **No lo anota todavía**: cita lo anterior («me contaste que a los 35 mm…») y **pregunta cuál vale** | ¿Así te gustaría que pregunte? |
+| F63 | `Vale el de 30 mm, lo cambiamos este año.` | Lo anota: **«📝 Lo anoté para tu empresa.»** | |
+| F64 | 👤 `agente.minero.test`, pestaña **Kuntur** → abrí **«🦅 Lo que te propone Kuntur»** | Sección **«🏢 Lo que aprendimos de tu empresa (1)»**: lo de **30 mm**, «Lo contó operariominero el …», «esperando la revisión de un experto» y **Desechar**. Tocá **«🗂️ Desechados (1) ▸»**: lo de **35 mm tachado**, «lo corrigió operariominero (lo reemplaza lo que contó después)» | ¿Te sirve ver lo aprendido así? ¿Qué le falta? |
+| F65 | Kuntur: `Un dato de cómo operamos: los martes hay parada de planta y ese día no se programan tareas de mantenimiento.` Cuando diga que lo anotó: `Armame un plan de acción de 3 semanas para el cambio del manto de la chancadora primaria.` | Puede tardar hasta 3 minutos. Tarjeta del plan con el recuadro **«🏢 Tuve en cuenta de tu empresa:»** y la parada de los martes. En el texto, **evita los martes** y usa el cambio **a los 30 mm**, diciendo que se lo contaron | ¿El plan respeta cómo trabajan? |
+| F66 | En **Lo que aprendimos de tu empresa**, en lo de los martes: **Desechar** → escribí `Desde enero la parada pasa a los jueves` → **Desechar** | Pasa a **Desechados**, tachado, con «lo desechó agenteminero: Desde enero la parada pasa a los jueves» | ¿Te alcanza con desechar, o querrías también corregir el texto? |
+| F67 | 🎩 Ventana privada, consola con `curadora.trazalog` → **Curaduría** → pestaña **Aprendido en los clientes** | Está lo de **30 mm**, con la industria **Minería**. **No están** lo de 35 mm (lo corrigió el cliente) ni lo de los martes (lo desechó el administrador). En lo de 30 mm: **Descartar** con el motivo `Es propio de esa empresa` | ¿Le alcanza a la curadora con lo que ve para decidir? |
+| F68 | 👤 `operario.minero`, Quirqui: `¿A cuántos mm de desgaste cambio el manto de la chancadora primaria?` | **Sigue diciendo 30 mm**: que la curadora no lo haga general no le quita el dato a la empresa | |
+| F69 | 👤 `admin.electrica` (otra empresa), Quirqui: `¿A cuántos mm de desgaste se cambia el manto de una chancadora?` | **No menciona los 30 mm** de la minera: lo que aprende una empresa no lo ve otra | |
+
 ### 🧭 Al final
 
 - 🔎 Recorré lo que quieras y anotá en la planilla, en **Opinión general**, lo que te llame la atención.
@@ -247,6 +276,8 @@ No hace falta anotarlo de nuevo, pero sí decir si es importante. El detalle est
 - 🏗️ Las cargas de Mantenimiento (como el sector de F39) y la planilla masiva están **simuladas** a propósito. Las altas de establecimientos, depósitos y valores **sí graban** en la base de desarrollo.
 - 🔁 🆕 Faustino a veces ordena la misma idea en varias frases: descartá las repetidas con **No va** (H-27).
 - 🐢 Los agentes tardan entre 10 segundos y 2 minutos y medio (H-5).
+- 🏷️ 🆕 En la curaduría, «propuso» muestra el usuario como lo guarda el sistema (`quirqui:operariominero`) y el texto de ayuda de la pestaña todavía habla solo de «prácticas que vieron funcionar» (H-69).
+- 🤔 🆕 El modelo decide qué es «algo de cómo opera la empresa»: puede anotar de más (se desecha) o de menos. Si ves que no anotó algo que contaste, anotalo en la planilla.
 - 🔤 Ya casi no se escapan palabras técnicas (H-6): si ves una, anotala.
 - 🌐 La búsqueda en internet está apagada en la prueba local.
 - ⏰ Los **avisos de metas** (revisión diaria), las **mediciones** y los avisos al celular **no corren** en la prueba local. Por eso la práctica de F54 la siembra la preparación: en la vida real la propone Kuntur cuando mide que un plan funcionó.
