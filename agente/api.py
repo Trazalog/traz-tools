@@ -42,7 +42,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from . import agentes, cargas, configuracion, entrevistador, mediciones, planes, planillas, rag, trazalog
+from . import agentes, aprendizajes, cargas, configuracion, entrevistador, mediciones, planes, planillas, rag, trazalog
 from .config import Config, cargar
 from .llm import OpenRouter
 from .orquestador import AGENTE_POR_DEFECTO, Consulta, Orquestador
@@ -158,6 +158,8 @@ class ConsultaOut(BaseModel):
     propuestas_carga: list[dict] = []
     # Planes de accion que propuso Kuntur (ADR-A13): tarjeta con "Aceptar".
     propuestas_plan: list[dict] = []
+    # Lo que el agente anoto de la empresa en esta respuesta (D-106).
+    aprendizajes: list[dict] = []
 
 
 class SugerenciasIn(BaseModel):
@@ -296,6 +298,7 @@ async def consulta(
         fragmentos=res.fragmentos, tools_llamadas=res.tools_llamadas,
         modelo=res.modelo, latencia_ms=res.latencia_ms, propuestas_meta=res.propuestas_meta,
         propuestas_carga=res.propuestas_carga, propuestas_plan=res.propuestas_plan,
+        aprendizajes=res.aprendizajes,
     )
 
 
@@ -403,6 +406,38 @@ async def kuntur_mediciones_cancelar(
         raise HTTPException(404, "No hay una medición activa con ese número")
     await con.commit()
     return {"medicion_id": medicion_id, "estado": "cancelada"}
+
+
+# ------------------------------------------------- lo aprendido de la empresa (D-106)
+@app.get("/kuntur/aprendizajes")
+async def kuntur_aprendizajes(
+    ident: Identidad = Depends(identidad),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """Lo que Quirqui y Kuntur anotaron de como opera la empresa: lo vigente y lo
+    desechado (evidencia), con en que quedo la curaduria. Solo el administrador."""
+    await _admin_de_kuntur(con, ident)
+    return await aprendizajes.listar(con)
+
+
+class DesecharIn(BaseModel):
+    motivo: str | None = Field(default=None, max_length=200)
+
+
+@app.post("/kuntur/aprendizajes/{memoria_id}/desechar")
+async def kuntur_aprendizajes_desechar(
+    memoria_id: int,
+    entrada: DesecharIn,
+    ident: Identidad = Depends(identidad),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """El administrador desecha algo anotado de su empresa. No se borra: queda como evidencia."""
+    usuario = await _admin_de_kuntur(con, ident)
+    if not await aprendizajes.desechar(con, empr_id=ident.empr_id, memoria_id=memoria_id,
+                                       usuario=usuario, motivo=entrada.motivo):
+        raise HTTPException(404, "No hay nada vigente anotado con ese número")
+    await con.commit()
+    return {"memoria_id": memoria_id, "estado": "desechado"}
 
 
 class PlanillaIn(BaseModel):

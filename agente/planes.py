@@ -92,6 +92,12 @@ DEFINICION = {
                     },
                     "required": ["kpi", "operador", "meta", "hasta"],
                 },
+                "tuvo_en_cuenta": {
+                    "type": "array", "maxItems": 10, "items": {"type": "integer"},
+                    "description": ("Los números N de lo anotado de cómo opera esta empresa ([memoria:N]) que "
+                                    "respetaste al armar el plan. El administrador los ve en la tarjeta. "
+                                    "Vacío si ninguno aplica."),
+                },
                 "pedido": {
                     "type": "object",
                     "properties": {
@@ -249,6 +255,19 @@ def validar(argumentos: Any, *, hoy: date | None = None) -> dict:
         "semanas": max(h["semana_hasta"] for h in hitos),
         "total_tareas": total,
     }
+    # Lo que respetó de la empresa (D-106): solo números; el orquestador trae los textos.
+    tuvo = argumentos.get("tuvo_en_cuenta") or []
+    if isinstance(tuvo, list):
+        ids = []
+        for v in tuvo:
+            try:
+                n = int(v)
+            except (TypeError, ValueError):
+                continue
+            if n > 0 and n not in ids:
+                ids.append(n)
+        if ids:
+            plan["tuvo_en_cuenta"] = ids[:10]
     if argumentos.get("meta"):
         if not isinstance(argumentos["meta"], dict):
             raise PlanInvalido("La meta no vino bien armada.")

@@ -144,7 +144,8 @@ async def test_quirqui_ve_todas_las_de_lectura(con):
     del_coach = {"kpi_get_historico", "kpi_get_objetivos", "kpi_get_desvios",
                  # Dnato v3 simulado: lo usa Kuntur en la puesta en marcha (026).
                  "dnato_get_funcionalidades", "dnato_get_administradores"}
-    assert set(await agentes.tools_permitidas(con, "quirqui")) == lectura - del_coach
+    # Y una del motor: anotar lo que cuenta el usuario de su empresa (038, D-106).
+    assert set(await agentes.tools_permitidas(con, "quirqui")) == (lectura - del_coach) | {"agente_anotar_aprendizaje"}
 
 
 # ============================================ las dos barreras, en el loop

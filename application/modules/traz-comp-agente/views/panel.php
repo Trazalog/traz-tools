@@ -81,6 +81,7 @@
     <div id="agp-config"></div>
     <div id="agp-seguimiento"></div>
     <div id="agp-mediciones"></div>
+    <div id="agp-aprendizajes"></div>
     <div id="agp-funciones"></div>
     <div id="agp-planilla">
       <label class="agp-planilla-subir">📎 Subí tu planilla de artículos, herramientas o equipos
@@ -269,6 +270,17 @@
 #agp-mediciones .agp-med { border-top: 1px solid #eee; padding: 3px 0; }
 #agp-mediciones .agp-med a { margin-left: 6px; cursor: pointer; }
 #agp-mediciones .agp-med-dato { color: #555; }
+/* Lo aprendido de la empresa (D-106): el administrador lo ve y lo desecha. */
+#agp-aprendizajes .agp-apr-tit { font-weight: bold; margin: 6px 0 2px; cursor: pointer; }
+#agp-aprendizajes .agp-apr { border-top: 1px solid #eee; padding: 3px 0; }
+#agp-aprendizajes .agp-apr a { margin-left: 6px; cursor: pointer; }
+#agp-aprendizajes .agp-apr-dato { color: #555; font-size: 0.92em; }
+#agp-aprendizajes .agp-apr-baja { color: #888; }
+#agp-aprendizajes .agp-apr-baja .agp-apr-texto { text-decoration: line-through; }
+#agp-aprendizajes .agp-apr-motivo { display: flex; gap: 4px; margin-top: 3px; }
+#agp-aprendizajes .agp-apr-motivo input { flex: 1; min-width: 0; }
+.agp-anotado { color: #2e6b3a; font-size: 0.92em; margin-top: 4px; }
+.agp-plan-tuvo { background: #f3f7f1; border-left: 3px solid #6a9a5b; padding: 3px 6px; margin: 4px 0; }
 .agp-fun { border: 1px solid #e5e5e5; border-left: 3px solid #00a65a; border-radius: 3px;
            padding: 6px 8px; margin-bottom: 6px; }
 .agp-fun strong { display: block; }
@@ -345,7 +357,7 @@
     // entrevista o un plan), queda abierto y fijo la primera vez.
     var kunturFijado = false;
     function contarKuntur() {
-        var $k = $('#agp-kuntur'), n = $k.find('.agp-plan, .agp-cfg, .agp-seg, .agp-fun, .agp-med').length;
+        var $k = $('#agp-kuntur'), n = $k.find('.agp-plan, .agp-cfg, .agp-seg, .agp-fun, .agp-med, .agp-apr:not(.agp-apr-baja)').length;
         $('#agp-kuntur-caja .agp-pleg-n').text(n ? '(' + n + ')' : '');
         if (!kunturFijado && $k.find('.agp-plan, .agp-cfg').length) {
             kunturFijado = true;
@@ -656,8 +668,59 @@
         cargarSeguimiento();
         cargarPlanes();
         cargarMediciones();
+        cargarAprendizajes();
         cargarFunciones();
     }
+    // Lo que Quirqui y Kuntur anotaron de cómo opera la empresa (D-106).
+    // Lo desechado no se borra: queda tachado, con quién y por qué.
+    var CURADURIA = { pendiente: 'esperando a un experto de Trazalog', aprobado: 'un experto lo sumó al conocimiento general',
+                      rechazado: 'queda solo para tu empresa' };
+    function cargarAprendizajes() {
+        $.getJSON(BASE + 'kuntur_aprendizajes').done(function (r) {
+            var $a = $('#agp-aprendizajes').empty(), vig = r.vigentes || [], baja = r.desechados || [];
+            if (!vig.length && !baja.length) { return; }
+            $a.append('<div class="agp-apr-tit">🏢 Lo que aprendimos de tu empresa (' + vig.length + ')</div>');
+            vig.forEach(function (x) {
+                $a.append('<div class="agp-apr" data-id="' + parseInt(x.memoria_id, 10) + '"><span class="agp-apr-texto">' + escapar(x.contenido) + '</span>' +
+                          '<br><span class="agp-apr-dato">Lo contó ' + escapar(x.registrado_por || 'un usuario') + ' el ' + fecha(String(x.fec_alta).slice(0, 10)) +
+                          (CURADURIA[x.curaduria] ? ' · ' + CURADURIA[x.curaduria] : '') + '</span>' +
+                          '<a class="agp-apr-desechar">Desechar</a></div>');
+            });
+            if (baja.length) {
+                $a.append('<div class="agp-apr-tit agp-apr-ver-bajas">🗂️ Desechados (' + baja.length + ') ▸</div>');
+                var $b = $('<div class="agp-apr-bajas" hidden></div>').appendTo($a);
+                baja.forEach(function (x) {
+                    var por = x.motivo_baja === 'contradicho' ? 'lo corrigió ' + escapar(x.baja_por || '') + ' (lo reemplaza lo que contó después)'
+                                                              : 'lo desechó ' + escapar(x.baja_por || '') + ': ' + escapar(x.motivo_baja || '');
+                    $b.append('<div class="agp-apr agp-apr-baja"><span class="agp-apr-texto">' + escapar(x.contenido) + '</span>' +
+                              '<br><span class="agp-apr-dato">' + por + ' el ' + fecha(String(x.fec_baja).slice(0, 10)) + '</span></div>');
+                });
+            }
+        }).fail(function () { $('#agp-aprendizajes').empty(); });
+    }
+    $('#agp-aprendizajes').on('click', '.agp-apr-ver-bajas', function () {
+        var $b = $('#agp-aprendizajes .agp-apr-bajas');
+        $b.prop('hidden', !$b.prop('hidden'));
+    });
+    $('#agp-aprendizajes').on('click', '.agp-apr-desechar', function () {
+        var $i = $(this).closest('.agp-apr');
+        if ($i.find('.agp-apr-motivo').length) { return; }
+        $(this).hide();
+        $i.append('<div class="agp-apr-motivo"><input type="text" maxlength="200" placeholder="¿Por qué? (opcional)">' +
+                  '<button type="button" class="agp-apr-si">Desechar</button><button type="button" class="agp-apr-no">Cancelar</button></div>');
+        $i.find('input').focus();
+    });
+    $('#agp-aprendizajes').on('click', '.agp-apr-no', function () {
+        var $i = $(this).closest('.agp-apr');
+        $i.find('.agp-apr-motivo').remove();
+        $i.find('.agp-apr-desechar').show();
+    });
+    $('#agp-aprendizajes').on('click', '.agp-apr-si', function () {
+        var $i = $(this).closest('.agp-apr');
+        $i.find('button').prop('disabled', true);
+        kunturPost('kuntur_desechar_aprendizaje', { memoria_id: $i.data('id'), motivo: $.trim($i.find('input').val()) })
+            .always(cargarAprendizajes);
+    });
     // Funciones de Tools que la empresa no usa (AGENTE-CO-08): hasta 3, con la
     // evidencia que sale de las tools. "No me interesa" vale para toda la empresa.
     function cargarFunciones() {
@@ -967,7 +1030,11 @@
             (p.meta ? '<strong>Meta:</strong> ' + escapar(p.meta.titulo) + ' ' + (p.meta.operador === '>=' ? '≥' : '≤') + ' ' +
                       numero(p.meta.meta) + ' para el ' + fecha(p.meta.hasta) + '<br>' : '') +
             '<div class="agp-plan-resumen">📁 Pedido: «' + escapar(p.pedido.nombre) + '» · ' + escapar(p.proceso) + ' · ' +
-            p.hitos.length + ' hitos · ' + parseInt(p.total_tareas, 10) + ' tareas · ' + parseInt(p.semanas, 10) + ' semanas</div><ol>';
+            p.hitos.length + ' hitos · ' + parseInt(p.total_tareas, 10) + ' tareas · ' + parseInt(p.semanas, 10) + ' semanas</div>' +
+            /* Lo que respetó de cómo opera la empresa (D-106). */
+            ((p.tuvo_en_cuenta || []).length ? '<div class="agp-plan-tuvo"><strong>🏢 Tuve en cuenta de tu empresa:</strong><ul>' +
+                (p.tuvo_en_cuenta || []).map(function (t) { return '<li>' + escapar(t.texto) + '</li>'; }).join('') + '</ul></div>' : '') +
+            '<ol>';
         (p.hitos || []).forEach(function (h) {
             html += '<li>' + escapar(h.nombre) + ' <span class="agp-plan-semanas">(' + semanas(h) + ')</span><ul>';
             (h.tareas || []).forEach(function (t) {
@@ -1051,6 +1118,11 @@
         (r.propuestas_meta || []).forEach(function (m) { html += tarjetaMeta(m); });
         (r.propuestas_carga || []).forEach(function (c) { html += tarjetaCarga(c); });
         (r.propuestas_plan || []).forEach(function (p) { html += tarjetaPlan(p); });
+        // Lo que anotó de la empresa en esta respuesta (D-106).
+        if ((r.aprendizajes || []).some(function (a) { return a.anotado; })) {
+            html += '<div class="agp-anotado">📝 Lo anoté para tu empresa.</div>';
+            if (typeof cargarAprendizajes === 'function' && !$('#agp-kuntur-caja').prop('hidden')) { cargarAprendizajes(); }
+        }
         if (!r.error && r.interaccion_id) {
             html += '<div class="agp-feedback" data-interaccion="' + escapar(r.interaccion_id) + '">' +
                     '<button type="button" data-util="1" title="Me sirvió">👍</button> ' +

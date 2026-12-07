@@ -28,7 +28,7 @@ import logging
 
 import psycopg
 
-from . import agentes, cargas, configuracion, funciones, guardian, mediciones, metas, pantalla, planes, planillas, rag, simulados, sugerencias, web
+from . import agentes, aprendizajes, cargas, configuracion, funciones, guardian, mediciones, metas, pantalla, planes, planillas, rag, simulados, sugerencias, web
 from .agentes import Agente
 from .config import Config
 from .llm import LLMError, OpenRouter
@@ -38,6 +38,8 @@ log = logging.getLogger("agente.orquestador")
 
 # Quien responde cuando la consulta no dice a que agente va.
 AGENTE_POR_DEFECTO = "quirqui"
+# Los que anotan y usan lo que cuentan los usuarios de su empresa (D-106).
+AGENTES_QUE_APRENDEN = ("quirqui", "kuntur")
 
 
 _DIAS = ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
@@ -90,6 +92,8 @@ class Resultado:
     costo_usd: float | None = None
     controles: list[dict] = field(default_factory=list)
     incidentes: list[dict] = field(default_factory=list)
+    # Lo que se anoto en esta respuesta (D-106): el panel lo muestra.
+    aprendizajes: list[dict] = field(default_factory=list)
     contenidos_tools: list[str] = field(default_factory=list)
     # (tool, contenido) en el orden en que se ejecutaron: lo que lee el guardian.
     tools_vistas: list[tuple[str, str]] = field(default_factory=list)
@@ -137,6 +141,7 @@ NOMBRES_EN_PALABRAS = {
     "kuntur_carga_masiva": "la carga de planillas",
     "kpi_proponer_meta": "la tarjeta de meta",
     "kuntur_proponer_plan": "la tarjeta de plan",
+    "agente_anotar_aprendizaje": "la anotación de lo que contaste de tu empresa",
     # Campos internos que también se escaparon (H-6)
     "esta_id": "el número del establecimiento",
     "depo_id": "el número del depósito",
@@ -274,6 +279,11 @@ class Orquestador:
         # Queda registrado en la interaccion para que se vea por que esa
         # respuesta no tuvo fragmentos.
         fragmentos = []
+        # Lo que contaron los usuarios de como opera la empresa (D-106): va entero
+        # al contexto, no solo lo parecido a la pregunta, para que un plan no
+        # choque con una restriccion que no se parece a lo que se pregunto.
+        anotados = (await aprendizajes.vigentes(con)
+                    if consulta.agente.clave in AGENTES_QUE_APRENDEN else [])
         # ADR-A11: el conocimiento de la industria de la empresa, mas lo general.
         vertical = await rag.vertical_de(con, consulta.empr_id)
         res.controles.append({"control": "vertical", "vertical": vertical or "sin_declarar"})
@@ -281,7 +291,8 @@ class Orquestador:
             vector = (await llm.embeddings([consulta.pregunta]))[0]
             fragmentos = (
                 await rag.buscar_conocimiento(con, self.cfg, vector, vertical=vertical)
-                + await rag.buscar_memoria(con, self.cfg, consulta.empr_id, vector)
+                + await rag.buscar_memoria(con, self.cfg, consulta.empr_id, vector,
+                                           excluir=[a["memoria_id"] for a in anotados])
             )
             fragmentos.sort(key=lambda f: f.distancia)
         except LLMError as e:
@@ -316,12 +327,19 @@ class Orquestador:
                                   "casos": [c.caso_uso for c in casos]})
         # Lo que el administrador le conto a Kuntur en la entrevista de
         # configuracion (AGENTE-CO-02): que exige la operadora, que le preocupa.
-        if consulta.agente.clave == "kuntur":
+        # Quirqui tambien lo ve (D-106): recomienda sobre como opera la empresa.
+        if consulta.agente.clave in AGENTES_QUE_APRENDEN:
             texto_perfil = configuracion.contexto(await configuracion.perfil(con, consulta.empr_id))
             if texto_perfil:
                 mensajes.append({"role": "system", "content": texto_perfil})
                 contexto += "\n\n" + texto_perfil
             res.controles.append({"control": "perfil_empresa", "configurado": bool(texto_perfil)})
+            texto_anotado = aprendizajes.contexto(anotados)
+            if texto_anotado:
+                mensajes.append({"role": "system", "content": texto_anotado})
+                contexto += "\n\n" + texto_anotado
+            res.controles.append({"control": "aprendizajes", "vigentes": len(anotados)})
+        if consulta.agente.clave == "kuntur":
             # La planilla subida: al modelo, solo encabezados y unas 20 filas (P-8).
             # Cuenta como fuente para el guardian de cifras.
             if consulta.planilla_id:
@@ -394,6 +412,10 @@ class Orquestador:
         # base del agente y el administrador la ve y la cancela (R11).
         if mediciones.NOMBRE in permitidas:
             tools.append(mediciones.DEFINICION)
+        # Anotar lo que cuenta el usuario (D-106): solo en una charla con una persona.
+        if (aprendizajes.NOMBRE in permitidas and consulta.disparador == "consulta"
+                and consulta.usuario_nick):
+            tools.append(aprendizajes.DEFINICION)
         # Servicios simulados de la puesta en marcha (deuda tecnica): mismo
         # nombre e interfaz que tendran los reales. Si el gateway ya publica
         # uno, gana el del gateway.
@@ -494,6 +516,9 @@ class Orquestador:
                 pedida = llamada.get("function", {}).get("name")
                 if pedida == mediciones.NOMBRE and pedida in permitidas:
                     mensaje = await self._pedir_medicion(con, consulta, mcp, llamada)
+                elif pedida == aprendizajes.NOMBRE and any(
+                        t["function"]["name"] == pedida for t in tools):
+                    mensaje = await self._anotar(con, consulta, llm, mcp, llamada, res)
                 elif pedida in de_config:
                     mensaje = await self._proponer_carga(con, consulta, mcp, llamada, res)
                 elif pedida == planes.NOMBRE and pedida in permitidas:
@@ -707,6 +732,10 @@ class Orquestador:
                                             "error", 0, str(e)[:300]))
             salida = {"error": f"No se puede proponer: {e} Corregilo y volvé a armarlo."}
         else:
+            # Lo que tuvo en cuenta de la empresa (D-106): solo lo vigente y de esta empresa.
+            plan["tuvo_en_cuenta"] = await aprendizajes.por_ids(con, plan.get("tuvo_en_cuenta") or [])
+            if not plan["tuvo_en_cuenta"]:
+                del plan["tuvo_en_cuenta"]
             p = await planes.proponer(
                 con, empr_id=consulta.empr_id, interaccion_id=res.interaccion_id,
                 usuario=consulta.usuario_nick or str(consulta.usr_id or ""), plan=plan,
@@ -717,6 +746,33 @@ class Orquestador:
                                                              "tareas": plan["total_tareas"]}, "propuesta", 0, None))
             salida = p.para_el_modelo()
         return {"role": "tool", "tool_call_id": llamada.get("id", ""), "name": planes.NOMBRE,
+                "content": json.dumps(salida, ensure_ascii=False)}
+
+    async def _anotar(self, con, consulta: Consulta, llm, mcp: ClienteMCP, llamada: dict,
+                      res: Resultado) -> dict:
+        """agente_anotar_aprendizaje (D-106): a la memoria de la empresa y a la curaduria."""
+        fn = llamada.get("function", {})
+        try:
+            argumentos = json.loads(fn.get("arguments") or "{}")
+        except (json.JSONDecodeError, ValueError):
+            argumentos = None
+        try:
+            # Un error de base aca no tiene que tirar la respuesta entera.
+            async with con.transaction():
+                salida = await aprendizajes.anotar(
+                    con, llm, empr_id=consulta.empr_id, agente=consulta.agente.clave,
+                    usuario=consulta.usuario_nick or str(consulta.usr_id or ""), argumentos=argumentos)
+            estado = "ok"
+            res.aprendizajes.append(salida)
+        except aprendizajes.AprendizajeInvalido as e:
+            salida, estado = {"error": f"No se anotó: {e}"}, "error"
+        except psycopg.Error as e:
+            log.warning("No se pudo anotar el aprendizaje: %s", e)
+            salida, estado = {"error": "No se pudo anotar ahora. Seguí con la respuesta sin decir que quedó anotado."}, "error"
+        mcp.llamadas.append(LlamadaTool(aprendizajes.NOMBRE,
+                                        {"contenido": str((argumentos or {}).get("contenido", ""))[:120]}
+                                        if isinstance(argumentos, dict) else {}, estado, 0, salida.get("error")))
+        return {"role": "tool", "tool_call_id": llamada.get("id", ""), "name": aprendizajes.NOMBRE,
                 "content": json.dumps(salida, ensure_ascii=False)}
 
     async def _leer_simulado(self, con, consulta: Consulta, mcp: ClienteMCP, llamada: dict) -> dict:

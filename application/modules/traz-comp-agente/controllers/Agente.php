@@ -230,6 +230,25 @@ class Agente extends CI_Controller
         $this->_proxyKuntur('POST', '/kuntur/mediciones/' . $id . '/cancelar', array());
     }
 
+    /** Lo que Quirqui y Kuntur aprendieron de cómo opera la empresa (D-106). */
+    public function kuntur_aprendizajes()
+    {
+        $this->_proxyKuntur('GET', '/kuntur/aprendizajes', null);
+    }
+
+    /** El administrador desecha algo aprendido. No se borra: queda como evidencia. */
+    public function kuntur_desechar_aprendizaje()
+    {
+        $id = (int) $this->input->post('memoria_id');
+        if ($id <= 0) {
+            $this->_json(array('error' => 'Falta qué desechar'), 400);
+            return;
+        }
+        $motivo = trim((string) $this->input->post('motivo'));
+        $this->_proxyKuntur('POST', '/kuntur/aprendizajes/' . $id . '/desechar',
+            array('motivo' => $motivo === '' ? null : mb_substr($motivo, 0, 200)));
+    }
+
     /** Funciones de Tools que la empresa no usa (AGENTE-CO-08). */
     public function kuntur_funciones()
     {
