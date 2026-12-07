@@ -154,6 +154,16 @@ _AREA_EN_PALABRAS = {"alm": "la consulta de almacenes", "man": "la consulta de m
                      "tst": "la consulta de tareas", "core": "los datos de la empresa"}
 
 
+# Las marcas de los fragmentos ([memoria:2], [conocimiento:15]) son para el modelo:
+# Quirqui las copiaba en la respuesta (prueba en navegador 2026-12-07, D-106).
+_CITA_INTERNA = re.compile(r"\s*\[(?:memoria|conocimiento)\s*:\s*\d+(?:\s*[,;]\s*(?:(?:memoria|conocimiento)\s*:\s*)?\d+)*\]")
+
+
+def sin_citas_internas(texto: str) -> str:
+    """Saca las marcas internas de los fragmentos de la respuesta que ve el usuario."""
+    return _CITA_INTERNA.sub("", texto) if texto else texto
+
+
 def sin_nombres_internos(texto: str, nombres: set[str]) -> str:
     """Cambia los nombres internos de las herramientas por palabras."""
     if not texto:
@@ -560,6 +570,7 @@ class Orquestador:
             res.error = "max_iteraciones alcanzado"
 
         res.respuesta = sin_nombres_internos(res.respuesta, {t["function"]["name"] for t in tools})
+        res.respuesta = sin_citas_internas(res.respuesta)
         res.tools_llamadas = [ll.a_dict() for ll in mcp.llamadas]
         return res
 

@@ -148,8 +148,10 @@ async def anotar(con: psycopg.AsyncConnection, llm, *, empr_id: int, agente: str
         nuevo = (await cur.fetchone())["memoria_id"]
 
         # A la curaduría: el curador decide si sirve para todos (sin datos de la empresa).
+        # La industria de la empresa: la curaduría la muestra y, si se aprueba, el
+        # conocimiento va a esa industria (ADR-A11). Sin perfil, queda general.
         evidencia = {"empr_id": empr_id, "memoria_id": nuevo, "agente": agente, "usuario": usuario,
-                     "sobre": sobre}
+                     "sobre": sobre, "vertical": await rag.vertical_de(con, empr_id) or "general"}
         if viejo:
             evidencia["reemplaza"] = {"memoria_id": viejo["memoria_id"], "contenido": viejo["contenido"]}
         await cur.execute(

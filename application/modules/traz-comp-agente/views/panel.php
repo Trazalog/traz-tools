@@ -673,7 +673,7 @@
     }
     // Lo que Quirqui y Kuntur anotaron de cómo opera la empresa (D-106).
     // Lo desechado no se borra: queda tachado, con quién y por qué.
-    var CURADURIA = { pendiente: 'esperando a un experto de Trazalog', aprobado: 'un experto lo sumó al conocimiento general',
+    var CURADURIA = { pendiente: 'esperando la revisión de un experto', aprobado: 'un experto lo sumó al conocimiento general',
                       rechazado: 'queda solo para tu empresa' };
     function cargarAprendizajes() {
         $.getJSON(BASE + 'kuntur_aprendizajes').done(function (r) {

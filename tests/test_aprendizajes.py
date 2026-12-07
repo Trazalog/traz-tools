@@ -91,6 +91,7 @@ async def test_lo_que_cuenta_el_usuario_queda_en_su_empresa_y_va_a_la_curaduria(
     c = await _candidato(con_admin, m["candidato_id"])
     assert c["origen"] == "aprendizaje" and c["estado"] == "pendiente"
     assert c["evidencia"]["empr_id"] == EMPRESA and c["evidencia"]["memoria_id"] == r["anotado"]
+    assert c["evidencia"]["vertical"] == "general"   # la empresa de prueba no tiene perfil
     # Lo mismo dicho de nuevo no se anota dos veces.
     otra_vez = await _anotar(con, "en la empresa la parada de planta es los martes de 6 a 14.")
     assert otra_vez["ya_anotado"] == r["anotado"]
@@ -194,6 +195,13 @@ async def test_en_una_corrida_programada_no_se_ofrece_anotar(con, monkeypatch, l
     llm = llm_falso([respuesta_texto("Nada para avisar.")])
     await _consultar(con, monkeypatch, llm, disparador="monitoreo")
     assert aprendizajes.NOMBRE not in {t["function"]["name"] for t in (llm.llamadas_chat[0]["tools"] or [])}
+
+
+def test_las_marcas_internas_no_le_llegan_al_usuario():
+    from agente.orquestador import sin_citas_internas
+    assert sin_citas_internas("Anotado: «a los 30 mm» [memoria:2].") == "Anotado: «a los 30 mm»."
+    assert sin_citas_internas("según [conocimiento:15, memoria:2] sí") == "según sí"
+    assert sin_citas_internas("la opción [1] queda") == "la opción [1] queda"
 
 
 # ============================================================ el plan de Kuntur
