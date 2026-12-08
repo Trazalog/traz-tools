@@ -1087,7 +1087,7 @@ body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !importa
             (p.meta ? '<div class="agp-plan-imp">' +
                 '<div><span>📈 Indicador</span>' + escapar(p.meta.titulo) + '</div>' +
                 '<div><span>🎯 Meta</span>' + (p.meta.operador === '>=' ? '≥' : '≤') + ' ' + numero(p.meta.meta) + '</div>' +
-                '<div><span>📅 Plazo</span>' + fecha(p.meta.hasta) + ' (' + parseInt(p.semanas, 10) + ' semanas)</div>' +
+                '<div><span>📅 Plazo</span>' + fecha(p.meta.hasta) + ' <small>(plan de ' + parseInt(p.semanas, 10) + ' semanas)</small></div>' +
                 '<div class="agp-plan-imp-preg">¿Te parecen bien? Si querés otros, tocá ✏️ Pedir cambios.</div></div>' : '') +
             (function () {
                 var j = p.justificacion || {}, tuvo = p.tuvo_en_cuenta || [], filas = '';

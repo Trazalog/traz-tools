@@ -97,8 +97,10 @@ DEFINICION = {
                 "justificacion": {
                     "type": "object",
                     "description": ("Por qué elegiste ese indicador, ese valor y ese plazo, una o dos líneas cada "
-                                    "uno, con lo que leíste de los datos y lo que contó en la entrevista. Va "
-                                    "plegado en la tarjeta: no lo repitas en el texto de la respuesta."),
+                                    "uno, con lo que leíste de los datos y lo que contó en la entrevista. Si un "
+                                    "valor no sale de los datos, decí que es un punto de partida tuyo para "
+                                    "ajustar; no lo atribuyas a «la industria» ni a otras empresas. Va plegado "
+                                    "en la tarjeta: no lo repitas en el texto de la respuesta."),
                     "properties": {
                         "indicador": {"type": "string"},
                         "meta": {"type": "string"},
@@ -336,9 +338,9 @@ class Propuesta:
                 **({"meta": self.plan["meta"]} if self.plan.get("meta") else {}),
                 "nota": "No se creó nada en Tareas. El administrador ve el plan como tarjeta y lo crea "
                         "solo si toca «Aceptar». Decíselo así; no digas que ya está creado. En el texto, "
-                        "corto: qué indicador, qué meta y qué plazo proponés, y preguntale si le parecen "
-                        "bien o si los quiere cambiar (con «Pedir cambios»). El porqué ya está en la "
-                        "tarjeta, plegado: no lo repitas."
+                        "corto (tres o cuatro líneas): qué indicador, qué meta y qué plazo proponés, y "
+                        "preguntale si le parecen bien o si los quiere cambiar (con «Pedir cambios»). El "
+                        "porqué y los hitos ya están en la tarjeta: no los repitas en el texto."
                         + (" La fecha de la meta se corrió al último día del plan: la meta mide si el plan "
                            "funcionó y no puede vencer antes de que termine. Explicalo así y no ofrezcas "
                            "ponerla antes; si la quiere antes, el plan tiene que ser más corto."
