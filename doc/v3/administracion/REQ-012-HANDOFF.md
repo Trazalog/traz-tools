@@ -256,3 +256,25 @@ OpenSSL). Resultado:
   antes de pasarlos a revisión. Cuando el PR del módulo se una, hay que mover el puntero al commit de
   `develop` del módulo (ver `REQ-012-PR.md`).
 
+
+## Corrida de DocTest y cierre técnico del 2026-12-08
+
+Con el MI local levantado y la pila completa (Apache + base DEV) se pudo correr la suite:
+
+- **Pruebas nuevas: 10 pasan, 3 salteadas, 0 fallas** (ADM-UC-190: 5 pasan / 2 salteadas; ADM-UC-191: 3 pasan / 1 salteada; ADM-UC-192: 2 pasan).
+- **Set de regresión: 267 pasan, 13 fallan, 3 inestables, 29 salteadas y 6 "otro-punto".** Las fallas son de módulos **no tocados** por REQ-012 (ADM-UC-071, ADM-UC-151, DNATO-UC-010/018-019, MAN-UC-001/012-020/014/034 y TAR-UC-005-018): no se corrigen acá y quedan para triage aparte.
+
+Defectos reales encontrados y corregidos en la corrida:
+
+1. El POST de `Interes::registrar()` no pedía `Accept: application/json`: el DataService devolvía XML y el módulo respondía "No pudimos guardar".
+2. `Presentacion.php` tenía un problema de precedencia (`AND` + `?:`) que convertía la fecha en booleana ("Ya avisaste el 1.").
+3. `opcion()` tomaba `{"presentacion":{}}` como fila válida y dibujaba una tarjeta fantasma para opciones sin presentación; ahora devuelve vacío y la vista dice "no disponible".
+4. Las barras de mensaje de la vista se mostraban vacías por el CSS.
+
+También se endureció `buscarVistaDeOtroPlan()`: filtra por la insignia de plan de la fila 💎 y verifica con pedidos livianos, en vez de abrir decenas de páginas.
+
+**Commits:** `traz-comp-adm` `c45ac93`; `traz-tools` `014994d4` (pruebas) y `31d11860` (puntero del submódulo). Ramas subidas y descripciones de ambos PRs actualizadas; siguen **en borrador** hasta resolver el triage de la regresión ajena.
+
+**Verificaciones:** `phpcs` PHPCompatibility 5.6 sobre el módulo y `menu_helper.php`: **0 errores** (4 avisos preexistentes en archivos no tocados). `./mvnw clean install`: **BUILD SUCCESS** (el bloqueo anterior era el sandbox al escribir `.m2`, no el repo).
+
+**Pendiente de REQ-012:** triage de las fallas de regresión de otros módulos; después de unir el PR del módulo, mover el puntero al commit de `develop` del módulo (`REQ-012-PR.md`); desplegar a DEMO y correr `regresion --entorno demo` una vez aprobado.

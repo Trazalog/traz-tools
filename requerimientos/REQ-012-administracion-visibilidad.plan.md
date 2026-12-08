@@ -302,3 +302,18 @@ se programan:
 - 🔄 **Métricas de cierre** (guía §2.15): anotar al final las tareas con más de dos intentos, los
   escalamientos, los test-gap abiertos, las devoluciones de Rodolfo, las corridas de DocTest en rojo y
   los despliegues que hubo que volver atrás.
+
+---
+
+## Métricas de cierre (guía §2.15)
+
+| Qué | Resultado |
+|---|---|
+| Tareas que necesitaron más de dos intentos | T9 (DocTest): dos iteraciones de la búsqueda de la vista (secuencial lenta, paralela con ECONNRESET, final filtrada por la insignia de plan) |
+| Veces que se escaló a Pro o a Claude | 0 |
+| Avisos test-gap abiertos | 0 |
+| Devoluciones en la revisión de Rodolfo | 0 (todavía no revisó) |
+| Corridas de DocTest en rojo por tarea | 2 corridas rojas de las pruebas nuevas (defectos reales, no de las pruebas) y 1 regresión con fallas ajenas |
+| Despliegues que hubo que volver atrás | 0 |
+
+**Cierre técnico del 2026-12-08:** pruebas nuevas 10 pasan / 3 salteadas / 0 fallas; `phpcs` PHPCompatibility 5.6: 0 errores; `mvnw clean install`: BUILD SUCCESS; PRs actualizados y en borrador. La regresión completa tiene fallas en módulos no tocados (ADM-UC-071/151, DNATO, MAN, TAR), pendientes de triage.
