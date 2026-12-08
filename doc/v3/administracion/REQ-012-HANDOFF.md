@@ -278,3 +278,16 @@ También se endureció `buscarVistaDeOtroPlan()`: filtra por la insignia de plan
 **Verificaciones:** `phpcs` PHPCompatibility 5.6 sobre el módulo y `menu_helper.php`: **0 errores** (4 avisos preexistentes en archivos no tocados). `./mvnw clean install`: **BUILD SUCCESS** (el bloqueo anterior era el sandbox al escribir `.m2`, no el repo).
 
 **Pendiente de REQ-012:** triage de las fallas de regresión de otros módulos; después de unir el PR del módulo, mover el puntero al commit de `develop` del módulo (`REQ-012-PR.md`); desplegar a DEMO y correr `regresion --entorno demo` una vez aprobado.
+
+## Triage de la regresión del 2026-12-08
+
+| Prueba | Causa | Acción |
+|---|---|---|
+| ADM-UC-071 "encender ... se guarda solo" | La prueba tocaba el primer interruptor (podía ser uno encendido, que abre la ventana de confirmación); el aviso nunca aparecía | Corregida: usa un interruptor de `sin_activar` y se saltea si no hay |
+| ADM-UC-151 "cerrar la ventana no deja pedido" | La prueba suponía que la empresa no tenía pedido pendiente; la empresa ya tenía uno | Corregida: compara la cantidad antes y después |
+| DNATO-UC-010 perfil | H-031 (#463) ya está corregido: la prueba "dejó de fallar" | Se sacó la marca `debeFallarCon`/`test.fail` |
+| DNATO-UC-018-019 (2) | Timeout de navegación bajo carga | Pasa aislada; era lentitud del entorno, sin cambio |
+| TAR @TAR-menu (2) | El usuario de prueba tenía el rol "Planificador de Mantenimiento"; los menús TAR estaban en el rol "Planificador de Tareas" | **Dato reparado en DEV**: se agregó el rol al usuario; las dos pruebas pasan |
+| MAN (5 + 3 inestables) | Módulo en desarrollo (decisión del PM) | Se excluyen del alcance |
+| DNATO-UC-008 (2, otro-punto) | No llega el correo de "restablecer contraseña" | Entorno de correo; sin cambio de código |
+| TAR bandeja (CP-018-02 + 4 otro-punto) | Tareas que no llegan a la bandeja (HIP-TAR conocidos) | TAR en desarrollo; pendiente de decisión |
