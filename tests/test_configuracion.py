@@ -422,7 +422,9 @@ async def test_el_curador_suma_una_pregunta_y_entra_en_las_entrevistas_nuevas(pr
     assert [o["etiqueta"] for o in nueva["opciones"]] == ["Uno", "Dos"]
     assert nueva["editado_por"] == "TEST curador"
     g = await c.cargar_guion(con)
-    assert g[-1].id == nueva["clave"] and g[-1].opciones == {"uno": "Uno", "dos": "Dos"}
+    # Va al final, pero «¿algo más?» sigue cerrando la entrevista.
+    assert g[-1].id == "algo_mas"
+    assert g[-2].id == nueva["clave"] and g[-2].opciones == {"uno": "Uno", "dos": "Dos"}
 
 
 async def test_de_las_del_sistema_no_se_cambian_opciones_ni_se_apagan(preguntas_test):

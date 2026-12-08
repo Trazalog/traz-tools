@@ -619,8 +619,13 @@ async def pregunta_alta(con: psycopg.AsyncConnection, datos: dict, usuario: str)
         base = clave
         while clave in existentes or clave in SISTEMA:
             clave, n = f"{base}_{n}", n + 1
-        await cur.execute("SELECT coalesce(max(orden), 0) + 10 AS o FROM agente.entrevista_pregunta")
-        orden = (await cur.fetchone())["o"]
+        # Al final, pero antes de "¿algo más?", que cierra la entrevista.
+        await cur.execute("SELECT coalesce(max(orden) FILTER (WHERE clave <> %s), 0) AS otras, "
+                          "max(orden) FILTER (WHERE clave = %s AND activa) AS cierre "
+                          "FROM agente.entrevista_pregunta", (ALGO_MAS, ALGO_MAS))
+        f = await cur.fetchone()
+        cierre, otras = f["cierre"], f["otras"]
+        orden = (otras + cierre) / 2 if cierre is not None and cierre > otras else otras + 10
         await cur.execute(
             "INSERT INTO agente.entrevista_pregunta (clave, orden, texto, para_que, tipo, opciones, obligatoria, "
             "maximo, texto_libre, del_sistema, editado_por) "
