@@ -25,7 +25,13 @@ es inventar.
 
 QUE NO SE CONTROLA (para no bloquear de mas):
 
-  * Fechas y horas (2026-10-27, 27/10/2026, 14:30).
+  * Fechas y horas (2026-10-27, 27/10/2026, 14:30). También como las escribe
+    una persona al armar un plan (H-72, decisión del PM del 2026-12-08: «las
+    fechas no deberían contar como cifras»): «08/12», «8 de diciembre»,
+    «8 dic», «lunes 8», «diciembre de 2026», y los lugares en un cronograma
+    («día 3», «semana 1», «días 1-3»). «3 días» o «2 semanas» SÍ se controlan:
+    ahí el número es una duración, no una fecha. Costo aceptado: una fracción
+    como «3/4» se lee como fecha y no se controla.
   * Codigos de letras seguidas de numeros (COMP-001, OT-1234). Un codigo es un
     identificador, no una cifra.
   * Marcadores de lista al principio de una linea ("1.", "2)", "Paso 3:").
@@ -76,6 +82,16 @@ _FECHA = re.compile(
     r"|\b\d{1,2}/\d{1,2}/\d{2,4}\b"                          # 27/10/2026
     r"|\b\d{1,2}:\d{2}(?::\d{2})?\s*(?:hs?\b|horas?\b)?"     # 14:30, 14:30 hs
 )
+_MESES = (r"(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|sept?iembre|octubre|noviembre|diciembre"
+          r"|ene|feb|mar|abr|may|jun|jul|ago|sep|sept|oct|nov|dic)\.?")
+_DIAS_SEMANA = r"(?:lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado|domingo|lun|mar|mi[ée]|jue|vie|s[áa]b|dom)\.?"
+_FECHA_HABLADA = re.compile(
+    r"\b(?:0?[1-9]|[12]\d|3[01])/(?:0?[1-9]|1[0-2])\b(?!/)"                        # 08/12
+    rf"|\b\d{{1,2}}(?:\s*°|º)?\s+(?:de\s+)?{_MESES}(?:\s+(?:de\s+|del\s+)?\d{{4}})?(?![A-Za-z])"  # 8 de diciembre (de 2026)
+    rf"|\b{_MESES}\s+(?:de\s+|del\s+)?\d{{2,4}}\b"                                    # diciembre de 2026
+    rf"|\b{_DIAS_SEMANA}\s+\d{{1,2}}\b"                                                 # lunes 8
+    r"|\b(?:d[íi]as?|semanas?|mes(?:es)?|quincenas?)\s+\d{1,2}(?:\s*(?:[-‐‑–—]|a|al|y)\s*\d{1,2})*\b",  # día 3, semana 1, días 1-3
+    re.IGNORECASE)
 # Codigo: letras seguidas de digitos, pegados o con guion (COMP-001, OT1234,
 # H-086). "ISO 55000" NO es codigo (hay un espacio): el 55000 se controla.
 _CODIGO = re.compile(r"\b[A-Za-z]+[-_]?\d[\w-]*")
@@ -247,6 +263,7 @@ def _tiene_origen(token: str, fuentes: set[Decimal]) -> bool:
 def _sin_lo_que_no_se_controla(texto: str) -> str:
     texto = _URL.sub(" ", texto)
     texto = _FECHA.sub(" ", texto)
+    texto = _FECHA_HABLADA.sub(" ", texto)
     texto = _MARCADOR_LISTA.sub(" ", texto)
     texto = _POSICION_PLANILLA.sub(" ", texto)
     texto = _CODIGO.sub(" ", texto)

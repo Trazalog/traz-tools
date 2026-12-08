@@ -321,3 +321,25 @@ def test_una_cifra_inventada_sigue_bloqueada_aunque_haya_cuentas():
     muchos = [("alm_get_stock", "[" + ", ".join(str(n) for n in range(100, 160)) + "]")]
     assert guardian.revisar("Faltan 37 unidades.", tools=muchos).bloquear
     assert not guardian.revisar("Hay 150 y 113: faltan 37 unidades.", tools=muchos).bloquear
+
+
+# ---- H-72: las fechas no cuentan como cifras (decisión del PM, 2026-12-08)
+@pytest.mark.parametrize("texto", [
+    "El 08/12 revisamos el transformador y el 21/12 cambiamos el aceite.",
+    "Arrancamos el 8 de diciembre y cerramos el 21 de diciembre de 2026.",
+    "Lunes 8: inspección. Viernes 12: informe.",
+    "Día 1: inspección visual. Días 2-3: termografía. Semana 2: análisis de aceite.",
+    "Queda para diciembre de 2026, a más tardar el 3 dic.",
+])
+def test_las_fechas_no_cuentan_como_cifras(texto):
+    v = revisar(texto, tools=[])
+    assert not v.bloquear, v.sin_fuente
+
+
+@pytest.mark.parametrize("texto", [
+    "El transformador tiene 3 días de autonomía.",
+    "Hacelo en 2 semanas con 450 litros de aceite.",
+    "Tenés 17 órdenes vencidas.",
+])
+def test_las_duraciones_y_cantidades_siguen_controladas(texto):
+    assert revisar(texto, tools=[]).bloquear
