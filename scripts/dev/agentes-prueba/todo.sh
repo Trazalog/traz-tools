@@ -105,6 +105,13 @@ ok "VPN a DEV"
 #    sin --force: si chocan con lo nuevo, frena y avisa).
 parar_motor
 git -C "$TOOLS" fetch -q origin
+# Si este script se copió suelto a la copia de prueba (antes de que su rama se
+# uniera), se saca para que no frene el cambio de versión: ya corre desde la
+# copia temporal.
+if ! git -C "$TOOLS" ls-files --error-unmatch scripts/dev/agentes-prueba/todo.sh >/dev/null 2>&1 \
+   && git -C "$TOOLS" cat-file -e "origin/$RAMA:scripts/dev/agentes-prueba/todo.sh" 2>/dev/null; then
+    rm -f "$TOOLS/scripts/dev/agentes-prueba/todo.sh"
+fi
 git -C "$TOOLS" checkout -q -B prueba/agentes "origin/$RAMA" \
     || mal "No pude poner la copia de prueba en origin/$RAMA (¿cambios locales que chocan?). Mirá: git -C $TOOLS status"
 ok "Tools de prueba en origin/$RAMA: $(git -C "$TOOLS" log --oneline -1)"
