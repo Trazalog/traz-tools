@@ -130,15 +130,36 @@
              flex-direction: column; overflow: hidden; }
 #agp-panel.amplio { width: min(960px, 100%) !important; }
 /* Entrevista inicial obligatoria (D-107): una empresa nueva no usa Tools hasta
-   contestarla. Es un bloqueo de pantalla: el panel tapa todo y no se cierra. */
-#agp-bloqueo { position: fixed; inset: 0; z-index: 1060; background: rgba(20,30,40,.55); }
-body.agp-obligatoria #agp-panel { width: 100% !important; }
+   contestarla. Tools queda de fondo, en gris y borroso, y Kuntur aparece en una
+   ventana al centro que no se cierra (prueba del PM 2026-12-08: con el panel a
+   pantalla completa «se pierde que estamos en Tools»). */
+#agp-bloqueo { position: fixed; inset: 0; z-index: 1060; background: rgba(30,40,50,.35);
+               -webkit-backdrop-filter: blur(5px) grayscale(.7); backdrop-filter: blur(5px) grayscale(.7); }
+body.agp-obligatoria { overflow: hidden; }
+body.agp-obligatoria #agp-panel { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%);
+    width: min(720px, 94vw) !important; height: auto; max-height: 90vh; border-radius: 12px;
+    box-shadow: 0 24px 70px rgba(0,0,0,.4); }
+body.agp-obligatoria #agp-aviso, body.agp-obligatoria #agp-aviso-coach,
+body.agp-obligatoria #agp-conversacion, body.agp-obligatoria #agp-avisos { display: none !important; }
+body.agp-obligatoria #agp-kuntur-caja { flex: 1 1 auto; overflow-y: auto; border: 0; }
+body.agp-obligatoria #agp-kuntur { padding: 4px 22px 18px; }
+.agp-hola { display: flex; gap: 16px; align-items: flex-start; margin: 10px 0 14px; }
+.agp-hola .tzag { width: 84px; height: 84px; flex: 0 0 auto; }
+.agp-hola h3 { margin: 4px 0 8px; font-size: 1.35em; font-weight: 600; }
+.agp-hola p { margin: 0 0 8px; line-height: 1.45; }
+.agp-hola ul { margin: 0 0 8px; padding-left: 18px; line-height: 1.5; }
+.agp-hola-pie { color: #666; font-size: .92em; }
+.agp-hola-empezar { margin-top: 6px; padding: 8px 22px; border: 0; border-radius: 6px; background: #3c8dbc;
+                    color: #fff; font-size: 1.05em; font-weight: 600; cursor: pointer; }
+.agp-hola-empezar:hover { background: #357ca5; }
+.agp-hola-empezar[disabled] { opacity: .6; cursor: default; }
+body.agp-obligatoria.agp-presentando #agp-config { display: none !important; }
 body.agp-obligatoria #agp-panel .agp-cerrar, body.agp-obligatoria #agp-panel .agp-agrandar,
 body.agp-obligatoria #agp-panel .agp-borde, body.agp-obligatoria #agp-pestanias,
 body.agp-obligatoria #agp-form, body.agp-obligatoria #agp-boton, body.agp-obligatoria #agp-globito,
 body.agp-obligatoria .agp-cfg-luego, body.agp-obligatoria #agp-sug,
 body.agp-obligatoria #agp-kuntur-caja .agp-pleg-tit,
-body.agp-obligatoria #agp-kuntur > :not(#agp-config):not(.agp-obligatoria-tit) { display: none !important; }
+body.agp-obligatoria #agp-kuntur > :not(#agp-config):not(.agp-obligatoria-tit):not(.agp-hola) { display: none !important; }
 body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !important; max-height: none !important; }
 .agp-obligatoria-tit { margin: 8px 0 12px; padding: 10px 12px; border-radius: 6px; background: #fff8e1;
                        border: 1px solid #f0d58a; font-size: 1.05em; }
@@ -666,17 +687,44 @@ body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !importa
     var KUNTUR_SOLO = 'tzag-kuntur-solo';
     // Empresa nueva sin la entrevista (D-107): no se usa Tools hasta contestarla.
     // A las que ya existían solo se les propone (lo de abajo, una vez por sesión).
+    // Es el primer contacto con el cliente: Kuntur se presenta antes de preguntar.
+    var NOMBRE_USUARIO = <?php echo json_encode((string) $this->session->userdata('first_name'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
     function bloquear(k, r) {
         $('body').addClass('agp-obligatoria');
         if (!$('#agp-bloqueo').length) { $('<div id="agp-bloqueo"></div>').insertBefore($panel); }
-        abrir({ amplio: true }); elegir(k.clave);
-        if (!$('#agp-kuntur .agp-obligatoria-tit').length) {
-            $('#agp-kuntur').prepend('<div class="agp-obligatoria-tit"><strong>Antes de empezar a usar Tools</strong>, ' +
-                'contame cómo trabaja tu empresa. Son unas preguntas con opciones, una sola vez para toda la empresa. ' +
-                'Con esto, Quirqui y yo te recomendamos cosas que encajan con cómo trabajan.</div>');
+        abrir(); elegir(k.clave);
+        if ($('#agp-kuntur .agp-hola').length) { return; }
+        var hola = NOMBRE_USUARIO ? '¡Hola, ' + escapar(NOMBRE_USUARIO) + '!' : '¡Hola!';
+        if (r && r.en_curso) {
+            // Volvió a entrar con la entrevista a medias: un saludo corto y sigue donde quedó.
+            $('#agp-kuntur').prepend('<div class="agp-hola"><span class="agp-hola-av"></span><div>' +
+                '<h3>' + hola + ' Sigamos donde quedamos</h3>' +
+                '<p>Te faltan unas preguntas para terminar de conocer tu empresa. Después de eso, Tools queda libre.</p></div></div>');
+            $('#agp-kuntur .agp-hola-av').html(TZAgente.avatar(k, 'saludo', true));
+            return;
         }
-        if (!r.en_curso) { kunturPost('kuntur_iniciar').done(pintarConfig); }
+        $('body').addClass('agp-presentando');
+        $('#agp-kuntur').prepend('<div class="agp-hola"><span class="agp-hola-av"></span><div>' +
+            '<h3>' + hola + ' Soy Kuntur 🦅</h3>' +
+            '<p>Bienvenido a <strong>Trazalog Tools</strong>. Soy tu coach como administrador: solo me ves vos.</p>' +
+            '<ul><li>Miro cómo vienen los indicadores de tu empresa y te aviso si algo se desvía.</li>' +
+            '<li>Te propongo metas y planes de acción. Las decisiones son tuyas: nada se carga sin que lo confirmes.</li>' +
+            '<li>Y te presento a <strong>Quirqui</strong> 🐾, que ayuda a todos tus usuarios en el día a día.</li></ul>' +
+            '<p>Para recomendarte cosas que encajen con cómo trabajan, primero necesito conocerlos. ' +
+            'Son <strong>unas preguntas cortas</strong>, casi todas con opciones, y se hacen <strong>una sola vez</strong> para toda la empresa. ' +
+            'Cuando terminemos, Tools queda libre.</p>' +
+            '<button type="button" class="agp-hola-empezar">Empecemos</button>' +
+            '<p class="agp-hola-pie">Tarda unos 3 minutos.</p></div></div>');
+        $('#agp-kuntur .agp-hola-av').html(TZAgente.avatar(k, 'saludo', true));
     }
+    $(document).on('click', '.agp-hola-empezar', function () {
+        var $b = $(this).prop('disabled', true).text('Un momento…');
+        kunturPost('kuntur_iniciar').done(function (r) {
+            $('body').removeClass('agp-presentando');
+            $('#agp-kuntur .agp-hola').remove();
+            pintarConfig(r);
+        }).fail(function () { $b.prop('disabled', false).text('Empecemos'); });
+    });
     function kunturSolo(k) {
         $.getJSON(BASE + 'kuntur_configuracion').done(function (r) {
             if (r && r.obligatoria) { return bloquear(k, r); }
