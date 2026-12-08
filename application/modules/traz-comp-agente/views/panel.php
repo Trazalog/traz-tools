@@ -876,7 +876,11 @@ body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !importa
     $('#agp-config').on('click', '.agp-cfg-iniciar', function () { kunturPost('kuntur_iniciar').done(pintarConfig); });
     $('#agp-config').on('click', '.agp-cfg-luego', function () { $('#agp-config').empty(); });
     $('#agp-config').on('click', '.agp-cfg-confirmar', function () {
-        kunturPost('kuntur_confirmar').done(function (r) {
+        // Puede tardar unos segundos (anota lo de «algo más»): que se vea que está guardando.
+        var $acc = $(this).closest('.agp-cfg-acciones');
+        if ($acc.hasClass('guardando')) { return; }
+        $acc.addClass('guardando').html('<span class="agp-cfg-paso">Guardando…</span>');
+        kunturPost('kuntur_confirmar').always(function () { $acc.removeClass('guardando'); }).done(function (r) {
             if ($('body').hasClass('agp-obligatoria')) {
                 // Listo: se recarga Tools, que ya entra libre.
                 $('#agp-config').html('<div class="agp-cfg"><strong>¡Listo, gracias!</strong> Ya podés usar Tools.</div>');
@@ -890,6 +894,7 @@ body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !importa
                    '</div>');
         }).fail(function (xhr) {
             var r = xhr && xhr.responseJSON;
+            $acc.html('<a class="agp-cfg-confirmar">Confirmar</a><a class="agp-cfg-iniciar">Corregir</a>');
             $('#agp-config .agp-cfg-msg').prop('hidden', false).text((r && r.error) || 'No se pudo guardar.');
         });
     });
