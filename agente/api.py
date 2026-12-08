@@ -322,8 +322,18 @@ async def kuntur_configuracion(
     con: psycopg.AsyncConnection = Depends(conexion),
 ) -> dict:
     await _admin_de_kuntur(con, ident)
-    return configuracion.estado(await configuracion.perfil(con, ident.empr_id),
-                                await configuracion.entrevista(con, ident.empr_id))
+    return _con_obligatoria(ident, configuracion.estado(await configuracion.perfil(con, ident.empr_id),
+                                                        await configuracion.entrevista(con, ident.empr_id)))
+
+
+def _con_obligatoria(ident: Identidad, est: dict) -> dict:
+    """Si la entrevista es obligatoria para esta empresa (D-107): una empresa
+    nueva (número desde AGENTE_ENTREVISTA_OBLIGATORIA_DESDE) que todavía no la
+    confirmó. El panel bloquea Tools hasta que se confirme; a las que ya
+    existían solo se les propone."""
+    desde = cfg.entrevista_obligatoria_desde
+    est["obligatoria"] = bool(desde > 0 and ident.empr_id >= desde and not est.get("confirmado"))
+    return est
 
 
 @app.post("/kuntur/configuracion/iniciar")
@@ -332,7 +342,7 @@ async def kuntur_configuracion_iniciar(
     con: psycopg.AsyncConnection = Depends(conexion),
 ) -> dict:
     usuario = await _admin_de_kuntur(con, ident)
-    return await configuracion.iniciar(con, ident.empr_id, usuario)
+    return _con_obligatoria(ident, await configuracion.iniciar(con, ident.empr_id, usuario))
 
 
 @app.post("/kuntur/configuracion/responder")
@@ -343,8 +353,8 @@ async def kuntur_configuracion_responder(
 ) -> dict:
     usuario = await _admin_de_kuntur(con, ident)
     try:
-        return await configuracion.contestar(con, ident.empr_id, usuario, entrada.pregunta,
-                                             entrada.valores, entrada.texto)
+        return _con_obligatoria(ident, await configuracion.contestar(
+            con, ident.empr_id, usuario, entrada.pregunta, entrada.valores, entrada.texto))
     except configuracion.RespuestaInvalida as e:
         raise HTTPException(400, str(e)) from e
 
@@ -356,7 +366,8 @@ async def kuntur_configuracion_confirmar(
 ) -> dict:
     usuario = await _admin_de_kuntur(con, ident)
     try:
-        return await configuracion.confirmar(con, ident.empr_id, usuario)
+        async with OpenRouter(cfg) as llm:
+            return _con_obligatoria(ident, await configuracion.confirmar(con, ident.empr_id, usuario, llm))
     except configuracion.RespuestaInvalida as e:
         raise HTTPException(400, str(e)) from e
 
@@ -1083,6 +1094,89 @@ async def trazalog_descartar(
                                         curador=await _quien(con, ident), comentario=entrada.texto)
     except ValueError as e:
         raise _invalido(e) from e
+
+
+# --- entrevista inicial de Kuntur (solo curador, D-107) ----------------------
+class PreguntaIn(BaseModel):
+    texto: str = Field(max_length=300)
+    para_que: str = Field(default="", max_length=400)
+    tipo: str = "una"
+    opciones: list[str] = Field(default_factory=list, max_length=10)
+    obligatoria: bool = False
+    maximo: int | None = None
+    texto_libre: str | None = Field(default=None, max_length=80)
+
+
+class ActivaIn(BaseModel):
+    activa: bool
+
+
+class OrdenPreguntaIn(BaseModel):
+    orden: float
+
+
+def _pregunta_invalida(e: Exception) -> HTTPException:
+    return HTTPException(400, str(e))
+
+
+@app.get("/trazalog/entrevista-inicial")
+async def trazalog_preguntas(
+    _: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    """Las preguntas de la entrevista inicial de Kuntur, para todas las empresas."""
+    return {"preguntas": await configuracion.preguntas(con)}
+
+
+@app.post("/trazalog/entrevista-inicial")
+async def trazalog_pregunta_alta(
+    entrada: PreguntaIn,
+    ident: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    try:
+        return await configuracion.pregunta_alta(con, entrada.model_dump(), await _quien(con, ident))
+    except configuracion.PreguntaInvalida as e:
+        raise _pregunta_invalida(e) from e
+
+
+@app.put("/trazalog/entrevista-inicial/{clave}")
+async def trazalog_pregunta_editar(
+    clave: str,
+    entrada: PreguntaIn,
+    ident: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    try:
+        return await configuracion.pregunta_editar(con, clave, entrada.model_dump(), await _quien(con, ident))
+    except configuracion.PreguntaInvalida as e:
+        raise _pregunta_invalida(e) from e
+
+
+@app.post("/trazalog/entrevista-inicial/{clave}/activa")
+async def trazalog_pregunta_activa(
+    clave: str,
+    entrada: ActivaIn,
+    ident: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    try:
+        return await configuracion.pregunta_activa(con, clave, entrada.activa, await _quien(con, ident))
+    except configuracion.PreguntaInvalida as e:
+        raise _pregunta_invalida(e) from e
+
+
+@app.post("/trazalog/entrevista-inicial/{clave}/orden")
+async def trazalog_pregunta_orden(
+    clave: str,
+    entrada: OrdenPreguntaIn,
+    ident: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    try:
+        return await configuracion.pregunta_orden(con, clave, entrada.orden, await _quien(con, ident))
+    except configuracion.PreguntaInvalida as e:
+        raise _pregunta_invalida(e) from e
 
 
 @app.get("/trazalog/feedback")

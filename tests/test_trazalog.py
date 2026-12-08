@@ -146,6 +146,11 @@ RUTAS_CURADOR = [
     ("post", "/trazalog/curaduria/aprobar", {"tipo": "hecho", "id": 1}),
     ("post", "/trazalog/curaduria/descartar", {"tipo": "hecho", "id": 1}),
     ("get", "/trazalog/feedback", None),
+    ("get", "/trazalog/entrevista-inicial", None),
+    ("post", "/trazalog/entrevista-inicial", {"texto": "¿TEST?", "tipo": "texto"}),
+    ("put", "/trazalog/entrevista-inicial/turnos", {"texto": "¿TEST?"}),
+    ("post", "/trazalog/entrevista-inicial/turnos/activa", {"activa": False}),
+    ("post", "/trazalog/entrevista-inicial/turnos/orden", {"orden": 5}),
 ]
 
 

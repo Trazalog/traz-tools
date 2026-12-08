@@ -109,7 +109,7 @@ async def anotar(con: psycopg.AsyncConnection, llm, *, empr_id: int, agente: str
                 raise AprendizajeInvalido(f"No hay nada vigente anotado con el número {reemplaza}.")
 
     try:
-        vector = (await llm.embeddings([contenido]))[0]
+        vector = (await llm.embeddings([contenido]))[0] if llm is not None else None
     except LLMError as e:
         # Sin vector igual se anota: entra entero en el contexto (vigentes) aunque
         # no aparezca en la búsqueda por parecido.

@@ -55,6 +55,15 @@ class Config:
     # DEV es "INTERNA", la 9000.
     empresa_trazalog: int = field(default_factory=lambda: _env_int("AGENTE_EMPRESA_TRAZALOG", 9000))
 
+    # --- Entrevista inicial obligatoria (D-107) ------------------------------
+    # Desde que numero de empresa la entrevista inicial de Kuntur es obligatoria:
+    # el administrador no puede usar Tools hasta hacerla. Las empresas con un
+    # numero menor (las que ya existian al desplegar) no se bloquean: Kuntur se
+    # la propone hasta que la hagan. 0 = no es obligatoria para nadie.
+    # Al desplegar en produccion va el proximo numero de empresa (ver el plan).
+    entrevista_obligatoria_desde: int = field(
+        default_factory=lambda: _env_int("AGENTE_ENTREVISTA_OBLIGATORIA_DESDE", 0))
+
     # --- OpenRouter (ADR-A1: unico proveedor de LLM) ------------------------
     openrouter_base_url: str = field(
         default_factory=lambda: _env("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")

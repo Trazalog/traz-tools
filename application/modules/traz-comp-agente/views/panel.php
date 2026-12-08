@@ -129,6 +129,20 @@
              z-index: 1061; background: #fff; box-shadow: -4px 0 18px rgba(0,0,0,.2); display: none;
              flex-direction: column; overflow: hidden; }
 #agp-panel.amplio { width: min(960px, 100%) !important; }
+/* Entrevista inicial obligatoria (D-107): una empresa nueva no usa Tools hasta
+   contestarla. Es un bloqueo de pantalla: el panel tapa todo y no se cierra. */
+#agp-bloqueo { position: fixed; inset: 0; z-index: 1060; background: rgba(20,30,40,.55); }
+body.agp-obligatoria #agp-panel { width: 100% !important; }
+body.agp-obligatoria #agp-panel .agp-cerrar, body.agp-obligatoria #agp-panel .agp-agrandar,
+body.agp-obligatoria #agp-panel .agp-borde, body.agp-obligatoria #agp-pestanias,
+body.agp-obligatoria #agp-form, body.agp-obligatoria #agp-boton, body.agp-obligatoria #agp-globito,
+body.agp-obligatoria .agp-cfg-luego, body.agp-obligatoria #agp-sug,
+body.agp-obligatoria #agp-kuntur-caja .agp-pleg-tit,
+body.agp-obligatoria #agp-kuntur > :not(#agp-config):not(.agp-obligatoria-tit) { display: none !important; }
+body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !important; max-height: none !important; }
+.agp-obligatoria-tit { margin: 8px 0 12px; padding: 10px 12px; border-radius: 6px; background: #fff8e1;
+                       border: 1px solid #f0d58a; font-size: 1.05em; }
+.agp-cfg-otras { margin: 4px 0 8px; }
 .agp-borde { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2; }
 .agp-borde:hover { background: rgba(60,141,188,.25); }
 .agp-btn { border: 0; background: none; font-size: 16px; color: #888; cursor: pointer; padding: 0 4px; }
@@ -565,6 +579,7 @@
         estado('saludo'); SONIDO.abrir(); cargarPropuestas(); cargarAvisos();
     }
     function cerrar() {
+        if ($('body').hasClass('agp-obligatoria')) { return; }
         $panel.removeClass('abierto').attr('aria-hidden', 'true'); $('#agp-boton').show();
         $('#agp-sonido-cfg').prop('hidden', true); estado('despedida'); SONIDO.cerrar();
         menuChico(false); cerrarAyuda();
@@ -649,9 +664,23 @@
     // Mientras la empresa no esté configurada, Kuntur se abre solo una vez por
     // sesión al entrar el administrador (prueba del PM 2026-12-02, F14).
     var KUNTUR_SOLO = 'tzag-kuntur-solo';
+    // Empresa nueva sin la entrevista (D-107): no se usa Tools hasta contestarla.
+    // A las que ya existían solo se les propone (lo de abajo, una vez por sesión).
+    function bloquear(k, r) {
+        $('body').addClass('agp-obligatoria');
+        if (!$('#agp-bloqueo').length) { $('<div id="agp-bloqueo"></div>').insertBefore($panel); }
+        abrir({ amplio: true }); elegir(k.clave);
+        if (!$('#agp-kuntur .agp-obligatoria-tit').length) {
+            $('#agp-kuntur').prepend('<div class="agp-obligatoria-tit"><strong>Antes de empezar a usar Tools</strong>, ' +
+                'contame cómo trabaja tu empresa. Son unas preguntas con opciones, una sola vez para toda la empresa. ' +
+                'Con esto, Quirqui y yo te recomendamos cosas que encajan con cómo trabajan.</div>');
+        }
+        if (!r.en_curso) { kunturPost('kuntur_iniciar').done(pintarConfig); }
+    }
     function kunturSolo(k) {
-        try { if (sessionStorage.getItem(KUNTUR_SOLO)) { return; } } catch (e) { return; }
         $.getJSON(BASE + 'kuntur_configuracion').done(function (r) {
+            if (r && r.obligatoria) { return bloquear(k, r); }
+            try { if (sessionStorage.getItem(KUNTUR_SOLO)) { return; } } catch (e) { return; }
             if (!r || r.confirmado) { return; }
             try { sessionStorage.setItem(KUNTUR_SOLO, '1'); } catch (e) {}
             abrir(); elegir(k.clave);
@@ -827,6 +856,11 @@
                 return '<li>' + escapar(x.titulo) + (x.origen === 'operadora' ? ' (lo pide la operadora)' : '') + '</li>';
             }).join('') + '</ul>';
         }
+        if ((c.otras || []).length) {
+            html += 'Y también tengo en cuenta:<ul class="agp-cfg-otras">' + c.otras.map(function (x) {
+                return '<li>' + escapar(x.pregunta) + ' <strong>' + escapar(x.respuesta) + '</strong></li>';
+            }).join('') + '</ul>';
+        }
         (c.observaciones || []).forEach(function (o) { html += '<div>' + escapar(o) + '</div>'; });
         html += '<div class="agp-cfg-acciones"><a class="agp-cfg-confirmar">Confirmar</a><a class="agp-cfg-iniciar">Corregir</a></div>' +
                 '<div class="agp-cfg-msg" hidden></div></div>';
@@ -843,6 +877,12 @@
     $('#agp-config').on('click', '.agp-cfg-luego', function () { $('#agp-config').empty(); });
     $('#agp-config').on('click', '.agp-cfg-confirmar', function () {
         kunturPost('kuntur_confirmar').done(function (r) {
+            if ($('body').hasClass('agp-obligatoria')) {
+                // Listo: se recarga Tools, que ya entra libre.
+                $('#agp-config').html('<div class="agp-cfg"><strong>¡Listo, gracias!</strong> Ya podés usar Tools.</div>');
+                setTimeout(function () { window.location.reload(); }, 1500);
+                return;
+            }
             pintarConfig(r);
             var prio = ((r.configuracion || {}).prioridades || [])[0];
             pintar(agente.nombre, 'agp-agente', '<div class="agp-texto">Listo, ya sé cómo es tu empresa.' +

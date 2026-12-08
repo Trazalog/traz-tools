@@ -343,6 +343,13 @@ class Orquestador:
             if texto_perfil:
                 mensajes.append({"role": "system", "content": texto_perfil})
                 contexto += "\n\n" + texto_perfil
+            elif consulta.agente.clave == "kuntur":
+                # D-107: a las empresas que ya existían no se las obliga; Kuntur
+                # les propone la entrevista hasta que la hagan.
+                mensajes.append({"role": "system", "content":
+                    "Esta empresa todavía no hizo la entrevista inicial. Si viene al caso, o si te piden "
+                    "un plan o una meta, proponele hacerla: son unas preguntas con opciones, en la parte "
+                    "de arriba de esta pestaña (botón «Dale»). Sin eso, tus planes no saben cómo trabaja."})
             res.controles.append({"control": "perfil_empresa", "configurado": bool(texto_perfil)})
             texto_anotado = aprendizajes.contexto(anotados)
             if texto_anotado:

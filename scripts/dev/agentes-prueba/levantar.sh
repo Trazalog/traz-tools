@@ -86,6 +86,11 @@ fi
 # 2. Motor de los agentes
 export AGENTE_PROMPTS_DIR="${AGENTE_PROMPTS_DIR:-$PWD/prompts}"
 # Curaduría de la consola de Trazalog: el usuario curador de la base de prueba.
+# Entrevista inicial obligatoria (D-107): en la prueba, las empresas desde la
+# 200 cuentan como "nuevas" (Eléctrica del Sur es la 230 y queda bloqueada hasta
+# contestarla; Minera Los Andes, la 191, no). En producción va el próximo número
+# de empresa al desplegar.
+export AGENTE_ENTREVISTA_OBLIGATORIA_DESDE="${AGENTE_ENTREVISTA_OBLIGATORIA_DESDE:-200}"
 export AGENTE_DB_CURADOR_USER="${AGENTE_DB_CURADOR_USER:-${PRUEBA_CURADOR_USER:-}}"
 export AGENTE_DB_CURADOR_PASSWORD="${AGENTE_DB_CURADOR_PASSWORD:-${PRUEBA_CURADOR_PASSWORD:-}}"
 echo "✅ Motor de los agentes en el puerto 8099 (Ctrl+C para cortarlo)"
