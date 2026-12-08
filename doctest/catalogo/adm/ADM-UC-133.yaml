@@ -1,0 +1,58 @@
+id: ADM-UC-133
+modulo: ADM
+titulo: Apagar una funcionalidad que estÃƒÂ¡ en menÃƒÂºs
+perfil: Administrador
+estado: validado
+fecha_validacion: 2026-12-02
+version: "1.0"
+origen: baseline
+referencias_codigo:
+  - repo: traz-tools
+    path: requerimientos/REQ-009-administracion-menus.md
+    detalle: "secciÃƒÂ³n 'Aviso en Funcionalidades (CU-31 A1)'"
+  - repo: traz-tools
+    path: doc/v3/dnato/mockups/empresa-funcionalidades.html
+    detalle: "aviso '\"Ãƒâ€œrdenes de trabajo\" estÃƒÂ¡ en 1 menÃƒÂº: dejarÃƒÂ¡ de verse en ÃƒÂ©l'"
+  - repo: traz-tools
+    path: doc/v3/dnato/01_ESPECIFICACION_FUNCIONAL.md
+    detalle: "RF-51, RF-52; CU-31 A1"
+pantallas:
+  - "Portal de la empresa Ã¢â€ â€™ Funcionalidades"
+  - "Portal de la empresa Ã¢â€ â€™ MenÃƒÂºs Ã¢â€ â€™ Constructor"
+precondiciones:
+  - Usuario con sesiÃƒÂ³n iniciada, administrador de la empresa activa
+  - "Ãƒâ€œrdenes de trabajo estÃƒÂ¡ activa y en el menÃƒÂº OperaciÃƒÂ³n, asignado al rol Mantenedor"
+flujo_principal:
+  - paso: "En Funcionalidades apaga Ãƒâ€œrdenes de trabajo"
+    resultado: "Antes de guardar ve '\"Ãƒâ€œrdenes de trabajo\" estÃƒÂ¡ en 1 menÃƒÂº: dejarÃƒÂ¡ de verse en ÃƒÂ©l' y 'El menÃƒÂº \"OperaciÃƒÂ³n\" la oculta mientras estÃƒÂ© apagada; si la volvÃƒÂ©s a encender, reaparece. Ã‚Â¿Continuar?'"
+  - paso: "Toca 'Apagar'"
+    resultado: "Ãƒâ€œrdenes de trabajo pasa a 'Sin activar'"
+  - paso: "En MenÃƒÂºs, elige 'Ver comoÃ¢â‚¬Â¦ DarÃƒÂ­o GÃƒÂ³mez' (Mantenedor)"
+    resultado: "El grupo 'Mi trabajo' ya no muestra Ãƒâ€œrdenes de trabajo"
+  - paso: "Abre el menÃƒÂº OperaciÃƒÂ³n en el Constructor"
+    resultado: "Ãƒâ€œrdenes de trabajo sigue en el ÃƒÂ¡rbol, marcada como oculta"
+  - paso: "Vuelve a Funcionalidades y la enciende"
+    resultado: "'Ver comoÃ¢â‚¬Â¦ DarÃƒÂ­o GÃƒÂ³mez' vuelve a mostrarla en su lugar"
+flujos_alternativos:
+  - nombre: "Cancelar"
+    pasos:
+      - paso: "Apaga Ãƒâ€œrdenes de trabajo y toca 'Cancelar' en el aviso"
+        resultado: "El interruptor sigue encendido y no se guarda nada"
+  - nombre: "Sin menÃƒÂºs"
+    pasos:
+      - paso: "Apaga una funcionalidad que no estÃƒÂ¡ en ningÃƒÂºn menÃƒÂº"
+        resultado: "Se apaga sin aviso"
+  - nombre: "Sale del plan y vuelve"
+    pasos:
+      - paso: "El superusuario quita Ãƒâ€œrdenes de trabajo de Free y confirma"
+        resultado: "'Ver comoÃ¢â‚¬Â¦ DarÃƒÂ­o GÃƒÂ³mez' la muestra en su lugar dentro de 'Mi trabajo', sombreada y con el ÃƒÂ­cono de Team"
+      - paso: "El superusuario la vuelve a poner en Free"
+        resultado: "'Ver comoÃ¢â‚¬Â¦ DarÃƒÂ­o GÃƒÂ³mez' la muestra otra vez normal, en el mismo lugar, sin que el administrador haga nada"
+validaciones:
+  - "Apagar algo que estÃƒÂ¡ en menÃƒÂºs avisa cuÃƒÂ¡ntos y cuÃƒÂ¡les antes de guardar"
+  - "Cancelar no cambia nada"
+  - "Lo apagado se oculta en los menÃƒÂºs, no se borra, y reaparece al encenderlo"
+  - "Lo que sale del plan queda en su lugar como de otro plan y vuelve igual al volver al plan"
+datos_prueba:
+  empresa: "empresa de prueba con plan_id de Free cargado a mano y el menÃƒÂº OperaciÃƒÂ³n del fixture dnato_v3_base"
+dudas: []

@@ -78,6 +78,18 @@
 			</ul>
 		</li>
 		<!-- BLOQUE PRUEBA -->
+
+		<?php if ( ! empty($adm_contexto['es_admin'])): ?>
+		<li class="nav-item">
+			<a class="nav-link" href="<?php echo html_escape($adm_contexto['url_portal']); ?>" data-testid="adm-tools-mi-empresa" title="Ir al Portal de la empresa">🏢 Mi empresa</a>
+		</li>
+		<?php endif; ?>
+		<?php if ( ! empty($adm_contexto['es_super'])): ?>
+		<li class="nav-item">
+			<a class="nav-link" href="<?php echo html_escape($adm_contexto['url_consola']); ?>" data-testid="adm-tools-consola" title="Ir a la Consola">🔑 Consola</a>
+		</li>
+		<?php endif; ?>
+
 		<li class="dropdown user user-menu">
 			<a href="#" class="dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
 				<?php 
@@ -88,7 +100,8 @@
 			<ul class="dropdown-menu">
 					
 					<li class="user-body">
-							<a href="<?php echo base_url('Login/edit');?>"><i class="fa fa-pencil"></i> Editar Perfil</a>
+							<?php $adm_modulo_montado = is_dir(APPPATH.'modules/traz-comp-adm'); ?>
+							<a href="<?php echo ($adm_modulo_montado ? site_url('traz-comp-adm/perfil') : base_url('Login/edit')); ?>"><i class="fa fa-pencil"></i> Editar Perfil</a>
 					</li>
 
 
@@ -112,11 +125,6 @@
 					</li>
 					<!-- Menu Footer-->
 					<li class="user-footer">
-							<?php if($this->session->userdata['role'] == 1){  // si es usr admin 	?>
-								<div class="pull-left">
-										<a style="color: #fff !important;background-color: #3c8dbc !important" href=<?php echo base_url('Login/list_usuarios')?> class="btn-sm btn-primary pull-right">Usuarios <i class="fa fa-user-circle-o"></i></a>
-								</div>
-							<?php } ?>
 							<div class="pull-right">
 									<a style="color: #fff !important;background-color: #3c8dbc !important" href=<?php echo base_url('Login/log_out')?> class="btn-sm btn-primary pull-left">Salir <i class="fa fa-fw fa-sign-out"></i></a>
 							</div>

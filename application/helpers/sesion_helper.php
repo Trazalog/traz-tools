@@ -582,9 +582,15 @@ if(!function_exists('validarInactividad')){
 				//Redirigimos pagina.
 				//Verificamos si la presente URL no debe validarse con Sesion sino con Token
 				if (!validarUrlSinSesion() ){
-					echo base_url('Login/log_out');
-					log_message('DEBUG','#TRAZA |LOGIN | ERROR  >> Sesion Expirada!!!');						
-					exit();
+					log_message('DEBUG','#TRAZA |LOGIN | ERROR  >> Sesion Expirada!!!');
+					$ci =& get_instance();
+					if ($ci->input->is_ajax_request()) {
+						// Las llamadas internas leen la dirección y redirigen ellas
+						echo base_url('Login/log_out');
+						exit();
+					}
+					// Navegación directa: se manda al login en vez de dejar el texto en pantalla
+					redirect(base_url('Login/log_out'));
 				}
 			}else{
 				//Refresco el tiempo luego de actividad
@@ -598,6 +604,35 @@ if(!function_exists('validarInactividad')){
 			//Activamos sesion tiempo.
 			$_SESSION['tiempo'] = time();
 		}
+	}
+}
+
+if(!function_exists('es_superusuario')){
+
+	/**
+	 * Indica si un correo pertenece a un superusuario del ambiente.
+	 *
+	 * TOOLS_ADMIN_USER acepta varios correos separados por coma. Se comparan
+	 * ignorando espacios y mayusculas. Con un solo correo se comporta igual que
+	 * la comparacion directa que habia antes.
+	 *
+	 * @param string $email Correo a comprobar.
+	 * @return bool
+	 */
+	function es_superusuario($email)
+	{
+		if ($email === null || trim($email) === '') {
+			return false;
+		}
+
+		$correos = explode(',', TOOLS_ADMIN_USER);
+		foreach ($correos as $correo) {
+			if (strcasecmp(trim($correo), trim($email)) === 0) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 }
 ?>

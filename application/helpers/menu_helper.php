@@ -19,7 +19,7 @@ if(!function_exists('menu')){
       $band_niv2_habilitado = 0;
 
       // apertura de menu en sidebar
-      $ul_apertura_menu = '<ul class="sidebar-menu" data-widget="tree">';
+      $ul_apertura_menu = '<ul class="sidebar-menu" data-widget="tree" data-testid="adm-tools-menu" data-origen="respaldo">';
 			$ul_cierre_menu = '</ul>';
 
       foreach ($item as $value) {
@@ -144,5 +144,192 @@ if(!function_exists('menu')){
     }
 }
 
+
+if(!function_exists('menu_resuelto')){
+
+    /**
+     * Dibuja el menú lateral con las filas planas de R3 (REQ-009, ADM-UC-135).
+     *
+     * La estructura HTML es la misma de menu(): ul.sidebar-menu + li.treeview +
+     * treeview-menu. Las opciones de otro plan se muestran sombreadas, en cursiva
+     * y sin navegar. Si no hay opciones devuelve una cadena vacía para que el
+     * llamador use el menú de hoy.
+     *
+     * @param array $filas filas del recurso /menu-resuelto
+     * @return string
+     */
+    function menu_resuelto($filas)
+    {
+        if (!is_array($filas) OR empty($filas)) {
+            return '';
+        }
+
+        $grupos = array();
+        $indice = array();
+
+        foreach ($filas as $f) {
+            if (!is_object($f)) {
+                continue;
+            }
+
+            $orden = isset($f->orden_grupo) ? (int) $f->orden_grupo : 0;
+            $etiqueta = isset($f->grupo) ? trim((string) $f->grupo) : '';
+            if ($etiqueta === '') {
+                continue;
+            }
+
+            $clave = $orden.'|'.$etiqueta;
+            if (!isset($indice[$clave])) {
+                $indice[$clave] = count($grupos);
+                $grupos[] = array(
+                    'etiqueta' => $etiqueta,
+                    'icono'    => isset($f->grupo_icono) ? (string) $f->grupo_icono : '',
+                    'opciones' => array(),
+                );
+            }
+            $grupos[$indice[$clave]]['opciones'][] = $f;
+        }
+
+        if (empty($grupos)) {
+            return '';
+        }
+
+        $html = '<ul class="sidebar-menu" data-widget="tree" data-testid="adm-tools-menu" data-origen="resuelto">';
+
+        foreach ($grupos as $g) {
+            $html .= '<li class="treeview">';
+            $html .= '<a href="#" title="'.html_escape($g['etiqueta']).'">';
+            $html .= menu_resuelto_icono($g['icono']);
+            $html .= '<span>'.html_escape($g['etiqueta']).'</span>';
+            $html .= '<span class="pull-right-container">'
+                .'<i class="fa fa-angle-left pull-right"></i></span>';
+            $html .= '</a>';
+            $html .= '<ul class="treeview-menu">';
+
+            foreach ($g['opciones'] as $o) {
+                $etiqueta = isset($o->etiqueta) ? trim((string) $o->etiqueta) : '';
+                $url = isset($o->url) ? (string) $o->url : '';
+                $estado = isset($o->estado) ? (string) $o->estado : '';
+
+                if ($etiqueta === '' OR $estado === '') {
+                    continue;
+                }
+
+                if ($estado === 'otro_plan') {
+                    $html .= menu_resuelto_otro_plan($o, $etiqueta);
+                    continue;
+                }
+
+                $html .= '<li class="treeview">';
+                if ($url === '') {
+                    $html .= '<a href="#" title="'.html_escape($etiqueta).'">'
+                        .menu_resuelto_icono(isset($o->icono) ? (string) $o->icono : '')
+                        .'<span>'.html_escape($etiqueta).'</span></a>';
+                } else {
+                    $url_js = str_replace(array('\\', "'", "\r", "\n"), array('\\\\', "\\'", '', ''), $url);
+                    $html .= '<a href="#" title="'.html_escape($etiqueta).'"'
+                        .' onclick="linkTo(\''.html_escape($url_js).'\')">'
+                        .menu_resuelto_icono(isset($o->icono) ? (string) $o->icono : '')
+                        .'<span>'.html_escape($etiqueta).'</span></a>';
+                }
+                $html .= '</li>';
+            }
+
+            $html .= '</ul></li>';
+        }
+
+        $html .= '</ul>';
+
+        return menu_resuelto_estilo().$html;
+    }
+}
+
+if(!function_exists('menu_resuelto_icono')){
+
+    /**
+     * Ícono del menú: clase (Font Awesome/Glyphicon) o texto (emoji).
+     *
+     * @param string $icono
+     * @return string
+     */
+    function menu_resuelto_icono($icono)
+    {
+        $icono = trim((string) $icono);
+        if ($icono === '') {
+            return '<i class="fa fa-circle-o"></i>';
+        }
+        if (strpos($icono, 'fa') === 0 OR strpos($icono, 'glyphicon') === 0) {
+            return '<i class="'.html_escape($icono).'"></i>';
+        }
+
+        return '<span class="menu-icono-texto">'.html_escape($icono).'</span>';
+    }
+}
+
+if(!function_exists('menu_resuelto_otro_plan')){
+
+    /**
+     * Opción incluida en otro plan: visible, sombreada, en cursiva y sin navegar.
+     *
+     * @param object $o
+     * @param string $etiqueta
+     * @return string
+     */
+    function menu_resuelto_otro_plan($o, $etiqueta)
+    {
+        $plan_nombre = isset($o->plan_nombre) ? trim((string) $o->plan_nombre) : '';
+        if ($plan_nombre === '' AND isset($o->plan_codigo)) {
+            $plan_nombre = (string) $o->plan_codigo;
+        }
+        if ($plan_nombre === '') {
+            $plan_nombre = 'otro plan';
+        }
+
+        $plan_icono = isset($o->plan_icono) ? (string) $o->plan_icono : '';
+        $titulo = 'Incluido en el plan '.$plan_nombre;
+
+        // REQ-012: la opción sombreada abre la vista de presentación. Mismo escape
+        // que menu_resuelto() usa para las opciones normales; si el servicio no
+        // trae la dirección, se mantiene el comportamiento de REQ-009 (no navega).
+        $url_presentacion = isset($o->url_presentacion) ? (string) $o->url_presentacion : '';
+        if (trim($url_presentacion) !== '')
+        {
+            $url_js = str_replace(array('\\', "'", "\r", "\n"), array('\\\\', "\\'", '', ''), $url_presentacion);
+            $onclick = 'linkTo(\''.html_escape($url_js).'\')';
+        }
+        else
+        {
+            $onclick = 'return false;';
+        }
+
+        $html = '<li class="treeview menu-otro-plan" title="'.html_escape($titulo).'">';
+        $html .= '<a href="#" onclick="'.$onclick.'" data-testid="adm-tools-menu-otro-plan" class="menu-otro-plan-link">';
+        $html .= menu_resuelto_icono(isset($o->icono) ? (string) $o->icono : '');
+        $html .= '<span class="menu-otro-plan-texto">'.html_escape($etiqueta).'</span>';
+        $html .= '<span class="menu-otro-plan-plan">'.menu_resuelto_icono($plan_icono)
+            .' '.html_escape($plan_nombre).'</span>';
+        $html .= '</a></li>';
+
+        return $html;
+    }
+}
+
+if(!function_exists('menu_resuelto_estilo')){
+
+    /**
+     * Estilo propio del menú resuelto, sin tocar layout/Admin.php.
+     *
+     * @return string
+     */
+    function menu_resuelto_estilo()
+    {
+        return '<style>'
+            .'.sidebar-menu .menu-icono-texto{margin-right:6px;}'
+            .'.sidebar-menu .menu-otro-plan>a{opacity:.55;font-style:italic;cursor:default;}'
+            .'.sidebar-menu .menu-otro-plan .menu-otro-plan-plan{'
+            .'margin-left:6px;font-size:10px;font-style:normal;opacity:.85;}'
+            .'</style>';
+    }
+}
 
 

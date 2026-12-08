@@ -14,7 +14,7 @@ Cada requerimiento es un archivo `REQ-###-nombre-corto.md` en esta carpeta, más
 
 | Estado | Qué significa |
 |---|---|
-| Borrador | Rodolfo todavía tiene dudas por contestar o casos por validar. Pablo no arranca |
+| Borrador | Escrito por adelantado, o con dudas por contestar o casos por validar. Pablo no arranca: lo puede leer, no planificar ni programar |
 | Listo para Pablo | Casos validados y unidos a `develop`. Pablo puede armar el plan |
 | En construcción | Plan aprobado; Pablo programando |
 | Hecho | Desplegado en DEMO y verificado con DocTest |
@@ -24,6 +24,25 @@ Cada requerimiento es un archivo `REQ-###-nombre-corto.md` en esta carpeta, más
 | REQ | Qué | Origen | Estado |
 |---|---|---|---|
 | [REQ-001](REQ-001-administracion-analisis.md) | Módulo Administración — análisis inicial: qué se reutiliza de DNATO, impacto en el agente (MCP) y en Tools, cómo se arma el módulo. Sin código | Replanteo de Rodolfo sobre la especificación DNATO v3 0.5.2 | Listo para Pablo |
+| [REQ-002](REQ-002-administracion-esqueleto.md) | Módulo Administración — esqueleto con seguridad incluida: módulo montado en Tools, Portal y Consola vacíos, control de sesión y permisos solo dentro del módulo, protección de envíos. Casos ADM-UC-001 a 003 | Análisis de REQ-001 (#607) | Listo para Pablo al unirse a `develop` (casos validados el 2026-11-10); falta crear el repositorio `traz-comp-adm` |
+| [REQ-003](REQ-003-administracion-identidad.md) | Módulo Administración — Registración e ingreso copiados tal cual, en paralelo con DNATO. Casos ADM-UC-010 a 014 | Especificación DNATO v3 y análisis de REQ-001 | Hecho (mergeado en develop el 2026-11-24) |
+| [REQ-004](REQ-004-administracion-base-y-atributos.md) | Módulo Administración — Lo que faltó de la base (superusuario, administrador único, botón "Mi empresa" en Tools) y atributos y entidades nuevas. Entrega E0 y E1 de la especificación. Casos ADM-UC-030 a 035 | Especificación DNATO v3 y análisis de REQ-001 | Hecho — desplegado en DEV y verificado con DocTest el 2026-11-26 |
+| [REQ-005](REQ-005-administracion-catalogo-y-planes.md) | Módulo Administración — Catálogo y planes en la Consola. Entrega E2 de la especificación. Casos ADM-UC-050 a 069 | Especificación DNATO v3 y análisis de REQ-001 | Hecho — mergeado en `develop` (PRs #4 y #691), DocTest en verde, casos validados |
+| [REQ-006](REQ-006-administracion-funcionalidades.md) | Módulo Administración — Funcionalidades activas de la empresa. Entrega E3 de la especificación. Casos ADM-UC-070 a 089 | Especificación DNATO v3 y análisis de REQ-001 | Hecho — mergeado en `develop` (PRs #5 y #692), DocTest en verde, casos validados |
+| [REQ-007](REQ-007-administracion-usuarios-roles-perfil.md) | Módulo Administración — Usuarios, roles y perfil en el Portal. Entrega E4 de la especificación. Casos ADM-UC-090 a 109 | Especificación DNATO v3 y análisis de REQ-001 | Hecho — mergeado en `develop` (PRs #6 y #693), 10/10 DocTest, casos validados |
+| [REQ-008](REQ-008-administracion-consola-empresas.md) | Módulo Administración — Empresas, registros y usuarios en la Consola. Entrega E5 de la especificación. Casos ADM-UC-110 a 129 | Especificación DNATO v3 y análisis de REQ-001 | Hecho — mergeado en `develop` (PRs #7 a #10 y #694 a #697); alta de empresa verificada (empr_id 248, ok). Pendiente: correr las 15 pruebas y pasar el registro a `AltaEmpresa` |
+| [REQ-009](REQ-009-administracion-menus.md) | Módulo Administración — Menús por rol o por persona. Entrega E6 de la especificación. Casos ADM-UC-130 a 149 | Especificación DNATO v3 y análisis de REQ-001 | Hecho — mergeado en `develop` (PRs #12 y #700); DocTest ADM-UC-130 a 135 en verde (7/7) |
+| [REQ-010](REQ-010-administracion-plan-y-pedidos.md) | Módulo Administración — Plan y pedidos, y "Elegí tu plan" en el registro. Entrega E7 de la especificación. Casos ADM-UC-150 a 154 | Especificación DNATO v3 y análisis de REQ-001 | Construido — mergeado en `develop` (PRs #13 y #702); DocTest ADM-UC-150 a 154 en verde (16 pasan, 2 se saltean por falta de datos) y regresión de la Consola 15/15. Desplegado en el MI de desarrollo; falta desplegarlo en DESA |
+| [REQ-011](REQ-011-administracion-cuota-agente.md) | Módulo Administración — Cuota del agente de IA (el freno en WSO2 va aparte). Entrega E8 de la especificación. Casos ADM-UC-170 a 189 | Especificación DNATO v3 y análisis de REQ-001 | Borrador, escrito por adelantado |
+| [REQ-012](REQ-012-administracion-visibilidad.md) | Módulo Administración — Funcionalidades de otro plan: vista de presentación y "Me interesa". Entrega E9 de la especificación. Casos ADM-UC-190 a 192 | Especificación DNATO v3 y análisis de REQ-001 | Hecho — mergeado en `develop` ([traz-tools#706](https://github.com/Trazalog/traz-tools/pull/706) y [traz-comp-adm#14](https://github.com/Trazalog/traz-comp-adm/pull/14)). **No desplegado en DEMO todavía** (decisión del PM, 2026-12-08). DocTest: pruebas nuevas 10 pasan, 3 salteadas, 0 fallas; regresión con fallas ajenas triadas (ADM-UC-071/151 y DNATO-UC-010 corregidas; TAR reparado por datos; queda el correo del entorno) |
+| [REQ-013](REQ-013-administracion-actividad-y-auditoria.md) | Módulo Administración — Actividad, auditoría e inicio del Portal. Entrega E10 de la especificación. Casos ADM-UC-210 a 229 | Especificación DNATO v3 y análisis de REQ-001 | Borrador, escrito por adelantado |
+| [REQ-014](REQ-014-administracion-cargas-masivas.md) | Módulo Administración — Cargas masivas. Entrega E11 de la especificación. Casos ADM-UC-230 a 249 | Especificación DNATO v3 y análisis de REQ-001 | Borrador, escrito por adelantado |
+| [REQ-015](REQ-015-administracion-formularios.md) | Módulo Administración — Formularios de la empresa (los cambios a `traz-comp-formularios` van aparte). Entrega E11b de la especificación. Casos ADM-UC-250 a 269 | Especificación DNATO v3 y análisis de REQ-001 | Borrador, escrito por adelantado |
+| [REQ-016](REQ-016-administracion-migracion-completa.md) | Módulo Administración — Migración completa. Entrega E12 de la especificación. Casos ADM-UC-270 a 289 | Especificación DNATO v3 y análisis de REQ-001 | Borrador, escrito por adelantado |
+| [REQ-017](REQ-017-administracion-formularios-globales.md) | Formularios globales en Tools: los combos de tareas muestran los globales, el alta de empresa apunta a los globales en vez de copiarlos, y se pasan a globales solo los formularios que usa el alta. Casos ADM-UC-290 a 309 | Decisión de Rodolfo del 2026-11-10 sobre REQ-015 | Borrador, escrito por adelantado |
+| REQ-018 | Corte final: redirigir DNATO al módulo y apagarlo. Necesita reunión de arquitectura, porque el token del agente lo emite DNATO | Propuesta de REQ-016 | Sin escribir |
+| [REQ-019](REQ-019-marca-por-dominio.md) | Marca por dominio: entrar por `app.pirkai.net` y ver logo, nombre y colores de Pirkai en Tools y en el ingreso; con el dominio de Trazalog nada cambia. Incluye las guías de infraestructura `doc/infra/pirkai-0*.md` | Pedido de Rodolfo del 2026-11-26 (backlog: "Acceso al sistema via Pirkai y logo") | Etapa A construida por Claude Code, en PR; falta aprobar el análisis de impacto y probar en DEMO |
+| [REQ-001](REQ-001-administracion-analisis.md) | Módulo Administración — análisis inicial: qué se reutiliza de DNATO, impacto en el agente (MCP) y en Tools, cómo se arma el módulo. Sin código | Replanteo de Rodolfo sobre la especificación DNATO v3 0.5.2 | Hecho: análisis unido a `develop` el 2026-11-05 (#607) |
 
 ## Módulo Administración (DNATO v3): de la especificación a los requerimientos
 
@@ -34,8 +53,9 @@ DataServices, y deja a DNATO funcionando en paralelo y para lo que necesita el a
 completas están en [REQ-001](REQ-001-administracion-analisis.md).
 
 De la especificación se usa el **qué** (requisitos, casos de prueba, maquetas, reglas de negocio); el
-**cómo** sale del análisis de REQ-001. Cada requerimiento se escribe **cuando le toca**, con lo
-aprendido en el anterior. Orden propuesto (los números se confirman al escribirlos):
+**cómo** sale del análisis de REQ-001. Los requerimientos se pueden escribir por adelantado, en
+Borrador, pero a Pablo se le pasan de a uno y cada uno se revisa con lo aprendido en el anterior
+(guía, sección 2.3). Orden propuesto (los números se confirman al escribirlos):
 
 | REQ | Qué | Bloqueado por |
 |---|---|---|

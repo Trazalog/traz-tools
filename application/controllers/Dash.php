@@ -23,8 +23,35 @@ class Dash extends CI_Controller {
 			log_message('DEBUG','#TRAZA | CORE | Dash | index() $data: >> '.json_encode($data));
 				
 			$data['memberships'] = $this->Dashs->obtenerMemberships();
-			$aux = $this->Dashs->obtenerMenu();
-			$data['menu'] = menu($aux);
+
+			// REQ-009 (ADM-UC-135): con la variable encendida el menú lateral sale
+			// del servicio de menú resuelto. Si el servicio falla, tarda o no trae
+			// opciones, se dibuja el menú de hoy y se registra el motivo.
+			if($this->menuResueltoActivo()){
+				$inicio = microtime(true);
+				$resuelto = $this->Dashs->obtenerMenuResuelto();
+				$ms = round((microtime(true) - $inicio) * 1000, 2);
+
+				if(!empty($resuelto['ok']) AND !empty($resuelto['filas'])){
+					$html = menu_resuelto($resuelto['filas']);
+					if($html !== ''){
+						$data['menu'] = $html;
+						log_message('DEBUG', '#TRAZA | CORE | Dash | index() >> menu resuelto | '
+							.$ms.' ms | origen: '.(isset($resuelto['origen']) ? $resuelto['origen'] : ''));
+					}else{
+						$data['menu'] = menu($this->Dashs->obtenerMenu());
+						log_message('ERROR', '#TRAZA | CORE | Dash | index() >> menu resuelto vacio, se usa el respaldo | '.$ms.' ms');
+					}
+				}else{
+					$data['menu'] = menu($this->Dashs->obtenerMenu());
+					$motivo = isset($resuelto['motivo']) ? $resuelto['motivo'] : 'desconocido';
+					log_message('ERROR', '#TRAZA | CORE | Dash | index() >> respaldo del menu | '
+						.$motivo.' | '.$ms.' ms');
+				}
+			}else{
+				$aux = $this->Dashs->obtenerMenu();
+				$data['menu'] = menu($aux);
+			}
 
 			//Aterrizaje: el Administrador entra al tablero; el resto, a la vista por defecto (intacto).
 			//El rol admin se resuelve contra Postgres (no Bonita) — ver Dashs::esAdminEmpresa().
@@ -40,6 +67,13 @@ class Dash extends CI_Controller {
 			$data['estilo_logo_navbar'] = $footer['data'][0]->valor2;
 			$data['texto_logo_navbar'] = $footer['data'][0]->valor3;
 
+			//Marca por dominio (REQ-019): con el dominio de Trazalog quedan los valores de core.tablas
+			$data['logo_navbar'] = marca('logo_navbar', $data['logo_navbar']);
+			$data['estilo_logo_navbar'] = marca('estilo_logo_navbar', $data['estilo_logo_navbar']);
+			$data['texto_logo_navbar'] = marca('texto_logo_navbar', $data['texto_logo_navbar']);
+
+
+			$data['adm_contexto'] = $this->adm_contexto();
 
 			$this->load->view('layout/Admin',$data);
 		}else{
@@ -48,6 +82,72 @@ class Dash extends CI_Controller {
 		}
 	}
 
+
+	/**
+	 * ¿Está encendido el menú resuelto en este ambiente? (REQ-009)
+	 *
+	 * Lee la variable de sistema menu_resuelto_en_tools. Ante cualquier duda
+	 * (variable ausente, error del servicio) devuelve false: el menú de hoy.
+	 *
+	 * @return bool
+	 */
+	private function menuResueltoActivo()
+	{
+		try
+		{
+			$fila = $this->Tablas->obtenerTabla('menu_resuelto_en_tools');
+			if ( ! isset($fila['data'][0]->valor))
+			{
+				return false;
+			}
+
+			return strtolower(trim((string) $fila['data'][0]->valor)) === 'si';
+		}
+		catch (Exception $e)
+		{
+			log_message('ERROR', '#TRAZA | CORE | Dash | menuResueltoActivo() >> '.$e->getMessage());
+
+			return false;
+		}
+	}
+
+	/**
+	 * Contexto del usuario para los botones de la barra (REQ-004, ADM-UC-030).
+	 *
+	 * Si el módulo Administración no está montado, o el servicio no responde,
+	 * devuelve un contexto vacío: los botones no aparecen y Tools sigue igual.
+	 *
+	 * @return array
+	 */
+	private function adm_contexto()
+	{
+		$vacio = array(
+			'es_admin' => false,
+			'es_super' => false,
+			'empresa' => '',
+			'url_portal' => '',
+			'url_consola' => '',
+		);
+
+		if ( ! is_dir(APPPATH.'modules/traz-comp-adm'))
+		{
+			return $vacio;
+		}
+
+		try
+		{
+			$this->load->model(ADM.'Contexto', 'contexto');
+			$ctx = $this->contexto->obtener();
+
+			return is_array($ctx) ? $ctx : $vacio;
+		}
+		catch (Exception $e)
+		{
+			log_message('ERROR', '#TRAZA | CORE | Dash | adm_contexto() >> '.$e->getMessage());
+
+			return $vacio;
+		}
+	}
 
 	/**
 	 * Tablero / Landing del Administrador. Se carga como fragmento dentro de #content
@@ -78,6 +178,7 @@ class Dash extends CI_Controller {
 		// Logo del navbar reutilizado como logo de empresa (supuesto A3)
 		$logo = $this->Tablas->obtenerTabla('configuraciones_uitoolsLogoNavbar');
 		$data['logo_empresa'] = isset($logo['data'][0]->valor) ? $logo['data'][0]->valor : '';
+		$data['logo_empresa'] = marca('logo_impresos', $data['logo_empresa']); //REQ-019 (logo para fondo claro)
 
 		$data['nombre_usuario']    = $nombre;
 		$data['fecha_hoy']         = $this->fechaLarga();

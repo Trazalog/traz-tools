@@ -1,0 +1,63 @@
+id: ADM-UC-131
+modulo: ADM
+titulo: Asignar un menÃƒÂº a roles y a personas
+perfil: Administrador
+estado: validado
+fecha_validacion: 2026-12-02
+version: "1.0"
+origen: baseline
+referencias_codigo:
+  - repo: traz-tools
+    path: requerimientos/REQ-009-administracion-menus.md
+    detalle: "secciÃƒÂ³n 'AsignaciÃƒÂ³n (RF-62)'"
+  - repo: traz-tools
+    path: doc/v3/dnato/mockups/empresa-menus.html
+    detalle: "chips 'Lo ven', pestaÃƒÂ±a Asignaciones 'Por rol / persona' y 'Por menÃƒÂº'"
+  - repo: traz-tools
+    path: doc/v3/dnato/01_ESPECIFICACION_FUNCIONAL.md
+    detalle: "RF-62; CU-33"
+pantallas:
+  - "Portal de la empresa Ã¢â€ â€™ MenÃƒÂºs Ã¢â€ â€™ Asignaciones"
+  - "Portal de la empresa Ã¢â€ â€™ MenÃƒÂºs Ã¢â€ â€™ Constructor (chips 'Lo ven')"
+precondiciones:
+  - Usuario con sesiÃƒÂ³n iniciada, administrador de la empresa activa
+  - "MenÃƒÂºs OperaciÃƒÂ³n (asignado al rol Mantenedor), Solo equipos (asignado a Carla, Mantenedor) y Taller (sin asignar)"
+  - "Mantenedores: Carla, DarÃƒÂ­o y Elena; Supervisor: Bruno, sin asignaciÃƒÂ³n"
+flujo_principal:
+  - paso: "Abre la pestaÃƒÂ±a 'Asignaciones', 'Por rol / persona'"
+    resultado: "Ve el rol Mantenedor con 'OperaciÃƒÂ³n' asignado y resuelto; Carla con 'Solo equipos' y resuelto 'Solo equipos por persona'; Bruno con 'Ã¢â‚¬â€ por rol Ã¢â‚¬â€' y resuelto 'Predeterminado'"
+  - paso: "Cambia el menÃƒÂº del rol Mantenedor a Taller"
+    resultado: "Ve 'El rol Mantenedor tenÃƒÂ­a OperaciÃƒÂ³n: se reemplaza' y confirma"
+  - paso: "Mira la fila del rol Mantenedor"
+    resultado: "Tiene una sola asignaciÃƒÂ³n, Taller, con 'cambiÃƒÂ³ el <fecha de hoy>'; la auditorÃƒÂ­a tiene menu.asignar"
+  - paso: "Abre la pestaÃƒÂ±a 'Por menÃƒÂº'"
+    resultado: "Ve por cada menÃƒÂº los roles, las personas directas y cuÃƒÂ¡ntos lo ven en total: Taller Ã¢â€ â€™ Mantenedor (2), Solo equipos Ã¢â€ â€™ Carla (1), Predeterminado Ã¢â€ â€™ los demÃƒÂ¡s roles"
+flujos_alternativos:
+  - nombre: "Asignar a una persona"
+    pasos:
+      - paso: "Toca 'Ã¯Â¼â€¹ Asignar a una persona', elige a Bruno y el menÃƒÂº Taller"
+        resultado: "Bruno queda con 'Taller' y resuelto 'Taller por persona'"
+  - nombre: "Quitar una asignaciÃƒÂ³n por persona"
+    pasos:
+      - paso: "Toca 'Quitar' en la fila de Carla"
+        resultado: "Carla pasa a resuelto por su rol; la auditorÃƒÂ­a tiene menu.quitar_asignacion"
+  - nombre: "Desde el constructor"
+    pasos:
+      - paso: "Abre el menÃƒÂº Taller en el Constructor"
+        resultado: "Ve 'Lo ven: Ã°Å¸Å½Â­ Mantenedor Ã‚Â· Ã°Å¸â€˜Â¤ DarÃƒÂ­o (por rol) Ã‚Â· Ã°Å¸â€˜Â¤ Elena (por rol)'; Carla no figura porque tiene menÃƒÂº por persona"
+      - paso: "Toca 'Ã¯Â¼â€¹ Asignar' y elige a una persona que ya tenÃƒÂ­a otro menÃƒÂº"
+        resultado: "Ve '<persona> tenÃƒÂ­a <menÃƒÂº>: se reemplaza' y confirma"
+  - nombre: "Persona o rol de otra empresa"
+    pasos:
+      - paso: "Manda directo al servidor una asignaciÃƒÂ³n para un correo que no es de su empresa"
+        resultado: "El servidor la rechaza y no guarda"
+validaciones:
+  - "Un rol tiene a lo sumo un menÃƒÂº y una persona tambiÃƒÂ©n"
+  - "Asignar sobre uno existente lo reemplaza con aviso"
+  - "Se ve en las dos direcciones: quÃƒÂ© menÃƒÂº tiene cada rol o persona, y quiÃƒÂ©n ve cada menÃƒÂº"
+  - "La columna Resuelto aplica persona, despuÃƒÂ©s rol, despuÃƒÂ©s predeterminado"
+  - "Solo se asigna a roles y personas de la empresa de la sesiÃƒÂ³n"
+  - "Cada asignaciÃƒÂ³n y cada quitada queda en la auditorÃƒÂ­a"
+datos_prueba:
+  personas: "membresÃƒÂ­as de prueba con nombres inventados (Carla Ruiz, DarÃƒÂ­o GÃƒÂ³mez, Elena Soto, Bruno DÃƒÂ­az), del fixture dnato_v3_base"
+dudas: []

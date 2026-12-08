@@ -10,41 +10,62 @@
  *
  *     npm run test:alta-empresa
  *
- * Es el mismo recorrido que hace `npm run seed:empresa`, pero como test: verifica los
- * cuatro casos de punta a punta, incluida la lectura del correo de activación.
+ * Usa `RegistroPage`, que abre la identidad configurada (la copia del módulo
+ * Administración si `DOCTEST_<ambiente>_URL_IDENTIDAD` está seteada). El correo de
+ * activación se lee por IMAP (Gmail), no por una casilla descartable.
  */
 
 import { expect, test } from '@playwright/test';
 
 import { RegistroPage } from '../../pages/dnato/RegistroPage.ts';
-import { crearCasilla } from '../../fixtures/casilla-descartable.ts';
-
-const ENLACE_ACTIVACION = /https?:\/\/[^\s"'<>]*main\/complete\/token\/[A-Za-z0-9_-]+/;
+import { casillaBase, esperarEnlaceActivacion, hayImap, variantePorPuntos } from '../../fixtures/mail-imap.ts';
 
 test.describe('@dnato @alta-empresa @DNATO-UC-002 @DNATO-UC-003 @DNATO-UC-004 @DNATO-UC-005 Alta completa de una empresa', () => {
   test('registra, activa, completa los datos y deja la empresa lista para usar', async ({ page }) => {
     test.setTimeout(600_000);
-    const casilla = await crearCasilla('doctest-alta');
+    if (!hayImap()) {
+      throw new Error('Falta DOCTEST_MAIL_IMAP_* en .env para leer el correo de activación.');
+    }
+
     const marca = new Date().toISOString().slice(2, 16).replace(/[-:T]/g, '');
     const razonSocial = `DocTest Alta ${marca}`;
     const password = 'Doctest2026!';
 
-    // DNATO-UC-001 — registro
+    // DNATO-UC-001 — registro. La app no acepta "+" en el correo, así que se
+    // usan variantes con puntos; si el email ya existe, se prueba otra.
     const registro = new RegistroPage(page);
-    await registro.abrir();
-    await registro.completar({
-      nombre: 'DocTest',
-      apellido: 'Alta',
-      email: casilla.direccion,
-      razonSocial,
-      telefono: '+54 92645123456',
-      pais: 'Argentina',
-    });
-    await registro.enviar();
-    await registro.esperarMensaje(/registro exitoso/i);
+    let email = '';
+    let registrado = false;
+    for (let intento = 0; intento < 8 && !registrado; intento++) {
+      email = variantePorPuntos(casillaBase(), Math.floor(Math.random() * 16384));
+      await registro.abrir();
+      await registro.completar({
+        nombre: 'DocTest',
+        apellido: 'Alta',
+        email,
+        razonSocial,
+        telefono: '+54 92645123456',
+        pais: 'Argentina',
+      });
+      await registro.enviar();
+      const mensaje = await registro.esperarMensaje(
+        /registro exitoso|ya existe|ya está en uso|formato de email/i,
+        120_000,
+      );
+      if (/registro exitoso/i.test(mensaje)) {
+        registrado = true;
+        break;
+      }
+      if (!/ya existe|ya está en uso/i.test(mensaje)) {
+        throw new Error(`Registro rechazado: ${mensaje}`);
+      }
+    }
+    if (!registrado) {
+      throw new Error('No se pudo registrar con un correo libre después de 8 intentos.');
+    }
 
     // DNATO-UC-002 — activación: el enlace llega por correo y lo lee el propio test
-    const enlace = await casilla.esperarEnlace(/activar cuenta/i, ENLACE_ACTIVACION, 180_000);
+    const enlace = await esperarEnlaceActivacion(email);
     await page.goto(enlace, { waitUntil: 'domcontentloaded' });
     await page.locator('input[name="password"]').fill(password);
     await page.locator('input[name="passconf"]').fill(password);
@@ -56,7 +77,14 @@ test.describe('@dnato @alta-empresa @DNATO-UC-002 @DNATO-UC-003 @DNATO-UC-004 @D
     for (const respuesta of ['Internet', 'Minería', '5 a 20']) {
       await page.getByText(respuesta, { exact: true }).first().click();
     }
-    await page.locator('input[type="submit"], button[type="submit"]').first().click({ noWaitAfter: true });
+    // El formulario de información adicional usa un botón "Guardar" con JS,
+    // no un submit clásico; se prueban las dos variantes.
+    const guardar = page.getByRole('button', { name: /Guardar/i }).first();
+    if (await guardar.count()) {
+      await guardar.click({ noWaitAfter: true });
+    } else {
+      await page.locator('input[type="submit"], button[type="submit"]').first().click({ noWaitAfter: true });
+    }
     await page.waitForLoadState('networkidle', { timeout: 180_000 }).catch(() => {});
 
     // DNATO-UC-004 — alta de la empresa

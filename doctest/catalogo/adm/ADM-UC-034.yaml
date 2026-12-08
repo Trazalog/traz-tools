@@ -1,0 +1,58 @@
+id: ADM-UC-034
+modulo: ADM
+titulo: Dejar rastro de cada cambio sin que se pueda borrar
+perfil: Superusuario
+estado: validado
+fecha_validacion: 2026-11-24
+version: "1.0"
+origen: baseline
+referencias_codigo:
+  - repo: traz-tools
+    path: requerimientos/REQ-004-administracion-base-y-atributos.md
+    detalle: "sección 'Auditoría' y tabla seg.auditoria en 'Datos'"
+  - repo: traz-tools
+    path: doc/v3/dnato/mockups/consola-auditoria.html
+    detalle: "la pantalla de auditoría es de REQ-013; acá solo se guardan las filas"
+  - repo: traz-tools
+    path: doc/v3/dnato/02_MODELO_Y_REGLAS.md
+    detalle: "§2 entidad Auditoría y garantía G5 (§6)"
+pantallas:
+  - "Consola → Variables de sistema"
+precondiciones:
+  - Usuario con sesión iniciada en Tools y la marca de superusuario
+  - El script de base corrió en el ambiente
+flujo_principal:
+  - paso: "Cambia contacto_soporte en Variables de sistema y guarda"
+    resultado: "Queda una fila de auditoría con la fecha, su correo, la acción 'variable de sistema', la clave y el valor anterior y nuevo"
+  - paso: "Vuelve contacto_soporte al valor anterior desde 'Historial'"
+    resultado: "Queda otra fila de auditoría, separada de la primera"
+flujos_alternativos:
+  - nombre: "Intento de modificar una fila"
+    pasos:
+      - paso: "Con el usuario de base de datos que usa la aplicación, se intenta cambiar el detalle de una fila de auditoría"
+        resultado: "La base lo rechaza y la fila queda igual"
+  - nombre: "Intento de borrar una fila"
+    pasos:
+      - paso: "Con el usuario de base de datos que usa la aplicación, se intenta borrar una fila de auditoría"
+        resultado: "La base lo rechaza y la fila sigue estando"
+  - nombre: "No hay forma desde el sistema"
+    pasos:
+      - paso: "Se buscan, en el servicio de datos del módulo, operaciones para cambiar o borrar la auditoría"
+        resultado: "No existe ninguna: solo la de agregar"
+  - nombre: "Un cambio que falla"
+    pasos:
+      - paso: "Guarda una variable mientras el servicio de datos no responde"
+        resultado: "No queda fila de auditoría de un cambio que no se hizo"
+validaciones:
+  - "Cada cambio y cada vuelta atrás de una variable de sistema deja su fila de auditoría"
+  - "La base rechaza modificar filas de auditoría"
+  - "La base rechaza borrar filas de auditoría"
+  - "El sistema no ofrece ninguna operación para cambiar o borrar la auditoría"
+  - "No hay fila de auditoría de un cambio que no se guardó"
+datos_prueba:
+  variable: "contacto_soporte"
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-034.auditoria-inmutable.spec.ts
+notas:
+  - "Cubre CP-101 y la parte de CP-100 que corresponde a variables de sistema. Las demás acciones de RF-100 las agrega cada requerimiento."
