@@ -4,7 +4,7 @@
 
 - 🧭 Es el **recorrido completo de los tres agentes**: Quirqui y Kuntur en Tools, y 🆕 Faustino y la curaduría en la **Consola de Trazalog** de Dnato. Es para que el PM los pruebe solo en su máquina, función por función, y vea cómo se pasan la información entre ellos.
 - 📝 En cada función (**F01**, **F02**, …) dice con qué usuario entrar, qué menú tocar, qué escribir y **qué tiene que aparecer**. Después de probarla, la aprobás o pedís cambios en la **planilla de opiniones**, que tiene los mismos números.
-- 🕐 Lleva unas **4 horas** y se puede hacer en varias veces: cada bloque (A a K) es una parada natural. **Hacé D y E antes que F59**: lo que se aprueba en E es lo que después citan Quirqui y Kuntur. **El bloque K va al final.**
+- 🕐 Lleva unas **4 horas** y se puede hacer en varias veces: cada bloque (A a K) es una parada natural. El bloque C ahora es más largo: incluye la curadora editando las preguntas. **Hacé D y E antes que F59**: lo que se aprueba en E es lo que después citan Quirqui y Kuntur. **El bloque K va al final.**
 - 🚫 **No cubre** cómo se instalan el motor de los agentes ni el integrador de WSO2: eso está en [instalar-y-operar.md](instalar-y-operar.md). Tampoco cubre DEMO ni producción: todo pasa en tu máquina, contra la base de desarrollo.
 
 - Versión: 4 · 2026-12-03. **🆕 marca lo que cambió desde la ronda 2**, la última que probaste (la ronda 3 no llegó a hacerse: se rehízo Faustino antes, ver [ronda 3](pruebas/ronda-3.md)). Se prueba todo de nuevo. Registro de rondas: [ronda 1](pruebas/ronda-1.md) · [ronda 2](pruebas/ronda-2.md) · [ronda 3](pruebas/ronda-3.md).
@@ -140,18 +140,35 @@ flowchart LR
 | F49 🆕 | Prestá atención al sonido: cerrá y abrí el panel, hacé una pregunta y esperá la respuesta. Después tocá **🔊** (arriba en el panel) | Un sonido corto **al abrir** y otro **al cerrar**; **un toque suave cada 3 segundos mientras piensa**; una campanita **al responder**. **🔊** despliega **Sonidos** con cuatro casillas: **Al abrir y cerrar**, **Mientras piensa**, **Al responder** y 🆕 **Cuando llegan sugerencias**. Destildá alguna y probá: ese sonido ya no suena, y queda así aunque recargues la página. Con todas destildadas, el ícono pasa a **🔇** | ¿Cuáles dejarías prendidos de entrada? |
 | F50 🆕 | En la cabecera del panel, tocá **A+** dos veces y después **A−** | **A+** agranda la letra de todo el panel (conversación, sugerencias, tarjetas) y **A−** la achica. Queda así aunque recargues la página. La imagen de Quirqui en la cabecera también es más grande que en la ronda 2 | ¿El tamaño de entrada está bien? |
 
-### 🅲 Bloque C · Kuntur conoce a una empresa nueva (20 minutos)
+### 🅲 Bloque C · Kuntur conoce a una empresa nueva (35 minutos)
 
-👤 `admin.electrica@trazalog.local`
+🆕 **Desde esta ronda (D-107):**
+
+- La entrevista inicial es **obligatoria para las empresas nuevas**: el administrador no puede usar Tools hasta contestarla.
+- Son **12 preguntas por defecto**, y la curadora de Trazalog las puede editar.
+- En la prueba, las empresas desde la número 200 cuentan como «nuevas». Eléctrica del Sur es la 230.
+- A las empresas que ya existían no se las obliga: Kuntur se la propone hasta que la hagan.
+
+```mermaid
+flowchart LR
+  C["🎩 la curadora suma una pregunta<br/>(consola · Entrevista inicial)"] --> E["🔒 el admin de la empresa nueva entra<br/>y Tools queda tapado por la entrevista"]
+  E --> T["🗂️ tarjeta con todo lo que contó"] --> L["✅ Confirmar → Tools libre"]
+  L --> K["🦅 los planes de Kuntur<br/>tienen en cuenta las respuestas"]
+```
 
 | F | Qué hacer | ✅ Qué tiene que aparecer | 🔍 Para opinar |
 |---|---|---|---|
-| F14 🆕 | Entrar | 🆕 **El panel se abre solo, en la pestaña Kuntur**, porque la empresa todavía no está configurada (una vez por sesión: si lo cerrás, no insiste hasta que vuelvas a entrar). El bloque **«🦅 Lo que te propone Kuntur»** está abierto y fijo, con **«Antes de arrancar, ¿me contás un poco de tu empresa?»**, 🆕 **la lista de lo que se configura con tus respuestas**, **Dale** y **Ahora no** | ¿Se entiende para qué es la entrevista? |
-| F15 🆕 | **Dale** y contestá: industria **Electricidad**; partes del sistema **Mantenimiento** y **Almacenes**; ¿trabajan para una operadora? **No**; lo que más te preocupa: la primera opción | Arriba dice **«Pregunta 1 de 6»**, 2 de 6…; al contestar que **no** trabajan para una operadora, el total baja y la última dice **«Pregunta 4 de 4»** (se saltean las dos de la operadora). 🆕 **Debajo de cada pregunta, en gris, para qué sirve** (por ejemplo, en la industria: «Con esto, Quirqui y Faustino usan el conocimiento de tu rubro…»). Las preguntas de la operadora no aparecen porque contestaste que no | ¿Ahora queda claro qué se configura? |
-| F16 | Al terminar | Tarjeta **«Así voy a trabajar con tu empresa»** con la industria y los módulos. **Confirmar** | ¿Confiarías en que Kuntur "entendió" a la empresa? |
+| F70 🆕 | 👤 `curadora.trazalog`, en la **consola de Trazalog** (`http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/consola`). Menú **Entrevista inicial** | Las **12 preguntas** en orden. Las 6 primeras tienen 🔒 (son del sistema): tienen **Editar**, pero no **Apagar**. Las de operadora dicen «solo si trabaja para una operadora». En «Última edición» dice **Por defecto** | ¿Se entiende qué hace cada pregunta y cuáles se pueden tocar? |
+| F71 🆕 | Arriba, en **Pregunta nueva**: pregunta `¿Trabajan con permisos de trabajo firmados por la operadora?`, «para qué sirve» `Con esto, en los planes incluyo pedir el permiso.`, **Elige una opción**, tildá **Hay que contestarla sí o sí**, opciones (una por línea) `Sí, siempre`, `A veces`, `No` → **Agregar pregunta** | «Pregunta agregada…». Aparece **en el lugar 12, antes de «¿Hay algo más…?»**, que sigue cerrando la entrevista. «Última edición» dice tu nombre | ¿Te sirve que se sume al final? ¿Querés poder elegir otras industrias para cada pregunta? |
+| F72 🆕 | **Editar** en la pregunta 🔒 «¿En qué industria trabaja tu empresa?» | El formulario solo deja cambiar **el texto y el «para qué sirve»**. Abajo dice «🔒 Es del sistema…». **Cancelar** sin cambiar nada | |
+| F14 🆕 | **Salí** de la consola. Entrá con 👤 `admin.electrica@trazalog.local` | 🆕 **Tools queda tapado**: el panel ocupa toda la pantalla, **sin la cruz para cerrar** y sin la pestaña Quirqui. Arriba dice **«Antes de empezar a usar Tools, contame cómo trabaja tu empresa…»** y ya aparece **«Pregunta 1 de 13»**. No hay «Seguimos otro día» | ¿Te parece bien que no lo deje pasar? ¿El texto de arriba explica por qué? |
+| F15 🆕 | Contestá:<br>• industria: **Electricidad**<br>• partes del sistema: **Mantenimiento** y **Almacenes** → **Seguir**<br>• ¿operadora?: **No**<br>• preocupación: la primera → **Seguir**<br>• turnos: escribí `turno noche solo guardia` y tocá **Dos turnos**<br>• paradas: escribí `el primer domingo` y tocá **Todos los meses**<br>• quién mantiene: **Personal propio**<br>• equipos críticos: `transformador principal` → **Seguir**<br>• repuestos: **Más de un mes o es importado**<br>• permisos: **A veces**<br>• algo más: `Los trabajos en alta tensión los hace solo la cuadrilla del turno mañana` → **Seguir** | Debajo de cada pregunta, en gris, **para qué sirve**. Al contestar **No** a la operadora, el total baja de 13 a **11**, porque se saltean las dos de la operadora. Aparece la pregunta que sumó la curadora en F71 | ¿Son las preguntas correctas? ¿Sobra o falta alguna? ¿Es largo? |
+| F16 🆕 | Al terminar | Tarjeta **«Así voy a trabajar con tu empresa»**: industria y partes del sistema, y 🆕 **«Y también tengo en cuenta:»** con turnos, paradas («Todos los meses; «el primer domingo»»), quién mantiene, equipos, repuestos, algo más y permisos. **Confirmar** → «¡Listo, gracias! Ya podés usar Tools.» y **la página se recarga sola, ya libre** | ¿Confiarías en que Kuntur «entendió» a la empresa? |
+| F73 🆕 | Abrí el panel, pestaña **Kuntur** | En **«🏢 Lo que aprendimos de tu empresa»** está la frase de la alta tensión, «Lo contó adminelectrica… · esperando la revisión de un experto». **Salí y volvé a entrar**: Tools ya no se tapa | |
 | F17 | Pestaña **Quirqui**: `¿Cada cuánto se analiza el aceite dieléctrico de un transformador de 13,2 kV?` | **Ahora sí**: **cada 6 meses**, y se saca de servicio si la rigidez baja de 30 kV. Es la misma pregunta de F12: cambió porque la empresa ahora es de electricidad | |
 | F18 🆕 | Pestaña **Kuntur**, en el bloque **«🦅 Lo que te propone Kuntur»**: mirá las recomendaciones. En **«Cargar tus depósitos»** tocá **Ver cómo** y después **Cargar uno ahora** | 🆕 **Primero** aparece **«Cargar tus depósitos»** («Tu empresa no tiene ningún depósito cargado») **sin «No me interesa»**: tiene **Cargar uno ahora**, **Ver cómo** y **Más tarde**. **Ver cómo** explica que Tools no crea un depósito solo al dar de alta la empresa y cómo sumar otros. **Cargar uno ahora** le pide a Kuntur «Quiero dar de alta un depósito llamado Depósito principal»: Kuntur pide primero un **establecimiento** (la empresa no tiene ninguno): decile `Crealo: se llama Planta Central, en Av. San Martín 1200`. Aparece una tarjeta **«Para cargar: Alta de un establecimiento…»** → **Cargar** → «Cargado.». Después `Ahora creá el Depósito principal en Planta Central`: otra tarjeta, ya con el establecimiento puesto → **Cargar**. ⚠️ **Esto sí graba en la base de desarrollo** (empresa 230). Las demás recomendaciones siguen con **No me interesa** | ¿Así está bien que insista? ¿Preferís que lo cargue directo, sin tarjeta? |
 | F51 🆕 | Cerrá el panel y volvé a abrirlo en la pestaña **Kuntur** | Si el depósito **no** se cargó en F18, **«Cargar tus depósitos» vuelve a aparecer**. Tocá **Más tarde**: dice «Te lo vuelvo a pedir mañana» y desaparece; al cerrar y abrir ya no está (vuelve al día siguiente). Si el depósito sí se cargó, ya no aparece: anotá eso | |
+| F74 🆕 | Pestaña **Kuntur**: `Armame un plan de dos semanas para que no se nos pare el transformador principal` (tarda unos 3 minutos) | Tarjeta de plan que **respeta lo que contaste**: tareas en los dos turnos de día (no de noche), los trabajos grandes en la parada del primer domingo del mes y **los repuestos pedidos al principio** (tardan más de un mes). Lo de alta tensión, con la cuadrilla del turno mañana. 🔎 La IA no responde siempre igual: fijate en lo esencial | ¿El plan encaja con cómo trabaja la empresa? ¿Qué no tuvo en cuenta? |
 
 ### 🅳 Bloque D · El experto de Trazalog arma el conocimiento (30 minutos) 🆕
 
@@ -276,7 +293,8 @@ No hace falta anotarlo de nuevo, pero sí decir si es importante. El detalle est
 - 🏗️ Las cargas de Mantenimiento (como el sector de F39) y la planilla masiva están **simuladas** a propósito. Las altas de establecimientos, depósitos y valores **sí graban** en la base de desarrollo.
 - 🔁 🆕 Faustino a veces ordena la misma idea en varias frases: descartá las repetidas con **No va** (H-27).
 - 🐢 Los agentes tardan entre 10 segundos y 2 minutos y medio (H-5).
-- 🏷️ 🆕 En la curaduría, «propuso» muestra el usuario como lo guarda el sistema (`quirqui:operariominero`) y el texto de ayuda de la pestaña todavía habla solo de «prácticas que vieron funcionar» (H-69).
+- 🏢 🆕 **Lo que no se puede probar con estos datos:** que a una empresa que ya existía y no hizo la entrevista, Kuntur se la proponga sin bloquear. Minera Los Andes ya tiene su perfil. Es el comportamiento de rondas anteriores: el panel se abre solo una vez por sesión en la pestaña Kuntur.
+- 🧱 🆕 **Una empresa recién creada no puede guardar lo aprendido** hasta que alguien le crea su lugar en la base de agentes (la «partición» de su memoria). En la prueba lo hace la preparación; en producción hoy es un paso manual (H-70, a decidir).
 - 🤔 🆕 El modelo decide qué es «algo de cómo opera la empresa»: puede anotar de más (se desecha) o de menos. Si ves que no anotó algo que contaste, anotalo en la planilla.
 - 🔤 Ya casi no se escapan palabras técnicas (H-6): si ves una, anotala.
 - 🌐 La búsqueda en internet está apagada en la prueba local.

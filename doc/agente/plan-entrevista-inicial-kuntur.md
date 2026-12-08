@@ -11,9 +11,9 @@
   - la cuota de uso de los agentes, que desarrolla Pablo Marrelli en el Dnato nuevo. Acá solo va la nota de qué no tiene que contar (§7);
   - lo que los agentes aprenden en la charla, que ya está resuelto en [ADR-017](../adr/ADR-017-aprendizajes-de-cada-empresa.md).
 
-- **Estado:** 🟡 propuesta, espera la aprobación del PM.
+- **Estado:** ✅ aprobado por el PM el 2026-12-08 e implementado (D-107, [ADR-018](../adr/ADR-018-entrevista-inicial-obligatoria-y-editable.md)).
 - **Fecha:** 2026-12-08
-- **Clase de riesgo:** 🔴. Toca la entrada a Tools, que es núcleo y está en producción (CLAUDE.md, «Sistema PRODUCTIVO»).
+- **Clase de riesgo:** 🟡. La propuesta inicial tocaba la entrada a Tools (núcleo); el diseño final no la toca (ver §4.3).
 
 ---
 
@@ -26,6 +26,9 @@
 | D3 | **Obligatoria:** hasta que el administrador no haga la entrevista, **no puede usar Tools, en ningún ingreso** |
 | D4 | Las respuestas van **solo como contexto** a la IA, sin reglas fijas en el código. La IA arma los planes con eso |
 | D5 | La entrevista **no gasta de la cuota** de Kuntur |
+| D6 | **Una entrevista por empresa**: si hay dos administradores, contesta el primero |
+| D7 | **Obligatoria solo para las empresas nuevas**, creadas desde el despliegue en producción. A las que ya existían y no la hicieron, Kuntur **se la propone hasta que la hagan, sin obligar** |
+| D8 | Si Trazalog suma una pregunta obligatoria, **no se vuelve a bloquear** a las empresas que ya contestaron |
 
 ## 2. Cómo está hoy
 
@@ -99,61 +102,58 @@ flowchart LR
 - No hay reglas fijas: la IA decide cómo usarlas al armar planes.
 - **Se saca** la idea anterior del agente de controlar en el código «no poner tareas el día de la parada» (D4).
 
-### 4.3 Obligatoria al entrar a Tools (D3) — toca el núcleo
+### 4.3 Obligatoria para las empresas nuevas (D3, D7) — sin tocar el núcleo
 
-- **En `Dash::index()`**, si quien entra es administrador (`esAdminEmpresa()`, como hoy) y su empresa **no tiene la entrevista confirmada**, la página carga igual, pero con una **ventana que no se puede cerrar**, «Antes de empezar», con la entrevista adentro. Al confirmar, la página se recarga y queda libre.
-- **Cómo sabe si falta:** le pregunta al motor de los agentes con un pedido nuevo, `GET /kuntur/configuracion/estado`. Ese pedido no usa la IA y tarda milisegundos. La respuesta se guarda en la sesión: una vez confirmada, no se vuelve a preguntar en ese ingreso.
-- **Si el motor no responde (3 segundos), se deja entrar** y se anota en el registro. **Una falla del motor nunca puede dejar a nadie sin entrar a Tools.**
-- Los usuarios que **no son administradores no se bloquean nunca.**
-- **Es un bloqueo de pantalla, no de seguridad:** quien conozca la dirección de una pantalla interna podría abrirla igual. Para el objetivo (que el admin arranque contestando) alcanza.
-- **Se puede apagar:** una variable de configuración de Tools, `entrevista_obligatoria`, prende o apaga el bloqueo sin tocar el código (§6).
+La primera propuesta bloqueaba desde `Dash::index()`, que es la entrada a Tools. **El diseño final no toca la entrada**: el bloqueo lo hace el panel de los agentes, que ya se carga en todas las pantallas de Tools (`layout/Admin.php` incluye `traz-comp-agente/panel`).
 
-## 5. Análisis de impacto (núcleo)
+```mermaid
+flowchart LR
+  A["🔐 el admin entra a Tools"] --> P["🧩 el panel pregunta<br/>GET /kuntur/configuracion"]
+  P -->|"obligatoria: true"| B["🔒 panel a pantalla completa,<br/>sin cerrar, con la entrevista"]
+  P -->|"empresa vieja sin entrevista"| K["🦅 Kuntur se abre una vez por sesión<br/>y la propone (como antes)"]
+  P -->|"ya la hizo / motor caído"| L["✅ Tools libre"]
+  B -->|Confirmar| R["🔄 se recarga → libre"]
+```
 
-### 5.1 Comparado contra `master` (producción)
+- **Quién decide si es obligatoria: el motor** (la lógica en la API, no en la pantalla). `/kuntur/configuracion` devuelve `obligatoria: true` si:
+  - el número de empresa es mayor o igual a `AGENTE_ENTREVISTA_OBLIGATORIA_DESDE`;
+  - y la empresa todavía no confirmó la entrevista.
+- **`AGENTE_ENTREVISTA_OBLIGATORIA_DESDE`** es una variable del motor:
+  - `0` = no es obligatoria para nadie (valor por defecto);
+  - al desplegar en producción va el próximo número de empresa (D7);
+  - en la prueba local vale `200`, así Eléctrica del Sur (230) es «nueva» y Minera Los Andes (191) no.
+- **Por qué el número de empresa:** `core.empresas` no guarda fecha de alta, y el número sale de una secuencia que siempre crece. Se evita tocar una tabla del núcleo.
+- **Solo afecta a quien puede usar a Kuntur** (los administradores, según el permiso). Así no hay dos formas distintas de decidir «quién es admin».
+- **Si el motor no responde, no se bloquea:** el panel no recibe nada y Tools queda libre.
+- **Es un bloqueo de pantalla, no de seguridad:** alguien que manipule la página podría sacarlo. Para el objetivo (que el admin arranque contestando) alcanza.
+- **Las empresas que ya existían (D7):** el panel se abre solo una vez por sesión en la pestaña Kuntur, como hasta ahora. Además, si en una charla con Kuntur la empresa no tiene la entrevista, la IA recibe la indicación de proponerla.
 
-- `Dash.php` en `master` es **idéntico** a esta rama (verificado con `git diff origin/master` el 2026-12-08): ya tiene el aterrizaje del administrador al Tablero (#538). **No hay diferencias previas** que puedan confundir el análisis.
-- `Dashs::esAdminEmpresa()` existe en `master` y se usa tal cual.
+## 5. Análisis de impacto
 
-### 5.2 Qué cambia
+### 5.1 Qué cambia
 
 | Dónde | Cambio |
 |---|---|
-| `application/controllers/Dash.php` · `index()` | Si es administrador y el bloqueo está prendido: consultar el estado de la entrevista (con tope de 3 segundos) y pasárselo a la vista |
-| `application/views/layout/Admin.php` (o una vista parcial nueva que se incluye) | La ventana «Antes de empezar», solo si falta la entrevista. Reusa el código de la entrevista que ya tiene el panel de Kuntur |
-| `application/config/` | Variable `entrevista_obligatoria` (prendida o apagada) |
-| Motor de los agentes | Pedido nuevo `/kuntur/configuracion/estado`; las preguntas pasan a leerse de la base |
-| Base de agentes | Migración nueva: `entrevista_pregunta` y `perfil_empresa.respuestas`, con su vuelta atrás |
-| Consola de Trazalog (Dnato) | Pantalla «Entrevista inicial» para el curador |
+| Base de agentes | `039-entrevista-inicial.sql`, con su vuelta atrás: `agente.entrevista_pregunta` (12 preguntas por defecto) y `perfil_empresa.respuestas` |
+| Motor (`agente/configuracion.py`, `api.py`, `orquestador.py`, `config.py`) | Las preguntas se leen de la base, con una foto al empezar. Todas las respuestas van como contexto y «algo más» se anota como aprendizaje. Rutas `/trazalog/entrevista-inicial` para el curador. `obligatoria` en `/kuntur/configuracion` |
+| Panel de los agentes (`traz-comp-agente/views/panel.php`) | El bloqueo a pantalla completa; la tarjeta muestra «Y también tengo en cuenta» |
+| Consola de Trazalog (Dnato) | Pantalla «Entrevista inicial», solo para Curador Trazalog |
+| **No cambia** | `Dash.php`, `layout/Admin.php`, `constants.php`, `core.*`, el ingreso de Dnato |
 
-### 5.3 Qué lo consume
-
-- **Cada ingreso a Tools pasa por `Dash::index()`:** todos los usuarios de todas las empresas.
-- **Solo cambia algo para los administradores** de empresas sin la entrevista confirmada.
-- Quirqui, las demás pantallas, Bonita y el integrador **no se tocan**.
-
-### 5.4 Qué se puede romper y cómo se evita
+### 5.2 Qué se puede romper y cómo se evita
 
 | Riesgo | Cómo se evita |
 |---|---|
-| ⚠️ **Al pasar v3.5 a producción, todos los administradores actuales quedan bloqueados en su próximo ingreso** hasta contestar (unos 3 minutos) | El bloqueo arranca **apagado** en producción y lo prende el PM cuando decida y haya avisado a los clientes |
-| El motor de los agentes caído o lento deja a nadie entrar | Si no responde en 3 segundos, **se deja entrar** |
-| Un ingreso más lento | Un pedido de milisegundos, solo para administradores, y una sola vez por sesión |
-| Las dos formas de saber «quién es admin» no coinciden: Tools usa `esAdminEmpresa()` (Postgres) y Kuntur usa el rol del permiso (`rol = 1`). Alguien bloqueado podría no poder contestar | Si el motor dice que ese usuario no puede usar Kuntur, **no se bloquea** y se anota en el registro para revisarlo |
-| Una empresa sin agentes habilitados | Si Kuntur no está disponible para esa empresa, no se bloquea |
-| Hay que volver atrás | Se apaga la variable: Tools queda como hoy |
+| Al desplegar, los administradores actuales quedan bloqueados | Solo se bloquea desde `AGENTE_ENTREVISTA_OBLIGATORIA_DESDE`, que por defecto está apagada (`0`) |
+| El motor caído deja a alguien sin entrar | Si el panel no recibe respuesta, no bloquea |
+| Una entrevista a medias cuando Trazalog edita una pregunta | Cada entrevista guarda la foto de las preguntas con que empezó |
+| Una empresa recién creada no puede guardar lo de «algo más» porque no tiene su partición de memoria | El perfil se guarda igual: «algo más» queda en las respuestas, que también van como contexto. El hueco de fondo está anotado como H-70 |
 
-### 5.5 Por qué hoy está como está
+## 6. Lo que respondió el PM (2026-12-08)
 
-- La entrevista se hizo opcional para no frenar al administrador (AGENTE-CO-02).
-- El PM ahora prefiere que Kuntur arranque sabiendo algo de la empresa (D3).
-- Nada del ingreso de hoy depende de los agentes. Esta es la **primera vez** que la entrada a Tools consulta al motor, y por eso la regla de «si no responde, se deja entrar» es obligatoria.
-
-## 6. Preguntas para el PM antes de implementar
-
-1. **¿La entrevista es por empresa o por administrador?** Recomendado: **por empresa**. Si una empresa tiene dos administradores, el primero contesta y el segundo ya entra libre.
-2. **Si Trazalog suma una pregunta obligatoria nueva, ¿se vuelve a bloquear a las empresas que ya contestaron?** Recomendado: **no**. Kuntur se la pregunta en su pestaña, sin bloquear.
-3. **¿El bloqueo arranca apagado en producción** y lo prendés vos cuando avisaste a los clientes? Recomendado: **sí**. En desarrollo y en la prueba arranca prendido.
+1. **¿Por empresa o por administrador?** Por empresa (D6).
+2. **¿Una pregunta obligatoria nueva vuelve a bloquear?** No (D8).
+3. **¿El bloqueo arranca apagado en producción?** Solo para las empresas nuevas desde el despliegue; a las existentes se les propone (D7).
 
 ## 7. Nota para Pablo Marrelli (cuota de uso de Kuntur)
 
@@ -163,7 +163,6 @@ flowchart LR
 - Decisión del PM (2026-12-08): **no tiene que descontar de la cuota de Kuntur.**
 - Pedidos de la entrevista, que **no tienen que contar**:
   - `GET /kuntur/configuracion`
-  - `GET /kuntur/configuracion/estado` (nuevo)
   - `POST /kuntur/configuracion/iniciar`
   - `POST /kuntur/configuracion/responder`
   - `POST /kuntur/configuracion/confirmar`
@@ -174,16 +173,15 @@ flowchart LR
   - `/kuntur/planes`, `/kuntur/mediciones`, `/kuntur/avisos`;
   - `/kuntur/aprendizajes`, que lista lo aprendido y no piensa nada.
 
-## 8. Tareas, una vez aprobado
+## 8. Tareas
 
-1. Migración de la base de agentes (preguntas y respuestas) y el motor leyendo las preguntas de la base, con pruebas automáticas.
-2. Contexto con todas las respuestas, y la pregunta «algo más» guardada como aprendizaje.
-3. Pedido `/kuntur/configuracion/estado` y la ventana obligatoria en Tools (`Dash`), con la variable y la regla de dejar entrar si el motor no responde.
-4. Pantalla «Entrevista inicial» en la consola de Trazalog (Dnato, PHP 5.6).
-5. Prueba en el navegador haciendo de PM:
-   - empresa nueva bloqueada;
-   - contesta y entra;
-   - motor apagado: entra igual;
-   - el curador edita una pregunta y se ve en una entrevista nueva.
-6. Un bloque nuevo en el guion (L) y en la planilla.
-7. Decisión registrada (D-107) y ADR nuevo, porque cambia la entrada a Tools, con el resumen del proyecto (CONTEXT-PACK) actualizado en el mismo pedido.
+| # | Tarea | Estado |
+|---|---|---|
+| 1 | Migración 039 y el motor leyendo las preguntas de la base, con pruebas automáticas | ✅ |
+| 2 | Contexto con todas las respuestas; «algo más» como aprendizaje | ✅ |
+| 3 | `obligatoria` en el motor y el bloqueo en el panel | ✅ |
+| 4 | Pantalla «Entrevista inicial» en la consola de Trazalog (Dnato, PHP 5.6) | ✅ |
+| 5 | Prueba contra el motor de punta a punta (empresa nueva bloqueada, la 191 no, curador edita y suma, la entrevista la usa, «algo más» anotado) | ✅ |
+| 6 | Prueba en el navegador haciendo de PM | ⏳ necesita que el PM inicie sesión (ver el informe del chat) |
+| 7 | Bloque C del guion y de la planilla reescritos (F70–F74) | ✅ |
+| 8 | D-107, ADR-018 y resumen del proyecto (CONTEXT-PACK) | ✅ |
