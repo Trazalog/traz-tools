@@ -2,7 +2,8 @@ id: ADM-UC-190
 modulo: ADM
 titulo: Ver qué trae una funcionalidad de otro plan
 perfil: Supervisor
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-04
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -61,12 +62,10 @@ validaciones:
   - "Desde el menú de Tools se abre dentro de Tools"
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), MinTest_SJ y Empresa Test, con nombres inventados"
-dudas:
-  - "RF-91 pide 'un fondo esfumado con datos de relleno' sin decir si es distinto por pantalla. Propuesta: uno genérico (tarjetas con '00' y una tabla de filas inventadas) para todas; uno por pantalla queda para más adelante si Rodolfo lo pide."
-  - "¿Y si la funcionalidad de otro plan no tiene texto de presentación cargado? Propuesta: se muestra solo 'Está incluido en el plan <plan>' y el botón; el catálogo (REQ-005) ya pide el texto al publicar."
-  - "Desde Funcionalidades del Portal (fila 💎) ¿se abre la misma vista? Propuesta: sí, como página del Portal, para el administrador; ahí 'Me interesa' no tiene sentido y se reemplaza por 'Ver planes', que lleva a Plan."
-  - "Un administrador que toca una opción sombreada en Tools, ¿ve 'Me interesa' (se avisaría a sí mismo)? Propuesta: ve además 'Ver planes', que lleva a Plan (REQ-010), y 'Me interesa' sigue para que cuente en el catálogo."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-190.presentacion.spec.ts
 notas:
   - "Cubre CP-90, el clic de CP-67 y la parte de la vista de CP-19 y CU-63. Completa T-6 de 02_MODELO_Y_REGLAS.md §9b."
   - "Los textos 'Esta funcionalidad ya está en tu plan.' y 'Esta página no está disponible.' son propuesta: la especificación no los trae."
+  - "Dudas resueltas y aprobadas el 2026-12-04; el detalle de cada resolución está en el plan de REQ-012, sección 'Dudas resueltas'."
