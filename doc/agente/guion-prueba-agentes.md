@@ -32,7 +32,7 @@
 
 ## 1. Antes de empezar
 
-1. 💻 **En la terminal local**: dejá todo listo con los pasos de §9. Si ya lo preparó otra persona, pedile que te confirme que corrió `preparar_prueba.py --borrar` hoy.
+1. 💻 **En la terminal local**: dejá todo listo con un solo comando, como dice la [hoja rápida](pruebas/hoja-rapida.md) (`scripts/dev/agentes-prueba/todo.sh`). Los pasos sueltos, por si hace falta hacer alguno a mano, están en §9. Si ya lo preparó otra persona, pedile que te confirme que corrió `preparar_prueba.py --borrar` hoy.
 2. 🌐 **En el navegador**: abrí la **planilla de opiniones** en una pestaña y dejala abierta. Lo que marques se guarda solo.
 3. 🌐 Usá **Google Chrome o Microsoft Edge** en la computadora.
 4. 🌐 **Para entrar a Tools con un usuario**:
@@ -325,6 +325,8 @@ No hace falta anotarlo de nuevo, pero sí decir si es importante. El detalle est
 ## 9. 🛠️ Para quien prepara la prueba
 
 Todo en la **terminal local**, con la **conexión segura (VPN) a desarrollo** levantada.
+
+💡 Los pasos 2, 4 y 5 los hace juntos `scripts/dev/agentes-prueba/todo.sh` (ver la [hoja rápida](pruebas/hoja-rapida.md)). Acá quedan sueltos para la primera vez en una máquina nueva o para hacer uno solo a mano.
 
 1. **Apache prendido** (pide tu contraseña):
    ```
