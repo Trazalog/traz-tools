@@ -7,98 +7,103 @@
  * fondo de relleno y "👍 Me interesa" (más "Ver planes" para el administrador).
  *
  * Las pruebas que dependen de datos (que la empresa tenga una funcionalidad de
- * otro plan) se saltean con un mensaje claro si el fixture no los trae.
+ * otro plan) se saltean con un mensaje claro si el fixture no los trae. Las
+ * opciones `tool_mcp` no tienen pantalla de presentación, así que se buscan
+ * filas hasta encontrar una que abra la tarjeta.
  */
 
 import { expect, test } from '../../fixtures/auth.ts';
 import type { Page } from '@playwright/test';
 import { requerirUrlDeApp } from '../../config/apps.ts';
 import { urlPortal } from '../../pages/adm/PortalPage.ts';
-import { PresentacionPage, urlPresentacion } from '../../pages/adm/PresentacionPage.ts';
+import {
+  PresentacionPage,
+  buscarVistaDeOtroPlan,
+  urlPresentacion,
+} from '../../pages/adm/PresentacionPage.ts';
 
-/** Primera fila 💎 de Funcionalidades del Portal, o null si no hay. */
-async function primeraDeOtroPlan(page: Page) {
+/** Una opción que ya está en el plan y tiene pantalla para abrir. */
+async function buscarEnPlan(page: Page) {
   await page.goto(urlPortal('/funcionalidades'));
+  const filas = page.locator('tbody[data-grupo="activa"] tr[data-modulo]');
+  const total = Math.min(await filas.count(), 12);
 
-  const fila = page.locator('tbody[data-grupo="otros"] tr[data-href]').first();
-  if ((await fila.count()) === 0) {
-    return null;
+  const candidatas: Array<{ modulo: string; opcion: string }> = [];
+  for (let i = 0; i < total; i++) {
+    const fila = filas.nth(i);
+    const modulo = (await fila.getAttribute('data-modulo')) ?? '';
+    const opcion = (await fila.getAttribute('data-opcion')) ?? '';
+    if (modulo !== '' && opcion !== '') {
+      candidatas.push({ modulo, opcion });
+    }
   }
 
-  return {
-    fila,
-    modulo: (await fila.getAttribute('data-modulo')) ?? '',
-    opcion: (await fila.getAttribute('data-opcion')) ?? '',
-  };
+  for (const candidata of candidatas) {
+    const pagina = new PresentacionPage(page);
+    await pagina.abrirVista(candidata.modulo, candidata.opcion);
+    if ((await pagina.abrirBoton.count()) > 0) {
+      return { pagina, modulo: candidata.modulo, opcion: candidata.opcion };
+    }
+  }
+
+  return null;
 }
 
 test.describe('@adm @ADM-UC-190 Vista de presentación de otro plan', () => {
   test('la fila 💎 del Portal abre la vista como página completa', async ({ paginaEmpresa1 }) => {
-    const otro = await primeraDeOtroPlan(paginaEmpresa1);
-    if (!otro) {
+    await paginaEmpresa1.goto(urlPortal('/funcionalidades'));
+
+    const fila = paginaEmpresa1.locator('tbody[data-grupo="otros"] tr[data-href]').first();
+    if ((await fila.count()) === 0) {
       test.skip(true, 'La empresa de prueba no tiene funcionalidades de otros planes en el fixture.');
       return;
     }
 
-    await otro.fila.click();
+    await fila.click();
 
     const pagina = new PresentacionPage(paginaEmpresa1);
     await expect(paginaEmpresa1).toHaveURL(/\/traz-comp-adm\/presentacion\//);
     await expect(pagina.paginaCompleta).toBeVisible();
-    await expect(pagina.tarjeta).toBeVisible();
-    await expect(pagina.fondo).toBeVisible();
-    await expect(pagina.interes).toBeVisible();
-    await expect(pagina.interes).toContainText('Me interesa');
-    await expect(pagina.verPlanes).toBeVisible();
+    await expect(pagina.raiz).toBeVisible();
+    await expect(pagina.raiz).toHaveAttribute('data-estado', /fuera_plan|no_disponible/);
   });
 
   test('la tarjeta muestra el plan que incluye la funcionalidad', async ({ paginaEmpresa1 }) => {
-    const otro = await primeraDeOtroPlan(paginaEmpresa1);
-    if (!otro) {
+    const vista = await buscarVistaDeOtroPlan(paginaEmpresa1);
+    if (!vista) {
       test.skip(true, 'La empresa de prueba no tiene funcionalidades de otros planes en el fixture.');
       return;
     }
 
-    const pagina = new PresentacionPage(paginaEmpresa1);
-    await pagina.abrirVista(otro.modulo, otro.opcion, 'portal');
-
-    const texto = (await pagina.tarjeta.innerText()).replace(/\s+/g, ' ');
+    const texto = (await vista.pagina.tarjeta.innerText()).replace(/\s+/g, ' ');
     expect(texto).toMatch(/No está en tu plan .+ · está incluido en el plan .+/);
+    await expect(vista.pagina.verPlanes).toBeVisible();
   });
 
   test('el fondo de relleno no muestra datos reales de la empresa', async ({ paginaEmpresa1 }) => {
-    const otro = await primeraDeOtroPlan(paginaEmpresa1);
-    if (!otro) {
+    const vista = await buscarVistaDeOtroPlan(paginaEmpresa1);
+    if (!vista) {
       test.skip(true, 'La empresa de prueba no tiene funcionalidades de otros planes en el fixture.');
       return;
     }
 
-    const pagina = new PresentacionPage(paginaEmpresa1);
-    await pagina.abrirVista(otro.modulo, otro.opcion);
-
-    await expect(pagina.fondo).toBeVisible();
-    await expect(pagina.fondo).toHaveAttribute('aria-hidden', 'true');
-    const texto = await pagina.fondo.innerText();
+    await expect(vista.pagina.fondo).toBeVisible();
+    await expect(vista.pagina.fondo).toHaveAttribute('aria-hidden', 'true');
+    const texto = await vista.pagina.fondo.innerText();
     expect(texto).toContain('00');
     expect(texto).not.toContain('MinTest');
   });
 
   test('una funcionalidad que ya está en el plan muestra "Abrir"', async ({ paginaEmpresa1 }) => {
-    await paginaEmpresa1.goto(urlPortal('/funcionalidades'));
-    const fila = paginaEmpresa1.locator('tbody[data-grupo="activa"] tr[data-modulo]').first();
-    if ((await fila.count()) === 0) {
-      test.skip(true, 'La empresa de prueba no tiene funcionalidades activas para abrir.');
+    const vista = await buscarEnPlan(paginaEmpresa1);
+    if (!vista) {
+      test.skip(true, 'La empresa de prueba no tiene funcionalidades activas con pantalla para abrir.');
       return;
     }
 
-    const modulo = (await fila.getAttribute('data-modulo')) ?? '';
-    const opcion = (await fila.getAttribute('data-opcion')) ?? '';
-    const pagina = new PresentacionPage(paginaEmpresa1);
-    await pagina.abrirVista(modulo, opcion);
-
-    await expect(pagina.visible).toBeVisible();
-    await expect(pagina.visible).toContainText('Esta funcionalidad ya está en tu plan.');
-    await expect(pagina.abrirBoton).toBeVisible();
+    await expect(vista.pagina.visible).toBeVisible();
+    await expect(vista.pagina.visible).toContainText('Esta funcionalidad ya está en tu plan.');
+    await expect(vista.pagina.abrirBoton).toBeVisible();
   });
 
   test('una opción inexistente responde "Esta página no está disponible."', async ({ paginaEmpresa1 }) => {

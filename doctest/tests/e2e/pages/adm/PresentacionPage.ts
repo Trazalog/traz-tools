@@ -12,6 +12,7 @@
 import { type Locator, type Page } from '@playwright/test';
 
 import { requerirUrlDeApp } from '../../config/apps.ts';
+import { urlPortal } from './PortalPage.ts';
 
 /** URL de la vista de presentación de una opción. */
 export function urlPresentacion(modulo: string, opcion: string, origen?: string): string {
@@ -121,4 +122,62 @@ export class PresentacionPage {
       headers: { 'X-ADM-Token': token },
     });
   }
+}
+
+/** Funcionalidad de otro plan que abre la tarjeta de presentación. */
+export type VistaDeOtroPlan = {
+  pagina: PresentacionPage;
+  modulo: string;
+  opcion: string;
+};
+
+/**
+ * Busca una fila 💎 de Funcionalidades del Portal cuya vista de presentación
+ * muestre la tarjeta. No todas las filas sirven: las opciones `tool_mcp` no
+ * tienen pantalla de presentación y responden "no disponible". Se prueban hasta
+ * `maximo` filas y se devuelve la primera que cumple el filtro:
+ *   - `libre`: el botón "Me interesa" todavía se puede tocar.
+ *   - `avisada`: la persona ya avisó (botón apagado y fecha visible).
+ */
+export async function buscarVistaDeOtroPlan(
+  page: Page,
+  filtro: 'cualquiera' | 'libre' | 'avisada' = 'cualquiera',
+  maximo = 12,
+): Promise<VistaDeOtroPlan | null> {
+  await page.goto(urlPortal('/funcionalidades'));
+  const filas = page.locator('tbody[data-grupo="otros"] tr[data-href]');
+  const total = Math.min(await filas.count(), maximo);
+
+  const candidatas: Array<{ modulo: string; opcion: string }> = [];
+  for (let i = 0; i < total; i++) {
+    const fila = filas.nth(i);
+    const modulo = (await fila.getAttribute('data-modulo')) ?? '';
+    const opcion = (await fila.getAttribute('data-opcion')) ?? '';
+    if (modulo !== '' && opcion !== '') {
+      candidatas.push({ modulo, opcion });
+    }
+  }
+
+  for (const candidata of candidatas) {
+    const pagina = new PresentacionPage(page);
+    await pagina.abrirVista(candidata.modulo, candidata.opcion, 'portal');
+
+    if ((await pagina.tarjeta.count()) === 0) {
+      continue;
+    }
+
+    if (filtro !== 'cualquiera') {
+      const libre = await pagina.interes.isEnabled();
+      if (filtro === 'libre' && !libre) {
+        continue;
+      }
+      if (filtro === 'avisada' && libre) {
+        continue;
+      }
+    }
+
+    return { pagina, modulo: candidata.modulo, opcion: candidata.opcion };
+  }
+
+  return null;
 }

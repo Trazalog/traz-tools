@@ -207,10 +207,14 @@ flowchart TD
 
 ### Tarea 9 — Pruebas DocTest (derivados) + regresión
 
-- **Estado:** **escrita el 2026-12-04.** 13 pruebas en `ADM-UC-190.presentacion.spec.ts`,
-  `ADM-UC-191.interes.spec.ts` y `ADM-UC-192.contador-intereses.spec.ts`, con el page object
-  `PresentacionPage.ts`. `typecheck`, `validate-catalog` y `playwright --list` en verde; la corrida
-  de navegador sigue bloqueada por el sandbox de Windows (`spawn EPERM`), no por las pruebas.
+- **Estado:** **escrita el 2026-12-04 y revisada el 2026-12-08.** 13 pruebas en
+  `ADM-UC-190.presentacion.spec.ts`, `ADM-UC-191.interes.spec.ts` y
+  `ADM-UC-192.contador-intereses.spec.ts`, con el page object `PresentacionPage.ts`. La revisión del
+  2026-12-08 corrigió dos problemas: el aviso es para siempre (la segunda prueba tocaba un botón ya
+  apagado) y no todas las filas 💎 abren la tarjeta (`tool_mcp` responde "no disponible"). Ahora se
+  busca una opción libre y una ya avisada, y se prueban hasta 12 filas. `typecheck`,
+  `validate-catalog` y `playwright --list` en verde; la corrida de navegador sigue pendiente por
+  **falta de entorno** (sin VPN al 10.142.0.13, sin Apache, MI ni base local), no por las pruebas.
 - **Repositorio:** `traz-tools` (`doctest/`). Escribir el `derivados.test_e2e` de ADM-UC-190 a 192 y
   sus specs (`doctest/tests/e2e/specs/adm/`), los page objects que falten y los `data-testid` que aún no
   estén. La prueba de "dos toques a la vez" se documenta aparte (pedidos directos al recurso, no por
@@ -220,9 +224,12 @@ flowchart TD
 
 ### Tarea 10 — Cierre: revisar, mover el puntero y abrir los PR
 
-- **Estado:** **commits hechos el 2026-12-04** en las ramas `feature/req-012-visibilidad` de los dos
-  repos; **push y PR pendientes**: este entorno no tiene credenciales de GitHub
-  (`schannel: SEC_E_NO_CREDENTIALS`). Falta además correr DocTest fuera del sandbox.
+- **Estado:** **commits hechos el 2026-12-04; revisión y pruebas estáticas 2026-12-08** en las ramas
+  `feature/req-012-visibilidad` de los dos repos. **Push y PR pendientes**: este entorno no tiene
+  credenciales de GitHub (`schannel: SEC_E_NO_CREDENTIALS`). Falta además correr DocTest en un entorno
+  con VPN + Apache + MI + base. Las descripciones de los dos PR ya están escritas en
+  `doc/v3/administracion/REQ-012-PR.md`; la comparación con la maqueta y el detalle de las pruebas
+  corregidas están en `doc/v3/administracion/REQ-012-HANDOFF.md`.
 - **Qué hace:** secretos, `phpcs` PHP 5.6, `./mvnw clean install`, `validate:catalog`, última corrida
   DocTest, mover el puntero del submódulo y abrir los PR (módulo primero, después `traz-tools`) con
   enlace cruzado; completar la descripción con los resultados reales. Aviso para el despliegue: el

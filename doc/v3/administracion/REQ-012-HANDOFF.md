@@ -173,3 +173,80 @@ con el permiso correspondiente, hay que volver a correr los dos comandos.
    specs (ver la actualización de arriba).
 5. Correr `npm run doctest -- --entorno local` fuera del sandbox y publicar la corrida.
 6. Abrir los PR: primero el de `traz-comp-adm` y después el de `traz-tools` (con el puntero).
+   Las descripciones ya están escritas en `doc/v3/administracion/REQ-012-PR.md`.
+
+## Actualización 2026-12-08 · revisión de pantalla y pruebas endurecidas
+
+### Comparación con la maqueta (regla de Pablo)
+
+Se comparó `doc/v3/dnato/mockups/vista-esfumada.html` contra `views/presentacion.php` y
+`views/presentacion_pagina.php`, campo por campo: cabecera (nombre + "Incluido en el plan <ícono>
+<plan>"), tarjeta (ícono, nombre, "No está en tu plan X · está incluido en el plan Y", texto de
+presentación escapado), fondo de relleno (`00` y tabla inventada), botón "👍 Me interesa" y "Ver
+planes" para el administrador o cuando se abre desde el Portal.
+
+- **Única diferencia:** la primera tarjeta del fondo dice "Activos" y la maqueta dice "Procesos
+  activos". Es correcta: la decisión aprobada pide **un fondo genérico para todas las pantallas**.
+- La variante "plan vencido" muestra el cartel y el ícono del plan no gratuito de menor orden, como
+  pide CP-19.
+- Cuando se abre desde el menú de Tools, el servidor devuelve solo el fragmento (no el armazón), así
+  que el menú y la barra de Tools quedan intactos; abierto desde el Portal, la página trae su propio
+  armazón de "Mi empresa".
+
+### Corrección de las pruebas (Tarea 9)
+
+Al revisar las tres specs se encontraron dos problemas que hubieran hecho fallar la corrida:
+
+1. **El aviso es para siempre** (decisión aprobada): la primera prueba crea el interés y la segunda
+   volvía a tocar el mismo botón, que ya estaba apagado. Playwright no puede tocar un botón
+   deshabilitado, así que fallaba por espera, no por producto. Ahora la suite busca una opción
+   **sin aviso** para el alta y una **ya avisada** para la fecha; si no encuentra ninguna, se saltea
+   con un mensaje claro.
+2. **No todas las filas 💎 abren la tarjeta**: las opciones `tool_mcp` no tienen pantalla de
+   presentación y responden "no disponible". Las pruebas ahora prueban hasta 12 filas y se quedan con
+   la primera que muestra la tarjeta (helper `buscarVistaDeOtroPlan` en `PresentacionPage.ts`).
+
+La prueba de "ya está en el plan muestra Abrir" también recorre varias opciones activas hasta
+encontrar una que tenga pantalla, en vez de confiar en la primera fila.
+
+### Verificaciones corridas hoy (sin entorno de desarrollo)
+
+- `php -l` de controlador, modelo, vistas y `menu_helper.php`: **sin errores**.
+- XML de `ADMDataService.dbs`: **válido**.
+- `npm run typecheck`: **verde**.
+- Validador de catálogo con Node directo: **213 casos, 0 problemas**.
+- `npm run test:list`: **13 pruebas** de ADM-UC-190/191/192 listadas (348 en total).
+- `git diff --check`: sin problemas de espacios.
+- `phpcs` **no está instalado** en esta máquina: no se pudo correr. No se afirma que pase.
+
+### Por qué sigue sin correrse la suite completa
+
+Ya no es el sandbox: Playwright lista y `tsc` corre. Lo que falta es el **entorno**:
+
+- `application/config/database.php` apunta a `10.142.0.13` (PostgreSQL de desarrollo) y **no hay VPN
+  conectada**: el puerto 5432 y el 8280 no responden desde esta máquina.
+- No hay Apache levantado (`http://localhost/traz-tools` no responde) ni MI en `localhost:8290`, y
+  MySQL local no tiene la base de Tools.
+- El MI local con el CAR de REQ-012 quedó apagado; aunque se levante, sin VPN no llega a la base.
+
+Por eso la corrida de navegador queda pendiente en un entorno con la pila completa (VPN + Apache + MI
++ base), como ya decía el plan. No es una falla del requerimiento ni de las pruebas.
+
+### Comandos exactos para cerrar (Pablo)
+
+```bash
+# 1) Con VPN conectada, Apache y MI levantados, desde doctest/
+npm run doctest -- --entorno local
+
+# 2) Push de las dos ramas (hoy este entorno no tiene credenciales de GitHub)
+git push origin feature/req-012-visibilidad
+cd application/modules/traz-comp-adm
+git push origin feature/req-012-visibilidad
+
+# 3) PRs: primero el del módulo, después el de traz-tools.
+#    Descripciones listas en doc/v3/administracion/REQ-012-PR.md
+```
+
+Después de unir el PR del módulo hay que mover el puntero al commit de `develop` del módulo (los
+comandos están al pie de `REQ-012-PR.md`).
+
