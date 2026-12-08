@@ -138,7 +138,7 @@
 body.agp-obligatoria { overflow: hidden; }
 body.agp-obligatoria #agp-panel { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%);
     width: min(720px, 94vw) !important; height: auto; max-height: 90vh; border-radius: 12px;
-    box-shadow: 0 24px 70px rgba(0,0,0,.4); }
+    min-height: min(440px, 90vh); box-shadow: 0 24px 70px rgba(0,0,0,.4); }
 body.agp-obligatoria #agp-aviso, body.agp-obligatoria #agp-aviso-coach,
 body.agp-obligatoria #agp-conversacion, body.agp-obligatoria #agp-avisos { display: none !important; }
 body.agp-obligatoria #agp-kuntur-caja { flex: 1 1 auto; overflow-y: auto; border: 0; }
@@ -153,7 +153,8 @@ body.agp-obligatoria #agp-kuntur { padding: 4px 22px 18px; }
                     color: #fff; font-size: 1.05em; font-weight: 600; cursor: pointer; }
 .agp-hola-empezar:hover { background: #357ca5; }
 .agp-hola-empezar[disabled] { opacity: .6; cursor: default; }
-body.agp-obligatoria.agp-presentando #agp-config { display: none !important; }
+body.agp-obligatoria.agp-presentando #agp-config, body.agp-presentando .agp-obligatoria-tit { display: none !important; }
+.agp-hola ~ .agp-obligatoria-tit { display: none !important; } /* el saludo ya lo dice */
 body.agp-obligatoria #agp-panel .agp-cerrar, body.agp-obligatoria #agp-panel .agp-agrandar,
 body.agp-obligatoria #agp-panel .agp-borde, body.agp-obligatoria #agp-pestanias,
 body.agp-obligatoria #agp-form, body.agp-obligatoria #agp-boton, body.agp-obligatoria #agp-globito,
@@ -693,6 +694,10 @@ body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !importa
         $('body').addClass('agp-obligatoria');
         if (!$('#agp-bloqueo').length) { $('<div id="agp-bloqueo"></div>').insertBefore($panel); }
         abrir(); elegir(k.clave);
+        if (!$('#agp-kuntur .agp-obligatoria-tit').length) {
+            $('#agp-kuntur').prepend('<div class="agp-obligatoria-tit">🦅 Estoy conociendo cómo trabaja tu empresa. ' +
+                'Cuando terminemos, <strong>Tools queda libre</strong>.</div>');
+        }
         if ($('#agp-kuntur .agp-hola').length) { return; }
         var hola = NOMBRE_USUARIO ? '¡Hola, ' + escapar(NOMBRE_USUARIO) + '!' : '¡Hola!';
         if (r && r.en_curso) {
