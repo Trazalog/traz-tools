@@ -582,7 +582,7 @@ def _limpiar_pregunta(d: dict, del_sistema: bool) -> dict:
 
 
 _COLS_PREGUNTA = ("clave, orden, texto, para_que, tipo, opciones, obligatoria, maximo, texto_libre, "
-                  "del_sistema, activa, editado_por, to_char(fec_mod, 'YYYY-MM-DD HH24:MI') AS fec_mod")
+                  "del_sistema, activa, editado_por, fec_mod")
 
 
 async def preguntas(con: psycopg.AsyncConnection) -> list[dict]:
