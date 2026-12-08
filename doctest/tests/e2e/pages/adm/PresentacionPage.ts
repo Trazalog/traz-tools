@@ -133,16 +133,17 @@ export type VistaDeOtroPlan = {
 
 /**
  * Busca una fila 💎 de Funcionalidades del Portal cuya vista de presentación
- * muestre la tarjeta. No todas las filas sirven: las opciones `tool_mcp` no
- * tienen pantalla de presentación y responden "no disponible". Se prueban hasta
- * `maximo` filas y se devuelve la primera que cumple el filtro:
+ * muestre la tarjeta. No todas las filas sirven: las opciones `tool_mcp` y las
+ * que no tienen plan ni pantalla responden "no disponible". Se prueban las filas
+ * con pedidos livianos (sin abrir el navegador en cada una) y se devuelve la
+ * primera que cumple el filtro:
  *   - `libre`: el botón "Me interesa" todavía se puede tocar.
  *   - `avisada`: la persona ya avisó (botón apagado y fecha visible).
  */
 export async function buscarVistaDeOtroPlan(
   page: Page,
   filtro: 'cualquiera' | 'libre' | 'avisada' = 'cualquiera',
-  maximo = 12,
+  maximo = 200,
 ): Promise<VistaDeOtroPlan | null> {
   await page.goto(urlPortal('/funcionalidades'));
   const filas = page.locator('tbody[data-grupo="otros"] tr[data-href]');
@@ -153,28 +154,41 @@ export async function buscarVistaDeOtroPlan(
     const fila = filas.nth(i);
     const modulo = (await fila.getAttribute('data-modulo')) ?? '';
     const opcion = (await fila.getAttribute('data-opcion')) ?? '';
-    if (modulo !== '' && opcion !== '') {
-      candidatas.push({ modulo, opcion });
-    }
-  }
-
-  for (const candidata of candidatas) {
-    const pagina = new PresentacionPage(page);
-    await pagina.abrirVista(candidata.modulo, candidata.opcion, 'portal');
-
-    if ((await pagina.tarjeta.count()) === 0) {
+    if (modulo === '' || opcion === '') {
       continue;
     }
 
-    if (filtro !== 'cualquiera') {
-      const libre = await pagina.interes.isEnabled();
-      if (filtro === 'libre' && !libre) {
-        continue;
-      }
-      if (filtro === 'avisada' && libre) {
-        continue;
-      }
+    // La fila del Portal muestra el plan que incluye la funcionalidad. Si está
+    // vacío, la opción no está en ningún plan y la vista de presentación no
+    // puede dibujar la tarjeta: no vale la pena pedirla.
+    const insignia = fila.locator(`[data-testid="adm-func-plan-${modulo}-${opcion}"]`);
+    const plan = (await insignia.count()) > 0 ? (await insignia.innerText()).trim() : '';
+    if (plan === '') {
+      continue;
     }
+
+    candidatas.push({ modulo, opcion });
+  }
+
+  for (const candidata of candidatas) {
+    // Pedido liviano: el HTML dice si la tarjeta se dibuja y si el botón está apagado.
+    const respuesta = await page.request.get(urlPresentacion(candidata.modulo, candidata.opcion, 'portal'));
+    const html = await respuesta.text();
+    if (!html.includes('adm-presentacion-tarjeta')) {
+      continue;
+    }
+
+    // Solo el atributo del botón (el CSS de la vista también contiene "disabled").
+    const botonApagado = /data-testid="adm-presentacion-interes"[^>]*\sdisabled\b/.test(html);
+    if (filtro === 'libre' && botonApagado) {
+      continue;
+    }
+    if (filtro === 'avisada' && !botonApagado) {
+      continue;
+    }
+
+    const pagina = new PresentacionPage(page);
+    await pagina.abrirVista(candidata.modulo, candidata.opcion, 'portal');
 
     return { pagina, modulo: candidata.modulo, opcion: candidata.opcion };
   }
