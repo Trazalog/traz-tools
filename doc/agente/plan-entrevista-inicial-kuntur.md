@@ -182,6 +182,6 @@ flowchart LR
 | 3 | `obligatoria` en el motor y el bloqueo en el panel | ✅ |
 | 4 | Pantalla «Entrevista inicial» en la consola de Trazalog (Dnato, PHP 5.6) | ✅ |
 | 5 | Prueba contra el motor de punta a punta (empresa nueva bloqueada, la 191 no, curador edita y suma, la entrevista la usa, «algo más» anotado) | ✅ |
-| 6 | Prueba en el navegador haciendo de PM | ⏳ necesita que el PM inicie sesión (ver el informe del chat) |
+| 6 | Prueba en el navegador haciendo de PM (F70–F74) | ✅ 2026-12-08 |
 | 7 | Bloque C del guion y de la planilla reescritos (F70–F74) | ✅ |
 | 8 | D-107, ADR-018 y resumen del proyecto (CONTEXT-PACK) | ✅ |
