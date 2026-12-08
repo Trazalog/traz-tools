@@ -232,21 +232,27 @@ Ya no es el sandbox: Playwright lista y `tsc` corre. Lo que falta es el **entorn
 Por eso la corrida de navegador queda pendiente en un entorno con la pila completa (VPN + Apache + MI
 + base), como ya decía el plan. No es una falla del requerimiento ni de las pruebas.
 
-### Comandos exactos para cerrar (Pablo)
+### Lo único que queda (Pablo)
 
 ```bash
-# 1) Con VPN conectada, Apache y MI levantados, desde doctest/
+# Con VPN conectada, Apache y MI levantados, desde doctest/
 npm run doctest -- --entorno local
-
-# 2) Push de las dos ramas (hoy este entorno no tiene credenciales de GitHub)
-git push origin feature/req-012-visibilidad
-cd application/modules/traz-comp-adm
-git push origin feature/req-012-visibilidad
-
-# 3) PRs: primero el del módulo, después el de traz-tools.
-#    Descripciones listas en doc/v3/administracion/REQ-012-PR.md
 ```
 
-Después de unir el PR del módulo hay que mover el puntero al commit de `develop` del módulo (los
-comandos están al pie de `REQ-012-PR.md`).
+Si la corrida queda en verde, se pasan los dos PR de borrador a revisión. Después de unir el PR del
+módulo hay que mover el puntero al commit de `develop` del módulo (los comandos están al pie de
+`REQ-012-PR.md`).
+
+### Cerrado el 2026-12-08: push y PRs
+
+Se pudo autenticar con la credencial de GitHub que ya estaba guardada en Windows (el problema no era
+la falta de credenciales, sino el backend TLS del git bajo el sandbox; se resolvió usando el backend
+OpenSSL). Resultado:
+
+- Ramas `feature/req-012-visibilidad` subidas en los **dos** repos.
+- **PR del módulo:** https://github.com/Trazalog/traz-comp-adm/pull/14 (borrador).
+- **PR de Tools:** https://github.com/Trazalog/traz-tools/pull/706 (borrador).
+- Los dos quedan **en borrador a propósito**: falta correr DocTest en un entorno con la pila completa
+  antes de pasarlos a revisión. Cuando el PR del módulo se una, hay que mover el puntero al commit de
+  `develop` del módulo (ver `REQ-012-PR.md`).
 

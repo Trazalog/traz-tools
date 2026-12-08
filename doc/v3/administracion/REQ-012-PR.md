@@ -4,6 +4,11 @@
 > actualiza el puntero en `traz-tools` al commit de `develop` del módulo y se abre el segundo PR.
 > Hoy el puntero apunta a `80a76c5` (el commit de la rama del módulo), que es correcto hasta que se
 > una el PR; después hay que moverlo al commit de `develop` que lo contenga.
+>
+> **Estado 2026-12-08:** los dos PR ya están **abiertos en borrador**, con estas descripciones:
+> [traz-comp-adm#14](https://github.com/Trazalog/traz-comp-adm/pull/14) y
+> [traz-tools#706](https://github.com/Trazalog/traz-tools/pull/706). Quedan en borrador hasta correr
+> DocTest en un entorno con la pila completa y pasarlos a revisión.
 
 ---
 

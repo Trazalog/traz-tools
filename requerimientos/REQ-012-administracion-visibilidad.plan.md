@@ -224,12 +224,12 @@ flowchart TD
 
 ### Tarea 10 — Cierre: revisar, mover el puntero y abrir los PR
 
-- **Estado:** **commits hechos el 2026-12-04; revisión y pruebas estáticas 2026-12-08** en las ramas
-  `feature/req-012-visibilidad` de los dos repos. **Push y PR pendientes**: este entorno no tiene
-  credenciales de GitHub (`schannel: SEC_E_NO_CREDENTIALS`). Falta además correr DocTest en un entorno
-  con VPN + Apache + MI + base. Las descripciones de los dos PR ya están escritas en
-  `doc/v3/administracion/REQ-012-PR.md`; la comparación con la maqueta y el detalle de las pruebas
-  corregidas están en `doc/v3/administracion/REQ-012-HANDOFF.md`.
+- **Estado:** **commits y PRs hechos.** Ramas `feature/req-012-visibilidad` subidas en los dos repos el
+  2026-12-08, con los PR abiertos **en borrador**: [traz-tools#706](https://github.com/Trazalog/traz-tools/pull/706)
+  y [traz-comp-adm#14](https://github.com/Trazalog/traz-comp-adm/pull/14). Las descripciones están
+  escritas en `doc/v3/administracion/REQ-012-PR.md`; la comparación con la maqueta y el detalle de las
+  pruebas corregidas están en `doc/v3/administracion/REQ-012-HANDOFF.md`. **Falta la corrida de
+  DocTest** en un entorno con VPN + Apache + MI + base para pasarlos a revisión.
 - **Qué hace:** secretos, `phpcs` PHP 5.6, `./mvnw clean install`, `validate:catalog`, última corrida
   DocTest, mover el puntero del submódulo y abrir los PR (módulo primero, después `traz-tools`) con
   enlace cruzado; completar la descripción con los resultados reales. Aviso para el despliegue: el
