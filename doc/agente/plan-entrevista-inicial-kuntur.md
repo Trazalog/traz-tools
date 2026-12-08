@@ -147,7 +147,7 @@ flowchart LR
 | Al desplegar, los administradores actuales quedan bloqueados | Solo se bloquea desde `AGENTE_ENTREVISTA_OBLIGATORIA_DESDE`, que por defecto está apagada (`0`) |
 | El motor caído deja a alguien sin entrar | Si el panel no recibe respuesta, no bloquea |
 | Una entrevista a medias cuando Trazalog edita una pregunta | Cada entrevista guarda la foto de las preguntas con que empezó |
-| Una empresa recién creada no puede guardar lo de «algo más» porque no tiene su partición de memoria | El perfil se guarda igual: «algo más» queda en las respuestas, que también van como contexto. El hueco de fondo está anotado como H-70 |
+| Una empresa recién creada no podía guardar lo de «algo más» porque no tenía su partición de memoria (H-70) | Migración 040: la partición se crea sola al anotar, solo para la empresa del contexto |
 
 ## 6. Lo que respondió el PM (2026-12-08)
 

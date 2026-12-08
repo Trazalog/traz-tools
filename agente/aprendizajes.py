@@ -117,6 +117,9 @@ async def anotar(con: psycopg.AsyncConnection, llm, *, empr_id: int, agente: str
         vector = None
 
     async with con.cursor() as cur:
+        # Una empresa nueva todavía no tiene su lugar en la memoria (H-70): se
+        # crea acá, solo para la empresa del contexto.
+        await cur.execute("SELECT agente.asegurar_particion_actual()")
         if viejo is None:
             # Lo mismo dicho dos veces no se anota dos veces.
             if vector is not None:

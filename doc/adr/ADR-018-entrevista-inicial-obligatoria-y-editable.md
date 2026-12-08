@@ -45,4 +45,4 @@
 - ✅ Trazalog puede mejorar las preguntas sin tocar código ni desplegar.
 - ⚠️ Es un bloqueo de pantalla, no de seguridad: quien manipule la página puede saltearlo.
 - ⚠️ La IA decide cómo usar cada respuesta: puede pasar algo por alto. Por eso la tarjeta del plan dice qué tuvo en cuenta (ADR-017).
-- ⚠️ Una empresa recién creada no tiene su partición de memoria hasta que alguien la crea (H-70). Hasta entonces, lo de «algo más» no se anota como aprendizaje, aunque sí queda en las respuestas, que también van como contexto.
+- ✅ Una empresa recién creada no tenía su lugar en la memoria (H-70). Desde la migración 040 se crea solo la primera vez que se anota algo, y solo para la empresa del contexto.

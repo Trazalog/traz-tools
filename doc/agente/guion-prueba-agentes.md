@@ -294,7 +294,6 @@ No hace falta anotarlo de nuevo, pero sí decir si es importante. El detalle est
 - 🔁 🆕 Faustino a veces ordena la misma idea en varias frases: descartá las repetidas con **No va** (H-27).
 - 🐢 Los agentes tardan entre 10 segundos y 2 minutos y medio (H-5).
 - 🏢 🆕 **Lo que no se puede probar con estos datos:** que a una empresa que ya existía y no hizo la entrevista, Kuntur se la proponga sin bloquear. Minera Los Andes ya tiene su perfil. Es el comportamiento de rondas anteriores: el panel se abre solo una vez por sesión en la pestaña Kuntur.
-- 🧱 🆕 **Una empresa recién creada no puede guardar lo aprendido** hasta que alguien le crea su lugar en la base de agentes (la «partición» de su memoria). En la prueba lo hace la preparación; en producción hoy es un paso manual (H-70, a decidir).
 - 🤔 🆕 El modelo decide qué es «algo de cómo opera la empresa»: puede anotar de más (se desecha) o de menos. Si ves que no anotó algo que contaste, anotalo en la planilla.
 - 🔤 Ya casi no se escapan palabras técnicas (H-6): si ves una, anotala.
 - 🌐 La búsqueda en internet está apagada en la prueba local.

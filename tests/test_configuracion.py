@@ -344,7 +344,8 @@ async def test_las_preguntas_por_defecto_estan_en_la_base(con):
 
 async def test_se_guardan_todas_las_respuestas_y_algo_mas_se_anota(con, con_admin):
     async with con_admin.cursor() as cur:
-        await cur.execute("SELECT agente.crear_particion_empresa(%s)", (EMPRESA,))
+        # Empresa nueva de verdad: sin su lugar en la memoria (H-70). Se crea solo al anotar.
+        await cur.execute("DROP TABLE IF EXISTS agente.memoria_e%s" % EMPRESA)
         await cur.execute("DELETE FROM agente.candidato WHERE evidencia->>'empr_id' = %s", (str(EMPRESA),))
         await cur.execute("DELETE FROM agente.memoria WHERE empr_id = %s", (EMPRESA,))
     await con_admin.commit()
@@ -463,4 +464,21 @@ async def test_el_servicio_no_puede_editar_las_preguntas(con):
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         async with con.cursor() as cur:
             await cur.execute("UPDATE agente.entrevista_pregunta SET texto = 'x' WHERE clave = 'turnos'")
+    await con.rollback()
+
+
+async def test_el_servicio_solo_crea_la_memoria_de_la_empresa_del_contexto(con):
+    """H-70: asegurar_particion_actual() no recibe empresa: usa la del contexto."""
+    import psycopg
+    await rag.fijar_empresa(con, EMPRESA)
+    async with con.cursor() as cur:
+        await cur.execute("SELECT agente.asegurar_particion_actual() AS r")
+        assert "memoria_e%s" % EMPRESA in (await cur.fetchone())["r"]
+        await cur.execute("RESET agente.empr_id")
+        with pytest.raises(psycopg.errors.RaiseException, match="Sin empresa"):
+            await cur.execute("SELECT agente.asegurar_particion_actual()")
+    await con.rollback()
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        async with con.cursor() as cur:
+            await cur.execute("SELECT agente.crear_particion_empresa(%s)", (EMPRESA + 7,))
     await con.rollback()
