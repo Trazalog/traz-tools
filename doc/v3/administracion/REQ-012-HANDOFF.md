@@ -291,3 +291,11 @@ También se endureció `buscarVistaDeOtroPlan()`: filtra por la insignia de plan
 | MAN (5 + 3 inestables) | Módulo en desarrollo (decisión del PM) | Se excluyen del alcance |
 | DNATO-UC-008 (2, otro-punto) | No llega el correo de "restablecer contraseña" | Entorno de correo; sin cambio de código |
 | TAR bandeja (CP-018-02 + 4 otro-punto) | Tareas que no llegan a la bandeja (HIP-TAR conocidos) | TAR en desarrollo; pendiente de decisión |
+
+## Mergeado en `develop` — 2026-12-08
+
+- **PR del módulo** [traz-comp-adm#14](https://github.com/Trazalog/traz-comp-adm/pull/14) mergeado: commit `bc42762`.
+- **PR de Tools** [traz-tools#706](https://github.com/Trazalog/traz-tools/pull/706) mergeado tras resolver un conflicto en `STATE.md` (se conservaron las filas de REQ-012 y REQ-019): commit `8e1700b`.
+- **Puntero del submódulo** movido a `bc42762` (`1cb34819`).
+- **Decisión del PM:** REQ-012 pasa a "Hecho" pero **no se despliega en DEMO todavía** (2026-12-08). El despliegue y la corrida `regresion --entorno demo` quedan para cuando el PM lo indique.
+- Único rojo que queda: DNATO-UC-008 (correo). El relay local (sendmail → Gmail → mail.tm) se verificó de punta a punta y entrega bien; el problema está en cómo la app arma el mensaje (el sendmail log histórico dice "Message is missing recipient's address").
