@@ -153,6 +153,25 @@ def test_modo_mi_el_modelo_no_ve_las_escrituras_del_plan():
     assert not ofrecidas & set(_ESCRITURAS_PLAN_DEV)
 
 
+@pytest.mark.asyncio
+@respx.mock
+async def test_modo_mi_las_altas_de_configuracion_van_por_post():
+    """H-4: en la prueba local Kuntur decia que no podia dar de alta depositos,
+    establecimientos ni valores. Ahora se ofrecen al modelo (que solo las
+    propone: las ejecuta cargas.confirmar al tocar Cargar) y viajan por POST."""
+    import json
+    from agente.mcp_client import _ALTAS_CONFIG_DEV, _TOOLS_DEV
+    ofrecidas = {t["function"]["name"] for t in _TOOLS_DEV}
+    assert set(_ALTAS_CONFIG_DEV) <= ofrecidas
+    cfg = _cfg(AGENTE_MCP_MODO="mi", AGENTE_MCP_URL="http://mi/tools/mcp/mcp")
+    alta = respx.post("http://mi/tools/mcp/mcp/alm/deposito").mock(
+        return_value=httpx.Response(200, json={"respuesta": {"depo_id": "12"}}))
+    async with ClienteMCP(cfg, "Bearer asercion") as mcp:
+        r = await mcp.llamar("alm_alta_deposito", {"nombre": "Rampa Norte", "esta_id": "3", "empr_id": 9})
+    assert r == {"respuesta": {"depo_id": "12"}}
+    assert json.loads(alta.calls[0].request.content) == {"nombre": "Rampa Norte", "esta_id": "3"}
+
+
 def test_modo_mi_los_kpi_de_mantenimiento_piden_el_periodo():
     """Sin fec_inicio y fec_fin la fachada no responde: el modelo tiene que saberlo."""
     from agente.mcp_client import _TOOLS_DEV

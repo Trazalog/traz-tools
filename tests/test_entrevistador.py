@@ -390,3 +390,30 @@ def test_la_charla_informa_cuantas_preguntas_suele_tener():
     import inspect
     fuente = inspect.getsource(ent.iniciar) + inspect.getsource(ent.responder)
     assert fuente.count('"sugeridos": INTERCAMBIOS_SUGERIDOS') == 2
+
+
+@pytest.mark.asyncio
+async def test_una_pregunta_sin_respuesta_sube_su_tema(con_admin):
+    """H-19 (decisión del PM, 2026-12-03): el orden sube con lo que no se supo contestar.
+
+    Corre como administrador: en producción lo corre el curador, que lee las
+    consultas de todas las empresas.
+    """
+    from agente import agenda
+    con = con_admin
+    pregunta = "TEST H-19 ¿qué falla antes que el manto en la chancadora?"
+    async with con.cursor() as cur:
+        await cur.execute(
+            "INSERT INTO agente.interaccion (empr_id, pregunta, respuesta, agente) "
+            "VALUES (191, %s, 'No tengo registrado qué falla antes.', 'quirqui')", (pregunta,))
+    try:
+        huecos = await agenda.recalcular(con)
+        por_nombre = {t.nombre: t for t in await ent.agenda(con, limite=100)}
+        chancadoras = por_nombre["Chancadoras"]
+        assert huecos.get(chancadoras.tema_id, 0) >= 1
+        assert chancadoras.origen_prioridad["huecos"] > 0
+    finally:
+        async with con.cursor() as cur:
+            await cur.execute("DELETE FROM agente.interaccion WHERE pregunta = %s", (pregunta,))
+        await con.commit()
+        await ent.recalcular_prioridades(con, {})

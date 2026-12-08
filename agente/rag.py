@@ -135,8 +135,11 @@ async def buscar_conocimiento(
 
 async def buscar_memoria(
     con: psycopg.AsyncConnection, cfg: Config, empr_id: int, embedding: list[float],
+    *, excluir: list[int] | None = None,
 ) -> list[Fragmento]:
-    """Memoria privada de ESTA empresa.
+    """Memoria privada de ESTA empresa: solo lo vigente (lo desechado es evidencia, D-106).
+
+    `excluir`: ids que ya van enteros en el contexto (los aprendizajes vigentes).
 
     El WHERE por empr_id es redundante con RLS a proposito: si alguien
     desactivara la policy, el filtro explicito sigue estando. Dos barreras.
@@ -147,13 +150,15 @@ async def buscar_memoria(
         FROM agente.memoria
         WHERE empr_id = %(empr_id)s
           AND embedding IS NOT NULL
+          AND estado = 'vigente'
+          AND NOT (memoria_id = ANY(%(excluir)s::bigint[]))
         ORDER BY embedding <=> %(emb)s::vector
         LIMIT %(k)s
     """
     async with con.cursor() as cur:
         await cur.execute(sql, {
             "emb": _a_vector(embedding), "empr_id": empr_id,
-            "k": cfg.rag_top_k_memoria,
+            "k": cfg.rag_top_k_memoria, "excluir": list(excluir or []),
         })
         filas = await cur.fetchall()
 
@@ -225,7 +230,9 @@ def armar_contexto(fragmentos: list[Fragmento]) -> str:
                     {"man": "área: mantenimiento", "alm": "área: almacenes"}.get(modulo, modulo)
                 )
             if conf is not None:
-                etiquetas.append(f"confianza: {conf:.2f}")
+                # En palabras: con el número, Quirqui le decía al operario «confianza 0.90»
+                # (prueba en navegador 2026-12-04, F57).
+                etiquetas.append("confianza " + ("alta" if conf >= 0.8 else "media" if conf >= 0.6 else "baja"))
             if f.metadata.get("tipo_equipo"):
                 etiquetas.append(f"equipo: {f.metadata['tipo_equipo']}")
             if f.metadata.get("vertical") in _NOMBRE_VERTICAL:

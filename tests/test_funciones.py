@@ -57,8 +57,17 @@ def test_filas_sin_importar_los_nombres():
 
 def test_empresa_vacia_recomienda_lo_basico_en_orden():
     c = funciones.candidatas(_datos())
-    assert [x.clave for x in c] == ["funcion:metas", "funcion:depositos", "funcion:panol"]
+    assert [x.clave for x in c] == ["funcion:depositos", "funcion:metas", "funcion:panol"], \
+        "los depósitos van primero: son la base del stock (F18)"
     assert all(x.tipo == "funcion_sin_usar" for x in c)
+
+
+def test_los_depositos_insisten_y_lo_demas_no():
+    c = {x.clave: x for x in funciones.candidatas(_datos())}
+    assert c["funcion:depositos"].accion["insiste"] is True
+    assert "Cargar uno ahora" in c["funcion:depositos"].accion["texto"], "explica cómo cargarlo"
+    assert "no crea un depósito solo" in c["funcion:depositos"].accion["texto"]
+    assert c["funcion:metas"].accion["insiste"] is False
 
 
 def test_cada_cifra_sale_de_contar_lo_que_devolvio_una_tool():
@@ -135,8 +144,8 @@ async def test_kuntur_recomienda_hasta_tres_sin_usar_el_modelo(con, monkeypatch,
     _parchar(monkeypatch, llm, mcp)
     props = await Orquestador(Config()).recomendar_funciones(con, _consulta("admin-a"))
     assert [p["titulo"] for p in props] == [
-        "Ponerle metas a tus indicadores", "Armar planes de mantenimiento preventivo",
-        "Usar el punto de pedido para reponer a tiempo"]
+        "Cargar tus depósitos", "Ponerle metas a tus indicadores",
+        "Armar planes de mantenimiento preventivo"]
     assert llm.llamadas_chat == [] and llm.textos_vectorizados == []
     assert {ll.tool for ll in mcp.llamadas} == set(VACIO)
 
@@ -157,7 +166,8 @@ async def test_tool_caida_no_inventa_recomendaciones(con, monkeypatch, llm_falso
 
 
 async def test_no_me_interesa_vale_para_toda_la_empresa_y_no_para_otra(con, monkeypatch, llm_falso):
-    _parchar(monkeypatch, llm_falso([]), MCPFalso(salidas=_datos()))
+    _parchar(monkeypatch, llm_falso([]), MCPFalso(salidas=_datos(
+        alm_get_depositos={"depositos": {"deposito": [{"x": 1}]}})))
     orq = Orquestador(replace(Config(), funciones_max=1))
 
     primera = await orq.recomendar_funciones(con, _consulta("admin-1", SILENCIO))
@@ -169,7 +179,8 @@ async def test_no_me_interesa_vale_para_toda_la_empresa_y_no_para_otra(con, monk
     await con.commit()
 
     otro_admin = await orq.recomendar_funciones(con, _consulta("admin-2", SILENCIO))
-    assert otro_admin[0]["titulo"] == "Cargar tus depósitos", "lo descartado no se le muestra a otro admin"
+    assert otro_admin[0]["titulo"] == "Llevar el pañol de herramientas en Tools", \
+        "lo descartado no se le muestra a otro admin"
     otra_empresa = await orq.recomendar_funciones(con, _consulta("admin-1", SILENCIO_OTRA))
     assert otra_empresa[0]["titulo"] == "Ponerle metas a tus indicadores", "otra empresa no se entera"
 
@@ -216,4 +227,27 @@ async def test_solo_el_administrador_y_solo_las_de_su_empresa(con, monkeypatch, 
 
         ok = await api.post("/kuntur/funciones/respuesta",
                             json={"propuesta_id": pid, "estado": "aceptada"}, headers=admin)
-        assert ok.status_code == 200 and ok.json()["accion"]["funcion"] == "metas"
+        assert ok.status_code == 200 and ok.json()["accion"]["funcion"] == "depositos"
+
+
+async def test_mas_tarde_en_los_depositos_vuelve_al_dia_siguiente(con, monkeypatch, llm_falso):
+    """F18: los depósitos no se callan 30 días como lo demás, sino hasta el día siguiente."""
+    _parchar(monkeypatch, llm_falso([]), MCPFalso(salidas=_datos()))
+    orq = Orquestador(replace(Config(), funciones_max=1))
+    primera = await orq.recomendar_funciones(con, _consulta("admin-dep", SILENCIO))
+    assert primera[0]["titulo"] == "Cargar tus depósitos"
+
+    async def descartar_hace(horas):
+        await rag.fijar_empresa(con, SILENCIO)
+        async with con.cursor() as cur:
+            await cur.execute("UPDATE agente.propuesta SET estado = 'descartada', "
+                              "fec_respuesta = now() - make_interval(hours => %s) "
+                              "WHERE empr_id = %s AND clave = 'funcion:depositos'", (horas, SILENCIO))
+        await con.commit()
+
+    await descartar_hace(2)
+    hoy = await orq.recomendar_funciones(con, _consulta("admin-dep", SILENCIO))
+    assert hoy[0]["titulo"] != "Cargar tus depósitos", "«Más tarde» la calla por hoy"
+    await descartar_hace(25)
+    manana = await orq.recomendar_funciones(con, _consulta("admin-dep", SILENCIO))
+    assert manana[0]["titulo"] == "Cargar tus depósitos", "al día siguiente vuelve"

@@ -67,6 +67,7 @@ Los scripts se aplican **en orden numérico** y todos son idempotentes: correrlo
 | 034 | `034-taxonomia-verticales.sql` | Temas de Faustino por industria: marca chancado y molienda como minería y suma temas de oil & gas y electricidad (decisión 23 de `doc/agente/decisiones.md`) |
 | 035 | `035-textos-pm.sql` | Gate 2 (AGENTE-M-07): personalidad de los tres sin «de vos» fijo y agenda de Faustino de la tabla del PM, 42 temas por industria (decisiones 40–43 de `doc/agente/decisiones.md`) |
 | 036 | `036-temas-seguridad.sql` | Vuelven «Gas sulfhídrico y atmósferas explosivas» (oil & gas) y «Trabajo con tensión y arco eléctrico» (electricidad), pedido del PM del 2026-11-25 (decisión 44) |
+| 037 | `037-consola-trazalog.sql` | Faustino y la curaduría en la consola de Trazalog (plan aprobado el 2026-12-02): orden a mano de los temas (`prioridad_manual`), `agente.documento` con sus piezas en la cola de candidatos, quién aprobó cada hecho, y lectura del feedback de todas las empresas **solo** para `agente_curador` |
 | 027 | `027-tools-alta-configuracion.sql` | Las tres primeras herramientas reales de configuración para Kuntur: `core_alta_establecimiento`, `alm_alta_deposito`, `core_alta_valor` (recursos de `toolsMCPAPI` sobre los servicios de datos de las pantallas) |
 
 Aplicación completa, desde el directorio del repo:

@@ -233,3 +233,36 @@ async def test_un_empleado_no_confirma_cargas(con):
             r = await api.post(ruta, json={"carga_id": carga},
                                headers={"Authorization": _jwt(empr_id=EMPRESA, role="4")})
             assert r.status_code == 404, ruta
+
+
+async def test_si_el_reintento_pasa_la_tarjeta_de_carga_vuelve(con, monkeypatch, llm_falso):
+    """Prueba en navegador 2026-12-03 (F40): la primera respuesta tenía una cifra sin
+    fuente; el reintento pasó, pero la tarjeta del depósito no se mostraba."""
+    mcp = MCPFalso(tools=[_definicion()])
+    llm = llm_falso([respuesta_tool(TOOL, json.dumps(ARGS)),
+                     respuesta_texto("Te armé la carga del establecimiento 987654."),
+                     respuesta_texto("Te armé la carga: revisala y tocá «Cargar».")])
+    res = await _consultar(con, monkeypatch, llm, mcp)
+    assert any(c.get("control") == "reintento" for c in res.controles)
+    assert len(res.propuestas_carga) == 1
+    assert "quedan en pie" in llm.llamadas_chat[-1]["mensajes"][-1]["content"]
+
+
+def test_el_modelo_sabe_si_la_carga_es_real_o_simulada():
+    """Prueba en navegador 2026-12-04 (F40): del alta real de un depósito dijo «es simulado»."""
+    from agente import simulados
+    real = cargas.Propuesta("c-1", "alm_alta_deposito", "Alta de un depósito", {"nombre": "Rampa Norte"})
+    assert real.para_el_modelo()["simulado"] is False
+    assert "No digas que es simulado" in real.para_el_modelo()["nota"]
+    sim = cargas.Propuesta("c-2", next(iter(simulados.SERVICIOS)), "Alta simulada", {"descripcion": "X"})
+    assert sim.para_el_modelo()["simulado"] is True
+
+
+def test_los_valores_por_fila_se_leen_como_una_persona():
+    """Prueba en navegador 2026-12-04 (F41): «tipo ← {'2': 'EPP', '3': 'EPP', ...}»."""
+    p = cargas.Propuesta("c-3", "kuntur_carga_masiva", "Carga masiva", {
+        "mapeo": {"codigo": "Cod. interno", "unidad_medida": "Unid."},
+        "valores_por_fila": {"tipo": {"2": "EPP", "3": "EPP", "4": "EPP", "5": "Insumo", "6": "Insumo"}}})
+    datos = p.tarjeta()["datos"]
+    assert datos["valores por fila"] == "tipo: EPP en las filas 2, 3 y 4; Insumo en las filas 5 y 6"
+    assert datos["mapeo"] == "código ← Cod. interno, unidad medida ← Unid."

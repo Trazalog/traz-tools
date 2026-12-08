@@ -260,3 +260,86 @@ async def test_si_la_reescribe_sin_la_cifra_se_muestra_la_nueva(con, monkeypatch
     assert res.respuesta == "Tenés órdenes vencidas: revisalas en la pantalla de órdenes."
     assert any(c.get("control") == "reintento" for c in res.controles)
     assert len(llm.llamadas_chat) == 2
+
+
+def test_un_identificador_no_sirve_de_fuente_para_una_cifra():
+    """H-30 (2026-12-03): un «0f5a…» dentro de un plan_id hacía pasar un «0» inventado."""
+    import json
+    from agente import guardian
+    datos = json.dumps({"plan_propuesto": "b10407ea-5d81-448d-9f8e-0f5a39f85484"})
+    v = guardian.revisar("El indicador tiene que bajar a 0.", tools=[("kuntur_proponer_plan", datos)])
+    assert v.bloquear
+
+
+def test_contar_los_items_de_la_lista_que_se_muestra_no_es_inventar():
+    """H-2 (decisión del PM, 2026-12-03): «estos 4 campos» y la lista de los 4."""
+    from agente import guardian
+    r = ("Para dar de alta un artículo completá estos 4 campos obligatorios:\n"
+         "- Código\n- Descripción\n- Tipo\n- Unidad de medida\n")
+    assert not guardian.revisar(r, tools=[]).bloquear
+
+
+def test_contar_las_filas_de_la_tabla_que_se_muestra_no_es_inventar():
+    from agente import guardian
+    r = ("Hay 2 órdenes abiertas:\n\n| OT | Equipo |\n|---|---|\n| A | Cinta |\n| B | Chancadora |\n")
+    assert not guardian.revisar(r, tools=[]).bloquear
+
+
+def test_un_numero_que_no_es_el_largo_de_la_lista_sigue_bloqueado():
+    from agente import guardian
+    r = "Completá estos 7 campos obligatorios:\n- Código\n- Descripción\n- Tipo\n- Unidad de medida\n"
+    assert guardian.revisar(r, tools=[]).bloquear
+
+
+def test_las_posiciones_en_una_planilla_no_son_cifras():
+    """Prueba en navegador 2026-12-04 (F41): «filas 2‑4 EPP, filas 5‑6 Insumo» bloqueaba la carga."""
+    from agente import guardian
+    for texto in ("tipo: filas 2‑4 «EPP», filas 5‑6 «Insumo»", "la fila 3 no tiene unidad",
+                  "filas 2 a 4 y columna 5"):
+        assert not guardian.revisar(texto, tools=[]).bloquear, texto
+    # Un dato de verdad al lado sigue controlado.
+    assert guardian.revisar("filas 2-4: stock mínimo 75", tools=[]).bloquear
+
+
+def test_una_cuenta_con_datos_verdaderos_pasa():
+    """H-49, decisión del PM del 2026-12-05: sumas y restas de 2 o 3 números con fuente."""
+    from agente import guardian
+    tool = [("man_get_planes", '{"frecuencias": [{"horas": 200}, {"horas": 250}]}')]
+    assert not guardian.revisar("Hoy es cada 200 horas y el fabricante dice 250: 50 horas de diferencia.",
+                                tools=tool).bloquear
+    stock = [("alm_get_stock", '{"faltantes": [{"cantidad": 100}, {"cantidad": 40}, {"cantidad": 7}]}')]
+    assert not guardian.revisar("Faltan 100, 40 y 7: en total 147 unidades.", tools=stock).bloquear
+    assert not guardian.revisar("Faltan 140 entre las dos primeras.", tools=stock).bloquear  # 2 leídos
+    assert guardian.revisar("En total faltan 147 unidades.", tools=stock).bloquear  # 3 sin escribirlos
+
+
+def test_una_cifra_inventada_sigue_bloqueada_aunque_haya_cuentas():
+    from agente import guardian
+    tool = [("man_get_planes", '{"frecuencias": [{"horas": 200}, {"horas": 250}]}')]
+    assert guardian.revisar("Son 200 y 250 horas: 73 horas de diferencia.", tools=tool).bloquear
+    # Con muchos números leídos, solo valen como sumandos los que la respuesta escribe.
+    muchos = [("alm_get_stock", "[" + ", ".join(str(n) for n in range(100, 160)) + "]")]
+    assert guardian.revisar("Faltan 37 unidades.", tools=muchos).bloquear
+    assert not guardian.revisar("Hay 150 y 113: faltan 37 unidades.", tools=muchos).bloquear
+
+
+# ---- H-72: las fechas no cuentan como cifras (decisión del PM, 2026-12-08)
+@pytest.mark.parametrize("texto", [
+    "El 08/12 revisamos el transformador y el 21/12 cambiamos el aceite.",
+    "Arrancamos el 8 de diciembre y cerramos el 21 de diciembre de 2026.",
+    "Lunes 8: inspección. Viernes 12: informe.",
+    "Día 1: inspección visual. Días 2-3: termografía. Semana 2: análisis de aceite.",
+    "Queda para diciembre de 2026, a más tardar el 3 dic.",
+])
+def test_las_fechas_no_cuentan_como_cifras(texto):
+    v = revisar(texto, tools=[])
+    assert not v.bloquear, v.sin_fuente
+
+
+@pytest.mark.parametrize("texto", [
+    "El transformador tiene 3 días de autonomía.",
+    "Hacelo en 2 semanas con 450 litros de aceite.",
+    "Tenés 17 órdenes vencidas.",
+])
+def test_las_duraciones_y_cantidades_siguen_controladas(texto):
+    assert revisar(texto, tools=[]).bloquear

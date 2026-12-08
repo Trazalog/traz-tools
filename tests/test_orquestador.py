@@ -290,3 +290,52 @@ async def test_sin_gateway_responde_igual_y_avisa_que_no_vio_los_datos(con, monk
     assert res.error is None
     assert "problema técnico" not in res.respuesta
     assert any(c.get("control") == "mcp_no_disponible" for c in res.controles)
+
+
+def test_la_respuesta_no_muestra_nombres_internos_de_herramientas():
+    """Prueba en navegador 2026-12-03 (H-6): Kuntur escribió «dalo de alta con
+    `core_alta_establecimiento`». El administrador no programa."""
+    from agente.orquestador import sin_nombres_internos
+    t = sin_nombres_internos(
+        "Primero hay que darlo de alta con `core_alta_establecimiento` y después con alm_get_stock.",
+        {"alm_get_stock"})
+    assert "core_alta" not in t and "alm_get_stock" not in t and "`" not in t
+    assert "el alta de establecimientos" in t
+    assert sin_nombres_internos("Tenés 3 artículos.", {"alm_get_stock"}) == "Tenés 3 artículos."
+
+
+def test_tampoco_muestra_campos_internos():
+    from agente.orquestador import sin_nombres_internos
+    t = sin_nombres_internos("Necesito el ID del establecimiento (el `esta_id`) y la `unidad_medida`.", set())
+    assert "esta_id" not in t and "`" not in t and "unidad medida" in t
+
+
+def test_kuntur_sabe_lo_que_devolvio_una_carga_confirmada():
+    """Prueba en navegador 2026-12-03: después de cargar el establecimiento,
+    Kuntur pedía su número para crear el depósito."""
+    from agente import cargas
+    t = cargas.contexto_confirmadas([{"tool": "core_alta_establecimiento", "argumentos": {"nombre": "Planta Central"},
+                                      "resultado": {"respuesta": {"respuesta": {"esta_id": "141"}}}}])
+    assert "141" in t and "Planta Central" in t
+
+
+def test_la_tarjeta_de_carga_no_muestra_nombres_de_campos():
+    from agente.cargas import Propuesta
+    t = Propuesta("x", "alm_alta_deposito", "Alta", {"nombre": "Depósito", "esta_id": "141",
+                                                      "descripcion": "Principal"}).tarjeta()
+    assert "esta_id" not in t["datos"] and t["datos"]["establecimiento (número)"] == "141"
+    t = Propuesta("x", "core_alta_valor", "Alta", {"lista": "unidades_medida", "valor": "litro"}).tarjeta()
+    assert t["datos"]["lista"] == "unidades de medida"
+
+
+def test_no_deja_texto_entre_acentos_graves():
+    from agente.orquestador import sin_nombres_internos
+    assert sin_nombres_internos('Falta `tipo`: la columna `"Cod. interno"` va en código.', set()) == \
+        'Falta tipo: la columna "Cod. interno" va en código.'
+
+
+def test_una_herramienta_sin_nombre_propio_se_nombra_por_su_area():
+    """Prueba en navegador 2026-12-05: «stock del sistema (la función que corresponde)»."""
+    from agente.orquestador import sin_nombres_internos
+    t = sin_nombres_internos("Fuente: stock del sistema (alm_get_stock).", {"alm_get_stock"})
+    assert t == "Fuente: stock del sistema (la consulta de almacenes)."

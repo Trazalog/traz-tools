@@ -145,10 +145,21 @@ async def con(con_admin):
         await co.close()
 
 
-async def _completar(con, empr_id: int) -> dict:
+# Las preguntas por defecto que no son del sistema (039, D-107).
+EXTRA = {
+    "turnos": {"valores": ["roster"], "texto": "14x14"},
+    "paradas": {"valores": ["semanal"], "texto": "los martes"},
+    "mantenimiento_quien": {"valores": ["mixto"], "texto": ""},
+    "equipos_criticos": {"valores": [], "texto": "chancadora primaria"},
+    "repuestos_demora": {"valores": ["mas"], "texto": ""},
+    "algo_mas": {"valores": [], "texto": ""},
+}
+
+
+async def _completar(con, empr_id: int, **extra) -> dict:
     await rag.fijar_empresa(con, empr_id)
     e = await c.iniciar(con, empr_id, "admin@empresa")
-    respuestas = _responder_todo()
+    respuestas = {**_responder_todo(), **EXTRA, **extra}
     while e["pregunta"]:
         pid = e["pregunta"]["id"]
         await rag.fijar_empresa(con, empr_id)
@@ -159,7 +170,7 @@ async def _completar(con, empr_id: int) -> dict:
 
 async def test_nada_se_guarda_en_el_perfil_hasta_confirmar(con):
     e = await _completar(con, EMPRESA)
-    assert e["propuesta"]["industria"] == "mineria" and e["paso"] == e["pasos"] == 6
+    assert e["propuesta"]["industria"] == "mineria" and e["paso"] == e["pasos"] == 12
     await rag.fijar_empresa(con, EMPRESA)
     assert await c.perfil(con, EMPRESA) is None
 
@@ -264,3 +275,210 @@ def test_el_contador_de_preguntas_no_cambia_a_mitad_de_camino():
          "operadora": {"valores": ["no"], "texto": ""}}
     e = c.estado(None, {"estado": "en_curso", "respuestas": r})
     assert (e["paso"], e["pasos"]) == (4, 4) and e["pregunta"]["id"] == "preocupaciones"
+
+
+def test_cada_pregunta_dice_para_que_sirve():
+    """F15 (prueba del PM 2026-12-02): «no me queda claro qué configurás con esto»."""
+    for p in c.GUION:
+        d = p.a_dict()
+        assert d["para_que"].strip(), f"la pregunta {p.id} no explica para qué sirve"
+        assert len(d["para_que"]) <= 140, f"la explicación de {p.id} es larga para el panel"
+
+
+# ====================================================== preguntas editables (D-107)
+def _fila(clave, texto, tipo="una", opciones=(), **kw):
+    return {"clave": clave, "texto": texto, "para_que": kw.get("para_que", ""), "tipo": tipo,
+            "opciones": [{"valor": v, "etiqueta": e} for v, e in opciones],
+            "obligatoria": kw.get("obligatoria", True), "maximo": None,
+            "texto_libre": kw.get("texto_libre"), "del_sistema": kw.get("del_sistema", False)}
+
+
+def test_de_una_del_sistema_solo_se_cambia_el_texto():
+    g = c.armar_guion([_fila("industria", "¿De qué rubro son?", del_sistema=True, opciones=[("x", "X")])])
+    ind = g[0]
+    assert ind.texto == "¿De qué rubro son?" and ind.opciones == c.INDUSTRIAS
+    # Las del sistema que no vinieron van igual (la regla las necesita).
+    assert {p.id for p in g} >= set(c.SISTEMA)
+
+
+def test_una_pregunta_nueva_de_trazalog_se_hace_y_se_valida():
+    g = c.armar_guion([_fila("industria", "Rubro", del_sistema=True),
+                       _fila("turnos", "¿Turnos?", opciones=[("dia", "De día"), ("noche", "De noche")])])
+    assert [p.id for p in g][:2] == ["industria", "turnos"]
+    r = c.responder({}, "turnos", ["noche"], guion=g)
+    assert r["turnos"]["valores"] == ["noche"]
+    with pytest.raises(c.RespuestaInvalida):
+        c.responder({}, "turnos", ["tarde"], guion=g)
+    # Una de "elegir" sin opciones no se puede contestar: pasa a ser de texto.
+    assert c.armar_guion([_fila("rara", "¿?", opciones=[])])[0].tipo == "texto"
+
+
+def test_una_de_texto_obligatoria_pide_que_se_escriba():
+    g = c.armar_guion([_fila("equipos", "¿Equipos críticos?", tipo="texto")])
+    with pytest.raises(c.RespuestaInvalida, match="Escribí"):
+        c.validar("equipos", [], "  ", guion=g)
+    assert c.validar("equipos", [], "chancadora", guion=g)["texto"] == "chancadora"
+
+
+def test_todas_las_respuestas_van_como_contexto_menos_algo_mas():
+    """D4 del PM: nada de reglas fijas; la IA recibe lo que contestó y arma los planes."""
+    texto = c.contexto({"vertical": "mineria", "modulos": ["almacenes"], "operadora": False,
+                        "confirmado_por": "admin", "respuestas": [
+                            {"clave": "industria", "pregunta": "Rubro", "elegido": ["Minería"], "texto": ""},
+                            {"clave": "paradas", "pregunta": "¿Paradas?", "elegido": ["Todas las semanas"],
+                             "texto": "los martes"},
+                            {"clave": "algo_mas", "pregunta": "¿Algo más?", "elegido": [], "texto": "Se va a lo aprendido"},
+                        ]})
+    assert "- ¿Paradas? → Todas las semanas; «los martes»" in texto
+    assert "Se va a lo aprendido" not in texto and "Rubro" not in texto
+    assert "Al proponer planes" in texto
+
+
+async def test_las_preguntas_por_defecto_estan_en_la_base(con):
+    g = await c.cargar_guion(con)
+    assert [p.id for p in g] == ["industria", "modulos", "operadora", "operadora_nombre", "exigencias",
+                                 "preocupaciones", "turnos", "paradas", "mantenimiento_quien",
+                                 "equipos_criticos", "repuestos_demora", "algo_mas"]
+    assert all(p.para_que for p in g)
+
+
+async def test_se_guardan_todas_las_respuestas_y_algo_mas_se_anota(con, con_admin):
+    async with con_admin.cursor() as cur:
+        # Empresa nueva de verdad: sin su lugar en la memoria (H-70). Se crea solo al anotar.
+        await cur.execute("DROP TABLE IF EXISTS agente.memoria_e%s" % EMPRESA)
+        await cur.execute("DELETE FROM agente.candidato WHERE evidencia->>'empr_id' = %s", (str(EMPRESA),))
+        await cur.execute("DELETE FROM agente.memoria WHERE empr_id = %s", (EMPRESA,))
+    await con_admin.commit()
+    await _completar(con, EMPRESA, algo_mas={"valores": [], "texto": "Los viernes no se hacen trabajos en altura"})
+    await rag.fijar_empresa(con, EMPRESA)
+    await c.confirmar(con, EMPRESA, "admin@empresa")
+    await rag.fijar_empresa(con, EMPRESA)
+    p = await c.perfil(con, EMPRESA)
+    por = {r["clave"]: r for r in p["respuestas"]}
+    assert por["paradas"]["pregunta"] == "¿Tienen paradas programadas de planta o de equipos?"
+    assert por["paradas"]["elegido"] == ["Todas las semanas"] and por["paradas"]["texto"] == "los martes"
+    assert "chancadora primaria" in c.contexto(p)
+    async with con.cursor() as cur:
+        await cur.execute("SELECT contenido, registrado_por, agente FROM agente.memoria "
+                          "WHERE empr_id = %s AND origen = 'aprendizaje'", (EMPRESA,))
+        filas = await cur.fetchall()
+    assert [(f["contenido"], f["agente"]) for f in filas] == [("Los viernes no se hacen trabajos en altura", "kuntur")]
+
+
+async def test_si_trazalog_cambia_una_pregunta_la_entrevista_en_curso_sigue_igual(con, con_admin):
+    await rag.fijar_empresa(con, EMPRESA)
+    await c.iniciar(con, EMPRESA, "admin@empresa")
+    async with con_admin.cursor() as cur:
+        await cur.execute("UPDATE agente.entrevista_pregunta SET texto = '¿Qué rubro?' WHERE clave = 'industria'")
+    await con_admin.commit()
+    try:
+        await rag.fijar_empresa(con, EMPRESA)
+        e = c.estado(None, await c.entrevista(con, EMPRESA))
+        assert e["pregunta"]["texto"] == "¿En qué industria trabaja tu empresa?"
+        await rag.fijar_empresa(con, EMPRESA)
+        e = await c.iniciar(con, EMPRESA, "admin@empresa")
+        assert e["pregunta"]["texto"] == "¿Qué rubro?"
+    finally:
+        async with con_admin.cursor() as cur:
+            await cur.execute("UPDATE agente.entrevista_pregunta SET texto = '¿En qué industria trabaja tu empresa?' "
+                              "WHERE clave = 'industria'")
+        await con_admin.commit()
+
+
+@pytest.mark.parametrize("desde,empresa_nueva", [(0, False), (EMPRESA + 1, False), (EMPRESA, True)])
+async def test_la_entrevista_es_obligatoria_solo_para_las_empresas_nuevas(api, monkeypatch, desde, empresa_nueva):
+    """D-107: obligatoria desde un número de empresa; a las anteriores solo se les propone."""
+    import agente.api as mod
+    monkeypatch.setattr(mod, "cfg", mod.cfg.__class__(**{**mod.cfg.__dict__, "entrevista_obligatoria_desde": desde}))
+    h = {"Authorization": _jwt(empr_id=EMPRESA, role="1", preferred_username="admin@empresa")}
+    r = await api.get("/kuntur/configuracion", headers=h)
+    assert r.status_code == 200 and r.json()["obligatoria"] is empresa_nueva
+
+
+# ---------------------------------------------- la consola edita las preguntas
+@pytest.fixture
+async def preguntas_test(con_admin):
+    """Las preguntas son de todas las empresas: lo que se toca se deja como estaba."""
+    async with con_admin.cursor() as cur:
+        await cur.execute("SELECT clave, texto, para_que, activa, orden, opciones, tipo FROM agente.entrevista_pregunta")
+        antes = [dict(f) for f in await cur.fetchall()]
+    yield con_admin
+    await con_admin.rollback()
+    async with con_admin.cursor() as cur:
+        await cur.execute("DELETE FROM agente.entrevista_pregunta WHERE clave NOT IN (SELECT unnest(%s::text[]))",
+                          ([f["clave"] for f in antes],))
+        for f in antes:
+            await cur.execute("UPDATE agente.entrevista_pregunta SET texto=%s, para_que=%s, activa=%s, orden=%s, "
+                              "opciones=%s::jsonb, tipo=%s WHERE clave=%s",
+                              (f["texto"], f["para_que"], f["activa"], f["orden"], json.dumps(f["opciones"]),
+                               f["tipo"], f["clave"]))
+    await con_admin.commit()
+
+
+async def test_el_curador_suma_una_pregunta_y_entra_en_las_entrevistas_nuevas(preguntas_test):
+    con = preguntas_test
+    nueva = await c.pregunta_alta(con, {"texto": "¿Cuántos turnos de guardia tienen?", "tipo": "una",
+                                        "opciones": ["Uno", "Dos", "Dos"]}, "TEST curador")
+    assert nueva["clave"] == "cuantos_turnos_de_guardia_tien" or nueva["clave"].startswith("cuantos_turnos")
+    assert [o["etiqueta"] for o in nueva["opciones"]] == ["Uno", "Dos"]
+    assert nueva["editado_por"] == "TEST curador"
+    g = await c.cargar_guion(con)
+    # Va al final, pero «¿algo más?» sigue cerrando la entrevista.
+    assert g[-1].id == "algo_mas"
+    assert g[-2].id == nueva["clave"] and g[-2].opciones == {"uno": "Uno", "dos": "Dos"}
+
+
+async def test_de_las_del_sistema_no_se_cambian_opciones_ni_se_apagan(preguntas_test):
+    con = preguntas_test
+    p = await c.pregunta_editar(con, "industria", {"texto": "¿De qué rubro son?", "tipo": "texto",
+                                                   "opciones": []}, "TEST curador")
+    assert p["texto"] == "¿De qué rubro son?" and p["tipo"] == "una"
+    with pytest.raises(c.PreguntaInvalida, match="no se puede apagar"):
+        await c.pregunta_activa(con, "industria", False, "TEST curador")
+    lista = {x["clave"]: x for x in await c.preguntas(con)}
+    assert [o["valor"] for o in lista["industria"]["opciones"]] == list(c.INDUSTRIAS)
+
+
+async def test_una_pregunta_apagada_no_se_hace(preguntas_test):
+    con = preguntas_test
+    await c.pregunta_activa(con, "turnos", False, "TEST curador")
+    assert "turnos" not in [p.id for p in await c.cargar_guion(con)]
+    await c.pregunta_orden(con, "algo_mas", 1, "TEST curador")
+    assert (await c.cargar_guion(con))[0].id == "algo_mas"
+
+
+@pytest.mark.parametrize("datos,error", [
+    ({"texto": "¿?", "tipo": "texto"}, "entre 3 y 300"),
+    ({"texto": "¿Elegí?", "tipo": "una", "opciones": ["Sola"]}, "entre 2 y 10"),
+    ({"texto": "¿Raro?", "tipo": "dibujo"}, "tipo"),
+    ({"texto": "¿Cuántas?", "tipo": "una", "opciones": ["A", "B"], "maximo": 2}, "varias"),
+])
+def test_lo_que_no_es_una_pregunta_valida_se_rechaza(datos, error):
+    with pytest.raises(c.PreguntaInvalida, match=error):
+        c._limpiar_pregunta(datos, del_sistema=False)
+
+
+async def test_el_servicio_no_puede_editar_las_preguntas(con):
+    """Solo el curador edita (grant de 039); el runtime de los clientes solo lee."""
+    import psycopg
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        async with con.cursor() as cur:
+            await cur.execute("UPDATE agente.entrevista_pregunta SET texto = 'x' WHERE clave = 'turnos'")
+    await con.rollback()
+
+
+async def test_el_servicio_solo_crea_la_memoria_de_la_empresa_del_contexto(con):
+    """H-70: asegurar_particion_actual() no recibe empresa: usa la del contexto."""
+    import psycopg
+    await rag.fijar_empresa(con, EMPRESA)
+    async with con.cursor() as cur:
+        await cur.execute("SELECT agente.asegurar_particion_actual() AS r")
+        assert "memoria_e%s" % EMPRESA in (await cur.fetchone())["r"]
+        await cur.execute("RESET agente.empr_id")
+        with pytest.raises(psycopg.errors.RaiseException, match="Sin empresa"):
+            await cur.execute("SELECT agente.asegurar_particion_actual()")
+    await con.rollback()
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        async with con.cursor() as cur:
+            await cur.execute("SELECT agente.crear_particion_empresa(%s)", (EMPRESA + 7,))
+    await con.rollback()

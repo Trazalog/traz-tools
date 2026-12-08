@@ -88,6 +88,7 @@ y las 4 cajas KPI (ALM reorder, ALM movimientos, HER en tránsito, MAN disponibi
 - Se sembraron datos de prueba en la empresa **191** (ALM/PAN, marcados `(demo)`) y se la **mapeó a
   AssetPlanner id_empresa 8** (`core.empresas.empr_id_mysql = 8`) para que la disponibilidad muestre
   números reales con el usuario de prueba `agenteminero`.
+- **Postgres (dev), desde el 2026-12-07:** el recálculo es automático, con la tarea de la cuenta `postgres` del servidor de desarrollo: `*/5 * * * * flock -n /tmp/kpi_correr.lock timeout 240 psql -qAt -d tools_prod_t -c "select kpi.correr()" >/dev/null 2>>/var/lib/pgsql/cron/kpi_correr.log`. Para sacarla, se borra esa línea con `sudo crontab -e -u postgres` (por SSH al servidor de desarrollo). Antes se cargaba a mano (H-51).
 - En AssetPlanner (dev) los events se dejaron **DISABLED** para no cargar la BD compartida; la caché
   se pobló con una corrida manual del procedure. En PROD los events van **ENABLED**.
 

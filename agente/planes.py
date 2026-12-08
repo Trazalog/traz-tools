@@ -92,6 +92,12 @@ DEFINICION = {
                     },
                     "required": ["kpi", "operador", "meta", "hasta"],
                 },
+                "tuvo_en_cuenta": {
+                    "type": "array", "maxItems": 10, "items": {"type": "integer"},
+                    "description": ("Los números N de lo anotado de cómo opera esta empresa ([memoria:N]) que "
+                                    "respetaste al armar el plan. El administrador los ve en la tarjeta. "
+                                    "Vacío si ninguno aplica."),
+                },
                 "pedido": {
                     "type": "object",
                     "properties": {
@@ -145,9 +151,27 @@ class PasoFallido(RuntimeError):
     """Un paso de la creacion en Tareas fallo."""
 
 
+# Campos internos que el modelo a veces copia en el texto (prueba en navegador
+# 2026-12-03: una tarea decía «Verificar estado OC pema_id 1489»). H-6.
+CAMPOS_ID = {"pema_id": "pedido", "petr_id": "pedido de trabajo", "ortr_id": "orden",
+             "esta_id": "establecimiento", "depo_id": "depósito", "arti_id": "artículo",
+             "equi_id": "equipo", "lote_id": "lote", "empr_id": "empresa"}
+
+
+def sin_campos_id(t: str) -> str:
+    """«pema_id 1489» → «pedido 1489»; un «xxxx_id» desconocido → «n.º».
+
+    También las claves de los indicadores: «alm_reorder» → «artículos bajo punto de pedido».
+    """
+    t = re.sub(r"`?\b([a-z]{3,5}_id)\b`?", lambda m: CAMPOS_ID.get(m.group(1), "n.º"), t or "")
+    claves = "|".join(sorted(map(re.escape, metas.INDICADORES), key=len, reverse=True))
+    return re.sub(r"(?:\*\*)?`?\b(" + claves + r")\b`?(?:\*\*)?(?:\s*\([^)]*\))?",
+                  lambda m: metas.INDICADORES[m.group(1)][0].lower(), t)
+
+
 def _texto(v: Any, maximo: int) -> str:
     """Normaliza espacios y recorta sin cortar una palabra a la mitad."""
-    t = re.sub(r"\s+", " ", str(v or "")).strip()
+    t = sin_campos_id(re.sub(r"\s+", " ", str(v or "")).strip())
     if len(t) <= maximo:
         return t
     corte = t[:maximo - 1].rsplit(" ", 1)[0].rstrip(" ,;:.")
@@ -231,6 +255,19 @@ def validar(argumentos: Any, *, hoy: date | None = None) -> dict:
         "semanas": max(h["semana_hasta"] for h in hitos),
         "total_tareas": total,
     }
+    # Lo que respetó de la empresa (D-106): solo números; el orquestador trae los textos.
+    tuvo = argumentos.get("tuvo_en_cuenta") or []
+    if isinstance(tuvo, list):
+        ids = []
+        for v in tuvo:
+            try:
+                n = int(v)
+            except (TypeError, ValueError):
+                continue
+            if n > 0 and n not in ids:
+                ids.append(n)
+        if ids:
+            plan["tuvo_en_cuenta"] = ids[:10]
     if argumentos.get("meta"):
         if not isinstance(argumentos["meta"], dict):
             raise PlanInvalido("La meta no vino bien armada.")
@@ -239,6 +276,13 @@ def validar(argumentos: Any, *, hoy: date | None = None) -> dict:
         except metas.PropuestaInvalida as e:
             raise PlanInvalido(f"Meta del plan: {e}") from None
         plan["meta"] = {k: m[k] for k in ("kpi", "titulo", "operador", "meta", "hasta")}
+        # La meta mide si el plan funcionó: no puede vencer antes de que el plan termine.
+        # Al pasar un plan de 4 a 6 semanas quedaba con la fecha del de 4 (prueba en
+        # navegador 2026-12-04, F36, H-59).
+        fin = (hoy or date.today()) + timedelta(weeks=plan["semanas"])
+        if date.fromisoformat(plan["meta"]["hasta"]) < fin:
+            plan["meta_corrida_desde"] = plan["meta"]["hasta"]
+            plan["meta"]["hasta"] = fin.isoformat()
     return plan
 
 
@@ -251,7 +295,7 @@ class Propuesta:
 
     def tarjeta(self) -> dict:
         return {"plan_id": self.plan_id, "estado": self.estado, "simulado": SIMULADO,
-                **self.plan, "proceso": NOMBRE_PROCESO}
+                **{k: v for k, v in self.plan.items() if k != "meta_corrida_desde"}, "proceso": NOMBRE_PROCESO}
 
     def para_el_modelo(self) -> dict:
         # Sin el 'porque' ni el 'objetivo': si volvieran, una cifra inventada ahi
@@ -265,13 +309,30 @@ class Propuesta:
                 # La meta (indicador, valor buscado y fecha) tambien la fija el plan.
                 **({"meta": self.plan["meta"]} if self.plan.get("meta") else {}),
                 "nota": "No se creó nada en Tareas. El administrador ve el plan como tarjeta y lo crea "
-                        "solo si toca «Aceptar». Decíselo así; no digas que ya está creado."}
+                        "solo si toca «Aceptar». Decíselo así; no digas que ya está creado."
+                        + (" La fecha de la meta se corrió al último día del plan: la meta mide si el plan "
+                           "funcionó y no puede vencer antes de que termine. Explicalo así y no ofrezcas "
+                           "ponerla antes; si la quiere antes, el plan tiene que ser más corto."
+                           if self.plan.get("meta_corrida_desde") else "")}
 
 
 async def proponer(con: psycopg.AsyncConnection, *, empr_id: int, interaccion_id: str | None,
                    usuario: str, plan: dict, agente: str = "kuntur") -> Propuesta:
     plan_id = str(uuid.uuid4())
     async with con.cursor() as cur:
+        # Un plan nuevo sobre lo mismo (el mismo pedido, o una meta sobre el mismo
+        # indicador) reemplaza al que todavía espera respuesta: con cada «Pedir cambios»
+        # quedaba otro y llegaron a ser 4 casi iguales (prueba en navegador 2026-12-04,
+        # F35 y F36, H-57). El viejo queda 'vencida', con quién lo reemplazó.
+        await cur.execute(
+            """UPDATE agente.plan_propuesta
+                  SET estado = 'vencida', fec_respuesta = now(),
+                      resultado = jsonb_build_object('reemplazada_por', %s::text)
+                WHERE empr_id = %s AND estado = 'propuesta' AND agente = %s
+                  AND (lower(plan->'pedido'->>'nombre') = lower(%s)
+                       OR (%s::text IS NOT NULL AND plan->'meta'->>'kpi' = %s::text))""",
+            (plan_id, empr_id, agente, plan["pedido"]["nombre"],
+             (plan.get("meta") or {}).get("kpi"), (plan.get("meta") or {}).get("kpi")))
         await cur.execute(
             "INSERT INTO agente.plan_propuesta (plan_id, empr_id, interaccion_id, agente, usuario, plan) "
             "VALUES (%s, %s, %s, %s, %s, %s::jsonb)",
@@ -290,6 +351,21 @@ async def pendientes(con: psycopg.AsyncConnection) -> list[dict]:
             "ORDER BY fec_alta DESC LIMIT 5")
         filas = await cur.fetchall()
     return [Propuesta(f["plan_id"], f["plan"]).tarjeta() for f in filas]
+
+
+def contexto_pendientes(tarjetas: list[dict]) -> str:
+    """Para Kuntur: los planes que propuso y esperan respuesta, con su contenido.
+
+    Prueba en navegador (2026-12-03, F36): con «Pedir cambios» Kuntur buscaba el
+    plan en Tareas (5 consultas de pedidos) y se quedaba sin vueltas: no sabía
+    que el plan es una propuesta que todavía no existe ahí.
+    """
+    if not tarjetas:
+        return ""
+    cuerpo = "\n".join("- " + json.dumps(t, ensure_ascii=False, default=str)[:3000] for t in tarjetas[:3])
+    return ("Planes de acción que propusiste y todavía esperan respuesta del administrador. NO están en "
+            "Tareas (no los busques ahí): si pide cambios, armá uno nuevo con la herramienta del plan, "
+            "partiendo de este y cambiando solo lo que pide:\n" + cuerpo)
 
 
 async def _pendiente(con: psycopg.AsyncConnection, plan_id: str) -> dict:

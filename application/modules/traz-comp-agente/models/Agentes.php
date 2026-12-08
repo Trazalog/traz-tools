@@ -11,8 +11,10 @@
  */
 class Agentes extends CI_Model
 {
-    /** Una consulta puede tardar: el modelo razona y quizas consulta tools. */
-    const TIMEOUT_CONSULTA = 120;
+    /** Una consulta puede tardar: el modelo razona y quizas consulta tools. Un plan de
+     *  accion con reintento tardo 135 s y el panel decia "no esta disponible" aunque el
+     *  motor termino (prueba en navegador 2026-12-04, F35). */
+    const TIMEOUT_CONSULTA = 180;
 
     public function __construct()
     {
@@ -136,7 +138,7 @@ class Agentes extends CI_Model
      * Devuelve el cuerpo del orquestador tal cual, que incluye el
      * interaccion_id necesario para calificar la respuesta despues.
      */
-    public function consultar($jwt, $pregunta, $pantalla = '', $agente = '', $planilla_id = '')
+    public function consultar($jwt, $pregunta, $pantalla = '', $agente = '', $planilla_id = '', $ventana = '')
     {
         $cuerpo = [
             'pregunta' => $pregunta,
@@ -144,6 +146,9 @@ class Agentes extends CI_Model
         ];
         if ($pantalla !== '') {
             $cuerpo['pantalla'] = $pantalla;
+        }
+        if ($ventana !== '' && $pantalla !== '') {
+            $cuerpo['ventana'] = $ventana;
         }
         if ($agente !== '') {
             $cuerpo['agente'] = $agente;
@@ -196,43 +201,6 @@ class Agentes extends CI_Model
         if (!$rsp['ok']) {
             log_message('ERROR', '#TRAZA | AGENTE | Agentes | feedback() >> ' . $rsp['error']);
             return ['error' => 'No se pudo registrar tu calificación'];
-        }
-        return $rsp['data'];
-    }
-
-    public function feedbackNegativo($jwt)
-    {
-        $rsp = $this->_llamar('GET', '/admin/feedback', null, $jwt);
-        return $rsp['ok'] ? $rsp['data'] : ['resumen' => [], 'detalle' => [], 'error' => $rsp['error']];
-    }
-
-    // --------------------------------------------------------- entrevistador
-    public function agenda($jwt, $vertical = '')
-    {
-        $ruta = '/entrevista/agenda' . ($vertical !== '' ? '?vertical=' . rawurlencode($vertical) : '');
-        $rsp = $this->_llamar('GET', $ruta, null, $jwt);
-        return $rsp['ok'] ? $rsp['data'] : array('temas' => array(), 'error' => $rsp['error']);
-    }
-
-    public function expertos($jwt)
-    {
-        $rsp = $this->_llamar('GET', '/entrevista/expertos', null, $jwt);
-        return $rsp['ok'] ? $rsp['data'] : array('expertos' => array(), 'error' => $rsp['error']);
-    }
-
-    /**
-     * Proxy a un endpoint del entrevistador.
-     *
-     * Las entrevistas usan el timeout largo: el modelo tiene que leer toda la
-     * conversacion antes de repreguntar, y estructurar es mas lento todavia.
-     */
-    public function entrevista($jwt, $ruta, $cuerpo)
-    {
-        $metodo = ($cuerpo === null && strpos($ruta, '?') === false) ? 'GET' : 'POST';
-        $rsp = $this->_llamar($metodo, $ruta, $cuerpo, $jwt, self::TIMEOUT_CONSULTA);
-        if (!$rsp['ok']) {
-            log_message('ERROR', '#TRAZA | AGENTE | Agentes | entrevista() >> ' . $rsp['error']);
-            return array('error' => $rsp['error']);
         }
         return $rsp['data'];
     }
