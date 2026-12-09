@@ -97,6 +97,39 @@
   background:repeating-linear-gradient(115deg,#f6f7f9,#f6f7f9 12px,#eef1f6 12px,#eef1f6 24px);border-radius:10px;}
 .tzdash .tz-kpi-na b{color:var(--tz-slate);font-size:13px;}
 .tzdash .tz-kpi-na span{font-size:11px;}
+/* REQ-013 · tarjeta "Tu plan y uso" y últimos movimientos */
+.tzdash .tz-planuso{padding:18px 20px;margin-bottom:16px;border-left:4px solid var(--tz-brand);}
+.tzdash .tz-planuso.tz-planuso-alerta{border-left-color:#c53030;}
+.tzdash .tz-planuso-grid{display:grid;grid-template-columns:1fr 1fr 1.2fr auto;gap:18px;align-items:center;}
+@media(max-width:900px){.tzdash .tz-planuso-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.tzdash .tz-planuso-grid{grid-template-columns:1fr;}}
+.tzdash .tz-planuso-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--tz-muted);font-weight:600;}
+.tzdash .tz-planuso-valor{font-size:17px;font-weight:800;color:var(--tz-ink);line-height:1.25;margin-top:4px;}
+.tzdash .tz-planuso-sub{font-size:12px;color:var(--tz-muted);margin-top:3px;}
+.tzdash .tz-planuso-pedido{font-size:12px;color:#b7791f;font-weight:600;margin-top:4px;}
+.tzdash .tz-barra{height:7px;border-radius:999px;background:#edf0f5;overflow:hidden;margin-top:7px;}
+.tzdash .tz-barra i{display:block;height:100%;border-radius:999px;background:var(--tz-brand);}
+.tzdash .tz-barra.tz-barra-tope i{background:#c53030;}
+.tzdash .tz-planuso-acciones{display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+.tzdash .tz-planuso-acciones a{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;
+  color:var(--tz-brand);text-decoration:none;white-space:nowrap;}
+.tzdash .tz-planuso-acciones a:hover{text-decoration:underline;}
+.tzdash .tz-planuso-avisos{grid-column:1 / -1;display:flex;flex-direction:column;gap:6px;margin-top:2px;}
+.tzdash .tz-planuso-aviso{display:flex;align-items:flex-start;gap:8px;font-size:13px;color:#975a16;
+  background:#fffaf0;border:1px solid #f6e05e;border-radius:9px;padding:8px 11px;}
+.tzdash .tz-planuso-aviso.tz-aviso-plan-vencido,.tzdash .tz-planuso-aviso.tz-aviso-tope_alcanzado{
+  color:#9b2c2c;background:#fff5f5;border-color:#feb2b2;}
+.tzdash .tz-planuso-aviso .tz-aviso-fecha{color:var(--tz-muted);font-size:11px;margin-left:auto;white-space:nowrap;}
+.tzdash .tz-movimientos{padding:16px 20px;margin-bottom:16px;}
+.tzdash .tz-movimientos .tz-section-title{margin:0 0 10px;}
+.tzdash .tz-movimientos .tz-timeline li{display:flex;gap:10px;align-items:baseline;padding:6px 0 6px 16px;}
+.tzdash .tz-movimientos .tz-timeline .tz-mov-fecha{color:var(--tz-muted);font-size:11px;white-space:nowrap;}
+.tzdash .tz-movimientos .tz-timeline .tz-mov-quien{font-weight:700;color:var(--tz-ink);}
+.tzdash .tz-movimientos .tz-timeline .tz-mov-texto{color:var(--tz-slate);}
+.tzdash .tz-movimientos .tz-vacio{font-size:13px;color:var(--tz-muted);padding:4px 0;}
+.tzdash .tz-movimientos .tz-ver-mas{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:700;
+  color:var(--tz-brand);text-decoration:none;}
+.tzdash .tz-movimientos .tz-ver-mas:hover{text-decoration:underline;}
 </style>
 
 <div class="tzdash">
@@ -120,10 +153,125 @@
       <?php endif; ?>
       <div>
         <div class="tz-cname"><?php echo htmlspecialchars($nombre_empresa, ENT_QUOTES, 'UTF-8'); ?></div>
-        <span class="tz-pill"><i class="fa fa-star"></i> <?php echo htmlspecialchars($tipo_suscripcion, ENT_QUOTES, 'UTF-8'); ?></span>
+        <span class="tz-pill" data-testid="adm-tablero-pildora"><i class="fa fa-star"></i> <?php echo htmlspecialchars($tipo_suscripcion, ENT_QUOTES, 'UTF-8'); ?></span>
       </div>
     </div>
   </div>
+
+  <?php if(!empty($adm_tablero)): ?>
+  <?php
+    $plan = $adm_plan;
+    $lugares = $adm_lugares;
+    $pedido = $adm_pedido;
+    $cuota = $adm_cuota;
+    $hay_plan = !empty($plan['hay_plan']);
+    $plan_icono = ($hay_plan && isset($plan['icono']) ? trim((string) $plan['icono']) : '');
+    $plan_nombre = ($hay_plan && isset($plan['nombre']) ? trim((string) $plan['nombre']) : 'Sin plan asignado');
+    $plan_periodo = ($hay_plan && !empty($plan['periodo']) ? (string) $plan['periodo'] : 'mes');
+    $etiqueta_periodo = ($plan_periodo === 'semana' ? 'esta semana' : 'este mes');
+
+    $usados = ($lugares !== null && isset($lugares['usados']) ? (int) $lugares['usados'] : 0);
+    $tope = ($lugares !== null && isset($lugares['tope']) ? (int) $lugares['tope'] : 0);
+    $lugares_ilimitado = ($lugares !== null && !empty($lugares['ilimitado']));
+    $lugares_alcanzado = ($lugares !== null && !empty($lugares['alcanzado']));
+    $porcentaje_lugares = ( ! $lugares_ilimitado && $tope > 0 ? min(100, (int) round($usados * 100 / $tope)) : 0);
+
+    $ia_sin_ia = ($hay_plan && !empty($plan['ia_sin_ia']));
+    $ia_ilimitado = ($hay_plan && !empty($plan['ia_ilimitado']));
+    $hay_cuota = ($cuota !== null && !empty($cuota['hay_periodo']));
+    $ia_consumidas = ($hay_cuota && isset($cuota['consumidas']) ? (int) $cuota['consumidas'] : 0);
+    $ia_total = ($hay_cuota && isset($cuota['total']) ? (int) $cuota['total'] : 0);
+    $ia_renueva = ($hay_cuota && !empty($cuota['renueva']) ? (string) $cuota['renueva'] : '');
+    $porcentaje_ia = ($ia_total > 0 ? min(100, (int) round($ia_consumidas * 100 / $ia_total)) : 0);
+
+    $aviso_grave = false;
+    foreach((array) $adm_avisos as $a){
+      if(isset($a['tipo']) && ($a['tipo'] === 'plan_vencido' || $a['tipo'] === 'tope_alcanzado')){
+        $aviso_grave = true;
+      }
+    }
+  ?>
+  <div class="tz-card tz-planuso<?php echo ($aviso_grave ? ' tz-planuso-alerta' : ''); ?>" data-testid="adm-tablero-plan">
+    <div class="tz-planuso-grid">
+      <div>
+        <div class="tz-planuso-label">Plan</div>
+        <div class="tz-planuso-valor" data-testid="adm-tablero-plan-nombre"><?php
+          echo ($plan_icono !== '' ? htmlspecialchars($plan_icono, ENT_QUOTES, 'UTF-8').' ' : '');
+          echo htmlspecialchars($plan_nombre, ENT_QUOTES, 'UTF-8');
+        ?></div>
+        <div class="tz-planuso-sub"><?php
+          if($hay_plan){
+            echo (!empty($plan['gratuito']) ? 'gratuito' : 'plan pago');
+            echo ($plan['estado_plan'] === 'vencido' ? ' · vencido' : '');
+          }else{
+            echo 'Elegí un plan para empezar';
+          }
+        ?></div>
+        <?php if($pedido !== null && !empty($pedido['hay'])): ?>
+        <div class="tz-planuso-pedido" data-testid="adm-tablero-pedido">&#8987; Pedido pendiente: <?php echo htmlspecialchars((string) $pedido['plan'], ENT_QUOTES, 'UTF-8'); ?></div>
+        <?php endif; ?>
+      </div>
+
+      <div data-testid="adm-tablero-lugares">
+        <div class="tz-planuso-label">Lugares</div>
+        <div class="tz-planuso-valor"><?php
+          echo ($lugares_ilimitado
+            ? (int) $usados.' &middot; sin tope'
+            : (int) $usados.' de '.(int) $tope);
+        ?></div>
+        <?php if( ! $lugares_ilimitado && $tope > 0): ?>
+        <div class="tz-barra<?php echo ($lugares_alcanzado ? ' tz-barra-tope' : ''); ?>"><i style="width:<?php echo $porcentaje_lugares; ?>%"></i></div>
+        <?php endif; ?>
+        <div class="tz-planuso-sub"><?php echo ($lugares_alcanzado ? 'Tope alcanzado' : 'Lugares ocupados por tu gente'); ?></div>
+      </div>
+
+      <div data-testid="adm-tablero-ia">
+        <div class="tz-planuso-label">Consultas de IA &middot; <?php echo htmlspecialchars($etiqueta_periodo, ENT_QUOTES, 'UTF-8'); ?></div>
+        <div class="tz-planuso-valor"><?php
+          if($ia_sin_ia){
+            echo 'Tu plan no incluye IA';
+          }elseif($hay_cuota){
+            echo (int) $ia_consumidas.' de '.(int) $ia_total;
+          }elseif($ia_ilimitado){
+            echo 'Sin tope';
+          }else{
+            echo '&mdash;';
+          }
+        ?></div>
+        <?php if($hay_cuota && $ia_total > 0): ?>
+        <div class="tz-barra"><i style="width:<?php echo $porcentaje_ia; ?>%"></i></div>
+        <?php endif; ?>
+        <div class="tz-planuso-sub"><?php
+          if($hay_cuota && $ia_renueva !== ''){
+            echo 'Se renueva el '.htmlspecialchars($ia_renueva, ENT_QUOTES, 'UTF-8');
+          }elseif($ia_sin_ia){
+            echo 'Sin consultas incluidas';
+          }elseif($ia_ilimitado){
+            echo 'Sin tope de consultas';
+          }else{
+            echo 'Todavía no hay un período de IA abierto';
+          }
+        ?></div>
+      </div>
+
+      <div class="tz-planuso-acciones">
+        <a data-testid="adm-tablero-ir-portal" href="<?php echo htmlspecialchars($adm_ir_portal, ENT_QUOTES, 'UTF-8'); ?>">&#127970; Ir a Mi empresa &rarr;</a>
+      </div>
+
+      <?php if( ! empty($adm_avisos)): ?>
+      <div class="tz-planuso-avisos">
+        <?php foreach((array) $adm_avisos as $a): ?>
+        <div class="tz-planuso-aviso tz-aviso-<?php echo htmlspecialchars((string) $a['tipo'], ENT_QUOTES, 'UTF-8'); ?>"
+             data-testid="adm-tablero-aviso" data-tipo="<?php echo htmlspecialchars((string) $a['tipo'], ENT_QUOTES, 'UTF-8'); ?>">
+          <span>&#9888;&#65039;</span>
+          <div><?php echo htmlspecialchars((string) $a['texto'], ENT_QUOTES, 'UTF-8'); ?></div>
+        </div>
+        <?php endforeach; ?>
+      </div>
+      <?php endif; ?>
+    </div>
+  </div>
+  <?php endif; ?>
 
   <div class="tz-metrics">
     <div class="tz-card tz-metric">
@@ -133,15 +281,16 @@
     </div>
     <div class="tz-card tz-metric">
       <div class="tz-label">Suscripción</div>
-      <div class="tz-value" style="font-size:22px;"><?php echo htmlspecialchars($tipo_suscripcion, ENT_QUOTES, 'UTF-8'); ?></div>
+      <div class="tz-value" style="font-size:22px;" data-testid="adm-tablero-suscripcion"><?php echo htmlspecialchars($tipo_suscripcion, ENT_QUOTES, 'UTF-8'); ?></div>
       <div class="tz-sub">Plan actual de tu cuenta</div>
     </div>
     <div class="tz-card tz-metric">
       <div class="tz-label">Módulos habilitados</div>
-      <div class="tz-mods">
+      <div class="tz-mods" data-testid="adm-tablero-modulos">
         <?php foreach($modulos as $m): ?>
-          <div class="tz-mod" title="<?php echo htmlspecialchars($m['nombre'], ENT_QUOTES, 'UTF-8'); ?>">
-            <div class="tz-chip" style="background:<?php echo $m['color']; ?>"><?php echo $m['cod']; ?></div>
+          <div class="tz-mod" title="<?php echo htmlspecialchars($m['nombre'], ENT_QUOTES, 'UTF-8'); ?>"
+               data-testid="adm-tablero-modulo-<?php echo strtolower(htmlspecialchars($m['cod'], ENT_QUOTES, 'UTF-8')); ?>">
+            <div class="tz-chip" style="background:<?php echo htmlspecialchars($m['color'], ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($m['cod'], ENT_QUOTES, 'UTF-8'); ?></div>
             <div>
               <div class="tz-mname"><?php echo htmlspecialchars($m['nombre'], ENT_QUOTES, 'UTF-8'); ?></div>
               <div class="tz-mstate"><?php echo htmlspecialchars($m['estado'], ENT_QUOTES, 'UTF-8'); ?></div>
@@ -151,6 +300,27 @@
       </div>
     </div>
   </div>
+
+  <?php if(!empty($adm_tablero) && !empty($adm_actividad_ok)): ?>
+  <div class="tz-card tz-movimientos" data-testid="adm-tablero-actividad">
+    <div class="tz-section-title">Últimos movimientos de tu cuenta</div>
+    <?php if(empty($adm_actividad)): ?>
+      <div class="tz-vacio">Todavía no hay actividad registrada.</div>
+    <?php else: ?>
+      <ul class="tz-timeline">
+        <?php foreach((array) $adm_actividad as $mov): ?>
+        <li>
+          <span class="tz-mov-fecha"><?php echo htmlspecialchars((string) $mov['fecha'], ENT_QUOTES, 'UTF-8'); ?></span>
+          <span class="tz-mov-quien"><?php echo htmlspecialchars((string) $mov['quien'], ENT_QUOTES, 'UTF-8'); ?></span>
+          <span class="tz-mov-texto"><?php echo htmlspecialchars((string) $mov['texto'], ENT_QUOTES, 'UTF-8'); ?></span>
+        </li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
+    <a class="tz-ver-mas" data-testid="adm-tablero-ver-actividad"
+       href="<?php echo htmlspecialchars($adm_ver_actividad, ENT_QUOTES, 'UTF-8'); ?>">Ver toda la actividad &rarr;</a>
+  </div>
+  <?php endif; ?>
 
   <!-- ===== SECTOR B: KPIs ===== -->
   <div id="tz-kpis-wrap">

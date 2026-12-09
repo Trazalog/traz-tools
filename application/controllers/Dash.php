@@ -19,7 +19,13 @@ class Dash extends CI_Controller {
 		log_message("DEBUG","#TRAZA | CORE | Dash | index()");
 		$data = $this->session->userdata();
 		if(isset($data['empr_id'])){
-			
+
+			// REQ-013 (ADM-UC-213): un acceso por sesión y empresa. Se registra acá
+			// porque es el único punto por donde pasa toda persona después del
+			// ingreso y del cambio de empresa (el selector recarga la página).
+			// Si falla, no se corta la página: se reintenta en la próxima carga.
+			$this->registrar_acceso_si_corresponde();
+
 			log_message('DEBUG','#TRAZA | CORE | Dash | index() $data: >> '.json_encode($data));
 				
 			$data['memberships'] = $this->Dashs->obtenerMemberships();
@@ -117,9 +123,10 @@ class Dash extends CI_Controller {
 	 * Si el módulo Administración no está montado, o el servicio no responde,
 	 * devuelve un contexto vacío: los botones no aparecen y Tools sigue igual.
 	 *
+	 * @param string $modo "liviano" para la barra, "tablero" para el tablero
 	 * @return array
 	 */
-	private function adm_contexto()
+	private function adm_contexto($modo = 'liviano')
 	{
 		$vacio = array(
 			'es_admin' => false,
@@ -137,7 +144,7 @@ class Dash extends CI_Controller {
 		try
 		{
 			$this->load->model(ADM.'Contexto', 'contexto');
-			$ctx = $this->contexto->obtener();
+			$ctx = $this->contexto->obtener($modo);
 
 			return is_array($ctx) ? $ctx : $vacio;
 		}
@@ -185,16 +192,216 @@ class Dash extends CI_Controller {
 		$data['welcome_msg']       = $cfg['dashboard_welcome_msg'];
 		$data['nombre_empresa']    = $this->Dashs->nombreEmpresaActual($memberships);
 		$data['cantidad_usuarios'] = $this->Dashs->contarUsuariosEmpresa();
-		// Tipo de suscripción (supuesto A5): constante por ahora — Freemium para altas recientes.
+		// Valores de hoy (respaldo): si el Contexto falla o no es administrador,
+		// el tablero se ve exactamente como antes de REQ-013 (ADM-UC-218).
 		$data['tipo_suscripcion']  = 'Freemium';
 		$data['modulos']           = $cfg['dashboard_modulos'];
 		$data['actividad']         = $cfg['dashboard_actividad'];
+		$data['adm_tablero']       = false;
+		$data['adm_plan']          = null;
+		$data['adm_lugares']       = null;
+		$data['adm_pedido']        = null;
+		$data['adm_cuota']         = null;
+		$data['adm_avisos']        = array();
+		$data['adm_actividad']     = array();
+		$data['adm_actividad_ok']  = false;
+		$data['adm_ir_portal']     = '';
+		$data['adm_ver_actividad'] = '';
+
+		// Contexto ampliado (REQ-013): plan, lugares, pedido, cuota, avisos,
+		// módulos y últimos movimientos. Solo si el módulo responde y la persona
+		// es administradora; si no, quedan los valores de arriba.
+		$ctx = $this->adm_contexto('tablero');
+
+		if(!empty($ctx['es_admin']) AND isset($ctx['plan']) AND is_array($ctx['plan'])){
+			$data['adm_tablero']    = true;
+			$data['adm_plan']       = $ctx['plan'];
+			$data['adm_lugares']    = (isset($ctx['lugares']) ? $ctx['lugares'] : null);
+			$data['adm_pedido']     = (isset($ctx['pedido']) ? $ctx['pedido'] : null);
+			$data['adm_cuota']      = (isset($ctx['cuota']) ? $ctx['cuota'] : null);
+			$data['adm_ir_portal']  = (isset($ctx['url_portal']) ? $ctx['url_portal'] : '');
+			$data['adm_ver_actividad'] = $data['adm_ir_portal'].'/actividad';
+
+			$data['tipo_suscripcion'] = $this->texto_plan($ctx['plan']);
+			$data['modulos'] = $this->modulos_del_tablero(
+				(isset($ctx['modulos']) ? $ctx['modulos'] : array()),
+				$cfg['dashboard_modulos']
+			);
+
+			foreach ((array) (isset($ctx['avisos']) ? $ctx['avisos'] : array()) as $aviso) {
+				$tipo = (isset($aviso['tipo']) ? (string) $aviso['tipo'] : '');
+				if(in_array($tipo, array('plan_vencido', 'vence_pronto', 'tope_alcanzado'), true)){
+					$data['adm_avisos'][] = $aviso;
+				}
+			}
+
+			$data['adm_actividad']    = (isset($ctx['actividad']) ? $ctx['actividad'] : array());
+			$data['adm_actividad_ok'] = !empty($ctx['actividad_ok']);
+		}
 
 		// --- Sector KPI ---
 		$data['kpis'] = $cfg['dashboard_kpis'];
 		$data['empr_id_dash'] = empresa(); // para persistir el orden de las cajas por empresa (localStorage)
 
 		$this->load->view('dashboard/admin_dashboard', $data);
+	}
+
+	/**
+	 * Texto del plan para la píldora y la caja "Suscripción" (ADM-UC-218).
+	 *
+	 * Con plan: "<ícono> <nombre>"; sin plan: "Sin plan asignado".
+	 *
+	 * @param array $plan
+	 * @return string
+	 */
+	private function texto_plan($plan)
+	{
+		if(empty($plan['hay_plan'])){
+			return 'Sin plan asignado';
+		}
+
+		$icono = (isset($plan['icono']) ? trim((string) $plan['icono']) : '');
+		$nombre = (isset($plan['nombre']) ? trim((string) $plan['nombre']) : '');
+		$texto = trim($icono.' '.$nombre);
+
+		return ($texto !== '' ? $texto : 'Sin plan asignado');
+	}
+
+	/**
+	 * Módulos habilitados = los que tienen al menos una funcionalidad activa
+	 * (ADM-UC-218). Los nombres y colores salen de la configuración; un módulo
+	 * que no está ahí se dibuja gris con su código. Sin datos, los tres de
+	 * siempre, como hoy.
+	 *
+	 * @param array $modulos_ctx [ ['cod' => 'MAN', 'activas' => 3], ... ]
+	 * @param array $config      dashboard_modulos
+	 * @return array
+	 */
+	private function modulos_del_tablero($modulos_ctx, $config)
+	{
+		if(empty($modulos_ctx)){
+			return $config;
+		}
+
+		$activas = array();
+		foreach ((array) $modulos_ctx as $m){
+			if(isset($m['cod'])){
+				$activas[(string) $m['cod']] = (isset($m['activas']) ? (int) $m['activas'] : 0);
+			}
+		}
+
+		$salida = array();
+		$usados = array();
+
+		// Primero los de la configuración, en su orden y con sus colores.
+		foreach ((array) $config as $m){
+			$cod = (isset($m['cod']) ? (string) $m['cod'] : '');
+			if($cod === '' || !isset($activas[$cod])){
+				continue;
+			}
+			$m['estado'] = $activas[$cod].' activas';
+			$salida[] = $m;
+			$usados[$cod] = true;
+		}
+
+		// Después los que no están en la configuración: gris y con su código.
+		foreach ($activas as $cod => $cantidad){
+			if(isset($usados[$cod])){
+				continue;
+			}
+			$salida[] = array(
+				'cod'    => $cod,
+				'nombre' => $cod,
+				'color'  => '#a0aec0',
+				'estado' => $cantidad.' activas',
+			);
+		}
+
+		return $salida;
+	}
+
+	/**
+	 * Registra el acceso de la persona a la empresa activa (ADM-UC-213).
+	 *
+	 * Se hace una sola vez por sesión y por empresa: la lista `adm_accesos` de
+	 * la sesión guarda los empr_id ya registrados, así recargar no suma filas y
+	 * volver a una empresa anterior tampoco. Si el POST falla, no se anota y la
+	 * próxima carga lo reintenta; la página nunca se corta por esto.
+	 *
+	 * @return void
+	 */
+	private function registrar_acceso_si_corresponde()
+	{
+		$email = trim((string) $this->session->userdata('email'));
+		$empr_id = (int) empresa();
+
+		if($email === '' OR $empr_id <= 0 OR !is_dir(APPPATH.'modules/traz-comp-adm')){
+			return;
+		}
+
+		$registradas = $this->session->userdata('adm_accesos');
+		$registradas = (is_array($registradas) ? $registradas : array());
+
+		if(in_array($empr_id, $registradas, true)){
+			return;
+		}
+
+		if($this->registrar_acceso($email, $empr_id)){
+			$registradas[] = $empr_id;
+			$this->session->set_userdata('adm_accesos', $registradas);
+		}
+	}
+
+	/**
+	 * POST /acceso con cURL directo y tiempo máximo corto (2 s de conexión,
+	 * 3 s totales), sin reintentos. No usa REST::callAPI porque un fallo de
+	 * conexión ahí corta la página (F1/F9 del análisis de impacto de REQ-013).
+	 *
+	 * @param string $email
+	 * @param int    $empr_id
+	 * @return bool
+	 */
+	private function registrar_acceso($email, $empr_id)
+	{
+		if(!defined('REST_ADM')){
+			define('REST_ADM', HOST.'/services/ADMDataService');
+		}
+
+		$url = REST_ADM.'/acceso?'.http_build_query(array(
+			'email'   => (string) $email,
+			'empr_id' => (int) $empr_id,
+		));
+
+		$ch = curl_init();
+		curl_setopt($ch, CURLOPT_URL, $url);
+		curl_setopt($ch, CURLOPT_POST, true);
+		curl_setopt($ch, CURLOPT_POSTFIELDS, '');
+		curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+		curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 2);
+		curl_setopt($ch, CURLOPT_TIMEOUT, 3);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, 0);
+		curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0);
+		curl_setopt($ch, CURLOPT_HTTPHEADER, array('Accept: application/json'));
+
+		$body = curl_exec($ch);
+		$codigo = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+		$error = curl_error($ch);
+		curl_close($ch);
+
+		if($body === false || $codigo < 200 || $codigo >= 300){
+			log_message('ERROR', '#TRAZA | CORE | Dash | registrar_acceso() >> fallo | '
+				.$codigo.' | '.$error.' | empr '.$empr_id);
+			return false;
+		}
+
+		$data = json_decode($body);
+		$ok = (isset($data->respuesta->resultado) && (string) $data->respuesta->resultado === 'ok');
+
+		if(!$ok){
+			log_message('ERROR', '#TRAZA | CORE | Dash | registrar_acceso() >> respuesta invalida | empr '.$empr_id);
+		}
+
+		return $ok;
 	}
 
 	/**

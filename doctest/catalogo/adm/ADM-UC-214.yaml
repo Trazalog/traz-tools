@@ -2,7 +2,8 @@ id: ADM-UC-214
 modulo: ADM
 titulo: Ver la actividad de mi empresa
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-08
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -65,10 +66,8 @@ validaciones:
   - "Solo el administrador entra"
 datos_prueba:
   empresa: "fixture dnato_v3_base (MinTest_SJ y Yudica), con nombres inventados"
-dudas:
-  - "Las restricciones de un plan (por ejemplo 'quitó Órdenes de trabajo del plan Free') se guardan sin empresa, una sola fila para todas las afectadas (REQ-005). ¿Cómo se ven en la Actividad de cada empresa? Propuesta: se muestran las del plan que la empresa tiene hoy; no se agregan filas por empresa ni se cambia REQ-005. Si la empresa cambió de plan después, deja de verlas."
-  - "¿Qué acciones no tienen que ver los administradores? Propuesta: no se muestran perfil.password, las de variables de sistema ni las de catálogo (son de Trazalog, no de la empresa)."
-  - "Mostrar 'Trazalog' en vez del correo del superusuario sale de la maqueta, no de la especificación. Propuesta: aceptarlo, así no se exponen los correos internos de Trazalog."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-210-211-214.auditoria-actividad.spec.ts
 notas:
   - "Cubre la Actividad de la empresa (CU-30, CU-19, RF-100 filtrada). De acá salen los avisos del Inicio (ADM-UC-216)."
