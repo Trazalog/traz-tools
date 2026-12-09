@@ -67,6 +67,7 @@ validaciones:
 datos_prueba:
   empresa: "fixture dnato_v3_base (MinTest_SJ y Yudica), con nombres inventados"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-210-211-214.auditoria-actividad.spec.ts
 notas:
   - "Cubre la Actividad de la empresa (CU-30, CU-19, RF-100 filtrada). De acá salen los avisos del Inicio (ADM-UC-216)."

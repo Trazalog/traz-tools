@@ -61,6 +61,7 @@ validaciones:
 datos_prueba:
   empresa: "fixture dnato_v3_base con plan_id cargado a mano en la base de prueba"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-217-218.tablero-tools.spec.ts
 notas:
   - "Cubre T-1 parte a (tarjeta resumida de plan y uso para administradores). El indicador de cuota de la barra es de REQ-011."

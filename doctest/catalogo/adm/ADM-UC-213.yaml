@@ -58,6 +58,7 @@ validaciones:
 datos_prueba:
   personas: "fixture dnato_v3_base, con nombres inventados"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-213.base-accesos.spec.ts
 notas:
   - "Cubre el registro de accesos que pide RF-101 y la 'Último acceso' por empresa que REQ-007 (duda de ADM-UC-090) dejó para acá."

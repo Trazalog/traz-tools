@@ -73,7 +73,8 @@ validaciones:
 datos_prueba:
   empresa: "fixture dnato_v3_base (CP-104), con nombres inventados; plan_id cargado a mano (M-3 es REQ-016)"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-215-216.inicio-avisos.spec.ts
 notas:
   - "Cubre CP-106 (Inicio con tres tarjetas, avisos y accesos, sin KPIs, '← Ir a Tools' de REQ-002) y la parte de tarjetas de CP-104. Los avisos se prueban en ADM-UC-216."
   - "'🏢 Mi empresa' en la barra es de REQ-004 (ADM-UC-030) y el indicador de cuota de REQ-011 (ADM-UC-175)."

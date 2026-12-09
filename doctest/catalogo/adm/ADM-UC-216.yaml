@@ -75,6 +75,7 @@ validaciones:
 datos_prueba:
   empresa: "fixture dnato_v3_base (CP-104), con filas de auditoría cargadas con las fechas del escenario"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-215-216.inicio-avisos.spec.ts
 notas:
   - "Cubre CP-104 (avisos de la auditoría de 30 días), el aviso de restricción en el Inicio que dejó REQ-005 (CP-16) y los de vencimiento de T-1."

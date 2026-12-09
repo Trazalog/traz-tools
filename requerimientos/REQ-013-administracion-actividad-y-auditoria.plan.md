@@ -275,3 +275,17 @@ Cada "Propuesta" del caso se tomó como supuesto; Rodolfo puede ajustarlos en su
 - 🔄 **Métricas de cierre** (guía §2.15): anotar al final las tareas con más de dos intentos, los
   escalamientos, los test-gap abiertos, las devoluciones de Rodolfo, las corridas rojas y los despliegues
   que hubo que volver atrás.
+
+## Métricas de cierre (2026-12-09)
+
+| Qué | Resultado |
+|---|---|
+| Tareas con más de dos intentos | Ninguna en la implementación. La corrida completa de DocTest se intentó en cada tarea y siempre cortó en el ingreso por la pila local caída. |
+| Escalamientos a Pro o a Claude | Ninguno. |
+| Test-gap abiertos | ADM-UC-211 sin recorrido real de acciones; ADM-UC-213 sin prueba contra la base (solo contrato); pruebas funcionales de pantalla escritas y sin correr por falta de Apache/MI/BPM. |
+| Devoluciones de Rodolfo | Ninguna todavía: el plan está aprobado y falta su revisión del PR. |
+| Corridas de DocTest en rojo | Todas las completas locales, siempre por el ingreso (MI/BPM caídos), no por las pruebas de REQ-013. Las 60 pruebas de contrato de ADM-UC-210 a 218 quedaron verdes. |
+| Despliegues revertidos | Ninguno. |
+
+Detalle del cierre, decisiones menores y pasos pendientes (puntero y PRs) en
+`doc/v3/administracion/REQ-013-TAREA-12.md`.

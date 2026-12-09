@@ -63,6 +63,7 @@ validaciones:
 datos_prueba:
   empresa: "fixture dnato_v3_base con funcionalidades activadas en seg.empresas_funcionalidades (REQ-006 / M-4)"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-217-218.tablero-tools.spec.ts
 notas:
   - "Cubre T-1 parte b: A5 (suscripción), A6 (módulos) y A7 (línea de tiempo, que hoy la vista ni dibuja) pasan a datos reales; el respaldo es la configuración actual."

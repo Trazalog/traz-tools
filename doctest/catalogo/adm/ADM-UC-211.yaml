@@ -49,6 +49,7 @@ datos_prueba:
   empresa: "empresa DocTest de la base de prueba con plan_id cargado a mano (M-3 es REQ-016)"
   acciones: "lista de RF-100 con los códigos de REQ-004 a REQ-012 (por ejemplo plan.crear, empresa.cambiar_plan, empresa.suspender, pedido.crear, miembro.invitar, menu.asignar, catalogo.publicar, funcionalidad.interes, cuota.bonificar, superusuario.marcar)"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-210-211-214.auditoria-actividad.spec.ts
 notas:
   - "Cubre CP-100. Es una prueba de servicio: se puede correr sin pantallas, con pedidos a los recursos."

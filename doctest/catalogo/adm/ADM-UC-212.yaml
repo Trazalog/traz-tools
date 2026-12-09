@@ -51,6 +51,7 @@ validaciones:
 datos_prueba:
   empresas: "fixture dnato_v3_base con accesos y consumos cargados en la base de prueba"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-212.uso-mensual.spec.ts
 notas:
   - "Cubre RF-101 (salvo 'Más usado'). Los accesos salen del registro de ADM-UC-213."
