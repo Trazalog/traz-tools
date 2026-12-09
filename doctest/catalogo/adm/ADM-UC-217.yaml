@@ -2,7 +2,8 @@ id: ADM-UC-217
 modulo: ADM
 titulo: Ver mi plan y uso en el tablero de Tools
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-08
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -59,10 +60,7 @@ validaciones:
   - "La tarjeta se dibuja una sola vez al abrir el tablero"
 datos_prueba:
   empresa: "fixture dnato_v3_base con plan_id cargado a mano en la base de prueba"
-dudas:
-  - "¿Dónde va la tarjeta en el tablero? La especificación dice 'tarjeta resumida' sin ubicarla. Propuesta: una fila a todo el ancho entre el saludo y las tres cajas de arriba, para que no compita con los indicadores."
-  - "El aterrizaje en el tablero lo decide Dashs::esAdminEmpresa (definición vieja) y la tarjeta, el Contexto (definición única de REQ-004). Alguien podría caer en el tablero sin tarjeta. Propuesta: aceptarlo hasta resolver la duda de ADM-UC-032 (alinear el aterrizaje)."
-  - "'Usuarios generados' del tablero y 'Lugares' de la tarjeta pueden dar números distintos (uno cuenta usuarios de la empresa, el otro personas que no están de baja). Propuesta: dejar 'Usuarios generados' como está en este requerimiento y decidir después si se reemplaza por Lugares."
+dudas: []
 derivados: {}
 notas:
   - "Cubre T-1 parte a (tarjeta resumida de plan y uso para administradores). El indicador de cuota de la barra es de REQ-011."

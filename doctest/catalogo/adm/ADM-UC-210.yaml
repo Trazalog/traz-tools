@@ -2,7 +2,8 @@ id: ADM-UC-210
 modulo: ADM
 titulo: Consultar la auditoría de la plataforma
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-08
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -73,11 +74,7 @@ validaciones:
 datos_prueba:
   empresas: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1): MinTest_SJ y Yudica, con nombres inventados"
   filas_auditoria: "las de la maqueta consola-auditoria.html, cargadas en la base de prueba"
-dudas:
-  - "El filtro de persona desde 'Ver actividad': ¿solo lo que la persona hizo, o también lo que le hicieron (por ejemplo que la banearon)? CP-107 dice 'filtro de la persona'. Propuesta: las dos cosas, quién = la persona o identificador = su correo, porque el superusuario quiere ver la historia completa de esa persona."
-  - "La maqueta muestra la acción 'empresa.bloquear'; REQ-008 usa 'empresa.suspender', que es el nombre de CP-04. Propuesta: manda la especificación, 'empresa.suspender'; la maqueta queda desactualizada en ese punto."
-  - "La maqueta no trae filtro de fechas, pero RF-100 pide filtrar por fecha. Propuesta: dos campos Desde y Hasta, vacíos por defecto (sin límite)."
-  - "¿Hay tope de filas para exportar? Propuesta: no en este requerimiento, igual que las exportaciones de REQ-008; si con el volumen real tarda, se agrega."
+dudas: []
 derivados: {}
 notas:
   - "Cubre CU-19 (auditoría), RF-100 y la parte de CP-107 'abre Auditoría filtrada', que REQ-008 dejó para acá."

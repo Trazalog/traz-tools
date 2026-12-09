@@ -2,7 +2,8 @@ id: ADM-UC-218
 modulo: ADM
 titulo: Ver datos reales de mi cuenta en el tablero de Tools
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-08
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -61,10 +62,7 @@ validaciones:
   - "Sin actividad, la lista lo dice"
 datos_prueba:
   empresa: "fixture dnato_v3_base con funcionalidades activadas en seg.empresas_funcionalidades (REQ-006 / M-4)"
-dudas:
-  - "Los códigos de módulo de la configuración del tablero son MAN, ALM y HER, pero en el catálogo Herramientas puede tener otro código (por ejemplo PAN). Propuesta: el tablero usa los códigos del catálogo y la configuración solo pone colores y nombres; un módulo que no está en la configuración sale en gris con su código."
-  - "Si la empresa no tiene ninguna funcionalidad activa registrada (antes de M-4), ¿se muestran los tres de siempre o 'ninguno'? Propuesta: los tres de siempre, para no mostrarle a nadie que no tiene nada."
-  - "La línea de tiempo de hoy era 'por módulo' (A7) y la actividad real no es por módulo. Propuesta: una sola lista con las cinco últimas acciones; por módulo se decide cuando haya registro de uso por opción."
+dudas: []
 derivados: {}
 notas:
   - "Cubre T-1 parte b: A5 (suscripción), A6 (módulos) y A7 (línea de tiempo, que hoy la vista ni dibuja) pasan a datos reales; el respaldo es la configuración actual."
