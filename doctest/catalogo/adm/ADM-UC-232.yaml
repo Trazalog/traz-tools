@@ -2,7 +2,8 @@ id: ADM-UC-232
 modulo: ADM
 titulo: Cargar una planilla en Mantenimiento
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-08
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -51,10 +52,7 @@ validaciones:
   - "El procedimiento sale del catálogo por la entidad"
 datos_prueba:
   empresas: "MinTest_SJ con empr_id_mysql y una empresa de prueba sin empr_id_mysql, en la copia de DEMO"
-dudas:
-  - "Hoy DNATO entra directo a la base de AssetPlanner; el módulo lo hace por el DataService con la fuente de datos AssetPlannerDataSource que ya existe. Ese usuario de base tiene que poder insertar en las tablas de paso y llamar a los procedimientos. ¿Te parece bien usar esa fuente, o preferís una con permisos acotados? Propuesta: una fuente aparte con solo esos permisos, para no ampliar lo que puede la que ya usan los servicios de Mantenimiento."
-  - "Los textos para el administrador piden 'Pedile a soporte…', porque él no puede completar el vínculo ni limpiar la tabla de paso. ¿Quién lo hace hoy? Propuesta: soporte de Trazalog, a mano, como hasta ahora."
-  - "La primera tarea de Pablo compara los procedimientos sta.* del repositorio contra los de la base de DEMO. ¿Se revisan igual los procedimientos de carga de AssetPlanner (MariaDB), que también tienen que ser todo o nada? Propuesta: sí, con el mismo criterio: vale el de la base de DEMO, se versiona en el repositorio de AssetPlanner y, si alguno carga fila por fila, Pablo para y te lo consulta."
+dudas: []
 derivados: {}
 notas:
   - "Todo o nada por decisión de Rodolfo del 2026-11-10, como DNATO-UC-027 para Mantenimiento."
