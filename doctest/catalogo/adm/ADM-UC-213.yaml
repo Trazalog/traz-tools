@@ -2,7 +2,8 @@ id: ADM-UC-213
 modulo: ADM
 titulo: Registrar los accesos a cada empresa y ver el último acceso
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-08
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -56,10 +57,8 @@ validaciones:
   - "En la Consola, 'Último acceso' sigue siendo de toda la plataforma"
 datos_prueba:
   personas: "fixture dnato_v3_base, con nombres inventados"
-dudas:
-  - "El acceso se registra en Dash::index de Tools (núcleo), que es por donde pasa toda persona después del ingreso y del cambio de empresa. ¿Te parece bien, o preferís registrarlo en el ingreso (DNATO y el ingreso copiado de REQ-003)? Propuesta: en Dash::index, porque no toca DNATO, cubre el cambio de empresa y Dash.php ya se toca en este requerimiento."
-  - "Con el registro nuevo, ¿'Último acceso' del Portal pasa a ser por empresa? REQ-007 propuso dejar last_login hasta tener este registro. Propuesta: sí, por empresa, con last_login de respaldo para quien todavía no tiene accesos registrados."
-  - "¿Cuánto tiempo se guardan los accesos? Propuesta: igual que la auditoría (5 años), sin depuración en este requerimiento; son una fila por sesión."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-213.base-accesos.spec.ts
 notas:
   - "Cubre el registro de accesos que pide RF-101 y la 'Último acceso' por empresa que REQ-007 (duda de ADM-UC-090) dejó para acá."

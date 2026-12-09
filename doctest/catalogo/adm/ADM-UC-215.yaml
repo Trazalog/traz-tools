@@ -2,7 +2,8 @@ id: ADM-UC-215
 modulo: ADM
 titulo: Ver el Inicio del Portal de mi empresa
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-08
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -71,11 +72,9 @@ validaciones:
   - "Solo el administrador de la empresa activa entra"
 datos_prueba:
   empresa: "fixture dnato_v3_base (CP-104), con nombres inventados; plan_id cargado a mano (M-3 es REQ-016)"
-dudas:
-  - "¿Dónde va el pedido pendiente? La maqueta no lo muestra (CP-104 es 'sin pedido pendiente') y CU-30 solo dice 'pedido pendiente si hay'. Propuesta: una línea debajo de la tarjeta Plan con el texto de REQ-010 ('⏳ Pediste pasar al plan <plan>') que lleva a Plan; así no se agrega una cuarta tarjeta."
-  - "El acceso 'Cargas masivas' de la maqueta lleva a una pantalla que llega con REQ-014. Propuesta: aparece cuando REQ-014 esté construido."
-  - "La especificación pide 'comparar con la pantalla actual y sumar solo lo nuevo'. El tablero de Tools ya muestra 'Usuarios generados' y la suscripción. Propuesta: el Inicio no repite el conteo de usuarios del tablero (ya está en Lugares) ni los KPI; solo lo de CU-30."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-215-216.inicio-avisos.spec.ts
 notas:
   - "Cubre CP-106 (Inicio con tres tarjetas, avisos y accesos, sin KPIs, '← Ir a Tools' de REQ-002) y la parte de tarjetas de CP-104. Los avisos se prueban en ADM-UC-216."
   - "'🏢 Mi empresa' en la barra es de REQ-004 (ADM-UC-030) y el indicador de cuota de REQ-011 (ADM-UC-175)."

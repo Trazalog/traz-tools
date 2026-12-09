@@ -514,8 +514,8 @@
    <!-- ===== REQ-007 Ãƒâ€šÃ‚Â· Usuarios, roles y perfil ===== -->
    <!-- Personas de la empresa con su estado y sus roles. -->
    <query id="getEmpresaPersonas" useConfig="ToolsDataSource">
-      <sql>select p.email, p.first_name, p.last_name, p.last_login, coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(p.email)), 'activo') as estado, (select to_char(me2.fecha_cambio, 'YYYY-MM-DD') from seg.membresias_estado me2 where me2."group" = e.nombre and lower(me2.email) = lower(p.email)) as fecha_estado, (select string_agg(mu.role, ', ') from seg.memberships_users mu where mu."group" = e.nombre and lower(mu.email) = lower(p.email)) as roles from seg.users p join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false where exists (select 1 from seg.memberships_users mu3 where mu3."group" = e.nombre and lower(mu3.email) = lower(p.email)) order by p.first_name, p.last_name</sql>
-      <result outputType="json">{"personas":{"persona":[{"email":"$email","first_name":"$first_name","last_name":"$last_name","last_login":"$last_login","estado":"$estado","fecha_estado":"$fecha_estado","roles":"$roles"}]}}</result>
+      <sql>select p.email, p.first_name, p.last_name, p.last_login, coalesce((select to_char(max(ac.fecha), 'YYYY-MM-DD HH24:MI:SS') from seg.accesos ac where lower(ac.email) = lower(p.email) and ac.empr_id = e.empr_id), p.last_login) as ultimo_acceso, coalesce((select me.estado from seg.membresias_estado me where me."group" = e.nombre and lower(me.email) = lower(p.email)), 'activo') as estado, (select to_char(me2.fecha_cambio, 'YYYY-MM-DD') from seg.membresias_estado me2 where me2."group" = e.nombre and lower(me2.email) = lower(p.email)) as fecha_estado, (select string_agg(mu.role, ', ') from seg.memberships_users mu where mu."group" = e.nombre and lower(mu.email) = lower(p.email)) as roles from seg.users p join core.empresas e on e.empr_id = cast(:empr_id as integer) and e.eliminado = false where exists (select 1 from seg.memberships_users mu3 where mu3."group" = e.nombre and lower(mu3.email) = lower(p.email)) order by p.first_name, p.last_name</sql>
+      <result outputType="json">{"personas":{"persona":[{"email":"$email","first_name":"$first_name","last_name":"$last_name","last_login":"$last_login","ultimo_acceso":"$ultimo_acceso","estado":"$estado","fecha_estado":"$fecha_estado","roles":"$roles"}]}}</result>
       <param name="empr_id" sqlType="STRING"/>
    </query>
    <!-- Una persona de la empresa (verifica pertenencia). -->
@@ -1133,5 +1133,185 @@
    <resource method="POST" path="/interes">
       <call-query href="setInteres"><with-param name="empr_id" query-param="empr_id"/><with-param name="email" query-param="email"/><with-param name="modulo" query-param="modulo"/><with-param name="opcion" query-param="opcion"/></call-query>
    </resource>
+
+    <!-- ================================================================ -->
+    <!-- REQ-013 · Auditoría y actividad de la empresa                    -->
+    <!-- ================================================================ -->
+    <!-- Consola → Auditoría y uso → Auditoría (ADM-UC-210).
+         Filtros: empresa (empr_id; "" o "0" = todas), grupo de acción ("plan.*"
+         o "plan"), persona (parte de quién o de identificador), desde/hasta
+         (fechas inclusivas) y página. `limite` = filas por página (50 por
+         defecto); con limite = 0 no pagina y sirve para exportar. El total
+         filtrado viaja en cada fila (count(*) over()) para que el módulo arme
+         el pie y el CSV sin una segunda consulta.
+         "empresas_afectadas" se calcula solo para plan.funcionalidad.quitar:
+         es la cantidad de empresas que hoy tienen ese plan (F3 del impacto).
+         El LIMIT/OFFSET va con una subconsulta sobre `p`: PostgreSQL no acepta
+         referencias a columnas (p.limite) dentro de LIMIT/OFFSET, solo
+         parámetros o subconsultas. Si se cambia, probarlo antes en la base. -->
+    <query id="getConsolaAuditoria" useConfig="ToolsDataSource">
+       <sql>with p as ( select coalesce(nullif(:empresa, ''), '') as empresa, coalesce(nullif(:grupo, ''), '') as grupo, coalesce(nullif(:persona, ''), '') as persona, coalesce(nullif(:desde, ''), '') as desde, coalesce(nullif(:hasta, ''), '') as hasta, coalesce(cast(nullif(:pagina, '') as integer), 1) as pagina, coalesce(cast(nullif(:limite, '') as integer), 50) as limite ) select a.auditoria_id, to_char(a.fecha, 'YYYY-MM-DD HH24:MI:SS') as fecha, a.quien, a.empr_id, coalesce(e.nombre, '') as empresa, a.accion, coalesce(a.entidad, '') as entidad, coalesce(a.identificador, '') as identificador, coalesce(a.detalle::text, '') as detalle, case when (a.accion = 'plan.funcionalidad.quitar' and (a.detalle->>'plan_id') ~ '^[0-9]+$') then (select count(*) from core.empresas ae where ae.plan_id = cast(a.detalle->>'plan_id' as integer) and ae.eliminado = false) else null end as empresas_afectadas, count(*) over() as total from seg.auditoria a left join core.empresas e on e.empr_id = a.empr_id cross join p where (p.empresa = '' or p.empresa = '0' or cast(a.empr_id as varchar) = p.empresa) and (p.grupo = '' or p.grupo = '0' or a.accion like replace(p.grupo, '*', '') || '%') and (p.persona = '' or lower(a.quien) like '%' || lower(p.persona) || '%' or lower(coalesce(a.identificador, '')) like '%' || lower(p.persona) || '%') and (p.desde = '' or a.fecha >= cast(p.desde as date)) and (p.hasta = '' or a.fecha &lt; cast(p.hasta as date) + interval '1 day') order by a.fecha desc, a.auditoria_id desc limit (select case when p2.limite > 0 then p2.limite else null end from p p2) offset (select case when p2.limite > 0 then (p2.pagina - 1) * p2.limite else 0 end from p p2)</sql>
+       <result outputType="json">{"auditoria":{"fila":[{"auditoria_id":"$auditoria_id","fecha":"$fecha","quien":"$quien","empr_id":"$empr_id","empresa":"$empresa","accion":"$accion","entidad":"$entidad","identificador":"$identificador","detalle":"$detalle","empresas_afectadas":"$empresas_afectadas","total":"$total"}]}}</result>
+       <param defaultValue="#{NULL}" name="empresa" optional="true" sqlType="STRING"/>
+       <param defaultValue="#{NULL}" name="grupo" optional="true" sqlType="STRING"/>
+       <param defaultValue="#{NULL}" name="persona" optional="true" sqlType="STRING"/>
+       <param defaultValue="#{NULL}" name="desde" optional="true" sqlType="STRING"/>
+       <param defaultValue="#{NULL}" name="hasta" optional="true" sqlType="STRING"/>
+       <param defaultValue="#{NULL}" name="pagina" optional="true" sqlType="STRING"/>
+       <param defaultValue="#{NULL}" name="limite" optional="true" sqlType="STRING"/>
+    </query>
+
+    <!-- Portal → Actividad de la empresa (ADM-UC-214).
+         Misma auditoría, solo de la empresa de la SESIÓN (el empr_id viene del
+         controlador, nunca del navegador) más las restricciones del plan que la
+         empresa tiene hoy, que se guardan con empr_id nulo:
+           - plan.funcionalidad.quitar: por detalle->>'plan_id' contra el plan actual.
+           - plan.editar: por identificador = código del plan actual.
+         `filtro` = ""/"todas", "usuarios", "menus", "plan" o "funcionalidades".
+         `limite` = filas por página (50 por defecto); el tablero pide 5 y la
+         exportación 0 (sin paginar). "quien_nombre" y "superusuario" evitan que
+         el módulo tenga que resolver los nombres con más llamadas.
+         F2 del impacto: plan.editar no guarda si el cambio fue restrictivo; acá
+         se incluyen todas las ediciones del plan actual y el módulo decide el
+         texto. El LIMIT/OFFSET va con una subconsulta sobre `p` por la misma
+         razón que en getConsolaAuditoria. -->
+    <query id="getEmpresaActividad" useConfig="ToolsDataSource">
+       <sql>with p as ( select cast(:empr_id as integer) as empr_id, coalesce(nullif(:filtro, ''), '') as filtro, coalesce(nullif(:desde, ''), '') as desde, coalesce(nullif(:hasta, ''), '') as hasta, coalesce(cast(nullif(:pagina, '') as integer), 1) as pagina, coalesce(cast(nullif(:limite, '') as integer), 50) as limite ), e as ( select emp.empr_id, emp.plan_id, pl.codigo as plan_codigo from core.empresas emp left join seg.planes pl on pl.plan_id = emp.plan_id join p on p.empr_id = emp.empr_id where emp.eliminado = false ) select a.auditoria_id, to_char(a.fecha, 'YYYY-MM-DD HH24:MI:SS') as fecha, a.quien, coalesce((select nullif(trim(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '')), '') from seg.users u where lower(u.email) = lower(a.quien) limit 1), a.quien) as quien_nombre, case when exists (select 1 from seg.users u2 where lower(u2.email) = lower(a.quien) and coalesce(u2.superusuario, false)) then 'true' else 'false' end as superusuario, a.accion, coalesce(a.entidad, '') as entidad, coalesce(a.identificador, '') as identificador, coalesce(a.detalle::text, '') as detalle, count(*) over() as total from seg.auditoria a cross join e cross join p where (a.empr_id = e.empr_id or (a.empr_id is null and ((a.accion = 'plan.funcionalidad.quitar' and e.plan_id is not null and (a.detalle->>'plan_id') = cast(e.plan_id as varchar)) or (a.accion = 'plan.editar' and e.plan_codigo is not null and a.identificador = e.plan_codigo)))) and (p.filtro = '' or p.filtro = 'todas' or (p.filtro = 'usuarios' and (a.accion like 'miembro.%' or a.accion like 'rol.%')) or (p.filtro = 'menus' and a.accion like 'menu.%') or (p.filtro = 'plan' and (a.accion like 'plan.%' or a.accion like 'pedido.%' or a.accion in ('empresa.cambiar_plan', 'empresa.vencimiento', 'empresa.vencer_plan', 'cuota.bonificar'))) or (p.filtro = 'funcionalidades' and a.accion like 'funcionalidad.%')) and (p.desde = '' or a.fecha >= cast(p.desde as date)) and (p.hasta = '' or a.fecha &lt; cast(p.hasta as date) + interval '1 day') order by a.fecha desc, a.auditoria_id desc limit (select case when p2.limite > 0 then p2.limite else null end from p p2) offset (select case when p2.limite > 0 then (p2.pagina - 1) * p2.limite else 0 end from p p2)</sql>
+       <result outputType="json">{"actividad":{"fila":[{"auditoria_id":"$auditoria_id","fecha":"$fecha","quien":"$quien","quien_nombre":"$quien_nombre","superusuario":"$superusuario","accion":"$accion","entidad":"$entidad","identificador":"$identificador","detalle":"$detalle","total":"$total"}]}}</result>
+       <param name="empr_id" sqlType="STRING"/>
+       <param defaultValue="#{NULL}" name="filtro" optional="true" sqlType="STRING"/>
+       <param defaultValue="#{NULL}" name="desde" optional="true" sqlType="STRING"/>
+       <param defaultValue="#{NULL}" name="hasta" optional="true" sqlType="STRING"/>
+       <param defaultValue="#{NULL}" name="pagina" optional="true" sqlType="STRING"/>
+       <param defaultValue="#{NULL}" name="limite" optional="true" sqlType="STRING"/>
+    </query>
+
+    <resource method="GET" path="/consola/auditoria">
+       <call-query href="getConsolaAuditoria">
+          <with-param name="empresa" query-param="empresa"/>
+          <with-param name="grupo" query-param="grupo"/>
+          <with-param name="persona" query-param="persona"/>
+          <with-param name="desde" query-param="desde"/>
+          <with-param name="hasta" query-param="hasta"/>
+          <with-param name="pagina" query-param="pagina"/>
+          <with-param name="limite" query-param="limite"/>
+       </call-query>
+    </resource>
+    <resource method="GET" path="/empresa/{empr_id}/actividad">
+       <call-query href="getEmpresaActividad">
+          <with-param name="empr_id" query-param="empr_id"/>
+          <with-param name="filtro" query-param="filtro"/>
+          <with-param name="desde" query-param="desde"/>
+          <with-param name="hasta" query-param="hasta"/>
+          <with-param name="pagina" query-param="pagina"/>
+          <with-param name="limite" query-param="limite"/>
+       </call-query>
+    </resource>
+
+    <!-- ================================================================ -->
+    <!-- REQ-013 · Accesos por empresa (Tarea 4, ADM-UC-213)              -->
+    <!-- ================================================================ -->
+    <!-- Una fila por sesión y empresa. La llama una sola vez Dash::index()
+         (Tarea 10); recargar la página no suma filas. Solo inserta: el
+         recurso no expone modificar ni borrar.
+         - `email` se guarda en minúsculas, igual que seg.users.email.
+         - `fecha` la pone la base en UTC (timestamp sin zona).
+         - Solo se registra si la empresa existe y no está dada de baja.
+         Devuelve el id y la fecha además de "ok" para poder verificar el alta. -->
+    <query id="setAcceso" useConfig="ToolsDataSource">
+       <sql>insert into seg.accesos (email, empr_id, fecha) select lower(:email), e.empr_id, now() at time zone 'utc' from core.empresas e where e.empr_id = cast(:empr_id as integer) and e.eliminado = false returning acce_id, to_char(fecha, 'YYYY-MM-DD HH24:MI:SS') as fecha, 'ok' as resultado</sql>
+       <result outputType="json">{"respuesta":{"resultado":"$resultado","acce_id":"$acce_id","fecha":"$fecha"}}</result>
+       <param name="email" sqlType="STRING"/>
+       <param name="empr_id" sqlType="STRING"/>
+    </query>
+    <resource method="POST" path="/acceso">
+       <call-query href="setAcceso">
+          <with-param name="email" query-param="email"/>
+          <with-param name="empr_id" query-param="empr_id"/>
+       </call-query>
+    </resource>
+
+    <!-- ================================================================ -->
+    <!-- REQ-013 · Uso por empresa y por mes (Tarea 5, ADM-UC-212)        -->
+    <!-- ================================================================ -->
+    <!-- Una fila por empresa vigente (eliminado = false) del mes elegido
+         (`anio_mes` = YYYY-MM; vacío = mes actual en UTC).
+         - Usuarios activos: correos distintos con al menos un acceso en el mes.
+         - Accesos: cantidad de filas de seg.accesos en el mes.
+         - IA: mientras REQ-011 no esté desplegado, seg.cuota_periodos no tiene
+           períodos y los campos de IA vuelven vacíos; el módulo muestra "—".
+           Si ya hay período en curso, la cuota sale de ahí y las usadas son las
+           `consumidas` del período (así una cuota semanal no se mezcla con el
+           mes completo). Para meses pasados no se inventa cuota: solo se cuenta
+           lo consumido en ese mes.
+         - "Más usado" queda vacío a propósito: no hay registro por opción
+           (supuesto de ADM-UC-212); el módulo muestra "—".
+         El total de empresas viaja en cada fila para el pie y el CSV. -->
+    <query id="getConsolaUso" useConfig="ToolsDataSource">
+       <sql>with p as ( select coalesce(nullif(:anio_mes, ''), to_char(now() at time zone 'utc', 'YYYY-MM')) as anio_mes ), r as ( select p.anio_mes, to_date(p.anio_mes || '-01', 'YYYY-MM-DD') as inicio, to_date(p.anio_mes || '-01', 'YYYY-MM-DD') + interval '1 month' as fin, (to_char(now() at time zone 'utc', 'YYYY-MM') = p.anio_mes) as es_mes_actual from p ) select e.empr_id, e.nombre, e.plan_id, coalesce(pl.nombre, '') as plan, coalesce(pl.icono, '') as plan_icono, coalesce(pl.orden, 0) as plan_orden, coalesce(pl.gratuito, false) as plan_gratuito, coalesce(pl.periodo, 'mes') as plan_periodo, (select count(distinct lower(ac.email)) from seg.accesos ac where ac.empr_id = e.empr_id and ac.fecha &gt;= r.inicio and ac.fecha &lt; r.fin) as usuarios_activos, (select count(*) from seg.accesos ac where ac.empr_id = e.empr_id and ac.fecha &gt;= r.inicio and ac.fecha &lt; r.fin) as accesos, case when (r.es_mes_actual and cp.periodo_id is not null) then cp.consumidas else (select count(*) from seg.consumos_mcp cm where cm.empr_id = e.empr_id and cm.resultado = 'ok' and cm.fecha &gt;= r.inicio and cm.fecha &lt; r.fin) end as ia_usadas, case when (r.es_mes_actual and cp.periodo_id is not null) then cp.cuota else null end as ia_cuota, case when (r.es_mes_actual and cp.periodo_id is not null) then cp.bonificacion else null end as ia_bonificacion, case when pl.cuota_mcp is null then 'true' else 'false' end as ia_ilimitado, case when (r.es_mes_actual and cp.periodo_id is not null) then 'true' else 'false' end as ia_periodo, '' as mas_usado, count(*) over() as total from core.empresas e left join seg.planes pl on pl.plan_id = e.plan_id cross join r left join lateral ( select cp2.periodo_id, cp2.consumidas, cp2.cuota, cp2.bonificacion from seg.cuota_periodos cp2 where cp2.empr_id = e.empr_id and now() at time zone 'utc' &gt;= cp2.inicio and now() at time zone 'utc' &lt; cp2.fin order by cp2.inicio desc limit 1 ) cp on r.es_mes_actual where e.eliminado = false order by accesos desc, e.nombre</sql>
+       <result outputType="json">{"uso":{"fila":[{"empr_id":"$empr_id","nombre":"$nombre","plan_id":"$plan_id","plan":"$plan","plan_icono":"$plan_icono","plan_orden":"$plan_orden","plan_gratuito":"$plan_gratuito","plan_periodo":"$plan_periodo","usuarios_activos":"$usuarios_activos","accesos":"$accesos","ia_usadas":"$ia_usadas","ia_cuota":"$ia_cuota","ia_bonificacion":"$ia_bonificacion","ia_ilimitado":"$ia_ilimitado","ia_periodo":"$ia_periodo","mas_usado":"$mas_usado","total":"$total"}]}}</result>
+       <param defaultValue="#{NULL}" name="anio_mes" optional="true" sqlType="STRING"/>
+    </query>
+    <resource method="GET" path="/consola/uso/{anio_mes}">
+       <call-query href="getConsolaUso">
+          <with-param name="anio_mes" query-param="anio_mes"/>
+       </call-query>
+    </resource>
+
+    <!-- ================================================================ -->
+    <!-- REQ-013 · Resumen y avisos de la empresa (Tarea 6, 215/216)      -->
+    <!-- ================================================================ -->
+    <!-- Resumen del Inicio del Portal y del tablero (ADM-UC-215).
+         Junta en UNA lectura lo que antes eran /plan, /lugares,
+         /pedido-pendiente y /cuota:
+           - plan actual (o vacío si la empresa no tiene plan, M-3);
+           - lugares usados y tope (tope nulo = sin tope, `lugares_ilimitado`);
+           - invitaciones sin aceptar (membresías en estado "invitado");
+           - pedido de cambio de plan pendiente (el último);
+           - período de cuota en curso, si REQ-011 ya lo abrió.
+         Mientras REQ-011 no esté desplegado no hay fila en
+         seg.cuota_periodos: `cuota_hay_periodo = "false"` y el módulo muestra
+         "—". No se inventa una cuota: `ia_ilimitado` y `ia_sin_ia` salen del
+         plan (`cuota_mcp` nulo = ilimitado; 0 = sin IA).
+         Una fila por empresa vigente; si la empresa no existe o está dada de
+         baja, no devuelve filas. Solo lee. -->
+    <query id="getEmpresaResumen" useConfig="ToolsDataSource">
+       <sql>with p as ( select cast(:empr_id as integer) as empr_id ), e as ( select emp.empr_id, emp.nombre as empresa, emp.plan_id, emp.estado_plan, to_char(emp.plan_vence, 'YYYY-MM-DD') as plan_vence, pl.codigo as plan_codigo, pl.nombre as plan_nombre, pl.icono as plan_icono, pl.orden as plan_orden, pl.gratuito as plan_gratuito, pl.periodo as plan_periodo, pl.tope_usuarios, pl.cuota_mcp from core.empresas emp left join seg.planes pl on pl.plan_id = emp.plan_id join p on p.empr_id = emp.empr_id where emp.eliminado = false ), l as ( select e.empr_id, ( select count(*) from seg.memberships_users mu where mu."group" = e.empresa and coalesce(( select me.estado from seg.membresias_estado me where me."group" = e.empresa and lower(me.email) = lower(mu.email) ), 'activo') != 'baja' ) as usados, ( select count(*) from seg.membresias_estado me2 where me2."group" = e.empresa and me2.estado = 'invitado' ) as invitaciones from e ), ped as ( select pp.pedido_id, pp.plan_pedido_id, pld.nombre as pedido_plan, to_char(pp.cuando_pidio, 'YYYY-MM-DD') as pedido_fecha from seg.pedidos_plan pp join e on pp.empr_id = e.empr_id left join seg.planes pld on pld.plan_id = pp.plan_pedido_id where pp.estado = 'pendiente' order by pp.pedido_id desc limit 1 ), cp as ( select cp2.consumidas, cp2.cuota, cp2.bonificacion, to_char(cp2.inicio, 'YYYY-MM-DD HH24:MI:SS') as inicio, to_char(cp2.fin, 'YYYY-MM-DD HH24:MI:SS') as fin from seg.cuota_periodos cp2 join e on cp2.empr_id = e.empr_id where now() at time zone 'utc' &gt;= cp2.inicio and now() at time zone 'utc' &lt; cp2.fin order by cp2.inicio desc limit 1 ) select coalesce(e.empr_id, 0) as empr_id, coalesce(e.empresa, '') as empresa, coalesce(e.plan_id, 0) as plan_id, coalesce(e.plan_codigo, '') as plan_codigo, coalesce(e.plan_nombre, '') as plan_nombre, coalesce(e.plan_icono, '') as plan_icono, coalesce(e.plan_orden, 0) as plan_orden, coalesce(e.plan_gratuito, false) as plan_gratuito, coalesce(e.plan_periodo, 'mes') as plan_periodo, coalesce(e.tope_usuarios, 0) as plan_tope_usuarios, case when e.tope_usuarios is null then 'true' else 'false' end as lugares_ilimitado, coalesce(e.cuota_mcp, 0) as plan_cuota_mcp, case when e.cuota_mcp is null then 'true' else 'false' end as ia_ilimitado, case when e.cuota_mcp = 0 then 'true' else 'false' end as ia_sin_ia, coalesce(e.estado_plan, '') as estado_plan, coalesce(e.plan_vence, '') as plan_vence, coalesce(l.usados, 0) as lugares_usados, coalesce(e.tope_usuarios, 0) as lugares_tope, coalesce(l.invitaciones, 0) as invitaciones_sin_aceptar, coalesce(ped.pedido_id, 0) as pedido_id, coalesce(ped.plan_pedido_id, 0) as pedido_plan_id, coalesce(ped.pedido_plan, '') as pedido_plan, coalesce(ped.pedido_fecha, '') as pedido_fecha, case when cp.consumidas is null then 0 else cp.consumidas end as cuota_consumidas, case when cp.cuota is null then 0 else cp.cuota end as cuota, case when cp.bonificacion is null then 0 else cp.bonificacion end as cuota_bonificacion, case when cp.cuota is null then 0 else cp.cuota + cp.bonificacion end as cuota_total, coalesce(cp.inicio, '') as cuota_inicio, coalesce(cp.fin, '') as cuota_fin, case when cp.consumidas is not null then 'true' else 'false' end as cuota_hay_periodo from e cross join l left join ped on true left join cp on true</sql>
+       <result outputType="json">{"resumen":{"empr_id":"$empr_id","empresa":"$empresa","plan_id":"$plan_id","plan_codigo":"$plan_codigo","plan_nombre":"$plan_nombre","plan_icono":"$plan_icono","plan_orden":"$plan_orden","plan_gratuito":"$plan_gratuito","plan_periodo":"$plan_periodo","plan_tope_usuarios":"$plan_tope_usuarios","lugares_ilimitado":"$lugares_ilimitado","plan_cuota_mcp":"$plan_cuota_mcp","ia_ilimitado":"$ia_ilimitado","ia_sin_ia":"$ia_sin_ia","estado_plan":"$estado_plan","plan_vence":"$plan_vence","lugares_usados":"$lugares_usados","lugares_tope":"$lugares_tope","invitaciones_sin_aceptar":"$invitaciones_sin_aceptar","pedido_id":"$pedido_id","pedido_plan_id":"$pedido_plan_id","pedido_plan":"$pedido_plan","pedido_fecha":"$pedido_fecha","cuota_consumidas":"$cuota_consumidas","cuota":"$cuota","cuota_bonificacion":"$cuota_bonificacion","cuota_total":"$cuota_total","cuota_inicio":"$cuota_inicio","cuota_fin":"$cuota_fin","cuota_hay_periodo":"$cuota_hay_periodo"}}</result>
+       <param name="empr_id" sqlType="STRING"/>
+    </query>
+
+    <!-- Avisos del Inicio y del tablero que salen de la actividad (ADM-UC-216).
+         Devuelve SOLO los avisos cuya fuente es la auditoría o las invitaciones:
+           - funcionalidad_quitada: plan.funcionalidad.quitar del plan que la
+             empresa tiene hoy, últimos 30 días (empr_id nulo en la auditoría).
+             Se resuelve el texto de la funcionalidad con seg.menues.
+           - plan_restringido: plan.editar del plan actual, últimos 30 días.
+             F2 del impacto: la auditoría NO guarda si la edición fue restrictiva
+             (ni el tope/cuota anteriores); se devuelven todas las ediciones del
+             plan actual y el módulo decide el texto con el tope/cuota de hoy.
+           - invitacion: membresía en estado "invitado" con una invitación sin
+             usar de los últimos 30 días (se toma la última): nombre, correo,
+             fecha de envío y vencimiento.
+         Los avisos de estado (cuota agotada, vencimiento próximo, plan vencido,
+         tope alcanzado) NO se duplican acá: el Contexto los arma con el resumen
+         (plan/lugares/cuota) para que la regla quede en un solo lugar.
+         Una fila por aviso, del más nuevo al más viejo; solo lee. -->
+    <query id="getEmpresaAvisos" useConfig="ToolsDataSource">
+       <sql>with p as ( select cast(:empr_id as integer) as empr_id ), e as ( select emp.empr_id, emp.nombre as empresa, emp.plan_id, pl.codigo as plan_codigo, pl.nombre as plan_nombre, pl.tope_usuarios, pl.cuota_mcp, pl.periodo from core.empresas emp left join seg.planes pl on pl.plan_id = emp.plan_id join p on p.empr_id = emp.empr_id where emp.eliminado = false ), a as ( select 'funcionalidad_quitada'::varchar as tipo, x.fecha, x.accion, x.identificador, coalesce(nullif(m.texto, ''), x.identificador) as funcionalidad_texto, e.plan_codigo, e.plan_nombre, e.tope_usuarios, e.cuota_mcp, e.periodo, ''::varchar as persona_email, ''::varchar as persona_nombre, null::timestamp as invitacion_vence from seg.auditoria x cross join e left join seg.menues m on (m.modulo || '.' || m.opcion) = x.identificador where x.empr_id is null and x.accion = 'plan.funcionalidad.quitar' and e.plan_id is not null and (x.detalle-&gt;&gt;'plan_id') = cast(e.plan_id as varchar) and x.fecha &gt;= (now() at time zone 'utc') - interval '30 days' union all select 'plan_restringido'::varchar, x.fecha, x.accion, x.identificador, ''::varchar, e.plan_codigo, e.plan_nombre, e.tope_usuarios, e.cuota_mcp, e.periodo, ''::varchar, ''::varchar, null::timestamp from seg.auditoria x cross join e where x.empr_id is null and x.accion = 'plan.editar' and e.plan_codigo is not null and x.identificador = e.plan_codigo and x.fecha &gt;= (now() at time zone 'utc') - interval '30 days' union all select 'invitacion'::varchar, iv.enviada, 'miembro.invitar'::varchar, iv.email, ''::varchar, e.plan_codigo, e.plan_nombre, e.tope_usuarios, e.cuota_mcp, e.periodo, iv.email, iv.nombre, iv.vence from e cross join lateral ( select u.email, coalesce(nullif(trim(coalesce(u.first_name, '') || ' ' || coalesce(u.last_name, '')), ''), u.email) as nombre, t.created as enviada, t.vence from seg.membresias_estado me join seg.users u on lower(u.email) = lower(me.email) join lateral ( select t2.created, t2.vence from seg.tokens t2 where t2.tipo = 'invitacion' and t2.usado is null and t2.empr_id = e.empr_id and t2.user_id = u.id order by t2.created desc limit 1 ) t on true where me."group" = e.empresa and me.estado = 'invitado' and t.created &gt;= (now() at time zone 'utc') - interval '30 days' ) iv ) select tipo, to_char(fecha, 'YYYY-MM-DD HH24:MI:SS') as fecha, coalesce(accion, '') as accion, coalesce(identificador, '') as identificador, coalesce(funcionalidad_texto, '') as funcionalidad_texto, coalesce(plan_codigo, '') as plan_codigo, coalesce(plan_nombre, '') as plan_nombre, coalesce(tope_usuarios, 0) as tope_usuarios, coalesce(cuota_mcp, 0) as cuota_mcp, coalesce(periodo, 'mes') as periodo, coalesce(persona_email, '') as persona_email, coalesce(persona_nombre, '') as persona_nombre, coalesce(to_char(invitacion_vence, 'YYYY-MM-DD HH24:MI:SS'), '') as invitacion_vence from a order by fecha desc</sql>
+       <result outputType="json">{"avisos":{"aviso":[{"tipo":"$tipo","fecha":"$fecha","accion":"$accion","identificador":"$identificador","funcionalidad_texto":"$funcionalidad_texto","plan_codigo":"$plan_codigo","plan_nombre":"$plan_nombre","tope_usuarios":"$tope_usuarios","cuota_mcp":"$cuota_mcp","periodo":"$periodo","persona_email":"$persona_email","persona_nombre":"$persona_nombre","invitacion_vence":"$invitacion_vence"}]}}</result>
+       <param name="empr_id" sqlType="STRING"/>
+    </query>
+
+    <resource method="GET" path="/empresa/{empr_id}/resumen">
+       <call-query href="getEmpresaResumen">
+          <with-param name="empr_id" query-param="empr_id"/>
+       </call-query>
+    </resource>
+    <resource method="GET" path="/empresa/{empr_id}/avisos">
+       <call-query href="getEmpresaAvisos">
+          <with-param name="empr_id" query-param="empr_id"/>
+       </call-query>
+    </resource>
 </data>
 
