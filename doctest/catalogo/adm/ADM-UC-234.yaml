@@ -2,7 +2,8 @@ id: ADM-UC-234
 modulo: ADM
 titulo: Rechazar una carga con un procedimiento que no está en el catálogo
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-08
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -15,6 +16,9 @@ referencias_codigo:
   - repo: traz-tools
     path: doc/v3/dnato/DNATO_v2_RELEVAMIENTO.md
     detalle: "§4.1, riesgos de la carga masiva (procedimiento que llega del navegador)"
+  - repo: traz-tools
+    path: _backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs
+    detalle: "Tarea 4: POST /carga delega en seg.ejecutar_carga, que rechaza la entidad fuera del catálogo"
 pantallas:
   - "Portal de la empresa → 🗂️ Cargas masivas"
 precondiciones:
@@ -38,8 +42,8 @@ validaciones:
   - "Solo el administrador puede cargar, aunque mande el envío a mano"
   - "Sin el código de seguridad no se carga nada"
 datos_prueba: {}
-dudas:
-  - "El rechazo pasa en la base (la función busca la entidad en el catálogo). ¿Querés además que el módulo lo controle antes de llamar? Propuesta: sí, las dos cosas, así el log del módulo registra el intento con el correo."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
 notas:
   - "Cubre CP-77 (procedimiento fuera del catálogo) y los riesgos 1 y 2 del relevamiento de la carga masiva (H-029)."

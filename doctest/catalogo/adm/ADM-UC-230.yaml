@@ -2,7 +2,8 @@ id: ADM-UC-230
 modulo: ADM
 titulo: Elegir qué cargar y bajar la plantilla
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-08
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -15,6 +16,9 @@ referencias_codigo:
   - repo: traz-tools
     path: doc/v3/dnato/01_ESPECIFICACION_FUNCIONAL.md
     detalle: "CU-43 y RF-110"
+  - repo: traz-tools
+    path: _backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs
+    detalle: "Tarea 3: recurso GET /cargas/entidades (nombre, plantilla y motor, sin el procedimiento)"
 pantallas:
   - "Portal de la empresa → 🗂️ Cargas masivas"
 precondiciones:
@@ -50,9 +54,8 @@ validaciones:
   - "Solo el administrador entra"
 datos_prueba:
   empresa: "MinTest_SJ del fixture dnato_v3_base, con nombres inventados"
-dudas:
-  - "La maqueta muestra 'Usuarios' en el historial pero no en la lista de entidades, y no hay hoy ningún procedimiento de carga de usuarios. Propuesta: 'Usuarios' es una entidad del módulo (no de sta.entidades_negocio), con una plantilla propia de cuatro columnas: Correo, Nombre, Apellido, Rol."
-  - "¿Dónde vive la plantilla de 'Usuarios'? Las demás son una dirección guardada en el catálogo. Propuesta: un archivo dentro del módulo, versionado con el código."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
 notas:
   - "Equivale a DNATO-UC-026 en la nueva pantalla; la diferencia es que no hay lista de prueba y la plantilla se elige por nombre."
