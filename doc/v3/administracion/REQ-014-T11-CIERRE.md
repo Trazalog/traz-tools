@@ -19,7 +19,9 @@
 > tope), se pasó "Solicitantes de Transporte" a **todo o nada** (decisión de Pablo), se aplicó
 > `REQ-014-solicitantes-todo-o-nada.sql` en la base y se desplegó `ADMDataService.dbs` en el WSO2 de
 > **TEST `10.142.0.13`**. El WSDL ya expone los recursos de carga. **DEMO (`10.142.0.11`) no es
-> alcanzable desde esta máquina**, así que el despliegue quedó en TEST.
+> alcanzable desde esta máquina**, así que el despliegue quedó en TEST. La corrida real del cambio de
+> Solicitantes (una fila buena + una mala: 0 cargadas; dos buenas: 2) está en
+> `sql/REQ-014-solicitantes-todo-o-nada-corrida-2026-12-12.md`.
 
 ## Resumen para Pablo
 
