@@ -85,5 +85,18 @@ las tareas sin detenerse; las dudas, frenos y desvíos se anotan acá y se resue
 | T7-T11 | Hechas | Pantallas del Portal y menús; pruebas E2E del flujo. |
 | T12 | Hecha | Consola, puntos de uso, ficha de empresa y correo de baja; autorregistro en solo lectura. |
 | T13 | Hecha | Rechazos en base y controlador; 404 de otra empresa probado. |
-| T14 | En curso | Spec `ADM-UC-250-255.formularios.spec.ts`; `typecheck` y `validate:catalog` en verde. |
-| T15 | Pendiente | Cierre, build, puntero y PRs. |
+| T14 | Hecha | Spec `ADM-UC-250-255.formularios.spec.ts`: **4/4 en verde**; `typecheck` y `validate:catalog` en verde. Regresión ALM/PAN pendiente. |
+| T15 | Hecha (sin merge) | PRs en borrador [#18](https://github.com/Trazalog/traz-comp-adm/pull/18) y [#716](https://github.com/Trazalog/traz-tools/pull/716); el puntero del submódulo se mueve cuando se una el #18. |
+
+## PRs y estado final
+
+- **Módulo:** https://github.com/Trazalog/traz-comp-adm/pull/18 (borrador, base `develop`).
+- **Tools:** https://github.com/Trazalog/traz-tools/pull/716 (borrador, base `develop`).
+- **No se mergeó nada.** Falta la aprobación explícita de Rodolfo. El comentario `✅ Plan aprobado` no
+  está en el PR; la ejecución se hizo con la aprobación directa de Pablo.
+- **Puntero del submódulo:** sin mover, a propósito: la regla es unir primero el PR del módulo y
+  después actualizar el puntero en Tools.
+- **Base:** el script `REQ-015-formularios.sql` quedó aplicado en `tools_prod_t` (TEST/DEV). No se
+  aplicó en DEMO ni producción.
+- **HOST:** durante las pruebas locales la app apuntó a `http://localhost:8290`; al terminar se
+  revirtió a `http://10.142.0.13:8280` (el archivo no quedó modificado).

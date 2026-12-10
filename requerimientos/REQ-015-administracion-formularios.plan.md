@@ -6,14 +6,15 @@ Portal (propios y globales disponibles, vista previa, "Usar como base" y "Dónde
 trabajo: `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md` §2.4–§2.12 y
 `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
-> **Estado: PLAN APROBADO Y EN EJECUCIÓN (2026-12-12).** Casos `ADM-UC-250` a `ADM-UC-255` en
-> `estado: validado` con `dudas: []`, con las respuestas del propio caso adoptadas (ver "Dudas
-> resueltas" y "Supuestos"). La aprobación la dio **Pablo por instrucción directa** el 2026-12-12
-> ("pasá el plan a aprobado y empezá a ejecutar todas las tareas"), con acceso total al worktree.
-> Queda como formalidad pendiente el comentario **`✅ Plan aprobado`** de Rodolfo en el pull request
-> (guía §2.4); no frena la ejecución. Los frenos, desvíos y dudas que aparezcan durante la ejecución
-> se anotan en [`doc/v3/administracion/REQ-015-SEGUIMIENTO.md`](../../doc/v3/administracion/REQ-015-SEGUIMIENTO.md)
-> y se resuelven después, por pedido expreso de Pablo.
+> **Estado: TAREAS 1 A 15 EJECUTADAS; EN REVISIÓN (2026-12-12).** Casos `ADM-UC-250` a `ADM-UC-255`
+> en `estado: validado`. La aprobación la dio **Pablo por instrucción directa** el 2026-12-12; el
+> comentario **`✅ Plan aprobado`** de Rodolfo en el PR queda como formalidad pendiente y no frena la
+> ejecución. Pull requests en borrador:
+> [traz-comp-adm#18](https://github.com/Trazalog/traz-comp-adm/pull/18) (código del módulo) y
+> [traz-tools#716](https://github.com/Trazalog/traz-tools/pull/716) (base, DataService y DocTest).
+> El puntero del submódulo **no se movió** todavía: se mueve cuando se una el PR del módulo. Los
+> frenos, desvíos y dudas se anotan en
+> [`doc/v3/administracion/REQ-015-SEGUIMIENTO.md`](../../doc/v3/administracion/REQ-015-SEGUIMIENTO.md).
 
 ## Qué se construye (y qué no se toca)
 
