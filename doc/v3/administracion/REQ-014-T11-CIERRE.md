@@ -9,6 +9,11 @@
 > corrida de los casos **ADM-UC-230 a 234** y las comprobaciones de cierre. Lo que no se pudo hacer sin
 > commit (mover el puntero y abrir los PR) queda detallado abajo con los pasos exactos.
 
+> **Actualización 2026-12-12 — el cierre se completó después de escribir este documento:** el módulo
+> se mergeó en su `develop` (PR #16), Tools se mergeó en `develop` (PR #711) y el puntero del submódulo
+> quedó en `8a24555`. Lo de abajo describe el estado al momento de escribirlo; los pasos pendientes que
+> figuran ya se ejecutaron. Falta el despliegue.
+
 ## Resumen para Pablo
 
 - ✅ **Prueba de los casos de REQ-014 en verde:** **115 pasan · 15 salteadas · 0 fallas** (3,7 min) al

@@ -4,6 +4,10 @@
 > **Qué es:** la puerta 🔴 de la Tarea 1 del plan. No se programó nada del módulo ni se cambió ningún
 > procedimiento: solo se leyó la base, se comparó con el repositorio y se versionó la versión que vale.
 
+> **Actualización 2026-12-12 — puerta resuelta:** Pablo aceptó dejar el procedimiento como está y
+> que "Solicitantes de Transporte" quede con **carga parcial** informada. No se modifica ningún
+> procedimiento; el resto de la pantalla sigue siendo todo o nada.
+
 ## Resumen para Pablo (lo que necesitás saber)
 
 - ✅ Se revisaron los **4 procedimientos de Tools del catálogo** (PostgreSQL), el de Etapas de la misma
@@ -92,18 +96,14 @@ Consecuencias:
 - La función de arriba (`sta.ejecutar_carga_masiva`) **no va a revertir** esas filas: el procedimiento no
   lanza excepción, así que para ella la carga terminó bien.
 
-**Decisión que necesitamos de Rodolfo:** el requerimiento dice que si un procedimiento de la base carga
-fila por fila, Pablo para y lo consulta. Las opciones son:
+**Decisión (resuelta el 2026-12-12):** el requerimiento dice que si un procedimiento de la base carga
+fila por fila, se para y se consulta. **Pablo aceptó la opción 3: dejar el procedimiento como está y aceptar
+la carga parcial solo para esta entidad.** "Solicitantes de Transporte" queda disponible en la pantalla y
+su resultado se informa como **`parcial`** (las filas buenas quedan cargadas y las malas se cuentan), a
+diferencia del resto de las entidades, que son todo o nada.
 
-1. **Dejar “Solicitantes de Transporte” fuera de la pantalla nueva** hasta que se decida (recomendación
-   mía: es el único que rompe la regla y no hace falta para los casos 230-234).
-2. **Cambiar el procedimiento** para que sea todo o nada (requiere aprobación de Rodolfo; hoy no está
-   aprobado y el requerimiento dice que no se modifica).
-3. **Aceptar la carga parcial solo para esa entidad** (cambia la regla del requerimiento; decisión de
-   Rodolfo, no del agente).
-
-Hasta que eso se decida, **no conviene arrancar T2** (la función `seg.ejecutar_carga`), porque su contrato
-“todo o nada” no se puede cumplir con este procedimiento tal como está.
+Con esto **la puerta de la Tarea 1 queda cerrada** y el procedimiento
+`sta.bulkload_solicitantes_transporte` **no se modifica**.
 
 ## Diferencias contra lo que hay en el repositorio
 

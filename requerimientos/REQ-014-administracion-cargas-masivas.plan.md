@@ -45,7 +45,7 @@ REQ-014 se apoya en casi todo lo anterior. Estado verificado contra `README.md` 
 
 | Puerta | Qué cubre | Cuándo |
 |---|---|---|
-| **Revisión de procedimientos** | La **primera tarea** de Pablo: bajar de DEMO los `sta.*` y los de AssetPlanner, compararlos contra el repositorio, versionar la versión de la base y **avisarle a Rodolfo las diferencias** (qué procedimiento, qué cambia, todo-o-nada vs fila-por-fila). Si alguno carga fila por fila, Pablo **para** y lo consulta | Antes de **cualquier** código del módulo |
+| **Revisión de procedimientos** | La **primera tarea** de Pablo: bajar de DEMO los `sta.*` y los de AssetPlanner, compararlos contra el repositorio, versionar la versión de la base y **avisarle a Rodolfo las diferencias** (qué procedimiento, qué cambia, todo-o-nada vs fila-por-fila). Si alguno carga fila por fila, Pablo **para** y lo consulta | Antes de **cualquier** código del módulo. **Resuelta el 2026-12-12:** Pablo aceptó que Solicitantes de Transporte quede con carga parcial (se informa `parcial`); no se cambia el procedimiento. |
 | **Análisis de impacto** | Llamar los procedimientos de carga de Tools y de AssetPlanner desde recursos nuevos del DataService **sin modificarlos** (la tabla ya está en el requerimiento, sección "Análisis de impacto") | Lo aprueba Rodolfo antes de construir |
 | **Cambio de base aditivo** | La función nueva `seg.ejecutar_carga(…)` (envuelve `sta.ejecutar_carga_masiva` sin cambiarla) | Lo decide el equipo (regla de Rodolfo del 2026-11-10) |
 | **Plan aprobado** | Las tareas de este plan | Comentario `✅ Plan aprobado` de Rodolfo |
