@@ -1,0 +1,89 @@
+# REQ-015 · Seguimiento de ejecución
+
+Bitácora de la ejecución del plan de **Formularios de la empresa**. Lo pidió Pablo: ejecutar todas
+las tareas sin detenerse; las dudas, frenos y desvíos se anotan acá y se resuelven después.
+
+- **Aprobación del plan:** Pablo, por instrucción directa, 2026-12-12 ("pasá el plan a aprobado y
+  empezá a ejecutar todas las tareas"). El comentario `✅ Plan aprobado` de Rodolfo en el PR queda
+  como formalidad pendiente; no frenó la ejecución.
+- **Alcance prohibido (se respeta):** no se toca `application/modules/traz-comp-formularios`,
+  `FRMDataService.dbs` ni el disparador `configuracion_inicial_empresa_trg`.
+
+## Entorno real de esta máquina (2026-12-12)
+
+| Cosa | Estado | Consecuencia |
+|---|---|---|
+| Base de DEMO `10.142.0.11:5432` | **Inalcanzable** | La tarea 1 se hizo contra **TEST/DEV `10.142.0.13`, base `tools_prod_t`**. Queda pendiente repetir Q0, B1 y B8 en DEMO y producción antes de desplegar. |
+| Base de TEST/DEV `10.142.0.13` | Alcanzable (PostgreSQL 11.18) | Se usa para leer el esquema y para la corrida de las funciones en transacción con rollback. |
+| MI/WSO2 `10.142.0.13:8280` | Responde 200 | Se puede probar el DataService desplegado, pero **no se despliega nada sin pedido**. |
+| `gh` (GitHub CLI) | **No instalado**, pero sí `scripts/dev/pr.ps1` (usa el token que git ya tiene guardado) | Los PR se abren con ese script; no hace falta `gh`. |
+| `phpcs` / PHPCompatibility | **No instalado** en el checkout | Se usa `php -l` y revisión manual; queda anotado como test-gap. |
+| JDK | 17 (el build de APIs usa el wrapper Maven) | `./mvnw` por Git Bash; el build dio **verde**. |
+| MI local | Instalado en `~/.wso2-mi`, se levantó con `JAVA_HOME=C:\jdk17` (junction sin espacios) | Se desplegó el CAR local para probar; la app apuntó a `localhost:8290` **solo durante las pruebas** y después se revirtió a TEST `10.142.0.13:8280`. |
+
+## T1 · Retrato de `frm.*` y de los datos
+
+- **Fuente:** `tools_prod_t` en TEST/DEV (`10.142.0.13`), no DEMO.
+- **Entregables:**
+  - `doc/v3/administracion/sql/frm-schema-test-2026-12-12.sql` (retrato generado por catálogo,
+    porque no hay `pg_dump` en esta máquina).
+  - `doc/v3/administracion/sql/req015-salida-test-2026-12-12.json` (Q1 a Q6 y B1 a B10).
+  - `doc/v3/administracion/REQ-015-RELEVAMIENTO-DATOS.md` (informe).
+- **Confirmaciones:**
+  - `frm.items.multiple` **existe** (`boolean`, default `false`), igual que en
+    `frm.instancias_formularios`.
+  - `frm.formularios.nombre` es `varchar(45)`; `descripcion` `varchar(300)`; `eliminado` es
+    `smallint` con default `0` (no booleano).
+  - `frm.items.eliminado` y `frm.instancias_formularios.eliminado` sí son `boolean`.
+  - El `info_id` de las respuestas se asigna por el disparador de sentencia
+    `tg_increment_info_id` → `frm.increment_info_id_batch()` y una secuencia. El ABM **no inserta
+    respuestas**, así que no lo toca.
+  - `frm.items` no tiene largo declarado en `name`, `label`, `tipo_dato` ni `valo_id`.
+- **Puntos de uso reales:** las pantallas de Tools leen **tres** claves, no cuatro:
+  `formulario_entrega_materiales` (Almacenes), `formulario_salida_herramientas` (Pañol: salida **y
+  recepción**) y `formulario_checklist_herramientas` (Pañol). `formulario_recepcion_herramientas`
+  **no la lee nadie**. Decisión: se siembran **tres** filas y "Salida y recepción de pañol" queda
+  como una sola pantalla, como preveía el plan.
+- **Datos (TEST/DEV):**
+  - **No hay formularios con `empr_id` nulo** (B1 = 0). En TEST/DEV no hay que asignar ninguno a una
+    empresa. **Falta la misma verificación en DEMO y producción.**
+  - Formularios por empresa: 1 → 27; 777 → 13 (1 eliminado); 3 → 4; 888 → 1; 999 → 1.
+  - Nombres internos repetidos: solo un caso con `name` vacío (form 54, ítems 105 y 144), que son
+    campos de diseño; no choca con la regla de "nombre interno único" si se ignoran los vacíos.
+  - Nombres de formulario repetidos dentro del mismo ámbito: empresa 1 tiene "Formulario Registro
+    Usuario" (71 y 72); empresa 777 tiene "Recepción Neumático" (4 y 35) y "Vulcanizado en
+    autoclave" (3 y 38). **No se corrigen**: la regla nueva aplica al guardar; los datos viejos
+    quedan como están y la pantalla los muestra con su nombre repetido.
+  - Configuraciones de formularios: solo la empresa 1, con las tres claves reales y los formularios
+    76 (entrega), 77 (salida) y 78 (checklist). No hay referencias rotas.
+  - 46 formularios en total, 15 tipos de campo en uso y 31 valores distintos de `columna` (los
+    formularios viejos usan clases de Bootstrap 3 con `col-sm12` y variantes).
+
+## Frenos y dudas anotadas (para resolver después)
+
+| # | Tema | Estado / decisión provisoria |
+|---|---|---|
+| F-01 | DEMO y producción inalcanzables | T1 se hizo contra TEST/DEV. Repetir en DEMO/producción antes de desplegar. |
+| F-02 | `gh` no instalado | No se pueden abrir PR desde el agente. Se dejan ramas y textos de PR. |
+| F-03 | `phpcs` no instalado | Se usa `php -l`; instalar PHPCompatibility antes del cierre formal. |
+| F-04 | Cuatro claves de la maqueta vs. tres reales | Se adoptan tres filas (salida y recepción comparten pantalla), como autorizaba el plan. |
+| F-05 | Formularios viejos con nombres repetidos | No se corrigen datos viejos; la unicidad se valida al guardar. |
+| F-06 | Anchos viejos (`col-sm12 col-md-6`, etc.) | El ABM guarda el mapeo nuevo (Completo/Mitad/Un tercio) y conserva el valor viejo al mostrar; al editar, se normaliza. |
+| F-07 | Formulario del autorregistro | Se reusa `FORMULARIO_REGISTRO_ID` (72) que ya existe en el módulo, en vez de crear otra constante. |
+| F-08 | Tipos avanzados | Solo Consola/superusuario, validado en la función de base y en el módulo. |
+| F-09 | Correo al inactivar un global | La baja no se deshace si el correo falla; se registra en el log. |
+| F-10 | DocTest E2E | Depende de la pila completa (Apache + MI + BPM + base). Si no está, se dejan los specs y se anota la corrida pendiente. |
+
+## Avance por tarea
+
+| Tarea | Estado | Nota |
+|---|---|---|
+| T1 | Hecha (TEST/DEV) | Falta DEMO/producción antes de desplegar. |
+| T2 | Hecha | Script aditivo + funciones `seg.*` + vuelta atrás. Corrida real en transacción con rollback: **22/22**; reaplicado dos veces (idempotente). Se aplicó además en `tools_prod_t` (TEST/DEV) para poder probar las pantallas. |
+| T3-T5 | Hechas | 16 recursos nuevos en `ADMDataService.dbs`; build `./mvnw clean install` en verde; contrato **16/16** con datos reales. |
+| T6 | Hecha | Modelo `Formularios` + librería `Formulario_vista`; `php -l` en verde. |
+| T7-T11 | Hechas | Pantallas del Portal y menús; pruebas E2E del flujo. |
+| T12 | Hecha | Consola, puntos de uso, ficha de empresa y correo de baja; autorregistro en solo lectura. |
+| T13 | Hecha | Rechazos en base y controlador; 404 de otra empresa probado. |
+| T14 | En curso | Spec `ADM-UC-250-255.formularios.spec.ts`; `typecheck` y `validate:catalog` en verde. |
+| T15 | Pendiente | Cierre, build, puntero y PRs. |

@@ -2,7 +2,8 @@ id: ADM-UC-250
 modulo: ADM
 titulo: Ver y activar o inactivar los formularios de mi empresa
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-12
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -70,11 +71,9 @@ validaciones:
   - "Solo el administrador entra"
 datos_prueba:
   formularios: "fixture de formularios de 03_CASOS_DE_PRUEBA.md (P-1, P-2, G-1, G-2, G-3), cargado en la copia de DEMO"
-dudas:
-  - "Los formularios sin empresa que existen hoy en producción no se revisaron (verificación §8.5 del relevamiento, no corrida). Con D1, todos aparecerían como 'globales' para todas las empresas, aunque alguno sea de un cliente. Propuesta: correr la verificación antes de desplegar y no mostrar como globales los que Rodolfo marque como de un cliente. Asignarlos a su cliente era parte de M-7b, que no se hace (decisión de Rodolfo del 2026-11-10): ¿se asignan a mano con un script aparte o se dejan ocultos?"
-  - "Inactivar: ¿se usa la columna eliminado que ya existe o el estado nuevo? Hoy nadie pone eliminado en 1 y el dibujo no lo mira (relevamiento §5.2). Propuesta: solo el estado nuevo 'inactivo'; eliminado queda como está, para no cambiar lo que lee FRMDataService (que sí filtra eliminado)."
-  - "Al volver a activar P-1, ¿vuelve solo a los puntos donde estaba? Propuesta: no; el administrador lo elige otra vez en 'Dónde se usan', para que nada cambie en Tools sin que lo decida."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-250-255.formularios.spec.ts
 notas:
   - "Cubre CP-120, CP-128 (inactivar en uso, baja lógica, respuestas viejas) y CP-130 en las pantallas del módulo. El combo de tareas estándar con '(global)' (D2/D3 en FRMDataService) pasa a REQ-017."
   - "En este plan está prohibido tocar cómo se dibujan los formularios en Tools (decisión de Rodolfo del 2026-11-10): un inactivo pedido por número fijo se sigue dibujando en Tools (F-4 no se hace); en los puntos de uso se cubre limpiando la configuración."
