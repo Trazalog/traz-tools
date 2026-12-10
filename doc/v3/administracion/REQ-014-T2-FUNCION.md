@@ -59,7 +59,7 @@ una empresa por solicitante.
 |---|---|
 | Devuelve **texto JSON**, no `TABLE` | Es el patrón que ya usa `ADMDataService` para las funciones de `seg.*` (`select ... as resultado`). T4 lo expone como un escalar y el módulo lo decodifica. |
 | `fila` es el **orden del mensaje** en `temp_log_messages`, no la fila del Excel | Los procedimientos de la base no informan el número de fila de la planilla. Inventar un número sería peor que decir qué es. |
-| Si el resultado dice `Fallidos > 0`, el estado es **`parcial`** | Es el único caso que hoy no es todo o nada (Solicitantes de Transporte). Así no se disfraza de éxito. |
+| Si el resultado dice `Fallidos > 0`, el estado es **`parcial`** | Queda como red de seguridad para cualquier procedimiento que todavía se trague un error. Desde el 2026-12-12 Solicitantes de Transporte es todo o nada y ya no usa esta rama. |
 | Si el procedimiento devuelve `boolean`, `filas_bien` se cuenta por las **filas del archivo** | Herramientas y Stock no informan cantidades; sin esto el historial diría 0 ok. |
 | La función es **SECURITY INVOKER** (sin `SECURITY DEFINER`) | El DataService se conecta como `postgres`; no hace falta escalar privilegios. Si más adelante se usa con un rol acotado, se ajustan los permisos en la migración. |
 | El intento con archivo o empresa faltante **sí queda en el historial** | Es una carga de una entidad válida; el requerimiento pide que cada carga quede registrada. La entidad desconocida no queda (no se ejecuta nada). |
@@ -83,7 +83,9 @@ una empresa por solicitante.
    cómo se muestra `estado = parcial` (Solicitantes de Transporte) y cómo se rotula `fila` en el
    resultado.
 3. **Tarea 10:** la prueba E2E completa de ADM-UC-231/234; la de esta tarea es solo de contrato.
-4. **Rodolfo:** respuesta a la puerta de la Tarea 1 por `sta.bulkload_solicitantes_transporte`.
+4. **Puerta de la Tarea 1: resuelta el 2026-12-12.** `sta.bulkload_solicitantes_transporte` pasó a
+   todo o nada con `sql/REQ-014-solicitantes-todo-o-nada.sql`; ya no se informa `parcial` para esa
+   entidad.
 
 ## Métricas de la tarea (guía §2.15)
 

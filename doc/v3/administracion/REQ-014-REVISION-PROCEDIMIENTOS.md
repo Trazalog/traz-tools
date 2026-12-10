@@ -4,17 +4,29 @@
 > **Qué es:** la puerta 🔴 de la Tarea 1 del plan. No se programó nada del módulo ni se cambió ningún
 > procedimiento: solo se leyó la base, se comparó con el repositorio y se versionó la versión que vale.
 
+> **Actualización 2026-12-12 (decisión final) — puerta resuelta con TODO O NADA:** Pablo cambió la
+> decisión anterior y pidió llevar `sta.bulkload_solicitantes_transporte` al mismo criterio que el
+> resto del catálogo. Se quitó el manejador de error por fila, se valida antes de insertar que no
+> falten datos obligatorios y cualquier error relanza la excepción para que `sta.ejecutar_carga_masiva`
+> deshaga toda la carga. La migración y su vuelta atrás están en
+> `doc/v3/administracion/sql/REQ-014-solicitantes-todo-o-nada*.sql`.
+>
+> **Actualización 2026-12-12 (primera decisión, reemplazada):** se había aceptado dejar el
+> procedimiento como estaba y que "Solicitantes de Transporte" quedara con **carga parcial**
+> informada. Esa decisión ya no rige.
+
 ## Resumen para Pablo (lo que necesitás saber)
 
 - ✅ Se revisaron los **4 procedimientos de Tools del catálogo** (PostgreSQL), el de Etapas de la misma
   familia (hoy fuera del catálogo) y **2 de AssetPlanner** (MariaDB), más las funciones que usan.
-- 🔴 **Hay un procedimiento que carga fila por fila: `sta.bulkload_solicitantes_transporte`.** Las filas
-  buenas quedan cargadas y las malas se cuentan. Eso choca con la regla “todo o nada” de REQ-014, así que
-  **la puerta se frena acá**: hay que consultarle a Rodolfo antes de seguir con las tareas del módulo.
-- ✅ Los otros 3 procedimientos del catálogo de Tools, el de Etapas y los 2 de AssetPlanner **sí son todo
-  o nada** (por lectura de la definición; no se ejecutó ninguna carga en DEMO).
-- 📄 Se versionó el retrato de la base en dos archivos nuevos. **No** se modificó ningún procedimiento, no
-  se ejecutó SQL de escritura y **no se hizo commit** (lo decide Pablo).
+- ✅ **`sta.bulkload_solicitantes_transporte` era el único que cargaba fila por fila.** Eso chocaba con
+  la regla “todo o nada” de REQ-014. **Corregido el 2026-12-12** con la migración
+  `REQ-014-solicitantes-todo-o-nada.sql`: si una fila falla, no queda ninguna cargada.
+- ✅ Los otros 3 procedimientos del catálogo de Tools, el de Etapas y los 2 de AssetPlanner **ya eran
+  todo o nada** (por lectura de la definición; no se ejecutó ninguna carga en DEMO).
+- 📄 Se versionó el retrato de la base en dos archivos nuevos. **No** se modificó ningún procedimiento
+  en la Tarea 1; el cambio de Solicitantes es posterior (decisión de Pablo del 2026-12-12) y tiene su
+  propio script con vuelta atrás.
 
 ## Qué se revisó y cómo
 
@@ -55,11 +67,11 @@ No hay entidad “Usuarios” en la tabla (es del módulo, como dice el requerim
 | `sta.bulkload_herramientas` | **Sí** | Cuenta primero las filas con campos obligatorios vacíos y, si hay alguna, lanza excepción **antes de insertar**. Todo el cuerpo está en un bloque con `EXCEPTION` que limpia el staging y relanza. |
 | `sta.bulkload_alm_lotes(p_archivo, p_empr_id)` | **Sí** | Lanza excepción si el artículo no existe, si el depósito no existe o si ya hay stock; el bloque de excepción limpia el staging y relanza. |
 | `sta.bulkload_articulos_etapas` | **Sí** (con un matiz) | Bloque con `EXCEPTION` que limpia y relanza. Los `unique_violation` de cada fila se atrapan y se omiten: no deja filas a medias, pero **salta duplicados en silencio**. No está en el catálogo hoy. |
-| `sta.bulkload_solicitantes_transporte` | **NO — fila por fila** 🔴 | Dentro del bucle, cada fila tiene su propio `BEGIN … EXCEPTION WHEN OTHERS`: suma `v_registros_fallidos`, guarda el error y **sigue con la próxima**. Las filas buenas quedan insertadas. Al final devuelve “Procesados / Exitosos / Fallidos”. |
+| `sta.bulkload_solicitantes_transporte` | **Sí — desde el 2026-12-12** | Antes era fila por fila; se quitó el `BEGIN … EXCEPTION WHEN OTHERS` de cada fila. Ahora valida los datos obligatorios antes de insertar y cualquier error llega al bloque externo, que registra y relanza para deshacer todo. Migración en `sql/REQ-014-solicitantes-todo-o-nada.sql` (aplicada y probada con dos filas: una buena y una mala; quedaron 0 filas). |
 | `assetv2.bulkload_articulos` (MariaDB) | **Sí** | `START TRANSACTION` antes del bucle, `COMMIT` al final y `EXIT HANDLER FOR SQLEXCEPTION` con `ROLLBACK`. |
 | `assetv2.bulkload_equipos` (MariaDB) | **Sí** | Igual: transacción única, `ROLLBACK` ante excepción y `SIGNAL` si no puede traducir marca/sector/grupo/criticidad/área/proceso. |
 
-### El freno: `sta.bulkload_solicitantes_transporte`
+### El freno (ya corregido): `sta.bulkload_solicitantes_transporte`
 
 Es el procedimiento de la entidad **“Solicitantes de Transporte”**. Su forma de trabajo es explícitamente
 parcial:
@@ -92,18 +104,16 @@ Consecuencias:
 - La función de arriba (`sta.ejecutar_carga_masiva`) **no va a revertir** esas filas: el procedimiento no
   lanza excepción, así que para ella la carga terminó bien.
 
-**Decisión que necesitamos de Rodolfo:** el requerimiento dice que si un procedimiento de la base carga
-fila por fila, Pablo para y lo consulta. Las opciones son:
+**Decisión final (2026-12-12):** el requerimiento dice que si un procedimiento de la base carga fila
+por fila, se para y se consulta. Pablo primero aceptó la carga parcial, pero después pidió **pasarlo a
+todo o nada**, igual que el resto del catálogo. El procedimiento se modificó con
+`REQ-014-solicitantes-todo-o-nada.sql`: valida los datos obligatorios antes de insertar y, ante
+cualquier error, relanza la excepción para que `sta.ejecutar_carga_masiva` deshaga todo. Ya no hay
+filas buenas que queden cargadas si una fila falla.
 
-1. **Dejar “Solicitantes de Transporte” fuera de la pantalla nueva** hasta que se decida (recomendación
-   mía: es el único que rompe la regla y no hace falta para los casos 230-234).
-2. **Cambiar el procedimiento** para que sea todo o nada (requiere aprobación de Rodolfo; hoy no está
-   aprobado y el requerimiento dice que no se modifica).
-3. **Aceptar la carga parcial solo para esa entidad** (cambia la regla del requerimiento; decisión de
-   Rodolfo, no del agente).
-
-Hasta que eso se decida, **no conviene arrancar T2** (la función `seg.ejecutar_carga`), porque su contrato
-“todo o nada” no se puede cumplir con este procedimiento tal como está.
+Con esto **la puerta de la Tarea 1 queda cerrada** y las seis entidades del catálogo son todo o nada.
+La función `seg.ejecutar_carga` conserva la rama `parcial` solo como red de seguridad, pero ya no se
+usa para Solicitantes de Transporte.
 
 ## Diferencias contra lo que hay en el repositorio
 
@@ -114,7 +124,7 @@ En `traz-tools` había **muy poco** versionado de esta familia:
 | `sta.bulkload_articulos` | `database/sta/sta_objects.sql:31` | Función con columnas `codigo`, `descripcion`, `unidad_medida`, `tipo`, `punto_pedido`; valida duplicados y catálogos | **Muy distinta.** La del repo es un `PROCEDURE` viejo, con columnas `"Código"`, `"Descripción"`, `"U. Medida"`, `id` y `"Etapa"`; usa `COMMIT`/`ROLLBACK` dentro del cuerpo y no valida duplicados ni catálogos. No es la que corre en DEMO. |
 | `sta.bulkload_articulos_etapas` | `database/sta/sta_objects.sql:130` | Función `boolean`, sin `COMMIT`, con limpieza y relanzamiento | Cambia el tipo (`PROCEDURE` → `FUNCTION`) y el manejo de transacción. El resto del cuerpo es casi igual. |
 | `sta.bulkload_herramientas` | **No está** | Función `boolean` | Falta en el repo. |
-| `sta.bulkload_solicitantes_transporte` | **No está** | Función `text`, fila por fila | Falta en el repo. |
+| `sta.bulkload_solicitantes_transporte` | **No estaba**; ahora sí la migración nueva | Función `text`, antes fila por fila | Se versionó el cambio en `sql/REQ-014-solicitantes-todo-o-nada.sql` (y su vuelta atrás). |
 | `sta.bulkload_alm_lotes` | **No está** | Dos sobrecargas (`2 args` y `1 arg`) | Falta en el repo. La de 1 argumento es legacy y está rota (`p_archivo` sin declarar); la que usa el catálogo es la de 2. |
 | `sta.ejecutar_carga_masiva` | **No está** | Función `text`, `SECURITY DEFINER` | Falta en el repo. |
 | `sta.insert_log_message`, `sta.calcula_*`, `sta.determinar_*`, `sta.obtener_*`, `sta.guarda_formulario_dinamico` | **No están** | Funciones usadas por los procedimientos | Faltan en el repo. |
@@ -194,8 +204,8 @@ queda en el informe de la corrida y en el reporte final para Pablo.
 | Qué | Resultado |
 |---|---|
 | Intentos necesarios | 1 lectura de base + 1 generación de retrato; sin reintentos de código |
-| Escalamientos | **1**: el freno por `bulkload_solicitantes_transporte` (decisión de Rodolfo) |
-| Test-gap abiertos | 0 (T1 no lleva caso de DocTest) |
+| Escalamientos | **1**: el freno por `bulkload_solicitantes_transporte` (decisión de Pablo del 2026-12-12: todo o nada) |
+| Test-gap abiertos | 0 (T1 no lleva caso de DocTest); el cambio posterior se probó en la base y en DocTest de contrato |
 | Devoluciones de Rodolfo | Pendiente |
 | Corridas de DocTest en rojo por esta tarea | 1 corrida completa (422 pruebas): 39 fallas y 15 “otro punto”, todas en suite ajena a T1 (REQ-013, DNATO, MAN, TAR) |
-| Despliegues revertidos | 0 (no hubo despliegue) |
+| Despliegues revertidos | 0 (el cambio de Solicitantes se aplicó y se probó con vuelta atrás) |

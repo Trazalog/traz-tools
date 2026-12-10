@@ -33,6 +33,7 @@ function normalizar(ruta: string): string {
 
 const ida = normalizar(`${SQL}/REQ-014-ejecutar-carga.sql`);
 const vueltaAtras = normalizar(`${SQL}/REQ-014-ejecutar-carga-vuelta-atras.sql`);
+const solicitantes = normalizar(`${SQL}/REQ-014-solicitantes-todo-o-nada.sql`);
 
 const FIRMA =
   'create or replace function seg.ejecutar_carga( p_entidad character varying, p_archivo text, p_empr_id integer, p_email character varying )';
@@ -110,10 +111,21 @@ test.describe('@adm @ADM-UC-231 @ADM-UC-234 Función de carga de Tools (Tarea 2)
     expect(ida).toContain("substring(v_resultado from 'sotr_ids:[[:space:]]*([0-9,[:space:]]+)')");
   });
 
-  test('si el procedimiento carga fila por fila, lo informa como parcial y no como éxito', () => {
-    // Hallazgo de la Tarea 1: Solicitantes de Transporte no es todo o nada.
+  test('Solicitantes de Transporte es todo o nada: una fila mala deshace la carga completa', () => {
+    // La Tarea 1 había encontrado que este procedimiento cargaba fila por fila.
+    // El 2026-12-12 Pablo decidió pasarlo a todo o nada: la migración no debe
+    // tener el manejador de excepción por fila, y sí el externo que registra y
+    // relanza para que `sta.ejecutar_carga_masiva` deshaga todo.
+    expect(solicitantes).toContain(
+      'create or replace function sta.bulkload_solicitantes_transporte',
+    );
+    expect((solicitantes.match(/exception\s+when\s+others\s+then/g) ?? []).length).toBe(1);
+    expect(solicitantes).toContain('raise exception');
+    expect(solicitantes).toContain('raise;');
+    // La función general conserva la rama `parcial` como red de seguridad para
+    // cualquier procedimiento que todavía se trague un error; ya no se usa para
+    // Solicitantes.
     expect(ida).toContain("'parcial'");
-    expect(ida).toContain('la carga quedó incompleta');
   });
 
   test('no modifica objetos existentes: solo crea la función nueva', () => {
