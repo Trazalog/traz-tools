@@ -59,20 +59,40 @@ las tareas sin detenerse; las dudas, frenos y desvíos se anotan acá y se resue
   - 46 formularios en total, 15 tipos de campo en uso y 31 valores distintos de `columna` (los
     formularios viejos usan clases de Bootstrap 3 con `col-sm12` y variantes).
 
+## Cierre técnico posterior a la aprobación (2026-12-12)
+
+Después de la aprobación de Pablo se corrigieron dos bloqueos que aparecieron al revisar los PR y
+se completaron las verificaciones que faltaban. El detalle y las salidas reales están en
+[`REQ-015-CIERRE-TECNICO-2026-12-12.md`](REQ-015-CIERRE-TECNICO-2026-12-12.md).
+
+- **DataServices:** 9 recursos nuevos repetían un parámetro (`:empr_id` o `:usuario`). El EI 6.5 de
+  DEMO/producción los rechaza; el MI local no. Se corrigieron con una tabla derivada `param` y el
+  control `dbs-validate` quedó en verde.
+- **CI de DocTest:** el submódulo `traz-comp-adm` es privado y no está en el checkout de Actions;
+  varias pruebas leían sus archivos al cargarse y rompían `test:list`. Se agregó un auxiliar que
+  saltea esas pruebas con el motivo cuando el módulo no está. `test:list` lista **579 pruebas** con
+  y sin el submódulo.
+- **PHP 5.6:** PHPCompatibility **0 errores** en los 26 archivos PHP del módulo.
+- **Regresión:** `ALM-UC-010` **5/5 en verde**; PAN no tiene specs automatizados (test-gap).
+- **DocTest REQ-015:** **4/4 en verde** con el CAR corregido y la pila local.
+- **DEMO y producción:** no se corrieron (pedido de Pablo). Sigue pendiente la verificación §8.5
+  antes de desplegar.
+- **PRs:** quedan listos para revisión; **no se mergeó nada** y el puntero del submódulo no se movió.
+
 ## Frenos y dudas anotadas (para resolver después)
 
 | # | Tema | Estado / decisión provisoria |
 |---|---|---|
 | F-01 | DEMO y producción inalcanzables | T1 se hizo contra TEST/DEV. Repetir en DEMO/producción antes de desplegar. |
 | F-02 | `gh` no instalado | No se pueden abrir PR desde el agente. Se dejan ramas y textos de PR. |
-| F-03 | `phpcs` no instalado | Se usa `php -l`; instalar PHPCompatibility antes del cierre formal. |
+| F-03 | `phpcs` no instalado | Resuelto en el cierre técnico: PHPCS 3.7.2 + PHPCompatibility 9.3.5 en carpeta temporal, 0 errores en 26 archivos. |
 | F-04 | Cuatro claves de la maqueta vs. tres reales | Se adoptan tres filas (salida y recepción comparten pantalla), como autorizaba el plan. |
 | F-05 | Formularios viejos con nombres repetidos | No se corrigen datos viejos; la unicidad se valida al guardar. |
 | F-06 | Anchos viejos (`col-sm12 col-md-6`, etc.) | El ABM guarda el mapeo nuevo (Completo/Mitad/Un tercio) y conserva el valor viejo al mostrar; al editar, se normaliza. |
 | F-07 | Formulario del autorregistro | Se reusa `FORMULARIO_REGISTRO_ID` (72) que ya existe en el módulo, en vez de crear otra constante. |
 | F-08 | Tipos avanzados | Solo Consola/superusuario, validado en la función de base y en el módulo. |
 | F-09 | Correo al inactivar un global | La baja no se deshace si el correo falla; se registra en el log. |
-| F-10 | DocTest E2E | Depende de la pila completa (Apache + MI + BPM + base). Se levantó el MI local y se corrió el spec nuevo; el `globalSetup` de la suite se salteó porque el ingreso por DNATO/BPM se cuelga. |
+| F-10 | DocTest E2E | Corrido con pila local (Apache + MI + base): REQ-015 **4/4** y ALM-UC-010 **5/5**. El `globalSetup` de la suite se salteó porque el ingreso por DNATO/BPM se cuelga. |
 | F-11 | Guardar "Dónde se usan" no es atómico entre puntos | El controlador guarda un punto por llamada; si una falla, las anteriores ya quedaron. Se informa el error y se puede reintentar. Para una transacción única haría falta un recurso nuevo que reciba el mapa completo. |
 
 ## Avance por tarea
@@ -86,8 +106,8 @@ las tareas sin detenerse; las dudas, frenos y desvíos se anotan acá y se resue
 | T7-T11 | Hechas | Pantallas del Portal y menús; pruebas E2E del flujo. |
 | T12 | Hecha | Consola, puntos de uso, ficha de empresa y correo de baja; autorregistro en solo lectura. |
 | T13 | Hecha | Rechazos en base y controlador; 404 de otra empresa probado. |
-| T14 | Hecha | Spec `ADM-UC-250-255.formularios.spec.ts`: **4/4 en verde**; `typecheck` y `validate:catalog` en verde. Regresión ALM/PAN pendiente. |
-| T15 | Hecha (sin merge) | PRs en borrador [#18](https://github.com/Trazalog/traz-comp-adm/pull/18) y [#716](https://github.com/Trazalog/traz-tools/pull/716); el puntero del submódulo se mueve cuando se una el #18. |
+| T14 | Hecha | Spec `ADM-UC-250-255.formularios.spec.ts`: **4/4 en verde** con el DataService corregido. Regresión `ALM-UC-010`: **5/5**. PAN no tiene specs automatizados (test-gap). |
+| T15 | Hecha (sin merge) | PRs listos para revisión [#18](https://github.com/Trazalog/traz-comp-adm/pull/18) y [#716](https://github.com/Trazalog/traz-tools/pull/716); el puntero del submódulo se mueve cuando se una el #18. |
 
 ## PRs y estado final
 

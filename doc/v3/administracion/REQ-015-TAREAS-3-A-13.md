@@ -40,6 +40,12 @@ copia manda `Accept: application/json` para que el DataService responda JSON y n
 consultas nuevas con datos reales de `tools_prod_t`: **16/16 en verde**. La salida está en
 [`sql/REQ-015-contrato-dbs-2026-12-12.md`](sql/REQ-015-contrato-dbs-2026-12-12.md).
 
+**Corrección posterior (cierre técnico):** 9 de esas consultas repetían un parámetro (`:empr_id` o
+`:usuario`). El MI local lo acepta, pero el EI 6.5 de DEMO/producción no. Se ligaron una sola vez en
+una tabla derivada `param`; `scripts/ci/dbs-sin-parametros-repetidos.py` quedó en verde y los 9
+recursos se volvieron a probar contra PostgreSQL y contra el MI local. Detalle en
+[`REQ-015-CIERRE-TECNICO-2026-12-12.md`](REQ-015-CIERRE-TECNICO-2026-12-12.md).
+
 ## Tarea 6 · Modelo `Formularios` y vista previa
 
 - [`models/Formularios.php`](../../application/modules/traz-comp-adm/models/Formularios.php): único

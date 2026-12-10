@@ -6,15 +6,18 @@ Portal (propios y globales disponibles, vista previa, "Usar como base" y "Dónde
 trabajo: `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md` §2.4–§2.12 y
 `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
-> **Estado: TAREAS 1 A 15 EJECUTADAS; EN REVISIÓN (2026-12-12).** Casos `ADM-UC-250` a `ADM-UC-255`
-> en `estado: validado`. La aprobación la dio **Pablo por instrucción directa** el 2026-12-12; el
-> comentario **`✅ Plan aprobado`** de Rodolfo en el PR queda como formalidad pendiente y no frena la
-> ejecución. Pull requests en borrador:
+> **Estado: TAREAS 1 A 15 EJECUTADAS + CIERRE TÉCNICO; PRs LISTOS PARA REVISIÓN (2026-12-12).**
+> Casos `ADM-UC-250` a `ADM-UC-255` en `estado: validado`. La aprobación la dio **Pablo por
+> instrucción directa** el 2026-12-12; el comentario **`✅ Plan aprobado`** de Rodolfo en el PR queda
+> como formalidad pendiente y no frenó la ejecución. Pull requests:
 > [traz-comp-adm#18](https://github.com/Trazalog/traz-comp-adm/pull/18) (código del módulo) y
-> [traz-tools#716](https://github.com/Trazalog/traz-tools/pull/716) (base, DataService y DocTest).
-> El puntero del submódulo **no se movió** todavía: se mueve cuando se una el PR del módulo. Los
-> frenos, desvíos y dudas se anotan en
-> [`doc/v3/administracion/REQ-015-SEGUIMIENTO.md`](../../doc/v3/administracion/REQ-015-SEGUIMIENTO.md).
+> [traz-tools#716](https://github.com/Trazalog/traz-tools/pull/716) (base, DataService y DocTest),
+> **sin mergear**. El puntero del submódulo **no se movió** todavía: se mueve cuando se una el PR del
+> módulo. En el cierre técnico se corrigieron los parámetros repetidos de 9 recursos del DataService,
+> se dejó verde el control de CI que carga la suite sin el submódulo privado, se corrió
+> PHPCompatibility (0 errores), REQ-015 **4/4** y la regresión `ALM-UC-010` **5/5**. **DEMO y
+> producción no se probaron** (pedido de Pablo). Detalle en
+> [`doc/v3/administracion/REQ-015-CIERRE-TECNICO-2026-12-12.md`](../../doc/v3/administracion/REQ-015-CIERRE-TECNICO-2026-12-12.md).
 
 ## Qué se construye (y qué no se toca)
 
@@ -561,7 +564,7 @@ quedaron en `dudas: []`). Se adoptan **tal como las proponía cada caso**, con e
 |---|---|
 | Tareas que necesitaron más de dos intentos | T1 (DEMO inalcanzable: se hizo en TEST/DEV), T2 (un `ROWTYPE` mal declarado y el `PUT` sin cuerpo) y el preview del constructor (faltaba usar los ítems guardados) |
 | Veces que se escaló a Pro o a Claude | 0 (se resolvió con la base y la pila local) |
-| Avisos test-gap abiertos | `phpcs`/PHPCompatibility no instalado; regresión ALM/PAN no corrida; DEMO/producción no verificados |
+| Avisos test-gap abiertos | PAN sin specs automatizados; DEMO/producción no verificados. `phpcs`, la carga de la suite sin submódulo y la regresión ALM quedaron resueltos en el cierre técnico. |
 | Devoluciones en la revisión de Rodolfo | Pendiente: el `✅ Plan aprobado` formal no está en el PR |
 | Corridas de DocTest en rojo por tarea | 1 (las primeras corridas del spec nuevo, por login y por el vacío de globales; corregidas) |
 | Despliegues que hubo que volver atrás | 0 (el script aditivo queda aplicado en TEST/DEV; la app volvió a apuntar a TEST después de la prueba local) |
