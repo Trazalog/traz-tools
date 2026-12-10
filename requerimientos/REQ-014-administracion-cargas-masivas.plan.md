@@ -45,7 +45,7 @@ REQ-014 se apoya en casi todo lo anterior. Estado verificado contra `README.md` 
 
 | Puerta | Qué cubre | Cuándo |
 |---|---|---|
-| **Revisión de procedimientos** | La **primera tarea** de Pablo: bajar de DEMO los `sta.*` y los de AssetPlanner, compararlos contra el repositorio, versionar la versión de la base y **avisarle a Rodolfo las diferencias** (qué procedimiento, qué cambia, todo-o-nada vs fila-por-fila). Si alguno carga fila por fila, Pablo **para** y lo consulta | Antes de **cualquier** código del módulo. **Resuelta el 2026-12-12:** Pablo aceptó que Solicitantes de Transporte quede con carga parcial (se informa `parcial`); no se cambia el procedimiento. |
+| **Revisión de procedimientos** | La **primera tarea** de Pablo: bajar de DEMO los `sta.*` y los de AssetPlanner, compararlos contra el repositorio, versionar la versión de la base y **avisarle a Rodolfo las diferencias** (qué procedimiento, qué cambia, todo-o-nada vs fila-por-fila). Si alguno carga fila por fila, Pablo **para** y lo consulta | Antes de **cualquier** código del módulo. **Resuelta el 2026-12-12:** primero se aceptó la carga parcial de Solicitantes de Transporte; después Pablo pidió pasarla a **todo o nada**. Se modificó `sta.bulkload_solicitantes_transporte` con `sql/REQ-014-solicitantes-todo-o-nada.sql`. |
 | **Análisis de impacto** | Llamar los procedimientos de carga de Tools y de AssetPlanner desde recursos nuevos del DataService **sin modificarlos** (la tabla ya está en el requerimiento, sección "Análisis de impacto") | Lo aprueba Rodolfo antes de construir |
 | **Cambio de base aditivo** | La función nueva `seg.ejecutar_carga(…)` (envuelve `sta.ejecutar_carga_masiva` sin cambiarla) | Lo decide el equipo (regla de Rodolfo del 2026-11-10) |
 | **Plan aprobado** | Las tareas de este plan | Comentario `✅ Plan aprobado` de Rodolfo |
@@ -274,7 +274,7 @@ flowchart TD
 
 | Riesgo | Gravedad | Cómo se cubre |
 |---|---|---|
-| 🔴 **Procedimiento de la base carga fila por fila** (la revisión lo detecta) | Alta | La Tarea 1 es la puerta: si pasa, Pablo **para** y consulta a Rodolfo; no cambia nada por su cuenta |
+| 🔴 **Procedimiento de la base carga fila por fila** (la revisión lo detecta) | Alta | La Tarea 1 es la puerta: si pasa, Pablo **para** y consulta. El 2026-12-12 decidió pasarlo a todo o nada; el cambio tiene script y vuelta atrás (`sql/REQ-014-solicitantes-todo-o-nada*.sql`) y se probó en la base antes de aplicarlo. |
 | 🔴 **Núcleo: llamar los procedimientos de carga desde el DataService** (antes, desde DNATO con conexión directa) | Media | Análisis de impacto del requerimiento aprobado por Rodolfo; los procedimientos **no se modifican**; DNATO-UC-026/027 en verde como regresión |
 | **Función nueva de base** (`seg.ejecutar_carga`) | Media | Cambio aditivo, lo decide el equipo; script con vuelta atrás probada en una copia de DEMO |
 | **Lugar del archivo para `COPY … FROM`** (el servidor de base tiene que leerlo) | Media | Se usa la carpeta de DNATO en cada ambiente; anotado para la infraestructura nueva (ver "Supuestos") |
@@ -318,9 +318,10 @@ el mejor supuesto documentado en "Supuestos") y son las que se programan:
 - 🐘 **PHP 5.6** en todo el módulo; `phpcs` con PHPCompatibility.
 - 🚫 **Nada va directo a la base desde PHP**: todo pasa por `ADMDataService` con `wso2()`. La empresa y el
   correo salen **siempre de la sesión**.
-- 🔴 **Núcleo**: no se toca `COREDataService` (los recursos de DNATO siguen suyos); los procedimientos
-  `sta.*` y los de AssetPlanner **no se modifican**. Solo con la puerta de la Tarea 1 y el análisis de
-  impacto aprobados.
+- 🔴 **Núcleo**: no se toca `COREDataService` (los recursos de DNATO siguen suyos); de los
+  procedimientos `sta.*` solo se modificó `sta.bulkload_solicitantes_transporte` (decisión de Pablo
+  del 2026-12-12, con script y vuelta atrás). Los de AssetPlanner no se modifican. Todo con la puerta
+  de la Tarea 1 y el análisis de impacto aprobados.
 - 🗄️ **Base aditiva**: solo la función `seg.ejecutar_carga`; nada existente cambia, sin carga de datos.
 - 📦 **Commits por repo**; `tipo(scope): descripción [REQ-014]`. No se commitea si Pablo no lo pide.
 - 🧾 **Log**: `#TRAZA | ADM | <Clase> | <metodo>() ...` — cada carga (entidad, quién, filas ok/error) y
@@ -338,7 +339,7 @@ el mejor supuesto documentado en "Supuestos") y son las que se programan:
 | Qué | Resultado |
 |---|---|
 | Tareas que necesitaron más de dos intentos | **T8 y T10** (tres corridas cada una: dos en rojo y la tercera en verde) |
-| Veces que se escaló a Pro o a Claude | **0**. La puerta de la Tarea 1 sigue esperando respuesta de Rodolfo (no es escalamiento a Pro/Claude) |
+| Veces que se escaló a Pro o a Claude | **0**. La puerta de la Tarea 1 se resolvió con la decisión de Pablo del 2026-12-12 (todo o nada), sin escalar a Pro/Claude |
 | Avisos test-gap abiertos | **10** (detalle en `doc/v3/administracion/REQ-014-T11-CIERRE.md`) |
 | Devoluciones en la revisión de Rodolfo | **0** todavía (el plan está aprobado; falta la revisión del PR) |
 | Corridas de DocTest en rojo por tarea | T2 1 · T5 1 · T7 1 · T8 2 · T9 1 · T10 2 = **8**; T11 **0**. La corrida completa de T1 también fue roja, por fallas de suites ajenas |

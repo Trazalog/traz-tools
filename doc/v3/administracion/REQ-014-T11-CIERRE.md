@@ -12,7 +12,14 @@
 > **Actualización 2026-12-12 — el cierre se completó después de escribir este documento:** el módulo
 > se mergeó en su `develop` (PR #16), Tools se mergeó en `develop` (PR #711) y el puntero del submódulo
 > quedó en `8a24555`. Lo de abajo describe el estado al momento de escribirlo; los pasos pendientes que
-> figuran ya se ejecutaron. Falta el despliegue.
+> figuran ya se ejecutaron.
+>
+> **Actualización 2026-12-12 (después de la prueba local) — despliegue y decisión de Solicitantes:**
+> se sumaron los dos arreglos de la prueba local (pedir JSON al DataService y el `id` del aviso de
+> tope), se pasó "Solicitantes de Transporte" a **todo o nada** (decisión de Pablo), se aplicó
+> `REQ-014-solicitantes-todo-o-nada.sql` en la base y se desplegó `ADMDataService.dbs` en el WSO2 de
+> **TEST `10.142.0.13`**. El WSDL ya expone los recursos de carga. **DEMO (`10.142.0.11`) no es
+> alcanzable desde esta máquina**, así que el despliegue quedó en TEST.
 
 ## Resumen para Pablo
 
@@ -29,8 +36,9 @@
 - ✅ **Sin secretos ni marcadores de conflicto** en los cambios pendientes. El `ADMDataService.dbs`
   **solo agrega** consultas y recursos: no modifica nada existente.
 - ✅ `npm run typecheck` sin errores; `npm run validate:catalog` **213 casos, 0 problemas**.
-- ⚠️ **La puerta de la Tarea 1 sigue pendiente de Rodolfo:** `sta.bulkload_solicitantes_transporte`
-  carga fila por fila. No se tocó ningún procedimiento.
+- ✅ **La puerta de la Tarea 1 quedó cerrada con todo o nada:** `sta.bulkload_solicitantes_transporte`
+  ya no carga fila por fila. La migración está en `sql/REQ-014-solicitantes-todo-o-nada.sql` y se
+  aplicó en la base de TEST.
 - 🚫 **No se hizo commit, no se movió el puntero y no se abrió el PR del módulo.** El PR de Tools
   **#711** sigue en borrador con el plan y el comentario `✅ Plan aprobado` de Pablo. Los comandos para
   terminar el cierre quedan abajo.
@@ -185,8 +193,9 @@ cambio aparte. Se deja anotado para no mezclarlo con este requerimiento.
    catálogo, carga válida de Artículos, planilla con errores, historial/CSV, vínculo y pendientes de
    AssetPlanner, carga de Usuarios y entidad inventada. Hay que correrlos con el `.dbs` desplegado y
    la función aplicada.
-2. **La puerta de la Tarea 1 sigue pendiente**: `sta.bulkload_solicitantes_transporte` carga fila por
-   fila; Rodolfo tiene que responder antes de considerar cerrado el todo-o-nada de Solicitantes.
+2. **La puerta de la Tarea 1 quedó cerrada**: `sta.bulkload_solicitantes_transporte` pasó a todo o
+   nada el 2026-12-12 y se aplicó en la base de TEST. Falta repetir la carga real en un entorno donde
+   la base vea la carpeta de paso.
 3. **`CALL` de MariaDB con varios result sets** sin probar desde el MI (Tarea 5).
 4. **Permisos reales de la fuente de AssetPlanner**: el grant acotado (insertar solo en las tablas de
    paso y ejecutar los dos procedimientos) queda para infraestructura.

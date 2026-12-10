@@ -95,7 +95,9 @@ function filasArticulos(cantidad: number, desde = 1): string[][] {
 
   for (let i = 0; i < cantidad; i += 1) {
     const numero = String(desde + i).padStart(4, '0');
-    filas.push([`${PREFIJO_ARTICULO}-${numero}`, `Artículo de prueba ${numero}`, 'UN', 'ART', '0']);
+    // Valores reales del catálogo de la empresa de prueba: "unidad" está en
+    // core.tablas (unidades_medida) y "Materia prima" en 223-tipo_articulo.
+    filas.push([`${PREFIJO_ARTICULO}-${numero}`, `Artículo de prueba ${numero}`, 'unidad', 'Materia prima', '0']);
   }
 
   return filas;
@@ -357,9 +359,9 @@ test.describe('@adm @ADM-UC-231 Cargar una planilla y ver el resultado en el his
     const filas = [
       COLUMNAS_ARTICULOS,
       ...filasArticulos(120),
-      ['', 'Sin código', 'UN', 'ART', '0'],
-      [`${PREFIJO_ARTICULO}-0001`, 'Código repetido', 'UN', 'ART', '0'],
-      [`${PREFIJO_ARTICULO}-0121`, 'Unidad inexistente', 'NO-EXISTE', 'ART', '0'],
+      ['', 'Sin código', 'unidad', 'Materia prima', '0'],
+      [`${PREFIJO_ARTICULO}-0001`, 'Código repetido', 'unidad', 'Materia prima', '0'],
+      [`${PREFIJO_ARTICULO}-0121`, 'Unidad inexistente', 'NO-EXISTE', 'Materia prima', '0'],
     ];
     const ruta = crearXlsx(filas);
 
@@ -504,7 +506,9 @@ test.describe('@adm @ADM-UC-233 Cargar usuarios sin pasar el tope del plan', () 
     await requerirCatalogo(cargas);
 
     await cargas.elegirEntidad('Artículos');
-    await expect(cargas.avisoTope).toHaveCount(0);
+    // El aviso se dibuja una sola vez (con tope del plan) y queda oculto
+    // hasta que la entidad elegida es Usuarios.
+    await expect(cargas.avisoTope).toBeHidden();
 
     await cargas.elegirEntidad('Usuarios');
     const aviso = cargas.avisoTope;
@@ -571,7 +575,8 @@ test.describe('@adm @ADM-UC-234 Rechazar una carga con un procedimiento que no e
       false,
     );
 
-    expect(respuesta.status()).toBe(302);
+    // El envío es POST: el controlador responde 303 (redirección después del envío).
+    expect([302, 303]).toContain(respuesta.status());
     await cargas.abrir();
     await expect(cargas.error).toContainText('Esa entidad no se puede cargar.');
     expect(await cargas.filasHistorial.count()).toBe(filasAntes);
@@ -594,7 +599,8 @@ test.describe('@adm @ADM-UC-234 Rechazar una carga con un procedimiento que no e
       false,
     );
 
-    expect(respuesta.status()).toBe(302);
+    // El envío es POST: el controlador responde 303 (redirección después del envío).
+    expect([302, 303]).toContain(respuesta.status());
     await cargas.abrir();
     await expect(cargas.error).toContainText('Elegí el archivo que vas a cargar.');
     await expect(cargas.error).not.toContainText('sta.ejecutar_carga_masiva');

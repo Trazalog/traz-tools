@@ -182,7 +182,8 @@ test.describe('@adm @ADM-UC-234 @ADM-UC-230 Tarea 9 · Permisos y rechazos (pant
     );
 
     // El controlador redirige a la pantalla con el mensaje del requerimiento.
-    expect(respuesta.status()).toBe(302);
+    // El envío es POST: la redirección después del envío es 303.
+    expect([302, 303]).toContain(respuesta.status());
     expect(respuesta.headers()['location']).toContain('/traz-comp-adm/portal/cargas');
 
     await cargas.abrir();
