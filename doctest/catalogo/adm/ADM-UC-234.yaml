@@ -16,6 +16,9 @@ referencias_codigo:
   - repo: traz-tools
     path: doc/v3/dnato/DNATO_v2_RELEVAMIENTO.md
     detalle: "§4.1, riesgos de la carga masiva (procedimiento que llega del navegador)"
+  - repo: traz-tools
+    path: _backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs
+    detalle: "Tarea 4: POST /carga delega en seg.ejecutar_carga, que rechaza la entidad fuera del catálogo"
 pantallas:
   - "Portal de la empresa → 🗂️ Cargas masivas"
 precondiciones:
@@ -40,6 +43,7 @@ validaciones:
   - "Sin el código de seguridad no se carga nada"
 datos_prueba: {}
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
 notas:
   - "Cubre CP-77 (procedimiento fuera del catálogo) y los riesgos 1 y 2 del relevamiento de la carga masiva (H-029)."

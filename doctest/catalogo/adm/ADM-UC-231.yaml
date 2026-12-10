@@ -16,6 +16,9 @@ referencias_codigo:
   - repo: traz-tools
     path: doc/v3/dnato/DNATO_v2_RELEVAMIENTO.md
     detalle: "§4.1 'Detalle de la carga masiva (A-21)'"
+  - repo: traz-tools
+    path: _backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs
+    detalle: "Tareas 3 y 4: GET /empresa/{empr_id}/cargas, GET /empresa/{empr_id}/carga/{carga_id} y POST /carga"
 pantallas:
   - "Portal de la empresa → 🗂️ Cargas masivas"
 precondiciones:
@@ -75,7 +78,8 @@ validaciones:
 datos_prueba:
   planilla: "artículos de prueba con prefijo ART-TEST-, en la base de prueba"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
 notas:
   - "Equivale a DNATO-UC-027 (camino PostgreSQL) en la nueva pantalla, con historial persistente (RF-110)."
   - "Todo o nada por decisión de Rodolfo del 2026-11-10 (lo validado en DNATO-UC-027), en lugar de la carga parcial que dice la especificación (RF-110). Si la revisión de procedimientos de la primera tarea encuentra que el de artículos de la base carga fila por fila, Pablo para y lo consulta antes de construir."

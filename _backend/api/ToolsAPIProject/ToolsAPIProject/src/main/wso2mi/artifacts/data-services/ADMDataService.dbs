@@ -2,6 +2,15 @@
    <config enableOData="false" id="ToolsDataSource">
       <property name="carbon_datasource_name">ToolsDataSource</property>
    </config>
+   <!-- REQ-014 T5: fuente lógica aparte para las cargas de Mantenimiento
+        (AssetPlanner / MariaDB). Apunta a la misma fuente física que ya usa
+        MAN, pero queda separada para poder acotarle permisos (solo insertar
+        en las tablas de paso y ejecutar los dos procedimientos) sin tocar las
+        consultas de MAN. Ver "Decisiones menores" en
+        doc/v3/administracion/REQ-014-T5-DATASERVICE-ASSETPLANNER.md. -->
+   <config enableOData="false" id="AssetPlannerCargasDataSource">
+      <property name="carbon_datasource_name">AssetPlannerDataSource</property>
+   </config>
    <!-- DefiniciÃƒÆ’Ã‚Â³n ÃƒÆ’Ã‚Âºnica de administrador (R7): membresÃƒÆ’Ã‚Â­a activa, rol base Administrador,
         empresa resuelta por NOMBRE (criterio de Rodolfo, B.4), no por descripciÃƒÆ’Ã‚Â³n. -->
    <query id="getEsAdminXEmailEmpresa" useConfig="ToolsDataSource">
@@ -1313,5 +1322,196 @@
           <with-param name="empr_id" query-param="empr_id"/>
        </call-query>
     </resource>
-</data>
+   <!-- ================================================================ -->
+   <!-- REQ-014 · Cargas masivas (Tarea 3: lecturas)                     -->
+   <!-- ================================================================ -->
+   <!-- Catálogo de entidades (ADM-UC-230). Devuelve solo lo que necesita
+        la pantalla: nombre, plantilla y motor. El nombre del procedimiento
+        NO se expone: la entidad se resuelve dentro de la base en
+        seg.ejecutar_carga. Si el servicio no responde, la pantalla no arma
+        una lista de prueba: el módulo muestra el error y no deja procesar. -->
+   <query id="getCargasEntidades" useConfig="ToolsDataSource">
+      <sql>select en.nombre, en.template as plantilla, en.motor_bd as motor from sta.entidades_negocio en where coalesce(btrim(en.nombre), '') != '' and coalesce(btrim(en.motor_bd), '') != '' order by en.nombre</sql>
+      <result outputType="json">{"entidades":{"entidad":[{"nombre":"$nombre","plantilla":"$plantilla","motor":"$motor"}]}}</result>
+   </query>
+   <!-- Historial de la empresa de la sesión (ADM-UC-231), de la más nueva a
+        la más vieja. `filas_tope` cuenta los rechazos por tope del plan que
+        quedaron en el detalle (carga de Usuarios), para que la lista pueda
+        marcarlos sin abrir cada resultado. Solo lee. -->
+   <query id="getEmpresaCargas" useConfig="ToolsDataSource">
+      <sql>select c.carga_id, to_char(c.fecha, 'YYYY-MM-DD HH24:MI') as fecha, c.usuario, c.entidad, c.filas_bien, c.filas_error, (select count(*) from jsonb_array_elements(case when c.detalle is not null and left(btrim(c.detalle), 1) = '[' then c.detalle::jsonb else '[]'::jsonb end) d where lower(coalesce(d->>'mensaje', '')) like 'tope del plan%') as filas_tope from seg.cargas_resultados c where c.empr_id = cast(:empr_id as integer) order by c.fecha desc, c.carga_id desc</sql>
+      <result outputType="json">{"cargas":{"carga":[{"carga_id":"$carga_id","fecha":"$fecha","usuario":"$usuario","entidad":"$entidad","filas_bien":"$filas_bien","filas_error":"$filas_error","filas_tope":"$filas_tope"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Un resultado guardado con su detalle (ADM-UC-231). Se filtra por
+        empresa además del id: un administrador no puede leer el resultado de
+        otra empresa cambiando el número. Solo lee. -->
+   <query id="getEmpresaCarga" useConfig="ToolsDataSource">
+      <sql>select c.carga_id, c.empr_id, to_char(c.fecha, 'YYYY-MM-DD HH24:MI') as fecha, c.usuario, c.entidad, c.filas_bien, c.filas_error, coalesce(c.detalle, '[]') as detalle from seg.cargas_resultados c where c.carga_id = cast(:carga_id as integer) and c.empr_id = cast(:empr_id as integer)</sql>
+      <result outputType="json">{"carga":{"carga_id":"$carga_id","empr_id":"$empr_id","fecha":"$fecha","usuario":"$usuario","entidad":"$entidad","filas_bien":"$filas_bien","filas_error":"$filas_error","detalle":"$detalle"}}</result>
+      <param name="carga_id" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <resource method="GET" path="/cargas/entidades">
+      <call-query href="getCargasEntidades"/>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/cargas">
+      <call-query href="getEmpresaCargas"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/carga/{carga_id}">
+      <call-query href="getEmpresaCarga"><with-param name="empr_id" query-param="empr_id"/><with-param name="carga_id" query-param="carga_id"/></call-query>
+   </resource>
 
+   <!-- ================================================================ -->
+   <!-- REQ-014 · Cargas masivas (Tarea 4: escrituras)                    -->
+   <!-- ================================================================ -->
+   <!-- Ejecutar una carga de Tools (ADM-UC-231). La entidad se resuelve
+        contra el catálogo DENTRO de seg.ejecutar_carga: el nombre del
+        procedimiento NUNCA viaja en el pedido (ADM-UC-234). La empresa y el
+        correo los pone el módulo desde la sesión; el navegador no los elige.
+        La función ya guarda el resultado en seg.cargas_resultados, así que
+        este recurso NO vuelve a insertar (evita duplicar el historial).
+        Devuelve el JSON de la función como texto y el módulo lo decodifica. -->
+   <query id="setCarga" useConfig="ToolsDataSource">
+      <sql>select seg.ejecutar_carga(:entidad, :ruta_archivo, cast(:empr_id as integer), :email) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="entidad" sqlType="STRING"/>
+      <param name="ruta_archivo" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="email" sqlType="STRING"/>
+   </query>
+   <!-- Guardar el resultado de una carga que corre fuera de la sesión de base
+        de Tools (AssetPlanner y Usuarios: ADM-UC-232 y ADM-UC-233). El módulo
+        ya ejecutó la carga y manda el resumen; acá solo se guarda en
+        seg.cargas_resultados. El detalle es el JSON de filas
+        (fila, nivel, mensaje) tal como lo arma el módulo; si viene vacío se
+        guarda []. Devuelve el carga_id para que la pantalla abra el
+        resultado. No ejecuta procedimientos ni lee el catálogo. -->
+   <query id="setCargaResultado" useConfig="ToolsDataSource">
+      <sql>insert into seg.cargas_resultados (empr_id, usuario, entidad, fecha, filas_bien, filas_error, detalle) values (cast(:empr_id as integer), coalesce(nullif(btrim(:email), ''), 'desconocido'), :entidad, now(), coalesce(cast(nullif(:filas_bien, '') as integer), 0), coalesce(cast(nullif(:filas_error, '') as integer), 0), coalesce(nullif(btrim(:detalle), ''), '[]')) returning carga_id</sql>
+      <result outputType="json">{"respuesta":{"carga_id":"$carga_id"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="email" sqlType="STRING"/>
+      <param name="entidad" sqlType="STRING"/>
+      <param name="filas_bien" sqlType="STRING"/>
+      <param name="filas_error" sqlType="STRING"/>
+      <param name="detalle" sqlType="STRING"/>
+   </query>
+   <resource method="POST" path="/carga">
+      <call-query href="setCarga"><with-param name="entidad" query-param="entidad"/><with-param name="ruta_archivo" query-param="ruta_archivo"/><with-param name="empr_id" query-param="empr_id"/><with-param name="email" query-param="email"/></call-query>
+   </resource>
+   <resource method="POST" path="/carga/resultado">
+      <call-query href="setCargaResultado"><with-param name="empr_id" query-param="empr_id"/><with-param name="email" query-param="email"/><with-param name="entidad" query-param="entidad"/><with-param name="filas_bien" query-param="filas_bien"/><with-param name="filas_error" query-param="filas_error"/><with-param name="detalle" query-param="detalle"/></call-query>
+   </resource>
+
+   <!-- ================================================================ -->
+   <!-- REQ-014 · Cargas masivas (Tarea 5: AssetPlanner / MariaDB)        -->
+   <!-- ================================================================ -->
+   <!-- Vínculo con AssetPlanner (ADM-UC-232). Traduce la empresa de Tools
+        a su id en la MariaDB assetv2 por core.empresas.empr_id_mysql. Si
+        el vínculo está vacío o es 0, `vinculada` = 'no' y el módulo cancela
+        la carga sin tocar la tabla de paso. Solo lee: no crea ni corrige el
+        vínculo (eso lo hace soporte a mano). -->
+   <query id="getVinculoAsset" useConfig="ToolsDataSource">
+      <sql>select e.empr_id, e.nombre, coalesce(e.empr_id_mysql::text, '') as empr_id_mysql, case when coalesce(e.empr_id_mysql, 0) &gt; 0 then 'si' else 'no' end as vinculada from core.empresas e where e.empr_id = cast(:empr_id as integer) and coalesce(e.eliminado, false) = false</sql>
+      <result outputType="json">{"vinculo":{"empr_id":"$empr_id","nombre":"$nombre","empr_id_mysql":"$empr_id_mysql","vinculada":"$vinculada"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Carga anterior sin terminar (ADM-UC-232). Cuenta las filas sin
+        procesar de la tabla de paso que corresponde a la entidad, sin
+        borrarlas ni marcarlas: limpiarlas es una decisión de soporte. La
+        entidad se compara contra los dos nombres del catálogo con motor
+        mariadb; cualquier otro nombre no devuelve filas y el módulo cancela.
+        Solo lee. -->
+   <query id="getCargaAssetPendientes" useConfig="AssetPlannerCargasDataSource">
+      <sql>select f.entidad, case when f.entidad = 'Mantenimiento Equipos' then (select count(*) from sta_equipos eq where eq.procesado = 0) else (select count(*) from sta_articulos ar where ar.procesado = 0) end as pendientes from (select :entidad as entidad) f where f.entidad in ('Mantenimiento Equipos', 'Mantenimiento Articulos')</sql>
+      <result outputType="json">{"pendientes":{"entidad":"$entidad","cantidad":"$pendientes"}}</result>
+      <param name="entidad" sqlType="STRING"/>
+   </query>
+   <!-- Columnas reales de la tabla de paso (ADM-UC-232), para que el módulo
+        mapee el encabezado del CSV por NOMBRE y no por posición (misma regla
+        que DNATO, Bulkloads.php:745-757). Excluye las columnas que administra
+        el procedimiento (procesado, fec_proceso). Solo lee. -->
+   <query id="getCargaAssetColumnas" useConfig="AssetPlannerCargasDataSource">
+      <sql>select c.COLUMN_NAME as columna, c.DATA_TYPE as tipo, c.ORDINAL_POSITION as orden from information_schema.COLUMNS c cross join (select :entidad as entidad) f where c.TABLE_SCHEMA = database() and c.TABLE_NAME = case when f.entidad = 'Mantenimiento Equipos' then 'sta_equipos' else 'sta_articulos' end and c.COLUMN_NAME not in ('procesado', 'fec_proceso') and f.entidad in ('Mantenimiento Equipos', 'Mantenimiento Articulos') order by c.ORDINAL_POSITION</sql>
+      <result outputType="json">{"columnas":{"columna":[{"nombre":"$columna","tipo":"$tipo","orden":"$orden"}]}}</result>
+      <param name="entidad" sqlType="STRING"/>
+   </query>
+   <!-- Insertar el lote en la tabla de paso de Equipos (ADM-UC-232).
+        `filas` viene del módulo como un solo texto: una fila por registro,
+        separadas por char(30) y los campos por char(31), SIEMPRE en el orden
+        de columnas que devuelve getCargaAssetColumnas. Se parsea con
+        seq_1_to_1000 (hasta 1000 filas por pedido) y se valida que cada fila
+        tenga los 16 campos. Un solo INSERT ... SELECT: o entran todas las
+        filas del lote o ninguna. -->
+   <query id="setCargaAssetEquipos" useConfig="AssetPlannerCargasDataSource">
+      <sql>insert into sta_equipos (descripcion, fecha_ingreso, fecha_garantia, marca, codigo, sector, grupo, criticidad, estado, fecha_ultimalectura, ultima_lectura, descrip_tecnica, area, proceso, numero_serie, meta_disponibilidad) select substring_index(substring_index(r.fila, char(31), 1), char(31), -1), substring_index(substring_index(r.fila, char(31), 2), char(31), -1), substring_index(substring_index(r.fila, char(31), 3), char(31), -1), substring_index(substring_index(r.fila, char(31), 4), char(31), -1), substring_index(substring_index(r.fila, char(31), 5), char(31), -1), substring_index(substring_index(r.fila, char(31), 6), char(31), -1), substring_index(substring_index(r.fila, char(31), 7), char(31), -1), substring_index(substring_index(r.fila, char(31), 8), char(31), -1), substring_index(substring_index(r.fila, char(31), 9), char(31), -1), substring_index(substring_index(r.fila, char(31), 10), char(31), -1), substring_index(substring_index(r.fila, char(31), 11), char(31), -1), substring_index(substring_index(r.fila, char(31), 12), char(31), -1), substring_index(substring_index(r.fila, char(31), 13), char(31), -1), substring_index(substring_index(r.fila, char(31), 14), char(31), -1), substring_index(substring_index(r.fila, char(31), 15), char(31), -1), substring_index(substring_index(r.fila, char(31), 16), char(31), -1) from ( select substring_index(substring_index(p.payload, char(30), n.seq), char(30), -1) as fila from (select :filas as payload) p cross join seq_1_to_1000 n where n.seq &lt;= 1 + length(p.payload) - length(replace(p.payload, char(30), '')) ) r where length(r.fila) &gt; 0 and (length(r.fila) - length(replace(r.fila, char(31), ''))) = 15</sql>
+      <param name="filas" sqlType="STRING"/>
+   </query>
+   <!-- Llamada al procedimiento de Equipos. El nombre está FIJO acá, no sale
+        del pedido ni de una columna del catálogo: el navegador no puede
+        elegir qué procedimiento corre (ADM-UC-232, "el procedimiento no viene
+        del navegador"). El id es el empr_id_mysql que el módulo toma del
+        vínculo resuelto en el servidor. -->
+   <query id="procCargaAssetEquipos" useConfig="AssetPlannerCargasDataSource">
+      <sql>call bulkload_equipos(cast(:empr_id_mysql as signed))</sql>
+      <param name="empr_id_mysql" sqlType="STRING"/>
+   </query>
+   <!-- Insertar el lote en la tabla de paso de Artículos de Mantenimiento.
+        Mismo contrato de `filas` que Equipos, con los 3 campos de
+        sta_articulos en el orden de sus columnas: codigo, u_medida,
+        descripcion. -->
+   <query id="setCargaAssetArticulos" useConfig="AssetPlannerCargasDataSource">
+      <sql>insert into sta_articulos (codigo, u_medida, descripcion) select substring_index(substring_index(r.fila, char(31), 1), char(31), -1), substring_index(substring_index(r.fila, char(31), 2), char(31), -1), substring_index(substring_index(r.fila, char(31), 3), char(31), -1) from ( select substring_index(substring_index(p.payload, char(30), n.seq), char(30), -1) as fila from (select :filas as payload) p cross join seq_1_to_1000 n where n.seq &lt;= 1 + length(p.payload) - length(replace(p.payload, char(30), '')) ) r where length(r.fila) &gt; 0 and (length(r.fila) - length(replace(r.fila, char(31), ''))) = 2</sql>
+      <param name="filas" sqlType="STRING"/>
+   </query>
+   <!-- Llamada al procedimiento de Artículos de Mantenimiento. Igual que
+        Equipos: nombre fijo acá, id de empresa de AssetPlanner como único
+        parámetro. -->
+   <query id="procCargaAssetArticulos" useConfig="AssetPlannerCargasDataSource">
+      <sql>call bulkload_articulos(cast(:empr_id_mysql as signed))</sql>
+      <param name="empr_id_mysql" sqlType="STRING"/>
+   </query>
+   <resource method="GET" path="/empresa/{empr_id}/vinculo-asset">
+      <call-query href="getVinculoAsset"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/carga-asset/{entidad}/pendientes">
+      <call-query href="getCargaAssetPendientes"><with-param name="entidad" query-param="entidad"/></call-query>
+   </resource>
+   <resource method="GET" path="/carga-asset/{entidad}/columnas">
+      <call-query href="getCargaAssetColumnas"><with-param name="entidad" query-param="entidad"/></call-query>
+   </resource>
+   <!-- Dos recursos de carga, uno por entidad de Mantenimiento. WSO2 no puede
+        elegir tabla ni procedimiento en tiempo de ejecución (el SQL es fijo):
+        la separación por entidad es la forma de que el procedimiento salga de
+        acá y no del navegador. El módulo elige el recurso por el nombre exacto
+        de la entidad del catálogo, nunca por un procedimiento que mande el
+        navegador. Ver "Decisiones menores" en el documento de la tarea. -->
+   <resource method="POST" path="/carga-asset/mantenimiento-equipos">
+      <call-query href="setCargaAssetEquipos"><with-param name="filas" query-param="filas"/></call-query>
+      <call-query href="procCargaAssetEquipos"><with-param name="empr_id_mysql" query-param="empr_id_mysql"/></call-query>
+   </resource>
+   <resource method="POST" path="/carga-asset/mantenimiento-articulos">
+      <call-query href="setCargaAssetArticulos"><with-param name="filas" query-param="filas"/></call-query>
+      <call-query href="procCargaAssetArticulos"><with-param name="empr_id_mysql" query-param="empr_id_mysql"/></call-query>
+   </resource>
+
+   <!-- ================================================================ -->
+   <!-- REQ-014 · Cargas masivas (Tarea 6: solicitantes de transporte)    -->
+   <!-- ================================================================ -->
+   <!-- Después de cargar "Solicitantes de Transporte", el módulo crea una
+        empresa por solicitante con POST API_CORE/empresa y necesita pegarle
+        el empr_id nuevo a log.solicitantes_transporte. DNATO lo hacía con
+        conexión directa; acá va por el DataService para respetar la regla
+        "nada directo a la base desde PHP" (RNF-03). Es solo un UPDATE por
+        sotr_id: no crea ni borra solicitantes. -->
+   <query id="setSolicitanteEmpresa" useConfig="ToolsDataSource">
+      <sql>update log.solicitantes_transporte set empr_id = cast(:empr_id as integer) where sotr_id = cast(:sotr_id as integer) returning sotr_id, empr_id</sql>
+      <result outputType="json">{"solicitante":{"sotr_id":"$sotr_id","empr_id":"$empr_id"}}</result>
+      <param name="sotr_id" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <resource method="PUT" path="/carga/solicitante/{sotr_id}/empresa/{empr_id}">
+      <call-query href="setSolicitanteEmpresa"><with-param name="sotr_id" query-param="sotr_id"/><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+</data>

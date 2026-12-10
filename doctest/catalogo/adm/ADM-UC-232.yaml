@@ -16,6 +16,9 @@ referencias_codigo:
   - repo: traz-tools
     path: doctest/catalogo/dnato/DNATO-UC-027.yaml
     detalle: "flujos 'carga anterior sin terminar' y 'empresa no vinculada'"
+  - repo: traz-tools
+    path: _backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs
+    detalle: "Tarea 4: POST /carga/resultado (guarda el resumen en seg.cargas_resultados)"
 pantallas:
   - "Portal de la empresa → 🗂️ Cargas masivas"
 precondiciones:
@@ -53,7 +56,8 @@ validaciones:
 datos_prueba:
   empresas: "MinTest_SJ con empr_id_mysql y una empresa de prueba sin empr_id_mysql, en la copia de DEMO"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
 notas:
   - "Todo o nada por decisión de Rodolfo del 2026-11-10, como DNATO-UC-027 para Mantenimiento."
   - "Mantiene los dos frenos de DNATO-UC-027 para Mantenimiento: empresa sin empr_id_mysql y tabla de paso con filas pendientes."

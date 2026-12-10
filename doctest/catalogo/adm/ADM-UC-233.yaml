@@ -16,6 +16,9 @@ referencias_codigo:
   - repo: traz-tools
     path: doc/v3/dnato/03_CASOS_DE_PRUEBA.md
     detalle: "escenario CP-77 Carga masiva"
+  - repo: traz-tools
+    path: _backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs
+    detalle: "Tarea 4: POST /carga/resultado (guarda el resumen en seg.cargas_resultados)"
 pantallas:
   - "Portal de la empresa → 🗂️ Cargas masivas"
   - "Portal de la empresa → 👥 Usuarios"
@@ -69,6 +72,7 @@ validaciones:
 datos_prueba:
   planilla: "4 correos inventados del dominio de prueba (por ejemplo carga1@doctest.invalid a carga4@doctest.invalid)"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
 notas:
   - "Cubre CP-77 (parte del tope y del historial) y RF-72 en la carga masiva, con el resultado cambiado por la regla todo o nada de Rodolfo del 2026-11-10: con 3 de 5 lugares y 4 filas no se crea ninguno."

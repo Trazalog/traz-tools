@@ -16,6 +16,9 @@ referencias_codigo:
   - repo: traz-tools
     path: doc/v3/dnato/01_ESPECIFICACION_FUNCIONAL.md
     detalle: "CU-43 y RF-110"
+  - repo: traz-tools
+    path: _backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs
+    detalle: "Tarea 3: recurso GET /cargas/entidades (nombre, plantilla y motor, sin el procedimiento)"
 pantallas:
   - "Portal de la empresa → 🗂️ Cargas masivas"
 precondiciones:
@@ -52,6 +55,7 @@ validaciones:
 datos_prueba:
   empresa: "MinTest_SJ del fixture dnato_v3_base, con nombres inventados"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
 notas:
   - "Equivale a DNATO-UC-026 en la nueva pantalla; la diferencia es que no hay lista de prueba y la plantilla se elige por nombre."

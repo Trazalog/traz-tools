@@ -337,9 +337,9 @@ el mejor supuesto documentado en "Supuestos") y son las que se programan:
 
 | Qué | Resultado |
 |---|---|
-| Tareas que necesitaron más de dos intentos | — (pendiente de la construcción) |
-| Veces que se escaló a Pro o a Claude | — |
-| Avisos test-gap abiertos | — |
-| Devoluciones en la revisión de Rodolfo | — |
-| Corridas de DocTest en rojo por tarea | — |
-| Despliegues que hubo que volver atrás | — |
+| Tareas que necesitaron más de dos intentos | **T8 y T10** (tres corridas cada una: dos en rojo y la tercera en verde) |
+| Veces que se escaló a Pro o a Claude | **0**. La puerta de la Tarea 1 sigue esperando respuesta de Rodolfo (no es escalamiento a Pro/Claude) |
+| Avisos test-gap abiertos | **10** (detalle en `doc/v3/administracion/REQ-014-T11-CIERRE.md`) |
+| Devoluciones en la revisión de Rodolfo | **0** todavía (el plan está aprobado; falta la revisión del PR) |
+| Corridas de DocTest en rojo por tarea | T2 1 · T5 1 · T7 1 · T8 2 · T9 1 · T10 2 = **8**; T11 **0**. La corrida completa de T1 también fue roja, por fallas de suites ajenas |
+| Despliegues que hubo que volver atrás | **0** (no hubo despliegues) |
