@@ -1533,15 +1533,16 @@
        (select count(distinct x.info_id) from frm.instancias_formularios x where x.form_id = f.form_id and coalesce(x.eliminado, false) = false) as respuestas,
        coalesce((select string_agg(p.pantalla, ', ' order by p.orden)
                  from core.tablas t join seg.formularios_puntos_uso p on p.clave = t.valor
-                 where t.empr_id = cast(:empr_id as integer)
-                   and t.tabla = cast(:empr_id as text) || '-configuraciones'
+                 where t.empr_id = cast(param.empr_id as integer)
+                   and t.tabla = param.empr_id || '-configuraciones'
                    and btrim(t.descripcion) = f.form_id::text
                    and coalesce(t.eliminado, false) = false), '') as usos
 from frm.formularios f
+cross join (select :empr_id as empr_id) param
 left join frm.formularios c on c.form_id = f.copiado_de
 where coalesce(f.eliminado, 0) = 0
   and (f.empr_id is null or f.empr_id != 9000)
-  and (f.empr_id = cast(:empr_id as integer) or (f.empr_id is null and f.estado = 'publicado'))
+  and (f.empr_id = cast(param.empr_id as integer) or (f.empr_id is null and f.estado = 'publicado'))
 order by case when f.empr_id is null then 2 else 1 end, f.nombre</sql>
       <result outputType="json">{"formularios":{"formulario":[{"form_id":"$form_id","nombre":"$nombre","descripcion":"$descripcion","estado":"$estado","copiado_de":"$copiado_de","copiado_nombre":"$copiado_nombre","origen":"$origen","fec_alta":"$fec_alta","campos":"$campos","respuestas":"$respuestas","usos":"$usos"}]}}</result>
       <param name="empr_id" sqlType="STRING"/>
@@ -1602,28 +1603,29 @@ where f.form_id = cast(:form_id as integer)
 
    <!-- T3 · Listas de opciones de la empresa y globales (las propias tapan a las globales). -->
    <query id="getEmpresaListas" useConfig="ToolsDataSource">
-      <sql>select l.nombre, l.origen, count(*) as valores,
+      <sql>with param as (select :empr_id as empr_id)
+select l.nombre, l.origen, count(*) as valores,
        json_agg(json_build_object('valor', l.valor, 'descripcion', l.descripcion, 'tabl_id', l.tabl_id) order by l.descripcion)::text as valores_json
 from (
     select case when t.tabla like t.empr_id::text || '-%'
                 then substring(t.tabla from length(t.empr_id::text) + 2)
                 else t.tabla end as nombre,
            'empresa' as origen, t.valor, t.descripcion, t.tabl_id
-      from core.tablas t
-     where t.empr_id = cast(:empr_id as integer)
+      from core.tablas t cross join param
+     where t.empr_id = cast(param.empr_id as integer)
        and coalesce(t.eliminado, false) = false
        and t.tabla not like '%configuraciones'
     union all
     select t.tabla, 'global', t.valor, t.descripcion, t.tabl_id
-      from core.tablas t
+      from core.tablas t cross join param
      where t.empr_id is null and coalesce(t.eliminado, false) = false
        and t.tabla not like '%configuraciones'
-) l
+) l cross join param
 where l.origen = 'empresa'
    or not exists (
        select 1 from core.tablas o
-        where o.empr_id = cast(:empr_id as integer)
-          and o.tabla = cast(:empr_id as text) || '-' || l.nombre
+        where o.empr_id = cast(param.empr_id as integer)
+          and o.tabla = param.empr_id || '-' || l.nombre
           and coalesce(o.eliminado, false) = false)
   and exists (
        select 1 from frm.items i
@@ -1638,20 +1640,24 @@ order by l.origen desc, l.nombre</sql>
 
    <!-- T3 · Valores de una lista: empresa primero, global si no hay propia. -->
    <query id="getListaValores" useConfig="ToolsDataSource">
-      <sql>with elegida as (
-    select cast(:empr_id as text) || '-' || :nombre as tabla, 'empresa' as origen
+      <sql>with param as (
+    select :empr_id as empr_id, :nombre as nombre
+), elegida as (
+    select param.empr_id || '-' || param.nombre as tabla, 'empresa' as origen
+      from param
      where exists (select 1 from core.tablas t
-                    where t.empr_id = cast(:empr_id as integer)
-                      and t.tabla = cast(:empr_id as text) || '-' || :nombre
+                    where t.empr_id = cast(param.empr_id as integer)
+                      and t.tabla = param.empr_id || '-' || param.nombre
                       and coalesce(t.eliminado, false) = false)
     union all
-    select :nombre, 'global'
+    select param.nombre, 'global'
+      from param
      where not exists (select 1 from core.tablas t
-                        where t.empr_id = cast(:empr_id as integer)
-                          and t.tabla = cast(:empr_id as text) || '-' || :nombre
+                        where t.empr_id = cast(param.empr_id as integer)
+                          and t.tabla = param.empr_id || '-' || param.nombre
                           and coalesce(t.eliminado, false) = false)
        and exists (select 1 from core.tablas t
-                    where t.empr_id is null and t.tabla = :nombre
+                    where t.empr_id is null and t.tabla = param.nombre
                       and coalesce(t.eliminado, false) = false)
 )
 select e.tabla, e.origen, t.valor, t.descripcion, t.tabl_id
@@ -1733,8 +1739,9 @@ order by p.orden, p.clave</sql>
        case when f.form_id is null then '' when f.empr_id is null then 'global' else 'propio' end as origen,
        coalesce(f.estado, '') as estado
 from seg.formularios_puntos_uso p
-left join core.tablas t on t.empr_id = cast(:empr_id as integer)
-  and t.tabla = cast(:empr_id as text) || '-configuraciones'
+cross join (select :empr_id as empr_id) param
+left join core.tablas t on t.empr_id = cast(param.empr_id as integer)
+  and t.tabla = param.empr_id || '-configuraciones'
   and t.valor = p.clave
   and coalesce(t.eliminado, false) = false
 left join frm.formularios f
@@ -1747,21 +1754,22 @@ order by p.orden, p.clave</sql>
 
    <!-- T4 · Procesos, tareas estándar y etapas que ya eligen formulario en su ABM (solo lectura). -->
    <query id="getEmpresaFormulariosUsosAbm" useConfig="ToolsDataSource">
-      <sql>select u.tipo, u.id, u.donde, u.form_id, coalesce(f.nombre, '') as form_nombre
+      <sql>with param as (select :empr_id as empr_id)
+select u.tipo, u.id, u.donde, u.form_id, coalesce(f.nombre, '') as form_nombre
 from (
     select 'proceso' as tipo, pf.frm_view_id as id, pf.nombre_tarea as donde,
            case when btrim(coalesce(pf.form_id, '')) ~ '^[0-9]+$'
                 then btrim(pf.form_id)::integer end as form_id, pf.orden
-      from pro.procesos_forms pf
-     where pf.empr_id = cast(:empr_id as integer) and coalesce(pf.eliminado, false) = false
+      from pro.procesos_forms pf cross join param
+     where pf.empr_id = cast(param.empr_id as integer) and coalesce(pf.eliminado, false) = false
     union all
     select 'tarea', ts.tare_id, ts.nombre, ts.form_id, ts.tare_id
-      from tst.tareas_std ts
-     where ts.empr_id = cast(:empr_id as integer) and coalesce(ts.eliminado, false) = false
+      from tst.tareas_std ts cross join param
+     where ts.empr_id = cast(param.empr_id as integer) and coalesce(ts.eliminado, false) = false
     union all
     select 'etapa', e.etap_id, e.nombre, e.form_id, e.orden
-      from prd.etapas e
-     where e.empr_id = cast(:empr_id as integer) and coalesce(e.eliminado, 0) = 0
+      from prd.etapas e cross join param
+     where e.empr_id = cast(param.empr_id as integer) and coalesce(e.eliminado, 0) = 0
 ) u
 left join frm.formularios f on f.form_id = u.form_id
 order by u.tipo, u.donde</sql>
@@ -1793,9 +1801,10 @@ order by p.orden, p.clave</sql>
     :items,
     :listas,
     cast(nullif(:empr_id, '') as integer),
-    :usuario,
-    coalesce((select u.superusuario from seg.users u where lower(u.email) = lower(:usuario) limit 1), false)
-) as resultado</sql>
+    param.usuario,
+    coalesce((select u.superusuario from seg.users u where lower(u.email) = lower(param.usuario) limit 1), false)
+) as resultado
+from (select :usuario as usuario) param</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="form_id" sqlType="STRING"/>
       <param name="nombre" sqlType="STRING"/>
@@ -1813,9 +1822,10 @@ order by p.orden, p.clave</sql>
     cast(:form_id as integer),
     :estado,
     cast(nullif(:empr_id, '') as integer),
-    :usuario,
-    coalesce((select u.superusuario from seg.users u where lower(u.email) = lower(:usuario) limit 1), false)
-) as resultado</sql>
+    param.usuario,
+    coalesce((select u.superusuario from seg.users u where lower(u.email) = lower(param.usuario) limit 1), false)
+) as resultado
+from (select :usuario as usuario) param</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="form_id" sqlType="STRING"/>
       <param name="estado" sqlType="STRING"/>
@@ -1829,9 +1839,10 @@ order by p.orden, p.clave</sql>
     cast(:origen_id as integer),
     :nombre,
     cast(nullif(:empr_id, '') as integer),
-    :usuario,
-    coalesce((select u.superusuario from seg.users u where lower(u.email) = lower(:usuario) limit 1), false)
-) as resultado</sql>
+    param.usuario,
+    coalesce((select u.superusuario from seg.users u where lower(u.email) = lower(param.usuario) limit 1), false)
+) as resultado
+from (select :usuario as usuario) param</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="origen_id" sqlType="STRING"/>
       <param name="nombre" sqlType="STRING"/>
@@ -1862,9 +1873,10 @@ order by p.orden, p.clave</sql>
     :modulo,
     cast(nullif(:form_id_alta, '') as integer),
     cast(nullif(:orden, '') as integer),
-    :usuario,
-    coalesce((select u.superusuario from seg.users u where lower(u.email) = lower(:usuario) limit 1), false)
-) as resultado</sql>
+    param.usuario,
+    coalesce((select u.superusuario from seg.users u where lower(u.email) = lower(param.usuario) limit 1), false)
+) as resultado
+from (select :usuario as usuario) param</sql>
       <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
       <param name="clave" sqlType="STRING"/>
       <param name="pantalla" sqlType="STRING"/>

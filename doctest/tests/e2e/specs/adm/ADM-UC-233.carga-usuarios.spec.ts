@@ -15,19 +15,17 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { expect, test } from '@playwright/test';
 
+import { HAY_MODULO_ADM, leerModulo } from './modulo-adm.ts';
+
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url));
-const MODULO = `${RAIZ}/application/modules/traz-comp-adm`;
-const LIBRERIA = `${MODULO}/libraries/Carga_usuarios.php`;
-const MEMBRESIAS = `${MODULO}/models/Membresias.php`;
 const HARNESS = `${RAIZ}/doctest/scripts/adm-uc-233-carga-usuarios.php`;
 
-const LIB = readFileSync(LIBRERIA, 'utf8');
-const MODELO = readFileSync(MEMBRESIAS, 'utf8');
+const LIB = leerModulo('libraries/Carga_usuarios.php');
+const MODELO = leerModulo('models/Membresias.php');
 
 /** Texto con espacios colapsados, para comparar código sin formateo. */
 function plano(texto: string): string {
@@ -53,8 +51,10 @@ function correrHarness(): Record<string, any> | null {
   return JSON.parse(r.stdout);
 }
 
-const SALIDA = correrHarness();
+const SALIDA = HAY_MODULO_ADM ? correrHarness() : null;
 const CASOS: Record<string, any> = (SALIDA?.casos ?? {}) as Record<string, any>;
+
+test.skip(!HAY_MODULO_ADM, 'Falta el submódulo privado traz-comp-adm; esta prueba lee su librería.');
 
 test.describe('@adm @ADM-UC-233 Carga de usuarios: contrato (Tarea 7)', () => {
   test('la planilla tiene Correo, Nombre, Apellido, Rol y un máximo de 100 filas', () => {

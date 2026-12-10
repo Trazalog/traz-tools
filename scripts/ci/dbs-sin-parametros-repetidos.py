@@ -17,6 +17,7 @@ Uso (desde la raíz del repo):  python3 scripts/ci/dbs-sin-parametros-repetidos.
 Sale con 1 si encuentra alguna consulta nueva con parámetros repetidos.
 """
 import glob
+import os
 import re
 import sys
 
@@ -45,7 +46,7 @@ def repetidos(sql):
 def main():
     malas = []
     for ruta in sorted(glob.glob(CARPETA + '/*.dbs')):
-        archivo = ruta.rsplit('/', 1)[-1]
+        archivo = os.path.basename(ruta)
         texto = open(ruta, encoding='utf-8').read()
         for m in re.finditer(r'<query id="([^"]+)"[^>]*>(.*?)</query>', texto, re.S):
             sql = re.search(r'<sql>(.*?)</sql>', m.group(2), re.S)

@@ -21,16 +21,15 @@ import { expect } from '@playwright/test';
 import { test } from '../../fixtures/auth.ts';
 import { sesionDeRol } from '../../fixtures/roles-alm.ts';
 import { CargasPage, urlCargaProcesar } from '../../pages/adm/CargasPage.ts';
+import { HAY_MODULO_ADM, leerModulo } from './modulo-adm.ts';
 
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url));
 const MODULO = `${RAIZ}/application/modules/traz-comp-adm`;
-const CONTROLADOR = `${MODULO}/controllers/Portal.php`;
-const BASE = `${MODULO}/core/ADM_Controller.php`;
 const VISTA_SIN_PERMISO = `${MODULO}/views/errores/sin_permiso.php`;
 const VISTA_ENVIO_RECHAZADO = `${MODULO}/views/errores/envio_rechazado.php`;
 
-const CONTROL = readFileSync(CONTROLADOR, 'utf8');
-const BASE_TXT = readFileSync(BASE, 'utf8');
+const CONTROL = leerModulo('controllers/Portal.php');
+const BASE_TXT = leerModulo('core/ADM_Controller.php');
 
 /** Texto con espacios colapsados, para comparar código sin formateo. */
 function plano(texto: string): string {
@@ -46,6 +45,8 @@ function metodo(fuente: string, nombre: string): string {
 
   return fuente.slice(inicio, fin === -1 ? undefined : fin);
 }
+
+test.skip(!HAY_MODULO_ADM, 'Falta el submódulo privado traz-comp-adm; esta prueba lee su controlador.');
 
 test.describe('@adm @ADM-UC-234 @ADM-UC-230 Tarea 9 · Permisos y rechazos', () => {
   test('la entidad se valida contra el catálogo ANTES de preparar el archivo y de cargar', () => {

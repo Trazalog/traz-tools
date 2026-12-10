@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '../../fixtures/auth.ts';
 import { sesionDeRol } from '../../fixtures/roles-alm.ts';
 import { TableroToolsPage } from '../../pages/adm/TableroToolsPage.ts';
+import { HAY_MODULO_ADM, leerModulo } from './modulo-adm.ts';
 
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url));
 const DBS = `${RAIZ}/_backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs`;
@@ -27,7 +28,7 @@ const XML = readFileSync(DBS, 'utf8');
 
 const DASH = readFileSync(`${RAIZ}/application/controllers/Dash.php`, 'utf8');
 const VISTA = readFileSync(`${RAIZ}/application/views/dashboard/admin_dashboard.php`, 'utf8');
-const CONTEXTO = readFileSync(`${RAIZ}/application/modules/traz-comp-adm/models/Contexto.php`, 'utf8');
+const CONTEXTO = leerModulo('models/Contexto.php');
 
 const TESTIDS_TABLERO = [
   'adm-tablero-plan',
@@ -66,6 +67,8 @@ function recurso(metodo: string, path: string): string {
   if (!bloque) throw new Error(`No encuentro el recurso ${metodo} ${path} en ADMDataService.dbs`);
   return bloque[1];
 }
+
+test.skip(!HAY_MODULO_ADM, 'Falta el submódulo privado traz-comp-adm; esta prueba lee su modelo.');
 
 test.describe('@adm @ADM-UC-217 @ADM-UC-218 Tablero de Tools (contrato)', () => {
   test('el Contexto tiene un modo de tablero y cae sin cortar la página (F1)', () => {

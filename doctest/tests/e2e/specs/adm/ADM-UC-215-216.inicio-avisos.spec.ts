@@ -24,15 +24,15 @@ import { fileURLToPath } from 'node:url';
 import { credenciales, expect, test } from '../../fixtures/auth.ts';
 import { sesionDeRol } from '../../fixtures/roles-alm.ts';
 import { InicioPortalPage } from '../../pages/adm/InicioPortalPage.ts';
+import { HAY_MODULO_ADM, leerModulo } from './modulo-adm.ts';
 
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url));
 const DBS = `${RAIZ}/_backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs`;
 const XML = readFileSync(DBS, 'utf8');
 
-const MODULO = `${RAIZ}/application/modules/traz-comp-adm`;
-const VISTA_INICIO = readFileSync(`${MODULO}/views/portal.php`, 'utf8');
-const CONTROLADOR_PORTAL = readFileSync(`${MODULO}/controllers/Portal.php`, 'utf8');
-const CONTEXTO = readFileSync(`${MODULO}/models/Contexto.php`, 'utf8');
+const VISTA_INICIO = leerModulo('views/portal.php');
+const CONTROLADOR_PORTAL = leerModulo('controllers/Portal.php');
+const CONTEXTO = leerModulo('models/Contexto.php');
 
 const RESUMEN = 'getEmpresaResumen';
 const AVISOS = 'getEmpresaAvisos';
@@ -68,6 +68,8 @@ const SQL_RESUMEN = sql(RESUMEN);
 const SQL_AVISOS = sql(AVISOS);
 const SQL_RESUMEN_MIN = SQL_RESUMEN.toLowerCase();
 const SQL_AVISOS_MIN = SQL_AVISOS.toLowerCase();
+
+test.skip(!HAY_MODULO_ADM, 'Falta el submódulo privado traz-comp-adm; esta prueba lee sus pantallas.');
 
 test.describe('@adm @ADM-UC-215 @ADM-UC-216 Resumen y avisos de la empresa (DataService)', () => {
   test('publica los dos recursos nuevos con la empresa como único parámetro', () => {
