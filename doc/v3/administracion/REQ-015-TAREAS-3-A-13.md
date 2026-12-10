@@ -74,6 +74,8 @@ consultas nuevas con datos reales de `tools_prod_t`: **16/16 en verde**. La sali
   guardar.
 - "Dónde se usan" tiene **tres** filas: salida y recepción de pañol comparten
   `formulario_salida_herramientas` (F-04 del seguimiento).
+- Guardar "Dónde se usan" hace **una llamada por punto** (no es una transacción única entre puntos).
+  Si una falla, las anteriores quedan guardadas y se informa; se puede reintentar (F-11).
 
 ## Tarea 12 · Consola
 

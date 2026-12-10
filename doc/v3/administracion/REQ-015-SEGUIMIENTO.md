@@ -72,7 +72,8 @@ las tareas sin detenerse; las dudas, frenos y desvíos se anotan acá y se resue
 | F-07 | Formulario del autorregistro | Se reusa `FORMULARIO_REGISTRO_ID` (72) que ya existe en el módulo, en vez de crear otra constante. |
 | F-08 | Tipos avanzados | Solo Consola/superusuario, validado en la función de base y en el módulo. |
 | F-09 | Correo al inactivar un global | La baja no se deshace si el correo falla; se registra en el log. |
-| F-10 | DocTest E2E | Depende de la pila completa (Apache + MI + BPM + base). Si no está, se dejan los specs y se anota la corrida pendiente. |
+| F-10 | DocTest E2E | Depende de la pila completa (Apache + MI + BPM + base). Se levantó el MI local y se corrió el spec nuevo; el `globalSetup` de la suite se salteó porque el ingreso por DNATO/BPM se cuelga. |
+| F-11 | Guardar "Dónde se usan" no es atómico entre puntos | El controlador guarda un punto por llamada; si una falla, las anteriores ya quedaron. Se informa el error y se puede reintentar. Para una transacción única haría falta un recurso nuevo que reciba el mapa completo. |
 
 ## Avance por tarea
 
