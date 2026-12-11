@@ -56,8 +56,8 @@ La app se apuntó a `http://localhost:8290` **solo durante las pruebas** y despu
 
 - **DEMO y producción:** no se corrieron. Sigue pendiente repetir Q0, B1 y B8 en DEMO y producción
   antes de desplegar (F-01 del seguimiento).
-- **Merge de los PR:** no se unió nada. Falta la aprobación explícita de Rodolfo en GitHub, como
-  pide la metodología. Los PRs quedan listos para revisión.
+- **Merge de los PR:** no se unió nada. El plan está aprobado por Pablo y ratificado por Rodolfo;
+  falta la orden explícita de unir los PRs (un merge a `develop` no se deshace). Quedan listos.
 - **Puntero del submódulo:** no se commiteó el movimiento. La regla es unir primero el PR del módulo
   (`traz-comp-adm#18`) y recién después mover el puntero en Tools.
 - **PAN:** no hay specs de PAN en `doctest/`; la regresión de ese módulo sigue siendo manual.

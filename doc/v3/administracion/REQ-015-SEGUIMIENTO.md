@@ -4,8 +4,9 @@ Bitácora de la ejecución del plan de **Formularios de la empresa**. Lo pidió 
 las tareas sin detenerse; las dudas, frenos y desvíos se anotan acá y se resuelven después.
 
 - **Aprobación del plan:** Pablo, por instrucción directa, 2026-12-12 ("pasá el plan a aprobado y
-  empezá a ejecutar todas las tareas"). El comentario `✅ Plan aprobado` de Rodolfo en el PR queda
-  como formalidad pendiente; no frenó la ejecución.
+  empezá a ejecutar todas las tareas"), y **Rodolfo lo ratificó** (confirmado por Pablo el
+  2026-12-11). El comentario `✅ Plan aprobado` nunca se cargó en el PR, pero la aprobación está
+  dada: no se vuelve a pedir.
 - **Alcance prohibido (se respeta):** no se toca `application/modules/traz-comp-formularios`,
   `FRMDataService.dbs` ni el disparador `configuracion_inicial_empresa_trg`.
 
@@ -113,8 +114,9 @@ se completaron las verificaciones que faltaban. El detalle y las salidas reales 
 
 - **Módulo:** https://github.com/Trazalog/traz-comp-adm/pull/18 (borrador, base `develop`).
 - **Tools:** https://github.com/Trazalog/traz-tools/pull/716 (borrador, base `develop`).
-- **No se mergeó nada.** Falta la aprobación explícita de Rodolfo. El comentario `✅ Plan aprobado` no
-  está en el PR; la ejecución se hizo con la aprobación directa de Pablo.
+- **No se mergeó nada.** El plan está aprobado por Pablo y ratificado por Rodolfo. Lo que falta es
+  la orden explícita de unir los PRs (un merge a `develop` no se deshace). El comentario
+  `✅ Plan aprobado` no está cargado en GitHub, pero no es un bloqueo.
 - **Puntero del submódulo:** sin mover, a propósito: la regla es unir primero el PR del módulo y
   después actualizar el puntero en Tools.
 - **Base:** el script `REQ-015-formularios.sql` quedó aplicado en `tools_prod_t` (TEST/DEV). No se
