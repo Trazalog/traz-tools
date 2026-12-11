@@ -599,10 +599,15 @@ body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !importa
     window.TZPanel = { abrir: abrir, cerrar: cerrar,
                        preguntar: function (texto) { abrir(); enviar(String(texto || '')); } };
 
-    // El menú "Agente Minero" ya no tiene opciones (Faustino y el feedback pasaron a
-    // la consola de Trazalog en Dnato): tocarlo abre el panel agrandado SIN vaciar la
-    // pantalla actual. Se ataja en la fase de captura, antes de que corra el
-    // onclick='linkTo(...)' del enlace. Agente::index() queda como respaldo.
+    // El ítem "Agente Minero" del menú (seg.menues) sigue siendo el permiso para ver
+    // a Quirqui (ver arriba: el layout incluye este panel solo si está en el menú),
+    // pero ya no tiene opciones y al PM no le dice nada (ronda 4): se oculta del
+    // menú lateral. Se llega a Quirqui por el botón redondo.
+    $('a[onclick*=\'linkTo("traz-comp-agente/agente")\']').closest('li').hide();
+
+    // Respaldo, si algún menú lo muestra igual: tocarlo abre el panel agrandado SIN
+    // vaciar la pantalla actual. Se ataja en la fase de captura, antes de que corra
+    // el onclick='linkTo(...)' del enlace. Agente::index() queda como respaldo.
     document.addEventListener('click', function (e) {
         var a = e.target && e.target.closest ? e.target.closest('a[onclick]') : null;
         if (!a || a.getAttribute('onclick').indexOf('linkTo("traz-comp-agente/agente")') === -1) { return; }

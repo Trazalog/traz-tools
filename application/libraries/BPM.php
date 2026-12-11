@@ -408,9 +408,25 @@ class BPM
 
     public function getUser($user)
     {
-        $list = $this->getUsuariosBPM();
+        // Busca solo ese usuario (filtro userName de Bonita) en vez de traer la
+        // lista completa: con ~600 usuarios la lista tarda 30-45 s en DEV, más
+        // que el timeout de REST (30 s), y las pantallas que identifican al
+        // usuario en Bonita (bandeja de entrada, sesión) fallaban.
+        $url = BONITA_URL . 'API/identity/user?p=0&c=10&f=' . rawurlencode('userName=' . $user);
 
-        if (!$list['status']) {return $this->msj(false, ASP_106);}
+        $rsp = $this->REST->callAPI('GET', $url, false, $this->loggin(BPM_ADMIN_USER, BPM_ADMIN_PASS));
+
+        if (!$rsp['status']) {
+
+            log_message('DEBUG', '#TRAZA | #BPM >> ' . ASP_106);
+
+            return $this->msj(false, ASP_106);
+
+        }
+
+        $list = $this->msj(true, 'OK', json_decode($rsp['data'], true));
+
+        if (!is_array($list['data'])) {return $this->msj(false, ASP_106);}
 
         foreach ($list['data'] as $o) {
 
