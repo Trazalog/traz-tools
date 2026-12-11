@@ -6,18 +6,21 @@ Portal (propios y globales disponibles, vista previa, "Usar como base" y "Dónde
 trabajo: `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md` §2.4–§2.12 y
 `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
-> **Estado: TAREAS 1 A 15 EJECUTADAS + CIERRE TÉCNICO; PRs LISTOS PARA REVISIÓN (2026-12-12).**
+> **Estado: TAREAS 1 A 15 EJECUTADAS + CIERRE TÉCNICO; MERGEADO EN `develop` (2026-12-12).**
 > Casos `ADM-UC-250` a `ADM-UC-255` en `estado: validado`. La aprobación la dio **Pablo por
-> instrucción directa** el 2026-12-12; el comentario **`✅ Plan aprobado`** de Rodolfo en el PR queda
-> como formalidad pendiente y no frenó la ejecución. Pull requests:
-> [traz-comp-adm#18](https://github.com/Trazalog/traz-comp-adm/pull/18) (código del módulo) y
-> [traz-tools#716](https://github.com/Trazalog/traz-tools/pull/716) (base, DataService y DocTest),
-> **sin mergear**. El puntero del submódulo **no se movió** todavía: se mueve cuando se una el PR del
-> módulo. En el cierre técnico se corrigieron los parámetros repetidos de 9 recursos del DataService,
-> se dejó verde el control de CI que carga la suite sin el submódulo privado, se corrió
-> PHPCompatibility (0 errores), REQ-015 **4/4** y la regresión `ALM-UC-010` **5/5**. **DEMO y
-> producción no se probaron** (pedido de Pablo). Detalle en
-> [`doc/v3/administracion/REQ-015-CIERRE-TECNICO-2026-12-12.md`](../../doc/v3/administracion/REQ-015-CIERRE-TECNICO-2026-12-12.md).
+> instrucción directa** el 2026-12-12; el comentario **`✅ Plan aprobado`** de Rodolfo en el PR quedó
+> como formalidad y no frenó la ejecución. Pull requests unidos:
+> [traz-comp-adm#18](https://github.com/Trazalog/traz-comp-adm/pull/18) (código del módulo, merge
+> `2ae4100`, primero) y [traz-tools#716](https://github.com/Trazalog/traz-tools/pull/716) (base,
+> DataService y DocTest, merge `066dfaa`); el puntero del submódulo quedó en el `develop` del módulo.
+> En el cierre técnico se corrigieron los parámetros repetidos de 9 recursos del DataService, se dejó
+> verde el control de CI que carga la suite sin el submódulo privado, se corrió PHPCompatibility
+> (0 errores), REQ-015 **4/4** y la regresión `ALM-UC-010` **5/5**. **Falta el despliegue a DEMO y las
+> pruebas posteriores** (DEMO y producción no se probaron, pedido de Pablo): el paso a paso y la lista
+> de pruebas quedaron en
+> [`doc/despliegue/req-015-formularios-demo.md`](../doc/despliegue/req-015-formularios-demo.md).
+> Detalle del cierre en
+> [`doc/v3/administracion/REQ-015-CIERRE-TECNICO-2026-12-12.md`](../doc/v3/administracion/REQ-015-CIERRE-TECNICO-2026-12-12.md).
 
 ## Qué se construye (y qué no se toca)
 

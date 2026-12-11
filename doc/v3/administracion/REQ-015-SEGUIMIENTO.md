@@ -78,7 +78,12 @@ se completaron las verificaciones que faltaban. El detalle y las salidas reales 
 - **DocTest REQ-015:** **4/4 en verde** con el CAR corregido y la pila local.
 - **DEMO y producción:** no se corrieron (pedido de Pablo). Sigue pendiente la verificación §8.5
   antes de desplegar.
-- **PRs:** quedan listos para revisión; **no se mergeó nada** y el puntero del submódulo no se movió.
+- **PRs:** unidos a `develop` (módulo #18, merge `2ae4100`, primero; Tools #716, merge `066dfaa`,
+  después) y el puntero del submódulo quedó en el `develop` del módulo (commit `20b6d2a`).
+- **Cierre y pasaje:** lo que falta es **desplegar en DEMO y probar**. El runbook con el orden de
+  despliegue, los chequeos de solo lectura y la lista de pruebas posteriores está en
+  [`doc/despliegue/req-015-formularios-demo.md`](../../despliegue/req-015-formularios-demo.md).
+  Pablo lo prueba en DEMO una vez hecho el pasaje.
 
 ## Frenos y dudas anotadas (para resolver después)
 

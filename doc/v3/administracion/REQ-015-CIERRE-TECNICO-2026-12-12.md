@@ -55,7 +55,9 @@ La app se apuntó a `http://localhost:8290` **solo durante las pruebas** y despu
 ## Pendiente y fuera de alcance
 
 - **DEMO y producción:** no se corrieron. Sigue pendiente repetir Q0, B1 y B8 en DEMO y producción
-  antes de desplegar (F-01 del seguimiento).
+  antes de desplegar (F-01 del seguimiento). El runbook con el orden de despliegue y la lista de
+  pruebas que quedan después del pasaje está en
+  [`doc/despliegue/req-015-formularios-demo.md`](../../despliegue/req-015-formularios-demo.md).
 - **Merge de los PR:** hecho. Se unió primero `traz-comp-adm#18` (`2ae4100`) y después
   `traz-tools#716` (`066dfaa`), con la aprobación de Pablo ratificada por Rodolfo.
 - **Puntero del submódulo:** movido en el commit `20b6d2a`, ya mergeado: apunta al `develop` del
