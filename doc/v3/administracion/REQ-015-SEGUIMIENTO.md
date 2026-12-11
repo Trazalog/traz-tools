@@ -108,17 +108,17 @@ se completaron las verificaciones que faltaban. El detalle y las salidas reales 
 | T12 | Hecha | Consola, puntos de uso, ficha de empresa y correo de baja; autorregistro en solo lectura. |
 | T13 | Hecha | Rechazos en base y controlador; 404 de otra empresa probado. |
 | T14 | Hecha | Spec `ADM-UC-250-255.formularios.spec.ts`: **4/4 en verde** con el DataService corregido. Regresión `ALM-UC-010`: **5/5**. PAN no tiene specs automatizados (test-gap). |
-| T15 | Hecha (sin merge) | PRs listos para revisión [#18](https://github.com/Trazalog/traz-comp-adm/pull/18) y [#716](https://github.com/Trazalog/traz-tools/pull/716); el puntero del submódulo se mueve cuando se una el #18. |
+| T15 | Hecha y mergeada | PRs [#18](https://github.com/Trazalog/traz-comp-adm/pull/18) y [#716](https://github.com/Trazalog/traz-tools/pull/716) unidos a `develop`; el puntero del submódulo quedó en el `develop` del módulo. |
 
 ## PRs y estado final
 
 - **Módulo:** https://github.com/Trazalog/traz-comp-adm/pull/18 (borrador, base `develop`).
 - **Tools:** https://github.com/Trazalog/traz-tools/pull/716 (borrador, base `develop`).
-- **No se mergeó nada.** El plan está aprobado por Pablo y ratificado por Rodolfo. Lo que falta es
-  la orden explícita de unir los PRs (un merge a `develop` no se deshace). El comentario
-  `✅ Plan aprobado` no está cargado en GitHub, pero no es un bloqueo.
-- **Puntero del submódulo:** sin mover, a propósito: la regla es unir primero el PR del módulo y
-  después actualizar el puntero en Tools.
+- **Mergeado.** El #18 se unió primero (`2ae4100`) y el #716 después (`066dfaa`). El plan está
+  aprobado por Pablo y ratificado por Rodolfo; el comentario `✅ Plan aprobado` no se cargó en
+  GitHub, pero la aprobación está dada.
+- **Puntero del submódulo:** movido en el commit `20b6d2a`, ya mergeado en `develop`: apunta al
+  `develop` del módulo.
 - **Base:** el script `REQ-015-formularios.sql` quedó aplicado en `tools_prod_t` (TEST/DEV). No se
   aplicó en DEMO ni producción.
 - **HOST:** durante las pruebas locales la app apuntó a `http://localhost:8290`; al terminar se
