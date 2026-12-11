@@ -1514,4 +1514,455 @@
    <resource method="PUT" path="/carga/solicitante/{sotr_id}/empresa/{empr_id}">
       <call-query href="setSolicitanteEmpresa"><with-param name="sotr_id" query-param="sotr_id"/><with-param name="empr_id" query-param="empr_id"/></call-query>
    </resource>
+   <!-- ================================================================ -->
+   <!-- REQ-015 · Formularios de la empresa (Tareas 3, 4 y 5)            -->
+   <!-- ================================================================ -->
+   <!-- Solo se agrega. No se toca ninguna consulta existente ni el      -->
+   <!-- FRMDataService. Las lecturas filtran la empresa por el empr_id   -->
+   <!-- que manda el módulo desde la sesión; las escrituras calculan el  -->
+   <!-- superusuario en la base a partir del correo de la sesión, para   -->
+   <!-- que el navegador no pueda declararse superusuario.               -->
+
+   <!-- T3 · Listado del Portal: propios (todos los estados) + globales publicados. -->
+   <query id="getEmpresaFormularios" useConfig="ToolsDataSource">
+      <sql>select f.form_id, f.nombre, coalesce(f.descripcion, '') as descripcion, f.estado,
+       f.copiado_de, coalesce(c.nombre, '') as copiado_nombre,
+       case when f.empr_id is null then 'global' else 'propio' end as origen,
+       to_char(f.fec_alta, 'YYYY-MM-DD') as fec_alta,
+       (select count(*) from frm.items i where i.form_id = f.form_id and coalesce(i.eliminado, false) = false) as campos,
+       (select count(distinct x.info_id) from frm.instancias_formularios x where x.form_id = f.form_id and coalesce(x.eliminado, false) = false) as respuestas,
+       coalesce((select string_agg(p.pantalla, ', ' order by p.orden)
+                 from core.tablas t join seg.formularios_puntos_uso p on p.clave = t.valor
+                 where t.empr_id = cast(param.empr_id as integer)
+                   and t.tabla = param.empr_id || '-configuraciones'
+                   and btrim(t.descripcion) = f.form_id::text
+                   and coalesce(t.eliminado, false) = false), '') as usos
+from frm.formularios f
+cross join (select :empr_id as empr_id) param
+left join frm.formularios c on c.form_id = f.copiado_de
+where coalesce(f.eliminado, 0) = 0
+  and (f.empr_id is null or f.empr_id != 9000)
+  and (f.empr_id = cast(param.empr_id as integer) or (f.empr_id is null and f.estado = 'publicado'))
+order by case when f.empr_id is null then 2 else 1 end, f.nombre</sql>
+      <result outputType="json">{"formularios":{"formulario":[{"form_id":"$form_id","nombre":"$nombre","descripcion":"$descripcion","estado":"$estado","copiado_de":"$copiado_de","copiado_nombre":"$copiado_nombre","origen":"$origen","fec_alta":"$fec_alta","campos":"$campos","respuestas":"$respuestas","usos":"$usos"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+
+   <!-- T3 · Listado de la Consola: globales con uso, copias y "al alta". -->
+   <query id="getConsolaFormularios" useConfig="ToolsDataSource">
+      <sql>select f.form_id, f.nombre, coalesce(f.descripcion, '') as descripcion, f.estado,
+       to_char(f.fec_alta, 'YYYY-MM-DD') as fec_alta,
+       (select count(*) from frm.items i where i.form_id = f.form_id and coalesce(i.eliminado, false) = false) as campos,
+       (select count(distinct t.empr_id)
+          from core.tablas t join seg.formularios_puntos_uso p on p.clave = t.valor
+         where t.tabla = t.empr_id::text || '-configuraciones'
+           and btrim(t.descripcion) = f.form_id::text
+           and coalesce(t.eliminado, false) = false) as empresas,
+       (select count(*) from frm.formularios k where k.copiado_de = f.form_id and coalesce(k.eliminado, 0) = 0) as copias,
+       (select count(*) from seg.formularios_puntos_uso p where p.form_id_alta = f.form_id) as al_alta,
+       coalesce((select string_agg(p.pantalla, ', ' order by p.orden)
+                  from seg.formularios_puntos_uso p where p.form_id_alta = f.form_id), '') as al_alta_pantallas,
+       case when f.form_id = 72 then 'true' else 'false' end as autorregistro
+from frm.formularios f
+where (f.empr_id is null or f.form_id = 72)
+  and coalesce(f.eliminado, 0) = 0
+order by f.nombre</sql>
+      <result outputType="json">{"formularios":{"formulario":[{"form_id":"$form_id","nombre":"$nombre","descripcion":"$descripcion","estado":"$estado","fec_alta":"$fec_alta","campos":"$campos","empresas":"$empresas","copias":"$copias","al_alta":"$al_alta","al_alta_pantallas":"$al_alta_pantallas","autorregistro":"$autorregistro"}]}}</result>
+   </query>
+
+   <!-- T3 · Un formulario con sus ítems (en JSON de texto) y si es de solo lectura. -->
+   <query id="getFormulario" useConfig="ToolsDataSource">
+      <sql>select f.form_id, f.nombre, coalesce(f.descripcion, '') as descripcion, f.estado,
+       f.copiado_de, coalesce(c.nombre, '') as copiado_nombre,
+       case when f.empr_id is null then 'global' else 'propio' end as origen,
+       (select count(*) from frm.items i where i.form_id = f.form_id and coalesce(i.eliminado, false) = false) as campos,
+       (select count(distinct x.info_id) from frm.instancias_formularios x where x.form_id = f.form_id and coalesce(x.eliminado, false) = false) as respuestas,
+       case when f.empr_id is null then 'true'
+            when f.form_id = 72 then 'true'
+            when (select count(distinct x.info_id) from frm.instancias_formularios x
+                   where x.form_id = f.form_id and coalesce(x.eliminado, false) = false) > 0 then 'true'
+            else 'false' end as solo_lectura,
+       (select coalesce(json_agg(json_build_object(
+                   'item_id', i.item_id, 'label', coalesce(i.label, ''), 'name', coalesce(i.name, ''),
+                   'tipo_dato', coalesce(i.tipo_dato, ''), 'valo_id', coalesce(i.valo_id, ''),
+                   'orden', i.orden, 'requerido', coalesce(i.requerido, false),
+                   'valor', coalesce(i.valor, ''), 'columna', coalesce(i.columna, ''),
+                   'multiple', coalesce(i.multiple, false)) order by i.orden, i.item_id), '[]'::json)::text
+          from frm.items i
+         where i.form_id = f.form_id and coalesce(i.eliminado, false) = false) as items_json
+from frm.formularios f
+left join frm.formularios c on c.form_id = f.copiado_de
+where f.form_id = cast(:form_id as integer)
+  and coalesce(f.eliminado, 0) = 0
+  and (f.empr_id is not distinct from cast(nullif(:empr_id, '') as integer)
+       or (f.empr_id is null and f.estado = 'publicado'))</sql>
+      <result outputType="json">{"formulario":{"form_id":"$form_id","nombre":"$nombre","descripcion":"$descripcion","estado":"$estado","copiado_de":"$copiado_de","copiado_nombre":"$copiado_nombre","origen":"$origen","campos":"$campos","respuestas":"$respuestas","solo_lectura":"$solo_lectura","items_json":"$items_json"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="form_id" sqlType="STRING"/>
+   </query>
+
+   <!-- T3 · Listas de opciones de la empresa y globales (las propias tapan a las globales). -->
+   <query id="getEmpresaListas" useConfig="ToolsDataSource">
+      <sql>with param as (select :empr_id as empr_id)
+select l.nombre, l.origen, count(*) as valores,
+       json_agg(json_build_object('valor', l.valor, 'descripcion', l.descripcion, 'tabl_id', l.tabl_id) order by l.descripcion)::text as valores_json
+from (
+    select case when t.tabla like t.empr_id::text || '-%'
+                then substring(t.tabla from length(t.empr_id::text) + 2)
+                else t.tabla end as nombre,
+           'empresa' as origen, t.valor, t.descripcion, t.tabl_id
+      from core.tablas t cross join param
+     where t.empr_id = cast(param.empr_id as integer)
+       and coalesce(t.eliminado, false) = false
+       and t.tabla not like '%configuraciones'
+    union all
+    select t.tabla, 'global', t.valor, t.descripcion, t.tabl_id
+      from core.tablas t cross join param
+     where t.empr_id is null and coalesce(t.eliminado, false) = false
+       and t.tabla not like '%configuraciones'
+) l cross join param
+where l.origen = 'empresa'
+   or not exists (
+       select 1 from core.tablas o
+        where o.empr_id = cast(param.empr_id as integer)
+          and o.tabla = param.empr_id || '-' || l.nombre
+          and coalesce(o.eliminado, false) = false)
+  and exists (
+       select 1 from frm.items i
+        where i.valo_id = l.nombre
+          and i.tipo_dato in ('select', 'check', 'radio')
+          and coalesce(i.eliminado, false) = false)
+group by l.nombre, l.origen
+order by l.origen desc, l.nombre</sql>
+      <result outputType="json">{"listas":{"lista":[{"nombre":"$nombre","origen":"$origen","valores":"$valores","valores_json":"$valores_json"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+
+   <!-- T3 · Valores de una lista: empresa primero, global si no hay propia. -->
+   <query id="getListaValores" useConfig="ToolsDataSource">
+      <sql>with param as (
+    select :empr_id as empr_id, :nombre as nombre
+), elegida as (
+    select param.empr_id || '-' || param.nombre as tabla, 'empresa' as origen
+      from param
+     where exists (select 1 from core.tablas t
+                    where t.empr_id = cast(param.empr_id as integer)
+                      and t.tabla = param.empr_id || '-' || param.nombre
+                      and coalesce(t.eliminado, false) = false)
+    union all
+    select param.nombre, 'global'
+      from param
+     where not exists (select 1 from core.tablas t
+                        where t.empr_id = cast(param.empr_id as integer)
+                          and t.tabla = param.empr_id || '-' || param.nombre
+                          and coalesce(t.eliminado, false) = false)
+       and exists (select 1 from core.tablas t
+                    where t.empr_id is null and t.tabla = param.nombre
+                      and coalesce(t.eliminado, false) = false)
+)
+select e.tabla, e.origen, t.valor, t.descripcion, t.tabl_id
+from elegida e
+join core.tablas t on t.tabla = e.tabla and coalesce(t.eliminado, false) = false
+order by t.descripcion</sql>
+      <result outputType="json">{"valores":{"valor":[{"tabla":"$tabla","origen":"$origen","valor":"$valor","descripcion":"$descripcion","tabl_id":"$tabl_id"}]}}</result>
+      <param name="nombre" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+
+   <!-- T3 · Un formulario GLOBAL para editar en la Consola (incluye borradores). -->
+   <query id="getConsolaFormulario" useConfig="ToolsDataSource">
+      <sql>select f.form_id, f.nombre, coalesce(f.descripcion, '') as descripcion, f.estado,
+       f.copiado_de, coalesce(c.nombre, '') as copiado_nombre,
+       'global' as origen,
+       (select count(*) from frm.items i where i.form_id = f.form_id and coalesce(i.eliminado, false) = false) as campos,
+       (select count(distinct x.info_id) from frm.instancias_formularios x where x.form_id = f.form_id and coalesce(x.eliminado, false) = false) as respuestas,
+       case when f.form_id = 72 then 'true'
+            when (select count(distinct x.info_id) from frm.instancias_formularios x
+                   where x.form_id = f.form_id and coalesce(x.eliminado, false) = false) > 0 then 'true'
+            else 'false' end as solo_lectura,
+       (select coalesce(json_agg(json_build_object(
+                   'item_id', i.item_id, 'label', coalesce(i.label, ''), 'name', coalesce(i.name, ''),
+                   'tipo_dato', coalesce(i.tipo_dato, ''), 'valo_id', coalesce(i.valo_id, ''),
+                   'orden', i.orden, 'requerido', coalesce(i.requerido, false),
+                   'valor', coalesce(i.valor, ''), 'columna', coalesce(i.columna, ''),
+                   'multiple', coalesce(i.multiple, false)) order by i.orden, i.item_id), '[]'::json)::text
+          from frm.items i
+         where i.form_id = f.form_id and coalesce(i.eliminado, false) = false) as items_json
+from frm.formularios f
+left join frm.formularios c on c.form_id = f.copiado_de
+where f.form_id = cast(:form_id as integer)
+  and (f.empr_id is null or f.form_id = 72)
+  and coalesce(f.eliminado, 0) = 0</sql>
+      <result outputType="json">{"formulario":{"form_id":"$form_id","nombre":"$nombre","descripcion":"$descripcion","estado":"$estado","copiado_de":"$copiado_de","copiado_nombre":"$copiado_nombre","origen":"$origen","campos":"$campos","respuestas":"$respuestas","solo_lectura":"$solo_lectura","items_json":"$items_json"}}</result>
+      <param name="form_id" sqlType="STRING"/>
+   </query>
+
+   <!-- T3 · Listas globales para el constructor de la Consola. -->
+   <query id="getConsolaListas" useConfig="ToolsDataSource">
+      <sql>select t.tabla as nombre, 'global' as origen, count(*) as valores,
+       json_agg(json_build_object('valor', t.valor, 'descripcion', t.descripcion, 'tabl_id', t.tabl_id) order by t.descripcion)::text as valores_json
+from core.tablas t
+where t.empr_id is null and coalesce(t.eliminado, false) = false
+  and t.tabla not like '%configuraciones'
+  and exists (select 1 from frm.items i
+               where i.valo_id = t.tabla
+                 and i.tipo_dato in ('select', 'check', 'radio')
+                 and coalesce(i.eliminado, false) = false)
+group by t.tabla
+order by t.tabla</sql>
+      <result outputType="json">{"listas":{"lista":[{"nombre":"$nombre","origen":"$origen","valores":"$valores","valores_json":"$valores_json"}]}}</result>
+   </query>
+
+   <resource method="GET" path="/consola/formulario/{form_id}">
+      <call-query href="getConsolaFormulario"><with-param name="form_id" query-param="form_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/consola/listas">
+      <call-query href="getConsolaListas"/>
+   </resource>
+
+   <!-- T4 · Catálogo de puntos de uso. -->
+   <query id="getPuntosUso" useConfig="ToolsDataSource">
+      <sql>select p.clave, p.pantalla, p.modulo, p.orden, p.form_id_alta,
+       coalesce(f.nombre, '') as form_nombre
+from seg.formularios_puntos_uso p
+left join frm.formularios f on f.form_id = p.form_id_alta
+order by p.orden, p.clave</sql>
+      <result outputType="json">{"puntos":{"punto":[{"clave":"$clave","pantalla":"$pantalla","modulo":"$modulo","orden":"$orden","form_id_alta":"$form_id_alta","form_nombre":"$form_nombre"}]}}</result>
+   </query>
+
+   <!-- T4 · Lo elegido por la empresa en cada punto de uso. -->
+   <query id="getEmpresaFormulariosUso" useConfig="ToolsDataSource">
+      <sql>select p.clave, p.pantalla, p.modulo, p.orden,
+       case when btrim(coalesce(t.descripcion, '')) ~ '^[0-9]+$'
+            then btrim(t.descripcion)::integer end as form_id,
+       coalesce(f.nombre, '') as form_nombre,
+       case when f.form_id is null then '' when f.empr_id is null then 'global' else 'propio' end as origen,
+       coalesce(f.estado, '') as estado
+from seg.formularios_puntos_uso p
+cross join (select :empr_id as empr_id) param
+left join core.tablas t on t.empr_id = cast(param.empr_id as integer)
+  and t.tabla = param.empr_id || '-configuraciones'
+  and t.valor = p.clave
+  and coalesce(t.eliminado, false) = false
+left join frm.formularios f
+  on f.form_id = case when btrim(coalesce(t.descripcion, '')) ~ '^[0-9]+$'
+                      then btrim(t.descripcion)::integer end
+order by p.orden, p.clave</sql>
+      <result outputType="json">{"usos":{"uso":[{"clave":"$clave","pantalla":"$pantalla","modulo":"$modulo","orden":"$orden","form_id":"$form_id","form_nombre":"$form_nombre","origen":"$origen","estado":"$estado"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+
+   <!-- T4 · Procesos, tareas estándar y etapas que ya eligen formulario en su ABM (solo lectura). -->
+   <query id="getEmpresaFormulariosUsosAbm" useConfig="ToolsDataSource">
+      <sql>with param as (select :empr_id as empr_id)
+select u.tipo, u.id, u.donde, u.form_id, coalesce(f.nombre, '') as form_nombre
+from (
+    select 'proceso' as tipo, pf.frm_view_id as id, pf.nombre_tarea as donde,
+           case when btrim(coalesce(pf.form_id, '')) ~ '^[0-9]+$'
+                then btrim(pf.form_id)::integer end as form_id, pf.orden
+      from pro.procesos_forms pf cross join param
+     where pf.empr_id = cast(param.empr_id as integer) and coalesce(pf.eliminado, false) = false
+    union all
+    select 'tarea', ts.tare_id, ts.nombre, ts.form_id, ts.tare_id
+      from tst.tareas_std ts cross join param
+     where ts.empr_id = cast(param.empr_id as integer) and coalesce(ts.eliminado, false) = false
+    union all
+    select 'etapa', e.etap_id, e.nombre, e.form_id, e.orden
+      from prd.etapas e cross join param
+     where e.empr_id = cast(param.empr_id as integer) and coalesce(e.eliminado, 0) = 0
+) u
+left join frm.formularios f on f.form_id = u.form_id
+order by u.tipo, u.donde</sql>
+      <result outputType="json">{"usos_abm":{"uso":[{"tipo":"$tipo","id":"$id","donde":"$donde","form_id":"$form_id","form_nombre":"$form_nombre"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+
+   <!-- T4 · Catálogo de puntos de uso para la Consola, con las empresas que usan cada global al alta. -->
+   <query id="getConsolaPuntosUso" useConfig="ToolsDataSource">
+      <sql>select p.clave, p.pantalla, p.modulo, p.orden, p.form_id_alta,
+       coalesce(f.nombre, '') as form_nombre,
+       (select count(distinct t.empr_id) from core.tablas t
+         where t.valor = p.clave
+           and t.tabla = t.empr_id::text || '-configuraciones'
+           and coalesce(t.eliminado, false) = false) as empresas_usan
+from seg.formularios_puntos_uso p
+left join frm.formularios f on f.form_id = p.form_id_alta
+order by p.orden, p.clave</sql>
+      <result outputType="json">{"puntos":{"punto":[{"clave":"$clave","pantalla":"$pantalla","modulo":"$modulo","orden":"$orden","form_id_alta":"$form_id_alta","form_nombre":"$form_nombre","empresas_usan":"$empresas_usan"}]}}</result>
+   </query>
+
+   <!-- T5 · Guardar formulario (cabecera + ítems + listas nuevas + auditoría). -->
+   <query id="setFormulario" useConfig="ToolsDataSource">
+      <sql>select seg.guardar_formulario(
+    cast(nullif(:form_id, '') as integer),
+    :nombre,
+    :descripcion,
+    :estado,
+    :items,
+    :listas,
+    cast(nullif(:empr_id, '') as integer),
+    param.usuario,
+    coalesce((select u.superusuario from seg.users u where lower(u.email) = lower(param.usuario) limit 1), false)
+) as resultado
+from (select :usuario as usuario) param</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="form_id" sqlType="STRING"/>
+      <param name="nombre" sqlType="STRING"/>
+      <param name="descripcion" sqlType="STRING"/>
+      <param name="estado" sqlType="STRING"/>
+      <param name="items" sqlType="STRING"/>
+      <param name="listas" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="usuario" sqlType="STRING"/>
+   </query>
+
+   <!-- T5 · Cambiar estado (publicar / inactivar / activar). -->
+   <query id="setFormularioEstado" useConfig="ToolsDataSource">
+      <sql>select seg.cambiar_estado_formulario(
+    cast(:form_id as integer),
+    :estado,
+    cast(nullif(:empr_id, '') as integer),
+    param.usuario,
+    coalesce((select u.superusuario from seg.users u where lower(u.email) = lower(param.usuario) limit 1), false)
+) as resultado
+from (select :usuario as usuario) param</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="form_id" sqlType="STRING"/>
+      <param name="estado" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="usuario" sqlType="STRING"/>
+   </query>
+
+   <!-- T5 · Copiar (duplicar un propio o usar como base un global). -->
+   <query id="setFormularioCopia" useConfig="ToolsDataSource">
+      <sql>select seg.copiar_formulario(
+    cast(:origen_id as integer),
+    :nombre,
+    cast(nullif(:empr_id, '') as integer),
+    param.usuario,
+    coalesce((select u.superusuario from seg.users u where lower(u.email) = lower(param.usuario) limit 1), false)
+) as resultado
+from (select :usuario as usuario) param</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="origen_id" sqlType="STRING"/>
+      <param name="nombre" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="usuario" sqlType="STRING"/>
+   </query>
+
+   <!-- T5 · Elegir "Ninguno" o un formulario en "Dónde se usan". -->
+   <query id="setFormularioUso" useConfig="ToolsDataSource">
+      <sql>select seg.guardar_uso_formulario(
+    cast(:empr_id as integer),
+    :punto,
+    cast(nullif(:form_id, '') as integer),
+    :usuario
+) as resultado</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="punto" sqlType="STRING"/>
+      <param name="form_id" sqlType="STRING"/>
+      <param name="usuario" sqlType="STRING"/>
+   </query>
+
+   <!-- T5 · Alta/edición de un punto de uso (solo superusuario). -->
+   <query id="setPuntoUso" useConfig="ToolsDataSource">
+      <sql>select seg.guardar_punto_uso(
+    :clave,
+    :pantalla,
+    :modulo,
+    cast(nullif(:form_id_alta, '') as integer),
+    cast(nullif(:orden, '') as integer),
+    param.usuario,
+    coalesce((select u.superusuario from seg.users u where lower(u.email) = lower(param.usuario) limit 1), false)
+) as resultado
+from (select :usuario as usuario) param</sql>
+      <result outputType="json">{"respuesta":{"resultado":"$resultado"}}</result>
+      <param name="clave" sqlType="STRING"/>
+      <param name="pantalla" sqlType="STRING"/>
+      <param name="modulo" sqlType="STRING"/>
+      <param name="form_id_alta" sqlType="STRING"/>
+      <param name="orden" sqlType="STRING"/>
+      <param name="usuario" sqlType="STRING"/>
+   </query>
+
+   <resource method="GET" path="/empresa/{empr_id}/formularios">
+      <call-query href="getEmpresaFormularios"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/consola/formularios">
+      <call-query href="getConsolaFormularios"/>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/formulario/{form_id}">
+      <call-query href="getFormulario">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="form_id" query-param="form_id"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/listas">
+      <call-query href="getEmpresaListas"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/lista/{nombre}/empresa/{empr_id}">
+      <call-query href="getListaValores">
+         <with-param name="nombre" query-param="nombre"/>
+         <with-param name="empr_id" query-param="empr_id"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/formularios/puntos-uso">
+      <call-query href="getPuntosUso"/>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/formularios/uso">
+      <call-query href="getEmpresaFormulariosUso"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/empresa/{empr_id}/formularios/usos-abm">
+      <call-query href="getEmpresaFormulariosUsosAbm"><with-param name="empr_id" query-param="empr_id"/></call-query>
+   </resource>
+   <resource method="GET" path="/consola/formularios/puntos-uso">
+      <call-query href="getConsolaPuntosUso"/>
+   </resource>
+   <resource method="PUT" path="/formulario">
+      <call-query href="setFormulario">
+         <with-param name="form_id" query-param="form_id"/>
+         <with-param name="nombre" query-param="nombre"/>
+         <with-param name="descripcion" query-param="descripcion"/>
+         <with-param name="estado" query-param="estado"/>
+         <with-param name="items" query-param="items"/>
+         <with-param name="listas" query-param="listas"/>
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="usuario" query-param="usuario"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/formulario/estado">
+      <call-query href="setFormularioEstado">
+         <with-param name="form_id" query-param="form_id"/>
+         <with-param name="estado" query-param="estado"/>
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="usuario" query-param="usuario"/>
+      </call-query>
+   </resource>
+   <resource method="POST" path="/formulario/copia">
+      <call-query href="setFormularioCopia">
+         <with-param name="origen_id" query-param="origen_id"/>
+         <with-param name="nombre" query-param="nombre"/>
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="usuario" query-param="usuario"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/empresa/formulario/uso">
+      <call-query href="setFormularioUso">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="punto" query-param="punto"/>
+         <with-param name="form_id" query-param="form_id"/>
+         <with-param name="usuario" query-param="usuario"/>
+      </call-query>
+   </resource>
+   <resource method="PUT" path="/consola/formularios/punto-uso">
+      <call-query href="setPuntoUso">
+         <with-param name="clave" query-param="clave"/>
+         <with-param name="pantalla" query-param="pantalla"/>
+         <with-param name="modulo" query-param="modulo"/>
+         <with-param name="form_id_alta" query-param="form_id_alta"/>
+         <with-param name="orden" query-param="orden"/>
+         <with-param name="usuario" query-param="usuario"/>
+      </call-query>
+   </resource>
 </data>

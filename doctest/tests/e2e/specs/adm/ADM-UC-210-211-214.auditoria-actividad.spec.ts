@@ -30,18 +30,13 @@ import { sesionDeRol } from '../../fixtures/roles-alm.ts';
 import { requerirUrlDeApp } from '../../config/apps.ts';
 import { ActividadPortalPage } from '../../pages/adm/ActividadPortalPage.ts';
 import { AuditoriaConsolaPage } from '../../pages/adm/AuditoriaConsolaPage.ts';
+import { HAY_MODULO_ADM, leerModulo } from './modulo-adm.ts';
 
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url));
 const DBS = `${RAIZ}/_backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs`;
 const XML = readFileSync(DBS, 'utf8');
-const VISTA_CONSOLA = readFileSync(
-  `${RAIZ}/application/modules/traz-comp-adm/views/consola_auditoria.php`,
-  'utf8',
-);
-const VISTA_PORTAL = readFileSync(
-  `${RAIZ}/application/modules/traz-comp-adm/views/portal_actividad.php`,
-  'utf8',
-);
+const VISTA_CONSOLA = leerModulo('views/consola_auditoria.php');
+const VISTA_PORTAL = leerModulo('views/portal_actividad.php');
 
 const CONSOLA = 'getConsolaAuditoria';
 const ACTIVIDAD = 'getEmpresaActividad';
@@ -77,6 +72,8 @@ function recurso(path: string): string {
 function veces(texto: string, aguja: string): number {
   return texto.split(aguja).length - 1;
 }
+
+test.skip(!HAY_MODULO_ADM, 'Falta el submódulo privado traz-comp-adm; esta prueba lee sus pantallas.');
 
 test.describe('@adm @ADM-UC-210 @ADM-UC-211 @ADM-UC-214 Auditoría y actividad (DataService)', () => {
   test('publica los dos recursos nuevos con sus filtros', () => {

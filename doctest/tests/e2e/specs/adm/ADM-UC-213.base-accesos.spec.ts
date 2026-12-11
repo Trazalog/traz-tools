@@ -24,13 +24,14 @@ import { fileURLToPath } from 'node:url';
 
 import { expect, test } from '@playwright/test';
 
+import { HAY_MODULO_ADM, leerModulo } from './modulo-adm.ts';
+
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url));
 const SQL = `${RAIZ}/doc/v3/administracion/sql`;
 const DBS = `${RAIZ}/_backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs`;
-const VISTA_PORTAL = `${RAIZ}/application/modules/traz-comp-adm/views/portal_usuarios.php`;
 
 const XML = readFileSync(DBS, 'utf8');
-const VISTA = readFileSync(VISTA_PORTAL, 'utf8');
+const VISTA = leerModulo('views/portal_usuarios.php');
 
 const ACCESO = 'setAcceso';
 const PERSONAS = 'getEmpresaPersonas';
@@ -84,6 +85,8 @@ const INDICES: ReadonlyArray<{ nombre: string; tabla: string; columnas: string }
   { nombre: 'auditoria_accion_fecha_idx', tabla: 'seg.auditoria', columnas: 'accion, fecha' },
   { nombre: 'auditoria_quien_fecha_idx', tabla: 'seg.auditoria', columnas: 'quien, fecha' },
 ];
+
+test.skip(!HAY_MODULO_ADM, 'Falta el submódulo privado traz-comp-adm; esta prueba lee su pantalla.');
 
 test.describe('@adm @ADM-UC-213 Base de accesos y auditoría', () => {
   test('crea seg.accesos con las cuatro columnas del plan', async () => {

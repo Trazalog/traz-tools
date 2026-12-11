@@ -16,12 +16,12 @@ Lista completa en [`README.md`](README.md).
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador**: Rodolfo tiene que contestar las dudas de los casos y aprobar el análisis de impacto. Ajustado el 2026-11-10 por las decisiones de Rodolfo (prohibición de tocar el dibujo de formularios en Tools; parte del alcance pasa a REQ-017) |
+| Estado | **Tareas 1 a 15 ejecutadas; en revisión (2026-12-12)**: casos validados y dudas cerradas. Aprobación de Pablo por instrucción directa; el `✅ Plan aprobado` de Rodolfo en el PR queda como formalidad. PRs en borrador: [traz-comp-adm#18](https://github.com/Trazalog/traz-comp-adm/pull/18) y [traz-tools#716](https://github.com/Trazalog/traz-tools/pull/716). Puntero del submódulo pendiente hasta unir el PR del módulo. Frenos y test-gaps en [`doc/v3/administracion/REQ-015-SEGUIMIENTO.md`](../doc/v3/administracion/REQ-015-SEGUIMIENTO.md). |
 | Se apoya en | [REQ-002](REQ-002-administracion-esqueleto.md) (controlador base, Portal, Consola), [REQ-004](REQ-004-administracion-base-y-atributos.md) (auditoría; REQ-004 dejó los atributos de `frm.*` para acá), [REQ-008](REQ-008-administracion-consola-empresas.md) (pestaña "Formularios" de la ficha de la empresa); relevamiento [`doc/v3/dnato/FORMULARIOS_DINAMICOS_RELEVAMIENTO.md`](../doc/v3/dnato/FORMULARIOS_DINAMICOS_RELEVAMIENTO.md) y sus decisiones D1 a D3 |
 | Entrega de la especificación | **E11b** de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md`, solo la parte de pantallas: constructor (Portal y Consola), listas de opciones, vista previa sin respuesta, usar como base, puntos de uso. CU-70 a 76; CP-120 a 132 (CP-127, la parte de combos de CP-130 y la parte mínima de CP-132 van en REQ-017); RF-120 a 130; R9 solo en la vista previa |
 | Casos de uso | `ADM-UC-250` a `ADM-UC-255` en `doctest/catalogo/adm/` |
 | Repos que se tocan | `traz-comp-adm` (pantallas, constructor, vista previa); `traz-tools`: estructura de `frm.*` versionada (primera tarea), recursos **nuevos** en `ADMDataService.dbs` y un script de base. **No** se toca `traz-comp-formularios`, ni `FRMDataService.dbs`, ni el disparador de alta (eso es REQ-017) |
-| Riesgo | 🔴 Las columnas nuevas optativas en `frm.formularios`, la tabla nueva `seg.formularios_puntos_uso` con su carga inicial y las funciones nuevas en `seg` (lista en "Datos") son **cambio de base aditivo: lo decide el equipo (regla de Rodolfo del 2026-11-10)**. Las filas **nuevas** de `core.tablas` (listas de opciones nuevas, y la fila `configuraciones/formulario_<punto>` cuando la empresa todavía no la tiene) **las decide el equipo (regla de Rodolfo del 2026-11-10)**. La estructura real de `frm.*` **no está en el repositorio**: sacarla es la primera tarea (F-5, sin cambiar nada en la base). Sigue en rojo por el **núcleo de Tools**: se **cambian filas existentes** (formularios e ítems de `frm.*` que ya existen, y la fila de configuración de un punto de uso que la empresa ya tiene, al elegir otro formulario o al inactivar), que leen las pantallas de almacenes, pañol, tareas estándar y etapas → **análisis de impacto aprobado por Rodolfo** (sección "Análisis de impacto"). Recursos del DataService nuevos (🟡) |
+| Riesgo | 🔴 Las columnas nuevas optativas en `frm.formularios`, la tabla nueva `seg.formularios_puntos_uso` con su carga inicial y las funciones nuevas en `seg` (lista en "Datos") son **cambio de base aditivo: lo decide el equipo (regla de Rodolfo del 2026-11-10)**. Las filas **nuevas** de `core.tablas` (listas de opciones nuevas, y la fila `configuraciones/formulario_<punto>` cuando la empresa todavía no la tiene) **las decide el equipo (regla de Rodolfo del 2026-11-10)**. La estructura real de `frm.*` **no está en el repositorio**: sacarla es la primera tarea (F-5, sin cambiar nada en la base). Sigue en rojo por el **núcleo de Tools**: se **cambian filas existentes** (formularios e ítems de `frm.*` que ya existen, y la fila de configuración de un punto de uso que la empresa ya tiene, al elegir otro formulario o al inactivar), que leen las pantallas de almacenes, pañol, tareas estándar y etapas → **análisis de impacto aprobado para planificar y construir con el OK del PM del 2026-12-12** (sección "Análisis de impacto"); la aprobación final del plan la da Rodolfo en el PR. Recursos del DataService nuevos (🟡) |
 
 ---
 
@@ -360,7 +360,10 @@ tabla y las funciones.
 
 ---
 
-## Análisis de impacto — lo aprueba Rodolfo antes de construir
+## Análisis de impacto — aprobado para planificar y construir
+
+Aprobado con el OK del PM a las propuestas (2026-12-12). El detalle queda para la revisión del plan en
+el pull request, donde Rodolfo deja **`✅ Plan aprobado`** antes de programar.
 
 | Qué | Detalle |
 |---|---|
@@ -405,7 +408,9 @@ tabla y las funciones.
 
 ## Dudas abiertas
 
-Están en los casos de uso (campo `dudas`), para contestarlas en un solo lugar.
+**No quedan.** Las dudas de `ADM-UC-250` a `ADM-UC-255` se cerraron el 2026-12-12 con el OK del PM a
+las propuestas de cada caso; quedaron en `dudas: []` y las respuestas adoptadas están en la sección
+"Dudas resueltas" del [plan](REQ-015-administracion-formularios.plan.md).
 
 ---
 

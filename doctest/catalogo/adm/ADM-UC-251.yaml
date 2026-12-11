@@ -2,7 +2,8 @@ id: ADM-UC-251
 modulo: ADM
 titulo: Armar un formulario con el constructor
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-12
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -71,11 +72,9 @@ validaciones:
   - "Los tipos avanzados no están en el Portal, tampoco por envío manipulado"
 datos_prueba:
   formulario: "'Inspección de equipo' (CP-121) en la copia de DEMO, con nombres inventados"
-dudas:
-  - "¿Cuál es el 'ámbito' para el nombre único: la empresa, o la empresa más los globales? Propuesta: la empresa (los propios entre sí) y los globales entre sí; un propio puede llamarse igual que un global, porque 'Usar como base' propone ese nombre."
-  - "El nombre del formulario tiene hasta 45 caracteres (largo de la columna en el volcado viejo). ¿Se agranda? Propuesta: no; el constructor lo limita a 45."
-  - "Cómo se guarda el ancho: hoy 'columna' es una clase de diseño (col-md-6, etc.). Propuesta: Completo = col-md-12, Mitad = col-md-6, Un tercio = col-md-4."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-250-255.formularios.spec.ts
 notas:
   - "Cubre CP-121, CP-122 (en el constructor), CP-123 y la baja de ítem de CP-128. Que Tools dibuje listas globales (F-1) está prohibido en este plan (decisión de Rodolfo del 2026-11-10): si la empresa no tiene su lista, en Tools se ve como hoy."
   - "Antes del script de columnas nuevas, Pablo saca la estructura de frm.* de DEMO con pg_dump --schema-only (solo lectura, con la columna multiple) y la versiona en el repositorio (F-5, tarea 0 del REQ). Resuelve la duda vieja del DDL."

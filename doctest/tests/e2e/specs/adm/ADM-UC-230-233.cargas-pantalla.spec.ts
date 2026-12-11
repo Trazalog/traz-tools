@@ -23,21 +23,17 @@ import { expect } from '@playwright/test';
 
 import { test } from '../../fixtures/auth.ts';
 import { CargasPage } from '../../pages/adm/CargasPage.ts';
+import { HAY_MODULO_ADM, leerModulo } from './modulo-adm.ts';
 
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url));
 const MODULO = `${RAIZ}/application/modules/traz-comp-adm`;
-const VISTA = `${MODULO}/views/portal_cargas.php`;
-const CONTROLADOR = `${MODULO}/controllers/Portal.php`;
-const MODELO = `${MODULO}/models/Cargas.php`;
-const LIB_ASSET = `${MODULO}/libraries/Carga_asset.php`;
-const LIB_MASIVA = `${MODULO}/libraries/Carga_masiva.php`;
 const HARNESS = `${RAIZ}/doctest/scripts/adm-uc-230-233-pantalla.php`;
 
-const HTML_VISTA = readFileSync(VISTA, 'utf8');
-const CONTROL = readFileSync(CONTROLADOR, 'utf8');
-const MODELO_TXT = readFileSync(MODELO, 'utf8');
-const ASSET = readFileSync(LIB_ASSET, 'utf8');
-const MASIVA = readFileSync(LIB_MASIVA, 'utf8');
+const HTML_VISTA = leerModulo('views/portal_cargas.php');
+const CONTROL = leerModulo('controllers/Portal.php');
+const MODELO_TXT = leerModulo('models/Cargas.php');
+const ASSET = leerModulo('libraries/Carga_asset.php');
+const MASIVA = leerModulo('libraries/Carga_masiva.php');
 
 /** Texto con espacios colapsados, para comparar código sin formateo. */
 function plano(texto: string): string {
@@ -63,7 +59,7 @@ function correrHarness(): Record<string, any> | null {
   return JSON.parse(r.stdout);
 }
 
-const SALIDA = correrHarness();
+const SALIDA = HAY_MODULO_ADM ? correrHarness() : null;
 
 const TESTIDS = [
   'adm-cargas',
@@ -86,6 +82,8 @@ const VISTAS_CON_MENU = [
   'portal_plan.php',
   'portal_actividad.php',
 ];
+
+test.skip(!HAY_MODULO_ADM, 'Falta el submódulo privado traz-comp-adm; esta prueba lee sus archivos.');
 
 test.describe('@adm @ADM-UC-230 @ADM-UC-231 @ADM-UC-232 @ADM-UC-233 Pantalla Cargas masivas (Tarea 8)', () => {
   test('publica todos los data-testid y el menú lateral', () => {

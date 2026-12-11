@@ -23,14 +23,15 @@ import { fileURLToPath } from 'node:url';
 
 import { expect, test } from '@playwright/test';
 
+import { HAY_MODULO_ADM, leerModulo } from './modulo-adm.ts';
+
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url));
 const MODULO = `${RAIZ}/application/modules/traz-comp-adm`;
-const LIBRERIA = `${MODULO}/libraries/Carga_masiva.php`;
 const HARNESS = `${RAIZ}/doctest/scripts/adm-uc-231-conversion.php`;
 const DBS = `${RAIZ}/_backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs`;
 const SQL_FUNCION = `${RAIZ}/doc/v3/administracion/sql/REQ-014-ejecutar-carga.sql`;
 
-const LIB = readFileSync(LIBRERIA, 'utf8');
+const LIB = leerModulo('libraries/Carga_masiva.php');
 const XML = readFileSync(DBS, 'utf8');
 const SQL = readFileSync(SQL_FUNCION, 'utf8');
 
@@ -57,6 +58,8 @@ function correrConversion(): Record<string, any> | null {
 
   return JSON.parse(r.stdout);
 }
+
+test.skip(!HAY_MODULO_ADM, 'Falta el submódulo privado traz-comp-adm; esta prueba lee su librería.');
 
 test.describe('@adm @ADM-UC-231 Conversión de la planilla (Tarea 6)', () => {
   test('acepta solo .xlsx y .xls, con el mensaje exacto del requerimiento', () => {
