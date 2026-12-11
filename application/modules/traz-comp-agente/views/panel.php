@@ -295,6 +295,17 @@ body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !importa
 #agp-aprendizajes .agp-apr-motivo input { flex: 1; min-width: 0; }
 .agp-anotado { color: #2e6b3a; font-size: 0.92em; margin-top: 4px; }
 .agp-plan-tuvo { background: #f3f7f1; border-left: 3px solid #6a9a5b; padding: 3px 6px; margin: 4px 0; }
+.agp-plan-imp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; background: #f4f2fa;
+                border-radius: 4px; padding: 6px 8px; margin: 6px 0; }
+.agp-plan-imp > div span { display: block; color: #777; font-size: 11px; }
+.agp-plan-imp > div { font-weight: 600; }
+.agp-plan-imp .agp-plan-imp-preg { grid-column: 1 / -1; font-weight: normal; color: #555; font-size: 12px; }
+.agp-plan-just { margin: 4px 0; }
+.agp-plan-just summary { cursor: pointer; color: #605ca8; font-size: 12px; }
+.agp-plan-just p, .agp-plan-just ul { font-family: Georgia, "Times New Roman", serif; font-size: 12px; color: #555;
+                                      margin: 3px 0; }
+.agp-plan-just ul li:before { content: '· '; }
+@media (max-width: 480px) { .agp-plan-imp { grid-template-columns: 1fr; } }
 .agp-fun { border: 1px solid #e5e5e5; border-left: 3px solid #00a65a; border-radius: 3px;
            padding: 6px 8px; margin-bottom: 6px; }
 .agp-fun strong { display: block; }
@@ -588,10 +599,15 @@ body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !importa
     window.TZPanel = { abrir: abrir, cerrar: cerrar,
                        preguntar: function (texto) { abrir(); enviar(String(texto || '')); } };
 
-    // El menú "Agente Minero" ya no tiene opciones (Faustino y el feedback pasaron a
-    // la consola de Trazalog en Dnato): tocarlo abre el panel agrandado SIN vaciar la
-    // pantalla actual. Se ataja en la fase de captura, antes de que corra el
-    // onclick='linkTo(...)' del enlace. Agente::index() queda como respaldo.
+    // El ítem "Agente Minero" del menú (seg.menues) sigue siendo el permiso para ver
+    // a Quirqui (ver arriba: el layout incluye este panel solo si está en el menú),
+    // pero ya no tiene opciones y al PM no le dice nada (ronda 4): se oculta del
+    // menú lateral. Se llega a Quirqui por el botón redondo.
+    $('a[onclick*=\'linkTo("traz-comp-agente/agente")\']').closest('li').hide();
+
+    // Respaldo, si algún menú lo muestra igual: tocarlo abre el panel agrandado SIN
+    // vaciar la pantalla actual. Se ataja en la fase de captura, antes de que corra
+    // el onclick='linkTo(...)' del enlace. Agente::index() queda como respaldo.
     document.addEventListener('click', function (e) {
         var a = e.target && e.target.closest ? e.target.closest('a[onclick]') : null;
         if (!a || a.getAttribute('onclick').indexOf('linkTo("traz-comp-agente/agente")') === -1) { return; }
@@ -1071,14 +1087,25 @@ body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !importa
             (p.simulado ? '<em>Simulación: al aceptar todavía no se crea en Tareas.</em><br>' : '') +
             '<strong>Por qué:</strong> ' + escapar(p.porque) + '<br>' +
             '<strong>Qué espero lograr:</strong> ' + escapar(p.objetivo) + '<br>' +
-            /* Como en la tarjeta de meta: «≥ 90 para el 04/01/2027», no «>= 90 al 2027-01-04» (prueba en navegador 2026-12-04, F35). */
-            (p.meta ? '<strong>Meta:</strong> ' + escapar(p.meta.titulo) + ' ' + (p.meta.operador === '>=' ? '≥' : '≤') + ' ' +
-                      numero(p.meta.meta) + ' para el ' + fecha(p.meta.hasta) + '<br>' : '') +
+            /* Indicador, meta y plazo los propone siempre Kuntur y el administrador los convalida
+               (pedido del PM, 2026-12-08). El porqué y lo de la entrevista van plegados. */
+            (p.meta ? '<div class="agp-plan-imp">' +
+                '<div><span>📈 Indicador</span>' + escapar(p.meta.titulo) + '</div>' +
+                '<div><span>🎯 Meta</span>' + (p.meta.operador === '>=' ? '≥' : '≤') + ' ' + numero(p.meta.meta) + '</div>' +
+                '<div><span>📅 Plazo</span>' + fecha(p.meta.hasta) + ' <small>(plan de ' + parseInt(p.semanas, 10) + ' semanas)</small></div>' +
+                '<div class="agp-plan-imp-preg">¿Te parecen bien? Si querés otros, tocá ✏️ Pedir cambios.</div></div>' : '') +
+            (function () {
+                var j = p.justificacion || {}, tuvo = p.tuvo_en_cuenta || [], filas = '';
+                [['indicador', 'Por qué este indicador'], ['meta', 'Por qué esta meta'], ['plazo', 'Por qué este plazo']]
+                    .forEach(function (c) { if (j[c[0]]) { filas += '<p><b>' + c[1] + ':</b> ' + escapar(j[c[0]]) + '</p>'; } });
+                if (tuvo.length) {
+                    filas += '<p><b>🏢 Tuve en cuenta de tu empresa:</b></p><ul>' +
+                        tuvo.map(function (t) { return '<li>' + escapar(t.texto) + '</li>'; }).join('') + '</ul>';
+                }
+                return filas ? '<details class="agp-plan-just"><summary>Ver por qué te lo propongo</summary>' + filas + '</details>' : '';
+            })() +
             '<div class="agp-plan-resumen">📁 Pedido: «' + escapar(p.pedido.nombre) + '» · ' + escapar(p.proceso) + ' · ' +
             p.hitos.length + ' hitos · ' + parseInt(p.total_tareas, 10) + ' tareas · ' + parseInt(p.semanas, 10) + ' semanas</div>' +
-            /* Lo que respetó de cómo opera la empresa (D-106). */
-            ((p.tuvo_en_cuenta || []).length ? '<div class="agp-plan-tuvo"><strong>🏢 Tuve en cuenta de tu empresa:</strong><ul>' +
-                (p.tuvo_en_cuenta || []).map(function (t) { return '<li>' + escapar(t.texto) + '</li>'; }).join('') + '</ul></div>' : '') +
             '<ol>';
         (p.hitos || []).forEach(function (h) {
             html += '<li>' + escapar(h.nombre) + ' <span class="agp-plan-semanas">(' + semanas(h) + ')</span><ul>';

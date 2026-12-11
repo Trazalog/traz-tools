@@ -224,6 +224,7 @@ def _textos_del_plan(p: dict) -> list[str]:
     Prueba contra DEV (2026-11-23): una tarea llevaba "sugerido: 100 u. aceite",
     cantidades que no salian de ninguna tool, y terminaban en el pedido real."""
     out = [p.get("porque", ""), p.get("objetivo", "")]
+    out += list((p.get("justificacion") or {}).values())
     ped = p.get("pedido") or {}
     out += [ped.get("nombre", ""), ped.get("descripcion", "")]
     for h in p.get("hitos") or []:

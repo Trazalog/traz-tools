@@ -41,6 +41,10 @@ def _plan(**cambios) -> dict:
     p = {
         "porque": "La disponibilidad bajó a 78 % y hay 6 preventivos atrasados en las palas.",
         "objetivo": "Volver a la meta en 4 semanas.",
+        "meta": {"kpi": "man_disponibilidad", "operador": ">=", "meta": 85, "hasta": "2026-12-31"},
+        "justificacion": {"indicador": "Es el que bajó y el que más le exige la operadora.",
+                          "meta": "Es la meta que ya tenían cargada.",
+                          "plazo": "Lo que tardan los preventivos atrasados más una semana para medir."},
         "pedido": {"nombre": "Recuperar disponibilidad de palas", "descripcion": "Plan propuesto por Kuntur"},
         "hitos": [
             {"nombre": "Ponerse al día con los preventivos", "semana_desde": 1, "semana_hasta": 2,
@@ -90,6 +94,10 @@ def test_las_semanas_del_plan_no_las_bloquea_el_guardian():
     ({"hitos": [{"nombre": f"H{i}", "semana_desde": 1, "semana_hasta": 1,
                  "tareas": [{"nombre": f"t{j}"} for j in range(8)]} for i in range(4)]}, "Máximo 30 tareas"),
     ({"meta": {"kpi": "inventado", "operador": ">=", "meta": 85, "hasta": "2026-12-31"}}, "Meta del plan"),
+    # Indicador, meta y plazo los propone siempre Kuntur, con su porqué (PM, 2026-12-08).
+    ({"meta": None}, "proponé vos el indicador"),
+    ({"justificacion": None}, "Falta justificar el indicador, el meta, el plazo"),
+    ({"justificacion": {"indicador": "x", "meta": "y", "plazo": " "}}, "Falta justificar el plazo"),
 ])
 def test_lo_que_no_sirve_vuelve_al_modelo_con_el_motivo(cambio, mensaje):
     with pytest.raises(planes.PlanInvalido, match=mensaje):
@@ -467,7 +475,9 @@ async def test_un_plan_nuevo_sobre_lo_mismo_reemplaza_al_que_espera(con):
     """Prueba en navegador 2026-12-04 (F35, F36, H-57): llegaron a esperar 4 planes casi iguales."""
     viejo = await _propuesta(con)
     otro_tema = await planes.proponer(con, empr_id=EMPRESA, interaccion_id=None, usuario="admin@empresa",
-                                      plan=planes.validar(_plan(pedido={"nombre": "Ordenar el pañol"})))
+                                      plan=planes.validar(_plan(pedido={"nombre": "Ordenar el pañol"},
+                                                                meta={"kpi": "alm_reorder", "operador": "<=",
+                                                                      "meta": 0, "hasta": "2026-12-31"})))
     await con.commit()
     nuevo = await _propuesta(con)
     async with con.cursor() as cur:
@@ -478,3 +488,13 @@ async def test_un_plan_nuevo_sobre_lo_mismo_reemplaza_al_que_espera(con):
     assert estados[otro_tema.plan_id]["estado"] == "propuesta"
     assert estados[nuevo]["estado"] == "propuesta"
     assert [t["plan_id"] for t in await planes.pendientes(con)].count(viejo) == 0
+
+
+def test_la_justificacion_llega_a_la_tarjeta_y_la_revisa_el_guardian():
+    """El porqué de indicador, meta y plazo va plegado en la tarjeta (PM, 2026-12-08) y,
+    como todo texto del plan, pasa por el control de cifras."""
+    from agente import orquestador
+    p = planes.validar(_plan(), hoy=HOY)
+    t = planes.Propuesta("p-1", p).tarjeta()
+    assert set(t["justificacion"]) == {"indicador", "meta", "plazo"}
+    assert "Lo que tardan los preventivos atrasados más una semana para medir." in orquestador._textos_del_plan(p)
