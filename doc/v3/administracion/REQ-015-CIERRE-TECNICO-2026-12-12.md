@@ -52,12 +52,12 @@ calcula el superusuario desde esa columna. No se agregó ni se quitó ningún pa
 La app se apuntó a `http://localhost:8290` **solo durante las pruebas** y después se revirtió a
 `http://10.142.0.13:8280`. El archivo `application/config/constants.php` quedó sin cambios.
 
-## Lo que no se hizo (a propósito)
+## Pendiente y fuera de alcance
 
 - **DEMO y producción:** no se corrieron. Sigue pendiente repetir Q0, B1 y B8 en DEMO y producción
   antes de desplegar (F-01 del seguimiento).
-- **Merge de los PR:** no se unió nada. El plan está aprobado por Pablo y ratificado por Rodolfo;
-  falta la orden explícita de unir los PRs (un merge a `develop` no se deshace). Quedan listos.
-- **Puntero del submódulo:** no se commiteó el movimiento. La regla es unir primero el PR del módulo
-  (`traz-comp-adm#18`) y recién después mover el puntero en Tools.
+- **Merge de los PR:** hecho. Se unió primero `traz-comp-adm#18` (`2ae4100`) y después
+  `traz-tools#716` (`066dfaa`), con la aprobación de Pablo ratificada por Rodolfo.
+- **Puntero del submódulo:** movido en el commit `20b6d2a`, ya mergeado: apunta al `develop` del
+  módulo.
 - **PAN:** no hay specs de PAN en `doctest/`; la regresión de ese módulo sigue siendo manual.
