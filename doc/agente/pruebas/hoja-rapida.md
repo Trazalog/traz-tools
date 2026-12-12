@@ -39,7 +39,7 @@ flowchart LR
 
 | Para | Dirección | Con quién |
 |---|---|---|
-| **Tools** (Quirqui, Kuntur) | Primero `http://traz-comp.local/traz-comp-dnato/main/login`. Te lleva a una página con error: es esperable. Escribí `http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/` | Usuarios de clientes |
+| **Tools** (Quirqui, Kuntur) | Primero `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/main/login`. Te lleva a una página con error («Access forbidden»): es esperable. Escribí `http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/` | Usuarios de clientes |
 | **Consola de Trazalog** (Faustino, curaduría, entrevista inicial) | `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/consola` | Ernesto o Carla |
 
 - 🔑 **Clave** de los usuarios nuevos, **en la terminal local**: `grep PRUEBA_CLAVE ~/.agentes-prueba.env`. El administrador de la minera mantiene la suya: `grep AGENTE_TEST_PASSWORD ~/.agente-minero.env`.
@@ -83,6 +83,8 @@ Todos **en la terminal local**, dentro de `/mnt/win/dev/git/traz-v35/traz-tools-
 | `todo.sh` dice **❌ Apache está apagado** | Paso 2 y volvé a correr `todo.sh` |
 | `todo.sh` dice **❌ No llego a la base de DEV** | Levantá la VPN y volvé a correr `todo.sh` |
 | `todo.sh` dice **❌ No pude poner la copia de prueba…** | Hay cambios a mano en la copia de prueba que chocan con lo nuevo. Avisame |
+| Al entrar dice **«Error de inicio de sesión en BPM»** | Entrá por la dirección de esta hoja (la copia de Dnato de la prueba), no por la de tu copia principal de Dnato. Si igual pasa, avisame (H-74) |
+| En el panel dice **«⚠️ No pude traer las sugerencias»**, o Quirqui no contesta | El motor está apagado (pasa siempre después de reiniciar la máquina): `todo.sh prender` y tocá **Reintentar** |
 | No aparece el botón redondo de Quirqui | `todo.sh estado`. Si el motor está apagado: `todo.sh prender`. Si está prendido: salí y volvé a entrar a Tools |
 | Tarda mucho en contestar | Hasta 2 minutos y medio es normal. Pasados 4, recargá la página y repetí |
 | Algo no coincide con el guion | Anotalo en la planilla. Si querés repetir desde cero: `todo.sh` |
