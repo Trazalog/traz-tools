@@ -172,10 +172,14 @@ class Agentes extends CI_Model
     /** Siguiente paso en la pantalla (AGENTE-AS-02). Si el agente no responde, nada. */
     public function sugerencias($jwt, $pantalla)
     {
-        $rsp = $this->_llamar('POST', '/sugerencias', ['pantalla' => $pantalla], $jwt, 20);
+        // 30 s: el motor corta cada consulta a los ~12 s (AGENTE_SUGERENCIA_TIMEOUT),
+        // así que esto solo vence si el motor está colgado o apagado.
+        $rsp = $this->_llamar('POST', '/sugerencias', ['pantalla' => $pantalla], $jwt, 30);
         if (!$rsp['ok']) {
             log_message('ERROR', '#TRAZA | AGENTE | Agentes | sugerencias() >> ' . $rsp['error']);
-            return ['propuestas' => []];
+            // Con 'error' el panel avisa y reintenta (H-77); una lista vacía
+            // sola se confundía con "no hay sugerencias".
+            return ['propuestas' => [], 'error' => 'no_disponible'];
         }
         return $rsp['data'];
     }

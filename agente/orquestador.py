@@ -17,6 +17,7 @@ prompt de sistema le dice cuando corresponde cada fuente.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import time
@@ -34,6 +35,7 @@ from .config import Config
 from .llm import LLMError, OpenRouter
 from .mcp_client import ClienteMCP, LlamadaTool, MCPError
 
+_SIN_DATO = object()  # una consulta de las sugerencias que no trajo nada
 log = logging.getLogger("agente.orquestador")
 
 # Quien responde cuando la consulta no dice a que agente va.
@@ -224,6 +226,7 @@ def _textos_del_plan(p: dict) -> list[str]:
     Prueba contra DEV (2026-11-23): una tarea llevaba "sugerido: 100 u. aceite",
     cantidades que no salian de ninguna tool, y terminaban en el pedido real."""
     out = [p.get("porque", ""), p.get("objetivo", "")]
+    out += list((p.get("justificacion") or {}).values())
     ped = p.get("pedido") or {}
     out += [ped.get("nombre", ""), ped.get("descripcion", "")]
     for h in p.get("hitos") or []:
@@ -866,11 +869,20 @@ class Orquestador:
                                   "ofrecidas": len(usar)})
             cands: list[sugerencias.Candidata] = []
             async with ClienteMCP(self.cfg, consulta.autorizacion) as mcp:
-                for tool in usar:
+                # A la vez y con tope cada una (H-77): una consulta lenta o caída no
+                # deja sin sugerencias a las demás ni hace vencer la espera del panel.
+                async def _una(tool: str):
                     try:
-                        data = await mcp.llamar(tool, {})
+                        return await asyncio.wait_for(mcp.llamar(tool, {}), self.cfg.sugerencia_timeout)
+                    except asyncio.TimeoutError:
+                        log.warning("Sugerencias: %s tardó más de %ss, se saltea",
+                                    tool, self.cfg.sugerencia_timeout)
                     except MCPError as e:
                         log.warning("Sugerencias: %s fallo: %s", tool, e)
+                    return _SIN_DATO
+                datos = await asyncio.gather(*(_una(t) for t in usar))
+                for tool, data in zip(usar, datos):
+                    if data is _SIN_DATO:
                         continue
                     res.tools_vistas.append((tool, json.dumps(data, ensure_ascii=False)[:8000]))
                     res.contenidos_tools.append(res.tools_vistas[-1][1])

@@ -129,6 +129,11 @@ class Config:
     # Avisar certificaciones de herramientas que vencen en estos dias o menos.
     sugerencia_dias_certificacion: int = field(
         default_factory=lambda: _env_int("AGENTE_SUGERENCIA_DIAS_CERTIFICACION", 30))
+    # Cada consulta de datos de las sugerencias tiene este tope (segundos). Corren
+    # a la vez: la que no llega a tiempo se saltea y las demás se muestran igual
+    # (H-77). Tiene que quedar debajo de la espera del panel (30 s).
+    sugerencia_timeout: int = field(
+        default_factory=lambda: _env_int("AGENTE_SUGERENCIA_TIMEOUT", 12))
 
     # --- RAG ----------------------------------------------------------------
     rag_top_k: int = field(default_factory=lambda: _env_int("AGENTE_RAG_TOP_K", 6))

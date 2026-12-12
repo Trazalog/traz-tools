@@ -111,8 +111,14 @@ class Agente extends CI_Controller
     public function sugerencias()
     {
         $pantalla = trim((string) $this->input->post('pantalla'));
-        if ($pantalla === '' || !$this->_asegurarToken()) {
+        if ($pantalla === '') {
             $this->_json(array('propuestas' => array()));
+            return;
+        }
+        if (!$this->_asegurarToken()) {
+            // Sin autorización no es "no hay sugerencias": el panel avisa y reintenta (H-77).
+            log_message('ERROR', '#TRAZA | AGENTE | Agente | sugerencias() >> sin token');
+            $this->_json(array('propuestas' => array(), 'error' => 'sin_autorizacion'));
             return;
         }
         $this->_json($this->Agentes->sugerencias($this->_token(), $pantalla));

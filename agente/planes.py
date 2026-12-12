@@ -83,7 +83,9 @@ DEFINICION = {
                 "objetivo": {"type": "string", "description": "Qué se espera lograr y en cuánto tiempo."},
                 "meta": {
                     "type": "object",
-                    "description": "Opcional: la meta del pedido sobre un indicador, para medir si el plan funcionó.",
+                    "description": ("SIEMPRE: el indicador que el plan quiere mover, el valor buscado y el plazo "
+                                    "(fecha). Proponelos vos: el administrador los convalida en la tarjeta o los "
+                                    "cambia con «Pedir cambios». Nunca le pidas que los elija él."),
                     "properties": {
                         "kpi": {"type": "string", "enum": sorted(metas.INDICADORES)},
                         "operador": {"type": "string", "enum": [">=", "<="]},
@@ -91,6 +93,20 @@ DEFINICION = {
                         "hasta": {"type": "string", "description": "YYYY-MM-DD"},
                     },
                     "required": ["kpi", "operador", "meta", "hasta"],
+                },
+                "justificacion": {
+                    "type": "object",
+                    "description": ("Por qué elegiste ese indicador, ese valor y ese plazo, una o dos líneas cada "
+                                    "uno, con lo que leíste de los datos y lo que contó en la entrevista. Si un "
+                                    "valor no sale de los datos, decí que es un punto de partida tuyo para "
+                                    "ajustar; no lo atribuyas a «la industria» ni a otras empresas. Va plegado "
+                                    "en la tarjeta: no lo repitas en el texto de la respuesta."),
+                    "properties": {
+                        "indicador": {"type": "string"},
+                        "meta": {"type": "string"},
+                        "plazo": {"type": "string"},
+                    },
+                    "required": ["indicador", "meta", "plazo"],
                 },
                 "tuvo_en_cuenta": {
                     "type": "array", "maxItems": 10, "items": {"type": "integer"},
@@ -133,7 +149,7 @@ DEFINICION = {
                     },
                 },
             },
-            "required": ["porque", "objetivo", "pedido", "hitos"],
+            "required": ["porque", "objetivo", "meta", "justificacion", "pedido", "hitos"],
         },
     },
 }
@@ -268,21 +284,33 @@ def validar(argumentos: Any, *, hoy: date | None = None) -> dict:
                 ids.append(n)
         if ids:
             plan["tuvo_en_cuenta"] = ids[:10]
-    if argumentos.get("meta"):
-        if not isinstance(argumentos["meta"], dict):
-            raise PlanInvalido("La meta no vino bien armada.")
-        try:
-            m = metas.proponer({**argumentos["meta"], "motivo": objetivo}, hoy=hoy)
-        except metas.PropuestaInvalida as e:
-            raise PlanInvalido(f"Meta del plan: {e}") from None
-        plan["meta"] = {k: m[k] for k in ("kpi", "titulo", "operador", "meta", "hasta")}
-        # La meta mide si el plan funcionó: no puede vencer antes de que el plan termine.
-        # Al pasar un plan de 4 a 6 semanas quedaba con la fecha del de 4 (prueba en
-        # navegador 2026-12-04, F36, H-59).
-        fin = (hoy or date.today()) + timedelta(weeks=plan["semanas"])
-        if date.fromisoformat(plan["meta"]["hasta"]) < fin:
-            plan["meta_corrida_desde"] = plan["meta"]["hasta"]
-            plan["meta"]["hasta"] = fin.isoformat()
+    # Indicador, meta y plazo los propone siempre Kuntur, con su porqué (pedido del PM,
+    # 2026-12-08): antes la meta era opcional y le pedía al administrador que la eligiera.
+    if not argumentos.get("meta"):
+        raise PlanInvalido("Falta la meta: proponé vos el indicador que el plan quiere mover, el valor "
+                           "buscado y el plazo. El administrador los convalida o los cambia en la tarjeta.")
+    just = argumentos.get("justificacion")
+    if not isinstance(just, dict):
+        just = {}
+    plan["justificacion"] = {k: _texto(just.get(k), 400) for k in ("indicador", "meta", "plazo")}
+    faltan = [k for k, v in plan["justificacion"].items() if not v]
+    if faltan:
+        raise PlanInvalido("Falta justificar " + ", ".join("el " + k for k in faltan) + " en 'justificacion': "
+                           "una o dos líneas con lo que leíste de los datos o lo que contó en la entrevista.")
+    if not isinstance(argumentos["meta"], dict):
+        raise PlanInvalido("La meta no vino bien armada.")
+    try:
+        m = metas.proponer({**argumentos["meta"], "motivo": objetivo}, hoy=hoy)
+    except metas.PropuestaInvalida as e:
+        raise PlanInvalido(f"Meta del plan: {e}") from None
+    plan["meta"] = {k: m[k] for k in ("kpi", "titulo", "operador", "meta", "hasta")}
+    # La meta mide si el plan funcionó: no puede vencer antes de que el plan termine.
+    # Al pasar un plan de 4 a 6 semanas quedaba con la fecha del de 4 (prueba en
+    # navegador 2026-12-04, F36, H-59).
+    fin = (hoy or date.today()) + timedelta(weeks=plan["semanas"])
+    if date.fromisoformat(plan["meta"]["hasta"]) < fin:
+        plan["meta_corrida_desde"] = plan["meta"]["hasta"]
+        plan["meta"]["hasta"] = fin.isoformat()
     return plan
 
 
@@ -309,7 +337,10 @@ class Propuesta:
                 # La meta (indicador, valor buscado y fecha) tambien la fija el plan.
                 **({"meta": self.plan["meta"]} if self.plan.get("meta") else {}),
                 "nota": "No se creó nada en Tareas. El administrador ve el plan como tarjeta y lo crea "
-                        "solo si toca «Aceptar». Decíselo así; no digas que ya está creado."
+                        "solo si toca «Aceptar». Decíselo así; no digas que ya está creado. En el texto, "
+                        "corto (tres o cuatro líneas): qué indicador, qué meta y qué plazo proponés, y "
+                        "preguntale si le parecen bien o si los quiere cambiar (con «Pedir cambios»). El "
+                        "porqué y los hitos ya están en la tarjeta: no los repitas en el texto."
                         + (" La fecha de la meta se corrió al último día del plan: la meta mide si el plan "
                            "funcionó y no puede vencer antes de que termine. Explicalo así y no ofrezcas "
                            "ponerla antes; si la quiere antes, el plan tiene que ser más corto."
