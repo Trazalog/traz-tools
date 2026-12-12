@@ -94,6 +94,8 @@
     <div class="agp-pleg-tit" role="button" tabindex="0">💡 Sugerencias <span class="agp-pleg-n"></span> <span class="agp-pleg-flecha">▸</span></div>
     <div id="agp-propuestas" class="agp-pleg-cuerpo"></div>
   </div>
+  <!-- Qué pasó con las sugerencias: nunca queda en silencio (H-77). -->
+  <div id="agp-sug-estado" role="status" aria-live="polite" hidden></div>
 
   <div id="agp-conversacion">
     <div class="agp-bienvenida" data-agente="asistente">
@@ -166,6 +168,10 @@ body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !importa
 /* Bloques plegables: sugerencias de Quirqui y lo de Kuntur. Pasando el mouse se abren;
    con un clic quedan fijos; otro clic los vuelve a plegar. */
 .agp-plegable { border-bottom: 1px solid #e5e5e5; }
+#agp-sug-estado { padding: 4px 14px; font-size: 12px; color: #777; border-bottom: 1px solid #f0f0f0; }
+#agp-sug-estado.error { color: #8a5a00; background: #fff8e5; }
+#agp-sug-estado a { cursor: pointer; margin-left: 6px; }
+body.agp-obligatoria #agp-sug-estado { display: none; }
 .agp-plegable[hidden] { display: none; }
 .agp-pleg-tit { padding: 6px 12px; font-size: 12px; font-weight: 600; color: #555; cursor: pointer;
                 background: #fbfbfb; user-select: none; }
@@ -484,13 +490,45 @@ body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !importa
 
     // --- siguiente paso (AGENTE-AS-02) -----------------------------------
     // Se piden al abrir el panel, y otra vez si el usuario cambió de pantalla.
-    var pantallaPropuestas = null;
-    function cargarPropuestas() {
+    // Salvaguardas (H-77): si el motor no contesta o tarda, se avisa en una línea
+    // y se reintenta solo (a los 5 y a los 15 segundos), sin quedar en silencio.
+    var pantallaPropuestas = null, intentoSug = 0, reintentoSug = null;
+    var REINTENTOS_SUG = [5000, 15000];
+    function estadoSug(clase, html) {
+        var $e = $('#agp-sug-estado');
+        if (!html || agente.rol === 'coach') { $e.prop('hidden', true).empty(); return; }
+        $e.removeClass('error').addClass(clase || '').html(html).prop('hidden', false);
+    }
+    function falloSugerencias(p) {
+        if (p !== pantallaActual()) { return; }
+        if (intentoSug < REINTENTOS_SUG.length) {
+            estadoSug('', '💡 Buscando sugerencias… (reintento)');
+            clearTimeout(reintentoSug);
+            reintentoSug = setTimeout(function () {
+                // Panel cerrado: se olvida la pantalla, así al abrirlo se pide de nuevo.
+                if ($panel.hasClass('abierto')) { intentoSug++; cargarPropuestas(true); } else { pantallaPropuestas = null; }
+            }, REINTENTOS_SUG[intentoSug]);
+        } else {
+            estadoSug('error', '⚠️ No pude traer las sugerencias: el asistente no está respondiendo.<a class="agp-sug-reintentar">Reintentar</a>');
+        }
+    }
+    $(document).on('click', '.agp-sug-reintentar', function () { intentoSug = 0; cargarPropuestas(true); });
+    // reintento=true vuelve a pedir aunque sea la misma pantalla. Sin eso, una
+    // pantalla ya pedida no se repite (ajaxComplete llama a esta función seguido).
+    function cargarPropuestas(reintento) {
         var p = pantallaActual();
-        if (!p || p === pantallaPropuestas) { return; }
+        if (!p || (p === pantallaPropuestas && !reintento)) { return; }
+        if (!reintento) { intentoSug = 0; clearTimeout(reintentoSug); }
         pantallaPropuestas = p;
         $('#agp-propuestas').empty(); contarSugerencias();
-        $.post(BASE + 'sugerencias', { pantalla: p }).done(function (r) {
+        estadoSug('', '💡 Buscando sugerencias…');
+        $.ajax({ url: BASE + 'sugerencias', method: 'POST', data: { pantalla: p }, dataType: 'json', timeout: 40000 })
+        .fail(function () { falloSugerencias(p); })
+        .done(function (r) {
+            if (p !== pantallaActual()) { return; }
+            if (!r || r.error) { falloSugerencias(p); return; }
+            intentoSug = 0;
+            estadoSug('', (r.propuestas || []).length ? '' : '💡 No hay sugerencias para esta pantalla.');
             // Una propuesta urgente (lote vencido) llama la atención: el avatar pasa a "alerta".
             if ((r.propuestas || []).some(function (x) { return x.tipo === 'lote_vencido'; })) { estado('alerta'); }
             (r.propuestas || []).forEach(function (x) {

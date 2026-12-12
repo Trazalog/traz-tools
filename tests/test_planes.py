@@ -230,7 +230,7 @@ async def test_si_se_bloquea_solo_el_texto_la_tarjeta_del_plan_vuelve_con_el_rei
     pero la tarjeta se había perdido y la respuesta decía "te dejé la tarjeta"."""
     llm = llm_falso([
         respuesta_tool(planes.NOMBRE, json.dumps(_plan(porque="Hay preventivos atrasados en las palas."))),
-        respuesta_texto("Te dejé el plan: son 13 tareas en la tarjeta."),
+        respuesta_texto("Te dejé el plan: son 47 tareas en la tarjeta."),  # 47: no puede salir de una fecha
         respuesta_texto("Te dejé el plan en una tarjeta: si te sirve, aceptalo."),
     ])
     res = await _consultar(con, monkeypatch, llm)

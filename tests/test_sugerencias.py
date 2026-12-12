@@ -144,6 +144,28 @@ async def test_respeta_el_maximo(con, monkeypatch, llm_falso):
     assert len(props) == 1
 
 
+class _MCPLentoYRoto(MCPFalso):
+    """Una consulta tarda de más y otra falla: las demás tienen que llegar igual (H-77)."""
+
+    async def llamar(self, nombre, argumentos):
+        import asyncio
+        from agente.mcp_client import MCPError
+        if nombre == "tar_get_atrasadas":
+            await asyncio.sleep(5)
+        if nombre == "alm_get_stock":
+            raise MCPError(nombre, "no se pudo llegar al MI")
+        return await super().llamar(nombre, argumentos)
+
+
+async def test_una_consulta_lenta_o_caida_no_deja_sin_sugerencias(con, monkeypatch, llm_falso):
+    import time
+    _parchar(monkeypatch, llm_falso([]), _MCPLentoYRoto(salidas={"alm_get_vencimientos": LOTES}))
+    t0 = time.monotonic()
+    props = await Orquestador(replace(Config(), sugerencia_timeout=1)).sugerir(con, _consulta(_u("ana-lenta")))
+    assert time.monotonic() - t0 < 4          # no esperó los 5 s de la lenta
+    assert [p["tipo"] for p in props] == ["lote_vencido", "lote_critico"]
+
+
 async def test_en_una_pantalla_sin_reglas_solo_revisa_tus_tareas_atrasadas(con, monkeypatch, llm_falso):
     mcp = MCPFalso()
     _parchar(monkeypatch, llm_falso([]), mcp)
