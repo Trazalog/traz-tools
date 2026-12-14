@@ -98,15 +98,16 @@ Tampoco se agregó ningún `data-testid` ni pantalla: REQ-016 no tiene pantallas
 
 1. ✅ **Aprobación del script de M-3** (`REQ-016-plan-completo.sql`): cumplida (Rodolfo, confirmada por
    Pablo el 2026-12-12).
-2. **Conseguir una copia de DEMO con `psql`** y correr el orden completo **dos veces seguidas**. La
-   segunda corrida no tiene que cambiar nada. Guardar la salida de cada paso y el informe de verificación
-   fuera del repositorio. (REQ-015 ya está terminado y su script está en el paso 17.)
-3. **Correr la suite completa y `regresion` una sola vez**, con la copia disponible. Es la corrida que
+2. **Copia de DEMO con `psql` y corrida del orden completo dos veces** (decisión de Pablo: se deja para
+   cuando se despliegue en DEMO, no hace falta correrla en esta máquina). La segunda corrida no tiene que
+   cambiar nada. Guardar la salida de cada paso y el informe de verificación fuera del repositorio.
+   (REQ-015 ya está terminado y su script está en el paso 17.)
+3. **Suite completa y `regresion`** cuando esté disponible la copia/DEMO del despliegue. Es la corrida que
    Pablo reservó para el final.
 4. **Visibilidad de "Completo":** decisión resuelta (Pablo aprobó la opción 1); se implementa en un
    requerimiento aparte con la columna `ofrecido`.
-5. **Commit y PR** cuando Pablo lo pida. La rama es `feature/req-016-administracion-migracion-completa`;
-   el PR va a `develop`, en borrador con el plan, y pasa a revisión con las tareas.
+5. ✅ **Commit y PR:** commit `cf99a481` en `feature/req-016-administracion-migracion-completa`,
+   [PR #722](https://github.com/Trazalog/traz-tools/pull/722) abierto y listo para revisión.
 6. **Despliegue:** son **scripts SQL de base**, no pantallas, DataServices ni APIs. Se corren en cada
    ambiente con el documento de orden, su vuelta atrás y, para M-3, la aprobación de Rodolfo. Producción
    la corre Rodolfo o el especialista de infraestructura, nunca Pablo directo.
