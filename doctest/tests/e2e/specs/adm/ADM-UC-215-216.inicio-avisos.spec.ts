@@ -267,12 +267,10 @@ test.describe('@adm @ADM-UC-215 @ADM-UC-216 Inicio del Portal (contrato de la pa
     }
   });
 
-  test('los accesos son los cuatro que ya existen (Cargas masivas es REQ-014)', () => {
-    for (const seccion of ['usuarios', 'menus', 'funcionalidades', 'actividad']) {
+  test('los accesos incluyen los cuatro de REQ-013 y Cargas masivas de REQ-014', () => {
+    for (const seccion of ['usuarios', 'menus', 'funcionalidades', 'actividad', 'cargas']) {
       expect(VISTA_INICIO).toContain(`data-testid="adm-inicio-acceso-${seccion}"`);
     }
-    // El quinto acceso de la maqueta no se inventa: aparece con REQ-014.
-    expect(VISTA_INICIO).not.toContain('adm-inicio-acceso-cargas');
   });
 
   test('el Contexto completo usa la empresa de la sesión y los recursos del resumen y los avisos', () => {

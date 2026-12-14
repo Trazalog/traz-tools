@@ -123,6 +123,13 @@ documento y en quien ejecuta (el "ejecutor"), no dentro de cada script de requer
 > "22 pasos"; se mantiene la numeración del requerimiento para no desalinear los archivos y las pruebas.
 > En `seg.migracion_scripts` quedan 23 filas posibles, una por ejecución.
 
+> **Rendimiento antes de verificar (no es uno de los 23 pasos):** antes de los pasos 21 y 22
+> correr [`sql/REQ-009-indice-memberships-menues.sql`](sql/REQ-009-indice-memberships-menues.sql)
+> (aditivo; vuelta atrás en `sql/REQ-009-indice-memberships-menues-vuelta-atras.sql`). La tabla
+> `seg.memberships_menues` no tenía índices y `seg.menu_resuelto()` la recorre muchas veces por
+> usuario; sin esos índices la comparación M-8 puede tardar más de 40 minutos en un ambiente con
+> muchos usuarios.
+
 ### Paso 0 — control (nuevo de REQ-016)
 
 <!-- INICIO ORDEN -->
