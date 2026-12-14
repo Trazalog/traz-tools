@@ -380,6 +380,19 @@ async def kuntur_configuracion_responder(
         raise HTTPException(400, str(e)) from e
 
 
+@app.post("/kuntur/configuracion/volver")
+async def kuntur_configuracion_volver(
+    ident: Identidad = Depends(identidad),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """A la pregunta anterior, con lo contestado ya marcado (pedido del PM 2026-12-14)."""
+    usuario = await _admin_de_kuntur(con, ident)
+    try:
+        return _con_obligatoria(ident, await configuracion.volver(con, ident.empr_id, usuario))
+    except configuracion.RespuestaInvalida as e:
+        raise HTTPException(400, str(e)) from e
+
+
 @app.post("/kuntur/configuracion/confirmar")
 async def kuntur_configuracion_confirmar(
     ident: Identidad = Depends(identidad),
@@ -1000,6 +1013,27 @@ async def trazalog_responder(
         await trazalog.sesion_es_de(con, entrada.sesion_id, yo["experto_id"])
         async with OpenRouter(cfg) as llm:
             return await entrevistador.responder(con, cfg, llm, entrada.sesion_id, entrada.respuesta)
+    except (ValueError, PermissionError) as e:
+        raise _invalido(e) from e
+
+
+class CorregirIn(BaseModel):
+    sesion_id: str
+    numero: int = Field(ge=1, le=200)
+    respuesta: str = Field(min_length=1, max_length=8000)
+
+
+@app.post("/trazalog/entrevista/corregir")
+async def trazalog_corregir(
+    entrada: CorregirIn,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """Corrige una respuesta ya dada, sin borrar lo que contó después (pedido del PM 2026-12-14)."""
+    yo = await _experto(con, ident)
+    try:
+        await trazalog.sesion_es_de(con, entrada.sesion_id, yo["experto_id"])
+        return await entrevistador.corregir(con, entrada.sesion_id, entrada.numero, entrada.respuesta)
     except (ValueError, PermissionError) as e:
         raise _invalido(e) from e
 

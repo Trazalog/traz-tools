@@ -218,6 +218,29 @@ async def responder(con: psycopg.AsyncConnection, cfg: Config, llm: OpenRouter,
             "intercambios": intercambios, "sugeridos": INTERCAMBIOS_SUGERIDOS}
 
 
+async def corregir(con: psycopg.AsyncConnection, sesion_id: str, numero: int, respuesta: str) -> dict:
+    """Corrige la respuesta número `numero` (1 = la primera) de la charla.
+
+    Pedido del PM (2026-12-14): poder volver atrás si se equivocó. Se cambia en
+    el lugar y no se borra lo que contó después: las preguntas siguientes las
+    armó el modelo con la respuesta vieja, pero lo que vale para ordenar los
+    hechos es lo que el experto contó, y eso queda bien. Una vez ordenados los
+    hechos ya no se puede (se corrige en «¿Entendí bien?»).
+    """
+    sesion = await _sesion(con, sesion_id)
+    if sesion["estado"] not in ("abierta", "estructurando"):
+        raise ValueError("Ya ordenaste lo que contaste: corregilo en «¿Entendí bien?»")
+    transcripcion = list(sesion["transcripcion"] or [])
+    posiciones = [i for i, m in enumerate(transcripcion) if m["rol"] == "experto"]
+    if not 1 <= numero <= len(posiciones):
+        raise ValueError(f"No hay una respuesta número {numero}")
+    i = posiciones[numero - 1]
+    if transcripcion[i]["texto"] != respuesta:
+        transcripcion[i] = {**transcripcion[i], "texto": respuesta, "corregida": True}
+        await _guardar_transcripcion(con, sesion_id, transcripcion)
+    return {"sesion_id": sesion_id, "numero": numero, "texto": respuesta}
+
+
 async def estructurar(con: psycopg.AsyncConnection, cfg: Config, llm: OpenRouter,
                       sesion_id: str) -> list[dict]:
     """Convierte la conversación en hechos, para que el experto los valide.

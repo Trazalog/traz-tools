@@ -200,7 +200,9 @@ body.agp-obligatoria .agp-cfg input[type=text] { padding: 8px 10px; font-size: 1
 body.agp-obligatoria .agp-cfg .agp-cfg-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 body.agp-obligatoria .agp-cfg .agp-cfg-acciones a { margin: 0; padding: 9px 24px; border: 1px solid #3c8dbc; border-radius: 6px;
     background: #3c8dbc; color: #fff; font-weight: 600; text-decoration: none; }
-body.agp-obligatoria .agp-cfg .agp-cfg-acciones a.agp-cfg-iniciar { background: #fff; color: #3c8dbc; }
+body.agp-obligatoria .agp-cfg .agp-cfg-acciones a.agp-cfg-iniciar,
+body.agp-obligatoria .agp-cfg .agp-cfg-acciones a.agp-cfg-atras { background: #fff; color: #3c8dbc; }
+body.agp-obligatoria .agp-cfg .agp-cfg-acciones a.agp-cfg-atras { margin-right: auto; }
 .agp-borde { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2; }
 .agp-borde:hover { background: rgba(60,141,188,.25); }
 .agp-btn { border: 0; background: none; font-size: 16px; color: #888; cursor: pointer; padding: 0 4px; }
@@ -995,7 +997,10 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             html += '<input type="text" class="agp-cfg-texto" maxlength="300" placeholder="' + escapar(q.texto_libre) + '">';
         }
         var seguir = q.tipo !== 'una' || pre.valores;
-        html += '<div class="agp-cfg-acciones">' + (seguir ? '<a class="agp-cfg-seguir">Seguir</a>' : '') +
+        // Atrás y adelante si se equivocó (pedido del PM 2026-12-14): «Atrás» vuelve con lo
+        // contestado marcado y «Seguir» lo manda tal cual.
+        html += '<div class="agp-cfg-acciones">' + (Number(r.paso) > 1 ? '<a class="agp-cfg-atras">◀ Atrás</a>' : '') +
+                (seguir ? '<a class="agp-cfg-seguir">Seguir ▶</a>' : '') +
                 '<a class="agp-cfg-luego">Seguimos otro día</a></div><div class="agp-cfg-msg" hidden></div></div>';
         $('#agp-config').html(html);
         if (pre.texto) { $('#agp-config .agp-cfg-texto').val(pre.texto); }
@@ -1027,7 +1032,8 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             }).join('') + '</ul>';
         }
         (c.observaciones || []).forEach(function (o) { html += '<div>' + escapar(o) + '</div>'; });
-        html += '<div class="agp-cfg-acciones"><a class="agp-cfg-confirmar">Confirmar</a><a class="agp-cfg-iniciar">Corregir</a></div>' +
+        html += '<div class="agp-cfg-acciones"><a class="agp-cfg-atras">◀ Atrás</a><a class="agp-cfg-confirmar">Confirmar</a>' +
+                '<a class="agp-cfg-iniciar">Empezar de nuevo</a></div>' +
                 '<div class="agp-cfg-msg" hidden></div></div>';
         $('#agp-config').html(html);
         $('.agp-onb-barra i').css('width', '100%');
@@ -1040,6 +1046,16 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
     });
     $('#agp-config').on('click', '.agp-cfg-seguir', responderPregunta);
     $('#agp-config').on('click', '.agp-cfg-iniciar', function () { kunturPost('kuntur_iniciar').done(pintarConfig); });
+    $('#agp-config').on('click', '.agp-cfg-atras', function () {
+        var $a = $(this);
+        if ($a.data('yendo')) { return; }
+        $a.data('yendo', 1).text('◀ …');
+        kunturPost('kuntur_volver').done(pintarConfig).fail(function (xhr) {
+            var r = xhr && xhr.responseJSON;
+            $a.data('yendo', 0).text('◀ Atrás');
+            $('#agp-config .agp-cfg-msg').prop('hidden', false).text((r && r.error) || 'No se pudo volver.');
+        });
+    });
     $('#agp-config').on('click', '.agp-cfg-luego', function () { $('#agp-config').empty(); });
     $('#agp-config').on('click', '.agp-cfg-confirmar', function () {
         // Puede tardar unos segundos (anota lo de «algo más»): que se vea que está guardando.

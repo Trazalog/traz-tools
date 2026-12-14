@@ -234,6 +234,12 @@ class Agente extends CI_Controller
         ));
     }
 
+    /** A la pregunta anterior de la entrevista, con lo contestado ya marcado (pedido del PM 2026-12-14). */
+    public function kuntur_volver()
+    {
+        $this->_proxyKuntur('POST', '/kuntur/configuracion/volver', array());
+    }
+
     public function kuntur_confirmar()
     {
         $this->_proxyKuntur('POST', '/kuntur/configuracion/confirmar', array());
