@@ -175,6 +175,32 @@ body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !importa
 .agp-obligatoria-tit { margin: 8px 0 12px; padding: 10px 12px; border-radius: 6px; background: #fff8e1;
                        border: 1px solid #f0d58a; font-size: 1.05em; }
 .agp-cfg-otras { margin: 4px 0 8px; }
+/* La entrevista obligatoria tiene diseño propio, no el del chat (pedido del PM 2026-12-14):
+   sin la cabecera ni los botones del chat, una banda «Conozcamos tu empresa» con avance,
+   la pregunta grande y las opciones como botones. */
+body.agp-obligatoria #agp-panel .agp-cabecera { display: none !important; }
+body.agp-obligatoria .agp-obligatoria-tit { display: flex; gap: 14px; align-items: center; margin: -4px -22px 22px;
+    padding: 16px 22px; border: 0; border-radius: 0; background: linear-gradient(135deg, #1f3b57, #3c8dbc);
+    color: #fff; font-size: 1em; }
+.agp-onb-av .tzag { width: 52px; height: 52px; }
+.agp-onb-txt { flex: 1; min-width: 0; }
+.agp-onb-txt strong { display: block; font-size: 1.25em; }
+.agp-onb-txt span { opacity: .88; font-size: .92em; }
+.agp-onb-barra { height: 6px; margin-top: 9px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden; }
+.agp-onb-barra i { display: block; height: 100%; width: 0; background: #ffd54f; transition: width .3s; }
+body.agp-obligatoria .agp-cfg { border: 0; background: none; padding: 0 2px; font-size: 14px; }
+body.agp-obligatoria .agp-cfg .agp-cfg-paso { font-size: 12px; font-weight: 600; letter-spacing: .05em;
+    text-transform: uppercase; color: #3c8dbc; }
+body.agp-obligatoria .agp-cfg > strong { font-size: 1.3em; line-height: 1.3; margin: 4px 0 6px; }
+body.agp-obligatoria .agp-cfg .agp-cfg-para { font-size: 13px; margin: 0 0 14px; }
+body.agp-obligatoria .agp-cfg .agp-opc { margin: 0 8px 8px 0; padding: 9px 16px; border-width: 2px; border-radius: 8px;
+    font-size: 14px; }
+body.agp-obligatoria .agp-cfg .agp-opc:hover { border-color: #3c8dbc; }
+body.agp-obligatoria .agp-cfg input[type=text] { padding: 8px 10px; font-size: 14px; border-radius: 6px; }
+body.agp-obligatoria .agp-cfg .agp-cfg-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+body.agp-obligatoria .agp-cfg .agp-cfg-acciones a { margin: 0; padding: 9px 24px; border: 1px solid #3c8dbc; border-radius: 6px;
+    background: #3c8dbc; color: #fff; font-weight: 600; text-decoration: none; }
+body.agp-obligatoria .agp-cfg .agp-cfg-acciones a.agp-cfg-iniciar { background: #fff; color: #3c8dbc; }
 .agp-borde { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2; }
 .agp-borde:hover { background: rgba(60,141,188,.25); }
 .agp-btn { border: 0; background: none; font-size: 16px; color: #888; cursor: pointer; padding: 0 4px; }
@@ -765,8 +791,11 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         if (!$('#agp-bloqueo').length) { $('<div id="agp-bloqueo"></div>').insertBefore($panel); }
         abrir(); elegir(k.clave);
         if (!$('#agp-kuntur .agp-obligatoria-tit').length) {
-            $('#agp-kuntur').prepend('<div class="agp-obligatoria-tit">🦅 Estoy conociendo cómo trabaja tu empresa. ' +
-                'Cuando terminemos, <strong>Tools queda libre</strong>.</div>');
+            $('#agp-kuntur').prepend('<div class="agp-obligatoria-tit"><span class="agp-onb-av"></span>' +
+                '<div class="agp-onb-txt"><strong>Conozcamos tu empresa</strong>' +
+                '<span>Unas preguntas, una sola vez. Cuando terminemos, Tools queda libre.</span>' +
+                '<div class="agp-onb-barra"><i></i></div></div></div>');
+            $('#agp-kuntur .agp-onb-av').html(TZAgente.avatar(k, 'saludo'));
         }
         if ($('#agp-kuntur .agp-hola').length) { return; }
         var hola = NOMBRE_USUARIO ? '¡Hola, ' + escapar(NOMBRE_USUARIO) + '!' : '¡Hola!';
@@ -958,6 +987,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
                 '<a class="agp-cfg-luego">Seguimos otro día</a></div><div class="agp-cfg-msg" hidden></div></div>';
         $('#agp-config').html(html);
         if (pre.texto) { $('#agp-config .agp-cfg-texto').val(pre.texto); }
+        $('.agp-onb-barra i').css('width', Math.round(100 * (Number(r.paso) - 1) / Math.max(1, Number(r.pasos))) + '%');
     }
     function responderPregunta() {
         var q = cfg.pregunta, $t = $('#agp-config .agp-cfg-texto');
@@ -988,6 +1018,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         html += '<div class="agp-cfg-acciones"><a class="agp-cfg-confirmar">Confirmar</a><a class="agp-cfg-iniciar">Corregir</a></div>' +
                 '<div class="agp-cfg-msg" hidden></div></div>';
         $('#agp-config').html(html);
+        $('.agp-onb-barra i').css('width', '100%');
     }
     $('#agp-config').on('click', '.agp-opc', function () {
         var q = cfg.pregunta, o = q.opciones[$(this).data('i')], i = elegidas.indexOf(o.valor);
