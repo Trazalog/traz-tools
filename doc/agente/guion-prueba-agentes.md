@@ -316,6 +316,7 @@ No hace falta anotarlo de nuevo, pero sí decir si es importante. El detalle est
 | Kuntur o Quirqui dicen que no pueden leer los datos de la empresa | El integrador de prueba no está prendido: mirá la terminal de §9, paso 5 |
 | Quirqui dice «No hay órdenes de trabajo» con la minera (F07) | Dnato no supo la empresa de AssetPlanner al entrar (H-12). En la terminal de §9, paso 5, tiene que decir **✅ Puente 8290 → 8301** o **✅ En el 8290 ya hay un integrador**. Después **salí y volvé a entrar** a Tools |
 | Un usuario no ve una opción del menú que debería ver | Salí y volvé a entrar: el menú se arma al ingresar. Si sigue igual, anotalo con el usuario y la opción |
+| F14: entrás con `admin.electrica` y **Tools no queda tapado**, te deja usarlo | La entrevista de Eléctrica del Sur ya quedó contestada en una prueba anterior, y para Kuntur la empresa ya no es nueva. Volvé a preparar los datos corriendo `todo.sh` completo (§9, paso 4), no solo `todo.sh prender`. Ojo: eso deja todas las empresas como al principio |
 | Kuntur no se abrió solo en F14 | Se abre una sola vez por sesión y solo si la empresa no está configurada. Cerrá el navegador (o usá una ventana privada) y volvé a entrar |
 | Con una ventana emergente abierta no puedo escribir en Quirqui | Hacé clic en el cuadro de texto del panel. Si igual no deja, es un hallazgo: anotalo en F09 |
 | Un número no coincide con el guion | ¿Preparaste otro día? Las fechas se corren. Si no, anotalo en la función |
