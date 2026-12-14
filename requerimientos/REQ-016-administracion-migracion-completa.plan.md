@@ -285,6 +285,6 @@ programan:
 | Tareas que necesitaron más de dos intentos | Ninguna (la Tarea 7 necesitó una corrección, no dos intentos fallidos) |
 | Veces que se escaló a Pro o a Claude | 0 |
 | Avisos test-gap abiertos | 7 heredados de la Tarea 7 (detalle en `doc/v3/administracion/REQ-016-T7-PRUEBAS.md`); además siguen pendientes la corrida real del orden en la copia y la suite completa |
-| Devoluciones en la revisión de Rodolfo | Pendiente (Rodolfo todavía no revisó las tareas) |
+| Devoluciones en la revisión de Rodolfo | Sin observaciones: aprobado por Rodolfo y mergeado en `develop` (`traz-comp-adm#19` y `traz-tools#722`) |
 | Corridas de DocTest en rojo por tarea | T7: 1 (ADM-UC-271 por una afirmación vieja, corregida); T1 a T6 y T8: 0 |
 | Despliegues que hubo que volver atrás | 0 (no hubo despliegue) |
