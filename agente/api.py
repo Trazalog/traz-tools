@@ -37,12 +37,15 @@ import logging
 import uuid
 
 import psycopg
-from fastapi import Depends, FastAPI, Header, HTTPException
+from datetime import datetime
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from . import agentes, aprendizajes, cargas, configuracion, entrevistador, mediciones, planes, planillas, rag, trazalog
+from . import (agentes, aprendizajes, cargas, configuracion, entrevistador, historial, mediciones, planes,
+               planillas, rag, trazalog)
 from .config import Config, cargar
 from .llm import OpenRouter
 from .orquestador import AGENTE_POR_DEFECTO, Consulta, Orquestador
@@ -300,6 +303,24 @@ async def consulta(
         propuestas_carga=res.propuestas_carga, propuestas_plan=res.propuestas_plan,
         aprendizajes=res.aprendizajes,
     )
+
+
+@app.get("/historial")
+async def ver_historial(
+    antes: datetime | None = None,
+    limite: int = Query(default=historial.POR_TANDA, ge=1, le=historial.MAX_TANDA),
+    ident: Identidad = Depends(identidad),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """Lo que ESTA persona habló en el panel, con los agentes que hoy puede usar.
+
+    Sin `antes`, las últimas vueltas; con `antes` (la fecha del mensaje más viejo
+    que ya se ve), la tanda anterior. Pedido del PM 2026-12-14.
+    """
+    permitidos = [a.clave for a in await agentes.listar(con)
+                  if a.activo and a.rol != "entrevistador" and a.puede_usarlo(ident.rol)]
+    return await historial.leer(con, empr_id=ident.empr_id, nick=ident.nick,
+                                agentes=permitidos, antes=antes, limite=limite)
 
 
 # ------------------------------------------------- Kuntur: configuracion y avisos

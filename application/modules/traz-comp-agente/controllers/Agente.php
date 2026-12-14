@@ -176,6 +176,31 @@ class Agente extends CI_Controller
         $this->_json($this->Agentes->agentes($this->_token()));
     }
 
+    /**
+     * Lo que el usuario habló en el panel, para que se vea siempre (pedido del PM
+     * 2026-12-14). Sin "antes", las últimas vueltas; con "antes" (la fecha del
+     * mensaje más viejo que ya se ve), la tanda anterior. Qué ve cada uno lo
+     * decide el orquestador: su charla, de su empresa, con los agentes que usa.
+     */
+    public function historial()
+    {
+        $params = array();
+        $antes = trim((string) $this->input->get('antes'));
+        if ($antes !== '') {
+            // Solo una fecha con hora (ISO 8601): nada de texto libre hacia el orquestador.
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}T[0-9:.]+(Z|[+-]\d{2}:?\d{2})?$/', $antes)) {
+                $this->_json(array('error' => 'Fecha inválida'), 400);
+                return;
+            }
+            $params['antes'] = $antes;
+        }
+        $limite = (int) $this->input->get('limite');
+        if ($limite > 0) {
+            $params['limite'] = min($limite, 50);
+        }
+        $this->_proxyKuntur('GET', '/historial' . ($params ? '?' . http_build_query($params) : ''), null);
+    }
+
     // ------------------------------------------- Kuntur: configuracion y avisos
     // Proxy a /kuntur/* (AGENTE-CO-02). Quien decide si el usuario es
     // administrador es la API (R1): aca solo se valida la forma de lo que llega.

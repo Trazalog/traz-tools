@@ -46,6 +46,7 @@
     </div>
     <button type="button" class="agp-btn agp-letra" data-paso="-1" title="Letra más chica">A−</button>
     <button type="button" class="agp-btn agp-letra" data-paso="1" title="Letra más grande">A+</button>
+    <button type="button" class="agp-btn agp-copiar-todo" title="Copiar la conversación (lo que se ve) como texto">📋</button>
     <button type="button" class="agp-btn agp-sonido" title="Sonidos">🔊</button>
     <button type="button" class="agp-btn agp-agrandar" title="Agrandar">⤢</button>
     <button type="button" class="agp-cerrar" title="Cerrar">&times;</button>
@@ -98,6 +99,13 @@
   <div id="agp-sug-estado" role="status" aria-live="polite" hidden></div>
 
   <div id="agp-conversacion">
+    <!-- Lo hablado antes se ve siempre, también al recargar o cambiar de pantalla
+         (pedido del PM 2026-12-14). Viene de /historial, de a tandas. -->
+    <div id="agp-hist-barra" hidden>
+      <a href="#" class="agp-hist-mas" role="button">⬆ Cargar mensajes anteriores</a>
+      <span class="agp-hist-estado" role="status" aria-live="polite"></span>
+    </div>
+    <div id="agp-historial"></div>
     <div class="agp-bienvenida" data-agente="asistente">
       Preguntame qué se hace en esta pantalla, o lo que necesites de mantenimiento y almacenes.
     </div>
@@ -209,7 +217,16 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
 .agp-bienvenida { color: #888; }
 .agp-msg { margin: 8px 0; }
 .agp-usuario .agp-texto { background: #eaf3f9; padding: 7px 10px; border-radius: 4px; }
-.agp-quien { font-size: 11px; color: #999; margin-bottom: 2px; }
+.agp-quien { font-size: 11px; color: #999; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
+.agp-hora { color: #bbb; }
+.agp-copiar { margin-left: auto; border: 0; background: none; padding: 0 2px; font-size: 11px; color: #aaa;
+              cursor: pointer; opacity: .55; }
+.agp-msg:hover .agp-copiar, .agp-copiar:focus { opacity: 1; }
+.agp-copiar.copiado { color: #00a65a; opacity: 1; }
+#agp-hist-barra { text-align: center; font-size: 12px; margin: 2px 0 8px; }
+#agp-hist-barra .agp-hist-estado { display: block; color: #aaa; font-size: 11px; }
+#agp-conversacion.agp-con-historial .agp-bienvenida { display: none; }
+.agp-hist-fin { text-align: center; color: #aaa; font-size: 11px; margin: 4px 0 10px; }
 .agp-error .agp-texto { color: #dd4b39; }
 .agp-pensando { color: #aaa; font-style: italic; }
 .agp-lista { margin: 4px 0 4px 18px; padding: 0; }
@@ -626,6 +643,8 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         if ($panel.hasClass('amplio')) { menuChico(true); }
         $panel.addClass('abierto').attr('aria-hidden', 'false'); $('#agp-boton').hide(); $('#agp-pregunta').focus();
         estado('saludo'); SONIDO.abrir(); cargarPropuestas(); cargarAvisos();
+        // Con el panel cerrado no se puede bajar al final: se hace al abrirlo la primera vez.
+        if (!hist.vistoAlAbrir) { hist.vistoAlAbrir = true; alFinal(); }
     }
     function cerrar() {
         if ($('body').hasClass('agp-obligatoria')) { return; }
@@ -712,7 +731,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
                 '<button type="button" data-clave="' + escapar(k.clave) + '">' + escapar(k.nombre) + '</button>');
             kunturSolo(k);
         }
-    });
+    }).always(cargarHistorial);
     $('#agp-pestanias').on('click', 'button', function () { elegir(String($(this).data('clave'))); });
 
     // Mientras la empresa no esté configurada, Kuntur se abre solo una vez por
@@ -1022,8 +1041,21 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             .always(cargarMediciones);
     });
 
+    // Cada mensaje dice quién y a qué hora, y se puede copiar como texto (pedido del PM 2026-12-14).
+    function hora(d) {
+        d = d || new Date();
+        var hoy = new Date(), dos = function (n) { return (n < 10 ? '0' : '') + n; };
+        var hm = dos(d.getHours()) + ':' + dos(d.getMinutes());
+        return d.toDateString() === hoy.toDateString() ? hm : dos(d.getDate()) + '/' + dos(d.getMonth() + 1) + ' ' + hm;
+    }
+    function htmlMsg(quien, clase, html, fecha) {
+        return '<div class="agp-msg ' + clase + '"><div class="agp-quien"><span>' + escapar(quien) + '</span>' +
+               '<span class="agp-hora">' + hora(fecha) + '</span>' +
+               '<button type="button" class="agp-copiar" title="Copiar este mensaje">📋 Copiar</button></div>' +
+               html + '</div>';
+    }
     function pintar(quien, clase, html) {
-        $conv.append('<div class="agp-msg ' + clase + '"><div class="agp-quien">' + quien + '</div>' + html + '</div>');
+        $conv.append(htmlMsg(quien, clase, html));
         alFinal();
     }
 
@@ -1223,8 +1255,24 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             .fail(function () { mensajePlan($t, 'text-danger', 'No se pudo. Probá de nuevo.'); });
     });
 
+    function htmlFeedback(id, util) {
+        var el = function (u) { return util === u ? ' class="elegido"' : ''; };
+        return '<div class="agp-feedback" data-interaccion="' + escapar(id) + '">' +
+               '<button type="button" data-util="1" title="Me sirvió"' + el(true) + '>👍</button> ' +
+               '<button type="button" data-util="0" title="No me sirvió"' + el(false) + '>👎</button>' +
+               '<div class="agp-motivos" hidden>¿Qué pasó? (opcional)<br>' +
+               '<button type="button" data-motivo="no_entendio">No era eso</button>' +
+               '<button type="button" data-motivo="incompleta">Incompleta</button>' +
+               '<button type="button" data-motivo="respuesta_incorrecta">Dato equivocado</button>' +
+               '<button type="button" data-motivo="otro" data-texto="No se entiende">No se entiende</button>' +
+               '<textarea maxlength="2000" placeholder="Contanos más, si querés"></textarea>' +
+               '<button type="button" class="agp-motivo-enviar">Enviar</button></div></div>';
+    }
+    function htmlTexto(r) {
+        return '<div class="agp-texto">' + conEnlaces(r.error ? escapar(r.respuesta) : formato(escapar(r.respuesta))) + '</div>';
+    }
     function pintarRespuesta(r) {
-        var html = '<div class="agp-texto">' + conEnlaces(r.error ? escapar(r.respuesta) : formato(escapar(r.respuesta))) + '</div>';
+        var html = htmlTexto(r);
         (r.propuestas_meta || []).forEach(function (m) { html += tarjetaMeta(m); });
         (r.propuestas_carga || []).forEach(function (c) { html += tarjetaCarga(c); });
         (r.propuestas_plan || []).forEach(function (p) { html += tarjetaPlan(p); });
@@ -1233,20 +1281,94 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             html += '<div class="agp-anotado">📝 Lo anoté para tu empresa.</div>';
             if (typeof cargarAprendizajes === 'function' && !$('#agp-kuntur-caja').prop('hidden')) { cargarAprendizajes(); }
         }
-        if (!r.error && r.interaccion_id) {
-            html += '<div class="agp-feedback" data-interaccion="' + escapar(r.interaccion_id) + '">' +
-                    '<button type="button" data-util="1" title="Me sirvió">👍</button> ' +
-                    '<button type="button" data-util="0" title="No me sirvió">👎</button>' +
-                    '<div class="agp-motivos" hidden>¿Qué pasó? (opcional)<br>' +
-                    '<button type="button" data-motivo="no_entendio">No era eso</button>' +
-                    '<button type="button" data-motivo="incompleta">Incompleta</button>' +
-                    '<button type="button" data-motivo="respuesta_incorrecta">Dato equivocado</button>' +
-                    '<button type="button" data-motivo="otro" data-texto="No se entiende">No se entiende</button>' +
-                    '<textarea maxlength="2000" placeholder="Contanos más, si querés"></textarea>' +
-                    '<button type="button" class="agp-motivo-enviar">Enviar</button></div></div>';
-        }
+        if (!r.error && r.interaccion_id) { html += htmlFeedback(r.interaccion_id); }
         pintar(agente.nombre, r.error ? 'agp-agente agp-error' : 'agp-agente', html);
     }
+
+    // --- historial (pedido del PM 2026-12-14) -----------------------------------
+    // Al cargar la página se traen las últimas vueltas; «Cargar mensajes anteriores»
+    // trae la tanda anterior sin mover lo que se está leyendo. Las tarjetas no se
+    // repiten: las que esperan una decisión están en «Lo que te propone Kuntur».
+    var hist = { masViejo: null, cargando: false, vistoAlAbrir: false };
+    function nombreDe(clave) {
+        var a = disponibles.filter(function (x) { return x.clave === clave; })[0];
+        return a ? a.nombre : (clave ? clave.charAt(0).toUpperCase() + clave.slice(1) : 'Asistente');
+    }
+    function cargarHistorial() {
+        if (hist.cargando) { return; }
+        hist.cargando = true;
+        var primera = !hist.masViejo, $barra = $('#agp-hist-barra');
+        $barra.find('.agp-hist-estado').text(primera ? '' : 'Cargando…');
+        $.getJSON(BASE + 'historial', primera ? {} : { antes: hist.masViejo })
+            .done(function (r) {
+                var ya = {};
+                $conv.find('.agp-feedback[data-interaccion]').each(function () { ya[$(this).data('interaccion')] = 1; });
+                var html = '';
+                (r.mensajes || []).forEach(function (m) {
+                    if (ya[m.interaccion_id]) { return; }
+                    var f = new Date(m.fecha);
+                    html += htmlMsg('Vos', 'agp-usuario', '<div class="agp-texto">' + escapar(m.pregunta) + '</div>', f);
+                    html += htmlMsg(nombreDe(m.agente), m.error ? 'agp-agente agp-error' : 'agp-agente',
+                                    htmlTexto(m) + (m.error ? '' : htmlFeedback(m.interaccion_id, m.util)), f);
+                });
+                if ((r.mensajes || []).length) { hist.masViejo = r.mensajes[0].fecha; }
+                var c = $conv[0], alto = c.scrollHeight, arriba = c.scrollTop;
+                $('#agp-historial').prepend(html);
+                if (html) { $conv.addClass('agp-con-historial'); }
+                $barra.prop('hidden', !html && primera);
+                $barra.find('.agp-hist-mas').prop('hidden', !r.hay_mas);
+                $barra.find('.agp-hist-estado').text(r.hay_mas ? '' : (primera ? '' : 'No hay mensajes más viejos.'));
+                // La primera tanda deja ver lo último; las siguientes no mueven lo que se está leyendo.
+                if (primera) { alFinal(); } else { c.scrollTop = arriba + (c.scrollHeight - alto); }
+            })
+            .fail(function () {
+                $barra.prop('hidden', false).find('.agp-hist-estado')
+                      .html('No pude traer los mensajes anteriores. <a href="#" class="agp-hist-mas">Reintentar</a>');
+            })
+            .always(function () { hist.cargando = false; });
+    }
+    $conv.on('click', '.agp-hist-mas', function (e) { e.preventDefault(); cargarHistorial(); });
+
+    // --- copiar como texto (pedido del PM 2026-12-14) -----------------------------
+    // Tools corre por http en varios ambientes y ahí el navegador no deja usar el
+    // portapapeles moderno: se copia con un cuadro de texto oculto.
+    function copiar(texto, $b) {
+        function listo(ok) {
+            if (!$b) { return; }
+            var antes = $b.data('texto') || $b.html();
+            $b.data('texto', antes).html(ok ? '✔ Copiado' : 'No se pudo copiar').toggleClass('copiado', ok);
+            setTimeout(function () { $b.html(antes).removeClass('copiado'); }, 1800);
+        }
+        function aMano() {
+            var $t = $('<textarea readonly>').val(texto)
+                .css({ position: 'fixed', top: 0, left: 0, opacity: 0, width: '1px', height: '1px' }).appendTo($panel);
+            $t[0].select();
+            var ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            $t.remove();
+            listo(ok);
+        }
+        if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(texto).then(function () { listo(true); }, aMano);
+        } else {
+            aMano();
+        }
+    }
+    function textoDe($m) {
+        var t = $m.find('.agp-texto').first()[0];
+        return t ? $.trim(t.innerText || t.textContent || '') : '';
+    }
+    $conv.on('click', '.agp-copiar', function () {
+        copiar(textoDe($(this).closest('.agp-msg')), $(this));
+    });
+    $panel.on('click', '.agp-copiar-todo', function () {
+        var partes = [];
+        $conv.find('.agp-msg').not('.agp-pensando-wrap').each(function () {
+            var $m = $(this), q = $m.find('.agp-quien');
+            partes.push(q.children('span').first().text() + ' (' + q.find('.agp-hora').text() + '):\n' + textoDe($m));
+        });
+        copiar(partes.length ? partes.join('\n\n') : '', $(this));
+    });
 
     /* Enter y el botón mandan sin pasar por el submit del formulario: algunas pantallas de Tools
        (Pedidos Trabajo) le aplican su validador a todos los formularios de la página y el envío
