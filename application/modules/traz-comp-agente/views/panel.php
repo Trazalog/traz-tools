@@ -448,13 +448,23 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
     }
     // Lo de Kuntur: se cuenta solo. Si hay algo que espera una decisión (la
     // entrevista o un plan), queda abierto y fijo la primera vez.
-    var kunturFijado = false;
+    var kunturFijado = false, TRAS_ENTREVISTA = 'tzag-tras-entrevista';
     function contarKuntur() {
         var $k = $('#agp-kuntur'), n = $k.find('.agp-plan, .agp-cfg, .agp-seg, .agp-fun, .agp-med, .agp-apr:not(.agp-apr-baja)').length;
         $('#agp-kuntur-caja .agp-pleg-n').text(n ? '(' + n + ')' : '');
         if (!kunturFijado && $k.find('.agp-plan, .agp-cfg').length) {
             kunturFijado = true;
             $('#agp-kuntur-caja').addClass('fijada abierta');
+        }
+        // Recién terminada la entrevista obligatoria: una vez, el bloque abierto para que
+        // el administrador vea lo que Kuntur anotó de su empresa (prueba del PM 2026-12-14, F73).
+        var tras = false;
+        try { tras = !!sessionStorage.getItem(TRAS_ENTREVISTA); } catch (e) {}
+        if (tras && $k.find('.agp-apr:not(.agp-apr-baja)').length) {
+            try { sessionStorage.removeItem(TRAS_ENTREVISTA); } catch (e) {}
+            kunturFijado = true;
+            $('#agp-kuntur-caja').addClass('fijada abierta');
+            $('#agp-aprendizajes')[0].scrollIntoView({ block: 'nearest' });
         }
     }
     if (window.MutationObserver) {
@@ -832,6 +842,8 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
     function kunturSolo(k) {
         $.getJSON(BASE + 'kuntur_configuracion').done(function (r) {
             if (r && r.obligatoria) { return bloquear(k, r); }
+            // Recién terminó la entrevista: se abre Kuntur para que vea lo que anotó (F73).
+            try { if (sessionStorage.getItem(TRAS_ENTREVISTA)) { abrir(); elegir(k.clave); return; } } catch (e) {}
             try { if (sessionStorage.getItem(KUNTUR_SOLO)) { return; } } catch (e) { return; }
             if (!r || r.confirmado) { return; }
             try { sessionStorage.setItem(KUNTUR_SOLO, '1'); } catch (e) {}
@@ -1038,6 +1050,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             if ($('body').hasClass('agp-obligatoria')) {
                 // Listo: se recarga Tools, que ya entra libre.
                 $('#agp-config').html('<div class="agp-cfg"><strong>¡Listo, gracias!</strong> Ya podés usar Tools.</div>');
+                try { sessionStorage.setItem(TRAS_ENTREVISTA, '1'); } catch (e) {}
                 setTimeout(function () { window.location.reload(); }, 1500);
                 return;
             }
