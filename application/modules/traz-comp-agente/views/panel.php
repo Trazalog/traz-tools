@@ -1336,7 +1336,10 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         function listo(ok) {
             if (!$b) { return; }
             var antes = $b.data('texto') || $b.html();
-            $b.data('texto', antes).html(ok ? '✔ Copiado' : 'No se pudo copiar').toggleClass('copiado', ok);
+            // En la cabecera el botón es chico: solo la marca (prueba en navegador 2026-12-14).
+            var chico = $b.hasClass('agp-copiar-todo');
+            $b.data('texto', antes).html(ok ? (chico ? '✔' : '✔ Copiado') : (chico ? '✖' : 'No se pudo copiar'))
+              .toggleClass('copiado', ok);
             setTimeout(function () { $b.html(antes).removeClass('copiado'); }, 1800);
         }
         function aMano() {
