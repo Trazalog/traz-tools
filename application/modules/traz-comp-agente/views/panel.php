@@ -219,10 +219,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
 .agp-usuario .agp-texto { background: #eaf3f9; padding: 7px 10px; border-radius: 4px; }
 .agp-quien { font-size: 11px; color: #999; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
 .agp-hora { color: #bbb; }
-.agp-copiar { margin-left: auto; border: 0; background: none; padding: 0 2px; font-size: 11px; color: #aaa;
-              cursor: pointer; opacity: .55; }
-.agp-msg:hover .agp-copiar, .agp-copiar:focus { opacity: 1; }
-.agp-copiar.copiado { color: #00a65a; opacity: 1; }
+.agp-copiar.copiado { color: #00a65a; }
 #agp-hist-barra { text-align: center; font-size: 12px; margin: 2px 0 8px; }
 #agp-hist-barra .agp-hist-estado { display: block; color: #aaa; font-size: 11px; }
 #agp-conversacion.agp-con-historial .agp-bienvenida { display: none; }
@@ -1050,8 +1047,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
     }
     function htmlMsg(quien, clase, html, fecha) {
         return '<div class="agp-msg ' + clase + '"><div class="agp-quien"><span>' + escapar(quien) + '</span>' +
-               '<span class="agp-hora">' + hora(fecha) + '</span>' +
-               '<button type="button" class="agp-copiar" title="Copiar este mensaje">📋 Copiar</button></div>' +
+               '<span class="agp-hora">' + hora(fecha) + '</span></div>' +
                html + '</div>';
     }
     function pintar(quien, clase, html) {
@@ -1259,7 +1255,9 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         var el = function (u) { return util === u ? ' class="elegido"' : ''; };
         return '<div class="agp-feedback" data-interaccion="' + escapar(id) + '">' +
                '<button type="button" data-util="1" title="Me sirvió"' + el(true) + '>👍</button> ' +
-               '<button type="button" data-util="0" title="No me sirvió"' + el(false) + '>👎</button>' +
+               '<button type="button" data-util="0" title="No me sirvió"' + el(false) + '>👎</button> ' +
+               // Al lado de los pulgares, copia solo esta respuesta (pedido del PM 2026-12-14).
+               '<button type="button" class="agp-copiar" title="Copiar esta respuesta">📋</button>' +
                '<div class="agp-motivos" hidden>¿Qué pasó? (opcional)<br>' +
                '<button type="button" data-motivo="no_entendio">No era eso</button>' +
                '<button type="button" data-motivo="incompleta">Incompleta</button>' +
@@ -1501,9 +1499,9 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
     });
 
     // Calificación: 👍/👎. Con 👎 se ofrecen motivos rápidos y un campo libre, opcionales (AGE-UC-007).
-    $conv.on('click', '.agp-feedback > button', function () {
+    $conv.on('click', '.agp-feedback > button[data-util]', function () {
         var $b = $(this), $caja = $b.closest('.agp-feedback');
-        $caja.children('button').removeClass('elegido');
+        $caja.children('button[data-util]').removeClass('elegido');
         $b.addClass('elegido');
         var util = $b.data('util') === 1;
         $caja.find('.agp-motivos').prop('hidden', util);
