@@ -39,8 +39,28 @@ export class ConsolaPage {
     return this.page.locator('[data-testid="adm-sin-permiso"]');
   }
 
+  /** Tabla del listado de empresas (Consola → Empresas). */
+  get tablaEmpresas(): Locator {
+    return this.page.locator('[data-testid="adm-empresas-tabla"]');
+  }
+
+  /** Una fila del listado por nombre de empresa. */
+  filaEmpresa(nombre: string): Locator {
+    return this.tablaEmpresas.locator('tbody tr').filter({ hasText: nombre }).first();
+  }
+
+  /** Celda del plan de una empresa del listado. */
+  planEmpresa(nombre: string): Locator {
+    return this.filaEmpresa(nombre).locator('td').nth(1);
+  }
+
   /** Abre la Consola, con una ruta o query opcional. */
   async abrir(sufijo = ''): Promise<void> {
     await this.page.goto(urlConsola(sufijo));
+  }
+
+  /** Abre el listado de empresas de la Consola. */
+  async abrirEmpresas(): Promise<void> {
+    await this.abrir('/empresas');
   }
 }
