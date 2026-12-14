@@ -29,6 +29,11 @@ export class PortalPage {
     return this.page.locator('[data-testid="adm-portal-empresa"]');
   }
 
+  /** Plan de la empresa en la cabecera ("🥇 Plan Completo"). */
+  get plan(): Locator {
+    return this.page.locator('[data-testid="adm-portal-plan"]');
+  }
+
   /** Menú lateral (en REQ-002 solo "Inicio"). */
   get menu(): Locator {
     return this.page.locator('[data-testid="adm-portal-menu"]');

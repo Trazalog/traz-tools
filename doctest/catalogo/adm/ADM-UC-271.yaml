@@ -2,9 +2,10 @@ id: ADM-UC-271
 modulo: ADM
 titulo: Correr toda la migración en un ambiente, en orden y sin romper nada
 perfil: Superusuario
-estado: borrador
+estado: validado
 version: "1.0"
 origen: baseline
+fecha_validacion: 2026-12-12
 referencias_codigo:
   - repo: traz-tools
     path: requerimientos/REQ-016-administracion-migracion-completa.md
@@ -12,14 +13,17 @@ referencias_codigo:
   - repo: traz-tools
     path: doc/v3/dnato/02_MODELO_Y_REGLAS.md
     detalle: "§8 pasos M-1 a M-7"
+  - repo: traz-tools
+    path: doc/v3/administracion/REQ-016-orden-ejecucion.md
+    detalle: "orden único de ejecución por ambiente (Tarea 5): paso 0 + 22 pasos, reglas, aprobaciones, ambientes y vueltas atrás"
 pantallas:
   - "Terminal con acceso a la base del ambiente"
 precondiciones:
   - "Una copia nueva de la base de producción v2, sin ningún script del módulo corrido"
-  - "Los scripts de REQ-004, 005, 008, 009, 011, 013, 014, 015 y 016 listos; los que cambian filas existentes (M-3, y M-2 de herramientas y M-6 de REQ-004) aprobados por Rodolfo; M-7 solo agrega filas nuevas en core.tablas y lo decide el equipo (regla de Rodolfo del 2026-11-10)"
+  - "Los scripts de REQ-004, 005, 006, 007, 008, 009, 010, 011, 012, 013 y 014 listos, más el de control de REQ-016; el de REQ-015, cuando se una su rama. El script de M-3 lo aprueba Rodolfo antes de correrlo; las cargas M-2 y M-6 de REQ-004 ya tienen su aprobación del 2026-11-24; de M-7, Rodolfo corrige los valores"
   - "El correo del superusuario de ese ambiente, que se pasa como parámetro y no queda escrito en el repositorio"
 flujo_principal:
-  - paso: "Sigue el documento de ejecución y corre los scripts en el orden que dice: estructura de cada requerimiento, datos de REQ-004 (M-2, M-5, M-6, M-7), M-4 y M-3"
+  - paso: "Sigue el documento de ejecución: crea el control, corre REQ-004 entero, después la estructura de 005 a 014, M-4 y M-3"
     resultado: "Cada script termina bien y deja en su salida qué hizo"
   - paso: "Revisa el registro de la ejecución"
     resultado: "Dice qué scripts corrieron, cuándo y con qué resultado"
@@ -51,10 +55,9 @@ validaciones:
   - "Después de correr, Tools funciona igual"
 datos_prueba:
   ambiente: "copia de la base de producción v2 en un servidor de prueba, con los datos de clientes protegidos según la política de copias"
-dudas:
-  - "¿En qué ambientes se corre? La especificación dice TEST (staging-v3) y después producción, pero staging-v3 no está armado y hoy DEMO despliega desde develop. Propuesta: copia de DEMO, DEMO, copia de producción y producción, en ese orden."
-  - "¿Quién corre los scripts en producción? Propuesta: Rodolfo o el especialista de infraestructura, con el documento de ejecución, nunca Pablo directo."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-270-272.migracion-completa.spec.ts
 notas:
   - "El registro de la ejecución queda en la tabla nueva de control seg.migracion_scripts (REQ-016, sección 'Datos'): es aditiva y la decide el equipo (regla de Rodolfo del 2026-11-10)."
   - "Junta M-1, M-2, M-4, M-5, M-6 y M-7, que quedaron en REQ-004 a REQ-015, con M-3 de este requerimiento. M-7b (formularios) queda fuera (REQ-015)."
