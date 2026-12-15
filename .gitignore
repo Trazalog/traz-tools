@@ -65,3 +65,10 @@ codigosQR/
 deploy/gcp/.env.car
 deploy/gcp/.env.car.*
 !deploy/gcp/.env.car.example
+
+# Artefactos locales que no se versionan (pedido del PM, 2026-12-15)
+.dsh-local/
+_dudas_req010.txt
+# Carpetas y SVGs que genera la librería de reportes al abrir pantallas en local
+assets/koolreport_assets/*/
+assets/fotos/*.svg
