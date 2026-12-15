@@ -13,7 +13,7 @@ cada persona. Lista completa en [`README.md`](README.md).
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador**: Rodolfo tiene que contestar las dudas de los casos, y aprobar el análisis de impacto en Tools |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Se apoya en | [REQ-002](REQ-002-administracion-esqueleto.md) (controlador base, Portal, Consola, Inicio vacío), [REQ-004](REQ-004-administracion-base-y-atributos.md) (`seg.auditoria`, servicio Contexto, `Dash::index` con Contexto), [REQ-005](REQ-005-administracion-catalogo-y-planes.md) (acciones `plan.*` y aviso de restricción), [REQ-006](REQ-006-administracion-funcionalidades.md) (funcionalidades activas, ícono del plan), [REQ-007](REQ-007-administracion-usuarios-roles-perfil.md) (personas, lugares, invitaciones, "Último acceso"), [REQ-008](REQ-008-administracion-consola-empresas.md) (ficha, Usuarios de la plataforma, "📜 Ver actividad"), [REQ-010](REQ-010-administracion-plan-y-pedidos.md) (plan y pedido pendiente) y [REQ-011](REQ-011-administracion-cuota-agente.md) (cuota en el Contexto) |
 | Entrega de la especificación | **E10** de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md`: auditoría y uso en la Consola, Actividad en el Portal, Inicio del Portal (control, sin KPIs). CU-19, CU-30; CP-100, CP-104, CP-106. **Más T-1** de `doc/v3/dnato/02_MODELO_Y_REGLAS.md` §9b y `doc/v3/administracion/ANALISIS_INICIAL.md` E.1, por decisión de Rodolfo |
 | Casos de uso | `ADM-UC-210` a `ADM-UC-218` en `doctest/catalogo/adm/` |

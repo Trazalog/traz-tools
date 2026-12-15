@@ -7,11 +7,7 @@ del plan y cada carga queda en un **historial**. Revisa Rodolfo. Forma de trabaj
 `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md` §2.4–§2.12 y
 `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
-> **Estado de la preparación:** casos ADM-UC-230 a 234 pasados a `estado: validado` con
-> `fecha_validacion: 2026-12-08` y `dudas: []`, y las dudas resueltas con las propuestas del propio caso
-> (ver "Dudas resueltas" y "Supuestos"). REQ-014 queda **"Listo para Pablo"** en `requerimientos/README.md`.
-> El plan todavía no está aprobado: se espera el comentario **`✅ Plan aprobado`** de Rodolfo en el pull
-> request en borrador antes de programar (guía §2.4).
+> ✅ **Estado: Hecho — aprobado y terminado.** Plan aprobado, casos ADM-UC-230 a 234 validados y mergeado en `develop`.
 
 ## Los repositorios (y dónde va cada cosa)
 

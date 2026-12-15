@@ -7,12 +7,7 @@ registración copiada del módulo (REQ-003). Revisa Rodolfo. Forma de trabajo:
 `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md` §2.4–§2.12 y
 `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
-> ⚠️ **Estado (verificado el 2026-12-03 contra `requerimientos/README.md`):** REQ-010 figura **"Borrador,
-> escrito por adelantado"**. El propio requerimiento lo confirma en su cabecera: *"Rodolfo tiene que
-> contestar las dudas de los casos, y aprobar el análisis de impacto en la registración"*. Los casos
-> **ADM-UC-150 a 154** están en **`borrador`** con sus dudas sin contestar. **Este plan se puede leer y
-> revisar, pero no se programa** hasta que REQ-010 pase a "Listo para Pablo" (casos validados, análisis de
-> impacto aprobado) — regla §2.3 de la guía y §3 de `REGLAS-PARA-AGENTES.md`.
+> ✅ **Estado: Hecho — aprobado y terminado.** Plan aprobado, casos validados, análisis de impacto aprobado y mergeado en `develop`.
 
 ## Los repositorios (y dónde va cada cosa)
 

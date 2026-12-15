@@ -13,7 +13,7 @@ presentación que abre una opción sombreada (REQ-012) ni el control de acceso p
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador**: Rodolfo tiene que contestar las dudas de los casos, y aprobar el análisis de impacto en Tools |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Se apoya en | [REQ-002](REQ-002-administracion-esqueleto.md) (controlador base, Portal), [REQ-004](REQ-004-administracion-base-y-atributos.md) (tablas `seg.menus_custom`, `seg.menus_custom_items`, `seg.menus_asignaciones`, estado de membresía, auditoría), [REQ-005](REQ-005-administracion-catalogo-y-planes.md) (catálogo y planes) y [REQ-006](REQ-006-administracion-funcionalidades.md) (R1, R2, Funcionalidades) |
 | Entrega de la especificación | **E6** de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md`: menús custom, asignación en las dos direcciones, "Ver como…", servicio "Menú resuelto" (R3: jerarquía + estado `visible` / `otro_plan` por ítem), migración M-4. CU-32, CU-33; CP-51, CP-60 a 69. Más el punto **T-2** de `02_MODELO_Y_REGLAS.md` §9b (menú operativo de Tools con el menú resuelto) y su parte de **T-10** (pruebas del menú), por decisión de Rodolfo |
 | Casos de uso | `ADM-UC-130` a `ADM-UC-135` en `doctest/catalogo/adm/` |

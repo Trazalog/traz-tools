@@ -6,12 +6,7 @@ Administrador de Tools** (T-1). Revisa Rodolfo. Forma de trabajo:
 `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md` §2.4–§2.12 y
 `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
-> ⚠️ **Estado (2026-12-08):** REQ-013 figuraba **"Borrador, escrito por adelantado"**. Por indicación de
-> Pablo (PM) se **sacó de borrador** hoy: los casos ADM-UC-210 a 218 pasaron a `estado: validado`
-> (`fecha_validacion: 2026-12-08`, `dudas: []`) y el índice lo pasa a **"Listo para Pablo"**. Las dudas
-> se resolvieron **con supuestos de Pablo** (sección "Supuestos de las dudas"); Rodolfo puede confirmarlas
-> o ajustarlas en su revisión del plan. **No se programa** hasta el comentario **`✅ Plan aprobado`** de
-> Rodolfo.
+> ✅ **Estado: Hecho — aprobado y terminado.** Plan aprobado, casos validados, análisis de impacto aprobado y mergeado en `develop`.
 
 ## Los repositorios (y dónde va cada cosa)
 

@@ -6,9 +6,7 @@ el **proceso diario de vencimiento**, **Registros** y **Usuarios de la plataform
 Forma de trabajo: `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md` §2.4–§2.12 y
 `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
-> Los casos **ADM-UC-110 a 119** están en **borrador**; sus dudas quedaron resueltas (validado por Pablo).
-> Queda que Rodolfo los valide, apruebe el **análisis de impacto** (núcleo) y se acuerde el **contrato
-> "Notificar a infra"** con el especialista de infraestructura.
+> ✅ **Estado: Hecho — aprobado y terminado.** Plan aprobado, casos validados, análisis de impacto aprobado y mergeado en `develop`.
 
 ## Los repositorios (y dónde va cada cosa)
 

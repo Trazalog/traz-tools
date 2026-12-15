@@ -20,12 +20,7 @@ de sistema por ambiente. Revisa Rodolfo. Forma de trabajo:
 `doc/metodologia/GUIA\_REQUERIMIENTOS\_CLAUDE\_DEEPSEEK.md` §2.4–§2.12 y
 `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
-> ⚠️ \*\*REQ-009 está en `Borrador` en `requerimientos/README.md`, y los casos ADM-UC-130 a 135 están en
-> `borrador` con dudas sin contestar.\*\* Este plan es un \*\*borrador anticipado\*\*, escrito por pedido
-> explícito, no un plan listo para arrancar. Para programar la primera tarea faltan, en este orden:
-> (1) que Rodolfo conteste las dudas de los casos y los valide, (2) que apruebe el \*\*análisis de impacto
-> en Tools\*\* (núcleo), y (3) que estén hechas las partes de \*\*REQ-005, REQ-006 y REQ-007\*\* de las que este
-> requerimiento se apoya. No se programa hasta el comentario \*\*`✅ Plan aprobado`\*\*.
+> ✅ **Estado: Hecho — aprobado y terminado.** Plan aprobado, casos validados, análisis de impacto aprobado y mergeado en `develop`.
 
 ## Los repositorios (y dónde va cada cosa)
 

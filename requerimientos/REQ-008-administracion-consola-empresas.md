@@ -14,7 +14,7 @@ pantalla de auditoría (REQ-013). Lista completa en [`README.md`](README.md).
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador**: Rodolfo tiene que contestar las dudas de los casos, aprobar el análisis de impacto y acordar con el especialista de infraestructura el contrato de "Notificar a infra" |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Se apoya en | [REQ-002](REQ-002-administracion-esqueleto.md) (controlador base, Consola), [REQ-003](REQ-003-administracion-identidad.md) (autorregistro copiado: su orquestación de alta), [REQ-004](REQ-004-administracion-base-y-atributos.md) (columnas de `core.empresas`, `seg.users.superusuario`, `seg.eventos_registro`, auditoría, variables), [REQ-005](REQ-005-administracion-catalogo-y-planes.md) (planes, vencimiento del plan), [REQ-006](REQ-006-administracion-funcionalidades.md) (`seg.empresas_funcionalidades`) y [REQ-007](REQ-007-administracion-usuarios-roles-perfil.md) (modelo `Membresias`, invitar, banear, servicio "Estado de membresía") |
 | Entrega de la especificación | **E5** de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md`: Consola → Empresas, Registros y Usuarios; alta reutilizando la orquestación del autorregistro, con manejo de error; cambio directo de plan; suspender / reactivar; vencimiento de planes gratuitos / de prueba; baja lógica; "Notificar a infra"; aprobación de planes pendientes; usuarios con filtros, exportación y actividad. CU-12 a 16, 18, 23, 61; CP-04, 17, 20 a 24, 26, 28, 29, 103, 107 |
 | Casos de uso | `ADM-UC-110` a `ADM-UC-119` en `doctest/catalogo/adm/` |

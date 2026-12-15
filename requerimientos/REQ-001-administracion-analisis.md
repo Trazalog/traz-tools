@@ -11,7 +11,7 @@ siguientes (ver [`README.md`](README.md)). La forma de trabajar está en
 
 | Campo | Valor |
 |---|---|
-| Estado | Listo para Pablo (al unirse a `develop`). Dudas contestadas por Rodolfo el 2026-11-03 |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Qué entrega | `doc/v3/administracion/ANALISIS_INICIAL.md` (un solo documento, secciones A a F de abajo) |
 | Fuente de lo funcional | Especificación DNATO v3 0.5.2 en `doc/v3/dnato/` (requisitos, casos de prueba, maquetas). Se usa el **qué**; el **cómo** (parchar DNATO) queda reemplazado por este replanteo |
 | Repos que se leen | `traz-comp-dnato` (rama `feat/oauth-login-empresas-igual-que-el-web`), `traz-tools` |
