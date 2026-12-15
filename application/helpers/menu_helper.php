@@ -22,6 +22,14 @@ if(!function_exists('menu')){
       $ul_apertura_menu = '<ul class="sidebar-menu" data-widget="tree" data-testid="adm-tools-menu" data-origen="respaldo">';
 			$ul_cierre_menu = '</ul>';
 
+      // padres con al menos un hijo habilitado (se calcula antes de recorrer)
+      $padres_con_hijos_hab = array();
+      foreach ($item as $value) {
+        if ($value->nivel == '2' && $value->habilitado == "true") {
+          $padres_con_hijos_hab[$value->opcion_padre] = true;
+        }
+      }
+
       foreach ($item as $value) {
 
         $habilitado = $value->habilitado;
@@ -71,6 +79,10 @@ if(!function_exists('menu')){
             if( $nivel1_Opcion == $nivel2_OPadre ){
 
                 if($nivel1_habilitado == 1){
+
+                    $band_niv2_habilitado = isset($padres_con_hijos_hab[$nivel2_OPadre]) ? 1 : 0;
+                    // si el padre tiene hijos habilitados, los no habilitados no se muestran
+                    if ($band_niv2_habilitado == 1 && $habilitado != "true") { continue; }
 
                     //entra la primera vez
                     if ($subniv_habilitado == 0) {

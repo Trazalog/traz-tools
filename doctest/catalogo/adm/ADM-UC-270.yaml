@@ -2,9 +2,10 @@ id: ADM-UC-270
 modulo: ADM
 titulo: Pasar las empresas actuales al plan Completo sin que pierdan nada
 perfil: Administrador
-estado: borrador
+estado: validado
 version: "1.0"
 origen: baseline
+fecha_validacion: 2026-12-12
 referencias_codigo:
   - repo: traz-tools
     path: requerimientos/REQ-016-administracion-migracion-completa.md
@@ -67,11 +68,8 @@ validaciones:
   - "La vuelta atrás deshace solo lo que hizo la migración"
 datos_prueba:
   ambiente: "copia de DEMO (fixture dnato_v3_base), nunca producción para la prueba"
-dudas:
-  - "¿Qué cuota de IA tiene el plan 'Completo'? §8 dice 'según decisión del PM'. Propuesta: ilimitada, igual que lo que asumieron REQ-011 y REQ-013 para 'sin plan', así nadie pierde el agente el día del cambio; si querés un tope, que sea un plan pago aparte."
-  - "Mientras DNATO siga registrando empresas, nacen sin plan. ¿Qué plan reciben? Propuesta: correr M-3 de nuevo antes del corte final (las pasa a 'Completo'); si preferís que reciban el plan base, M-3 necesita distinguirlas por fecha de alta y lo decidís vos."
-  - "¿Las empresas dadas de baja también pasan a 'Completo'? Propuesta: sí, para que si se recuperan tengan plan; no se ven en ningún listado salvo el filtro 'Dadas de baja'."
-  - "¿El plan 'Completo' incluye lo que se publique después en el catálogo? Propuesta: no solo; el script carga lo publicado al correr, y el superusuario agrega lo nuevo desde Planes (si no, una opción nueva aparecería 'de otro plan' para las empresas viejas)."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-270-272.migracion-completa.spec.ts
 notas:
   - "Cubre M-3 de §8. Deja sin efecto, para las empresas existentes, las propuestas de 'sin plan' de REQ-006, REQ-007, REQ-010, REQ-011 y REQ-013."

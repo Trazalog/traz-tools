@@ -3,7 +3,7 @@
       <property name="carbon_datasource_name">ToolsDataSource</property>
    </config>
    <query id="getFormularios" useConfig="ToolsDataSource">
-      <sql>select * from frm.formularios where empr_id = cast(:empr_id as integer)&#xd;and eliminado != 1</sql>
+      <sql>select&#xd;	f.form_id,&#xd;	case when f.empr_id is null then f.nombre || ' (global)' else f.nombre end as nombre,&#xd;	f.descripcion&#xd;from frm.formularios f&#xd;where (f.empr_id = cast(:empr_id as integer) or f.empr_id is null)&#xd;	and f.eliminado != 1&#xd;	and coalesce(f.estado, 'publicado') = 'publicado'&#xd;order by&#xd;	case when f.empr_id is null then 1 else 0 end,&#xd;	f.nombre</sql>
       <result outputType="json">{&#xd;  "formularios": {&#xd;    "formulario": [&#xd;        {&#xd;            "form_id":"$form_id",&#xd;            "nombre":"$nombre",&#xd;            "descripcion":"$descripcion"&#xd;        }&#xd;    ]&#xd;  }&#xd;}</result>
       <param name="empr_id" sqlType="STRING"/>
    </query>

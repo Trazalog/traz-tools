@@ -16,8 +16,9 @@ test.describe('@dnato @DNATO-UC-018 @DNATO-UC-019 Cambio de Rol', () => {
   test('muestra el perfil del usuario y sus roles por empresa', async ({ paginaEmpresa1 }) => {
     const usuarios = new UsuariosListPage(paginaEmpresa1);
     await usuarios.abrir();
-    await paginaEmpresa1.locator('a[href*="changeleveluser"]').first().click();
-    await paginaEmpresa1.waitForLoadState('domcontentloaded');
+    await paginaEmpresa1.locator('a[href*="changeleveluser"]').first().click({ noWaitAfter: true });
+    await paginaEmpresa1.waitForURL(/changeleveluser/, { timeout: 90_000 });
+    await expect(paginaEmpresa1.locator('#level')).toBeVisible({ timeout: 90_000 });
 
     const texto = (await paginaEmpresa1.locator('body').innerText()).replace(/\s+/g, ' ');
     expect(texto).toMatch(/cambio de rol/i);
@@ -32,10 +33,11 @@ test.describe('@dnato @DNATO-UC-018 @DNATO-UC-019 Cambio de Rol', () => {
   test('ofrece los roles de trabajo de la empresa elegida', async ({ paginaEmpresa1 }) => {
     const usuarios = new UsuariosListPage(paginaEmpresa1);
     await usuarios.abrir();
-    await paginaEmpresa1.locator('a[href*="changeleveluser"]').first().click();
-    await paginaEmpresa1.waitForLoadState('domcontentloaded');
+    await paginaEmpresa1.locator('a[href*="changeleveluser"]').first().click({ noWaitAfter: true });
+    await paginaEmpresa1.waitForURL(/changeleveluser/, { timeout: 90_000 });
+    await expect(paginaEmpresa1.locator('#level')).toBeVisible({ timeout: 90_000 });
 
-    await paginaEmpresa1.getByText('Agregar Rol', { exact: false }).first().click();
+    await paginaEmpresa1.getByText('Agregar Rol', { exact: false }).first().click({ timeout: 90_000 });
     await paginaEmpresa1.waitForTimeout(1000);
     await paginaEmpresa1.locator('#groups').selectOption({ label: credenciales('empresa1').empresa });
 

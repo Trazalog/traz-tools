@@ -16,12 +16,12 @@ formularios M-7b: Rodolfo decidió no hacerla; solo se pasan a globales los form
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador**: Rodolfo tiene que contestar las dudas de los casos (cuota del plan "Completo", ambientes, corte final) y aprobar los scripts que cambian filas existentes (M-3, y M-2 de herramientas y M-6 de REQ-004; M-7 solo agrega filas nuevas en `core.tablas`: lo decide el equipo (regla de Rodolfo del 2026-11-10)) |
+| Estado | **Hecho — mergeado en `develop`** ([traz-tools#722](https://github.com/Trazalog/traz-tools/pull/722) y [traz-comp-adm#19](https://github.com/Trazalog/traz-comp-adm/pull/19)), aprobado por Rodolfo. Plan aprobado y tareas 1 a 8 implementadas. El script de M-3 (que cambia filas existentes) tiene la aprobación de Rodolfo, confirmada por Pablo el 2026-12-12. Las cargas M-2 (herramientas) y M-6 (superusuario) de REQ-004 tienen su aprobación del 2026-11-24 (ver el encabezado de ese script); de M-7, Rodolfo corrige los valores antes de correr. M-7 solo agrega filas nuevas en `core.tablas`: lo decide el equipo (regla de Rodolfo del 2026-11-10). REQ-015 ya está terminado y su script está en el orden. **No desplegado en DEMO ni en producción todavía.** Pendiente para el despliegue en DEMO: corrida real del orden completo dos veces en copia/DEMO y suite completa con `regresion` |
 | Se apoya en | [REQ-004](REQ-004-administracion-base-y-atributos.md) (M-1, M-2, M-5, M-6, M-7 y columnas `plan_id`, `estado_plan`, `plan_vence`, `uso_plan_gratuito`), [REQ-005](REQ-005-administracion-catalogo-y-planes.md) (`seg.planes`, `seg.planes_funcionalidades`, plan base), [REQ-008](REQ-008-administracion-consola-empresas.md) (columnas y variables nuevas), [REQ-009](REQ-009-administracion-menus.md) (M-4, comparación M-8, variable `menu_resuelto_en_tools`), [REQ-010](REQ-010-administracion-plan-y-pedidos.md) (plan base en el registro), [REQ-011](REQ-011-administracion-cuota-agente.md) (cuota), [REQ-013](REQ-013-administracion-actividad-y-auditoria.md), [REQ-014](REQ-014-administracion-cargas-masivas.md) y [REQ-015](REQ-015-administracion-formularios.md) (objetos de base nuevos) |
 | Entrega de la especificación | **E12** de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md`: migración completa (M-3 plan "Completo" y M-8 verificación) + corte según CI/CD. CP-M1; `02_MODELO_Y_REGLAS.md` §8 |
 | Casos de uso | `ADM-UC-270` a `ADM-UC-272` en `doctest/catalogo/adm/` |
 | Repos que se tocan | `traz-tools`: scripts de base de M-3, el orden de ejecución y el script de verificación (en `doc/v3/administracion/sql/` **[SUPUESTO]**, la carpeta que propuso REQ-004). `traz-comp-adm`: nada nuevo, salvo que la verificación use el servicio "Menú resuelto" de REQ-009 |
-| Riesgo | 🔴 La tabla nueva de control `seg.migracion_scripts` y las filas nuevas de M-3 en `seg.planes` y `seg.planes_funcionalidades` (tablas nuevas) son **cambio de base aditivo: lo decide el equipo (regla de Rodolfo del 2026-11-10)**. Sigue en rojo por la **migración que cambia filas existentes**: M-3 escribe `plan_id`, `estado_plan`, `plan_vence` y `uso_plan_gratuito` (columnas nuevas de REQ-004) en **todas** las empresas existentes de `core.empresas` (núcleo), en todos los ambientes, producción incluida → **Rodolfo aprueba el script de M-3 antes de correrlo, con su análisis de impacto**. Lo mismo para los datos de REQ-004 que el orden junta (M-2 de herramientas y M-6). M-7 (filas nuevas en `core.tablas`, sin cambiar las existentes) **lo decide el equipo (regla de Rodolfo del 2026-11-10)** |
+| Riesgo | 🔴 La tabla nueva de control `seg.migracion_scripts` y las filas nuevas de M-3 en `seg.planes` y `seg.planes_funcionalidades` (tablas nuevas) son **cambio de base aditivo: lo decide el equipo (regla de Rodolfo del 2026-11-10)**. Sigue en rojo por la **migración que cambia filas existentes**: M-3 escribe `plan_id`, `estado_plan`, `plan_vence` y `uso_plan_gratuito` (columnas nuevas de REQ-004) en **todas** las empresas existentes de `core.empresas` (núcleo), en todos los ambientes, producción incluida → **Rodolfo aprobó el script de M-3 (confirmado por Pablo el 2026-12-12) con su análisis de impacto; se corre primero en una copia**. Las cargas M-2 (herramientas) y M-6 (superusuario) de REQ-004 ya tienen su aprobación del 2026-11-24; de M-7, Rodolfo corrige los valores antes de correr. M-7 (filas nuevas en `core.tablas`, sin cambiar las existentes) **lo decide el equipo (regla de Rodolfo del 2026-11-10)** |
 
 ---
 
@@ -79,10 +79,10 @@ formularios M-7b: Rodolfo decidió no hacerla; solo se pasan a globales los form
 
 | Paso (§8) | Qué es | Dónde quedó | En este requerimiento |
 |---|---|---|---|
-| M-1 | Atributos y entidades nuevas | REQ-004 (script principal) y los scripts chicos de REQ-005, REQ-008, REQ-009, REQ-011, REQ-013, REQ-014 y REQ-015 | Se ordenan en la secuencia única |
-| M-2 | Catálogo publicado; herramientas del agente como `tool_mcp` | REQ-004 (la carga de herramientas quedó en duda: REQ-005 propuso un script con la lista del frente del agente) | Se ordena; si la lista del agente no está, el informe lo marca |
+| M-1 | Atributos y entidades nuevas | REQ-004 (script principal) y los scripts de REQ-005, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010, REQ-011 (ya terminado), REQ-012, REQ-013, REQ-014 y REQ-015 (ya terminado) | Se ordenan en la secuencia única |
+| M-2 | Catálogo publicado; herramientas del agente como `tool_mcp` | REQ-004, dentro del mismo archivo y después de la estructura | Se ordena; si la lista del agente no está, el informe lo marca |
 | M-3 | Plan "Completo" para las empresas actuales; plan base para las nuevas | Todos los requerimientos lo dejaron para acá | **Se hace acá** |
-| M-4 | Funcionalidades activas por empresa | REQ-009 (adelantada: hacía falta para el menú) | Se ordena; el informe verifica que toda empresa tenga |
+| M-4 | Funcionalidades activas por empresa | REQ-006 (carga base, según lo que cada rol ya tenía) y REQ-009 (complemento de opciones hijas) | Se ordena; el informe verifica que toda empresa tenga |
 | M-5 | Membresías en `activo` y lista de las que no resuelven empresa | REQ-004 | Se ordena; el informe repite la lista |
 | M-6 | Marca de superusuario | REQ-004 | Se ordena; el informe verifica que haya al menos uno |
 | M-7 | Variables de sistema | REQ-004 (más las que agregaron REQ-008 y `menu_resuelto_en_tools` de REQ-009) | Se ordena; el informe verifica que estén todas |
@@ -117,24 +117,68 @@ formularios M-7b: Rodolfo decidió no hacerla; solo se pasan a globales los form
 
 Un documento de ejecución con la lista de scripts **en este orden**, cada uno con el requerimiento que lo
 definió (y, para los que cambian filas existentes, la aprobación de Rodolfo), dónde se corre (terminal con acceso a la base del ambiente, como el refresco de indicadores de
-`doc/infra/kpi-cron-refresh.md`) y su vuelta atrás:
+`doc/infra/kpi-cron-refresh.md`) y su vuelta atrás.
 
-1. Estructura (M-1): REQ-004, REQ-005, REQ-008, REQ-009, REQ-011, REQ-013, REQ-014, REQ-015, en ese orden.
-2. Datos de REQ-004: M-2, M-5, M-6 (con el correo del superusuario **de ese ambiente** como parámetro), M-7.
-3. M-4 (REQ-009).
-4. M-3 (este requerimiento).
-5. Verificación (ADM-UC-272).
+**Paso 0 — control (nuevo de REQ-016).** `REQ-016-control.sql` crea `seg.migracion_scripts`. Va primero
+porque los demás pasos dejan ahí su resultado; es aditiva y la decide el equipo (regla de Rodolfo del
+2026-11-10). Si la tabla no existe, el ejecutor la crea antes de arrancar.
+
+**Bloque 1 — estructura y funciones (M-1).**
+
+1. `REQ-004-base-y-atributos.sql` — estructura + M-2, M-5, M-6 y M-7. Va **entero**: la estructura y la
+   carga están en una sola transacción, y separarlas obligaría a editar un script ya cerrado. Antes de
+   correrlo se reemplaza `<CORREO_TOOLS_ADMIN>` en una copia temporal (nunca en el repositorio) y Rodolfo
+   corrige los valores de M-7.
+2. `REQ-005-catalogo-y-planes.sql` — después de REQ-004. Deja `cuota_mcp` sin `NOT NULL`, que es lo que
+   permite el plan "Completo" con IA ilimitada.
+3. `REQ-006-funcionalidades.sql` — funciones de funcionalidades por empresa.
+4. `REQ-007-usuarios-roles-perfil.sql` — columnas de invitaciones y perfil.
+5. `REQ-007-funciones.sql` — función de acceso por rol.
+6. `REQ-007-fix-vista-menues.sql` — arregla la vista `seg.menues_users_vw`. Tiene que estar **antes de la
+   verificación M-8**; si no, la comparación de menús muestra diferencias falsas por opciones dadas de baja.
+7. `REQ-008-consola-empresas.sql` — columnas de la consola y variables nuevas.
+8. `REQ-009-menus.sql` — tablas y funciones del menú, y la columna `origen` de
+   `seg.empresas_funcionalidades`.
+9. `REQ-009-fix-jsonb-dss.sql` — después de REQ-009-menus (redefine las funciones de guardado).
+10. `REQ-010-plan-y-pedidos.sql`.
+11. `REQ-012-visibilidad.sql`.
+12. `REQ-013-actividad-auditoria.sql`.
+13. `REQ-014-ejecutar-carga.sql`.
+14. `REQ-014-catalogo-articulos-acento.sql`.
+15. `REQ-014-solicitantes-todo-o-nada.sql`.
+16. `REQ-011-cuota-agente.sql` — ya terminado; va después de REQ-005 porque usa las columnas del plan.
+17. `REQ-015-formularios.sql` — estructura de formularios de la empresa (columnas, tabla de puntos de uso y funciones de negocio); va antes de desplegar `ADMDataService.dbs`. Su vuelta atrás es `REQ-015-formularios-vuelta-atras.sql`.
+
+**Bloque 2 — datos (M-4 y M-3).**
+
+18. `REQ-006-funcionalidades-m4.sql` — M-4 base: lo que cada rol ya tenía asignado.
+19. `REQ-009-M4-hijas.sql` — M-4 complemento; después de REQ-009-menus porque usa `origen`.
+20. `REQ-016-plan-completo.sql` (nuevo) — plan "Completo" y plan base; empresas con `plan_id` nulo;
+    auditoría con origen `migracion`. **Lo aprueba Rodolfo antes de correrlo.**
+
+**Bloque 3 — verificación (solo lectura).**
+
+21. `REQ-009-M8-comparacion.sql` — la comparación de menús de REQ-009.
+22. `REQ-016-verificacion.sql` (nuevo) — el informe completo (plan, membresías, funcionalidades,
+    superusuario, variables y herramientas del agente) y "Ambiente listo".
 
 Reglas del orden:
 
+- **Cada paso se registra en `seg.migracion_scripts`**: el ejecutor consulta ahí si el script ya corrió, lo
+  saltea si está `ok` y anota `ok` o `error` con el detalle. Los scripts individuales no se tocan (varios
+  son de requerimientos ya cerrados): el control vive en el ejecutor, no dentro de cada script.
+- **Se para en el primer error** y dice cuál; no sigue con el siguiente. Si falta un script de la lista
+  (por ejemplo, uno que no se unió a `develop`), también se para y lo dice: no se saltea en silencio.
 - **Cada script se puede correr de nuevo** sin duplicar ni romper (crea solo lo que falta, carga solo lo
   que no está). Si un ambiente ya tiene parte (por ejemplo DEMO, donde se fueron corriendo de a uno), el
-  orden completo se puede correr igual.
-- **Se para en el primer error** y dice cuál; no sigue con el siguiente.
-- Deja un registro de qué corrió, cuándo y con qué resultado en la tabla nueva de control
-  `seg.migracion_scripts` (ver "Datos"); cada script la consulta para saber si ya corrió en ese ambiente.
+  orden completo se puede correr igual: los `ok` se saltean y se aplican los que faltan.
 - Siempre primero en una **copia** del ambiente, después en el ambiente. Producción, con respaldo de la
   base tomado antes y la ventana que fije Rodolfo.
+- El orden es el mismo en cualquier ambiente; lo que cambia es el correo del superusuario (M-6) y los
+  valores de M-7, que se pasan al correr y no quedan en el repositorio.
+- Cada script que cambia estructura o datos tiene su `-vuelta-atras.sql` al lado. El de control y las dos
+  verificaciones (M-8 y el informe) no llevan vuelta atrás: la primera es un registro y las otras dos son
+  de solo lectura.
 
 ### Verificación final (M-8, CP-M1) — ADM-UC-272
 
@@ -229,12 +273,15 @@ informe de verificación se guarda con fecha y ambiente.
 ## Datos
 
 **M-3 cambia filas existentes de `core.empresas`: Rodolfo aprueba el script antes de correrlo.** La tabla
-de control es nueva, va en `seg` y es **cambio de base aditivo: lo decide el equipo (regla de Rodolfo del
-2026-11-10)**. No hay columnas nuevas.
+de control es nueva, va en `seg`, la crea el **paso 0** (`REQ-016-control.sql`) y es **cambio de base
+aditivo: lo decide el equipo (regla de Rodolfo del 2026-11-10)**. No hay columnas nuevas.
 
 | Tabla nueva | Columnas | Para qué |
 |---|---|---|
 | `seg.migracion_scripts` | `script` (nombre del archivo), `requerimiento`, `fecha`, `resultado` (`ok` / `error`), `detalle`, `usuario` (de base); única por `script` **[SUPUESTO]** | Registro de qué scripts corrieron en ese ambiente (ADM-UC-271) |
+
+La tabla **no** la crea M-3: va antes de todo el orden, porque si no el primer script no tendría dónde
+registrar su resultado. La consulta y el alta del registro las hace el ejecutor (ver "Reglas del orden").
 
 | Tabla | Qué escribe M-3 |
 |---|---|
@@ -261,9 +308,16 @@ de control es nueva, va en `seg` y es **cambio de base aditivo: lo decide el equ
 
 - **"Completo" = sin límites** (§8: "nadie pierde nada el día del cambio"), con la cuota a confirmar.
 - **M-3 solo toca `plan_id` nulo**, así es repetible y no pisa lo que eligió una empresa nueva.
-- **Tabla de control `seg.migracion_scripts`**: es más seguro que cada script consulte si ya corrió que
-  depender de que detecte solo lo que ya existe. Es aditiva y va en `seg`, así que la decide el equipo
-  (regla de Rodolfo del 2026-11-10).
+- **Tabla de control `seg.migracion_scripts`**: es más seguro que el ejecutor consulte si el script ya
+  corrió que depender de que cada script detecte solo lo que ya existe. El control va en el ejecutor y no
+  dentro de cada script, para no editar scripts de requerimientos ya cerrados. Es aditiva y va en `seg`,
+  así que la decide el equipo (regla de Rodolfo del 2026-11-10).
+- **REQ-004 se corre entero**: su estructura y sus datos (M-2, M-5, M-6 y M-7) están en un solo archivo y
+  una sola transacción; partirlo obligaría a tocar un script cerrado.
+- **El orden incluye los scripts que faltaban**: REQ-006, REQ-007, REQ-010 y REQ-012 no estaban en la
+  primera lista y el módulo los necesita (funciones, columnas e índices). En particular, sin el arreglo de
+  vista de REQ-007, la verificación M-8 compara contra una vista de menús vieja y da diferencias falsas.
+  REQ-011 y REQ-015 ya están terminados y sus scripts se corren en sus pasos (16 y 17).
 - **La verificación reusa la comparación de REQ-009**: un solo código para comparar menús.
 - **El corte final se propone aparte**: toca identidad (el token del agente) y todas las direcciones de
   ingreso de Tools.

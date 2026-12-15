@@ -127,4 +127,14 @@ export class AuditoriaConsolaPage {
     await this.page.locator('[data-testid="adm-auditoria-filtros"] button[type="submit"]').click();
     await this.page.waitForLoadState('domcontentloaded');
   }
+
+  /**
+   * Filtra por empresa. El `<select>` se envía solo al cambiar, así que se espera
+   * la recarga del listado después de elegir la opción.
+   */
+  async filtrarPorEmpresa(nombre: string): Promise<void> {
+    await this.filtroEmpresa.selectOption({ label: nombre });
+    // El formulario es GET: esperar el parámetro evita leer la tabla vieja.
+    await this.page.waitForURL((url) => url.searchParams.has('empresa'));
+  }
 }
