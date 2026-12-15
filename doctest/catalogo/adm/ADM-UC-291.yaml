@@ -2,16 +2,17 @@ id: ADM-UC-291
 modulo: ADM
 titulo: Dar de alta una empresa que usa los formularios globales sin copiarlos
 perfil: Superusuario
-estado: borrador
+estado: validado
 version: "1.0"
 origen: baseline
+fecha_validacion: 2026-12-12
 referencias_codigo:
   - repo: traz-tools
     path: requerimientos/REQ-017-administracion-formularios-globales.md
     detalle: "secciones '(vii) Disparador de alta' y 'Análisis de impacto en Tools'"
   - repo: traz-tools
-    path: _backend/database/scripts/versiones/v2.8.1.3/configuracion_inicial_empresa_trg_func.sql
-    detalle: "bloque de clonado de 'Entrega Materiales' (94-129), que se reemplaza"
+    path: _backend/database/scripts/versiones/v2.8.1.8/configuracion_inicial_empresa_trg_func.sql
+    detalle: "función nueva basada en v2.8.1.7; reemplaza el bloque de clonado por la referencia al Global al alta"
   - repo: traz-tools
     path: doc/v3/dnato/03_CASOS_DE_PRUEBA.md
     detalle: "escenario CP-127 Alta de empresa"
@@ -75,10 +76,9 @@ validaciones:
   - "El alta no copia ni crea listas de opciones: los campos de lista muestran lo que la empresa tenga configurado, como hoy"
 datos_prueba:
   empresas: "Nueva SA, Otra SA y Tercera SA inventadas, en la copia de DEMO; Empresa Test existente"
-dudas:
-  - "Antes del cambio, ¿la función del disparador que está en DEMO y en producción es igual a la versión v2.8.1.3 del repositorio? Propuesta: Pablo la compara en DEMO y Rodolfo en producción (solo lectura) antes de escribir la versión nueva; si difieren, se para."
-  - "Para ver el resultado del alta hay que mirar la configuración en la base o en 'Dónde se usan' de REQ-015. Propuesta: en DocTest se comprueba por la pantalla 'Dónde se usan' del Portal de la empresa nueva, y además dibujando la entrega directa."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-290-292.formularios-globales.spec.ts
 notas:
   - "Cubre CP-127 (RF-127). Reemplaza el clonado del disparador v2.8.1.3."
   - "Listas de opciones (decidido por Rodolfo el 2026-11-10): las listas de valores las configura cada empresa en core.tablas (ABM de listas de valores); el alta no copia ni crea listas de opciones, y los campos de lista muestran lo que la empresa tenga configurado, como hoy (si no tiene la lista, el campo no muestra nada). Está bien así y no se cambia."

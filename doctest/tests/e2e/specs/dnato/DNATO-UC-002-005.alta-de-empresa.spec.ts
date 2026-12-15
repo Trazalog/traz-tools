@@ -18,10 +18,13 @@
 import { expect, test } from '@playwright/test';
 
 import { RegistroPage } from '../../pages/dnato/RegistroPage.ts';
+import { LoginPage } from '../../pages/dnato/LoginPage.ts';
 import { casillaBase, esperarEnlaceActivacion, hayImap, variantePorPuntos } from '../../fixtures/mail-imap.ts';
+import { requerirUrlDeApp } from '../../config/apps.ts';
+import { verificarEmpresaApuntaAlGlobal } from '../../fixtures/empresa-globales.ts';
 
-test.describe('@dnato @alta-empresa @DNATO-UC-002 @DNATO-UC-003 @DNATO-UC-004 @DNATO-UC-005 Alta completa de una empresa', () => {
-  test('registra, activa, completa los datos y deja la empresa lista para usar', async ({ page }) => {
+test.describe('@dnato @alta-empresa @DNATO-UC-002 @DNATO-UC-003 @DNATO-UC-004 @DNATO-UC-005 @ADM-UC-291 Alta completa de una empresa', () => {
+  test('registra, activa, completa los datos y deja la empresa lista para usar', async ({ page, browser }) => {
     test.setTimeout(600_000);
     if (!hayImap()) {
       throw new Error('Falta DOCTEST_MAIL_IMAP_* en .env para leer el correo de activación.');
@@ -109,6 +112,20 @@ test.describe('@dnato @alta-empresa @DNATO-UC-002 @DNATO-UC-003 @DNATO-UC-004 @D
     const texto = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
     for (const alias of ['usuario@', 'almacen@', 'panol@', 'produccion@', 'mantenimiento@']) {
       expect(texto).toContain(alias);
+    }
+
+    // ADM-UC-291: la empresa nueva apunta al global "Entrega Materiales" y no
+    // tiene formularios propios copiados. Se comprueba con la sesión del
+    // administrador recién creado, entrando a Tools por el ingreso real.
+    const contexto = await browser.newContext({ ignoreHTTPSErrors: true });
+    const admin = await contexto.newPage();
+    try {
+      const login = new LoginPage(admin);
+      await login.abrir(requerirUrlDeApp('dnato'));
+      await login.ingresar({ email, password, empresa: razonSocial });
+      await verificarEmpresaApuntaAlGlobal(admin);
+    } finally {
+      await contexto.close();
     }
   });
 });
