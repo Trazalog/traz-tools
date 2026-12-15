@@ -7,15 +7,15 @@ empresa** deje de clonar desde la plantilla 9000 y apunte a los "Global al alta"
 de trabajo: `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md` §2.4–§2.12 y
 `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
-> **Estado: ✅ Plan y análisis de impacto aprobados por Rodolfo (2026-12-15) — tareas 0 a 5
-> ejecutadas y [PR #724](https://github.com/Trazalog/traz-tools/pull/724) abierto a `develop` (listo
-> para revisión).** Casos `ADM-UC-290` a
-> `ADM-UC-292` en `estado: validado`, `dudas: []`, `fecha_validacion: 2026-12-12`. El plan quedó
-> aprobado por instrucción directa de Pablo y se ejecutaron las tareas 0 a 5 (commits por tarea en
-> la rama `feature/req-017-administracion-formularios-globales`). Por decisión de Pablo
-> (2026-12-15), la confirmación de la Tarea 0 en DEMO/producción y la prueba funcional en copia de
-> DEMO se hacen en el pasaje; no se despliega nada y el despliegue queda para Rodolfo con el OK del
-> PM, después.
+> **Estado: ✅ Hecho — [PR #724](https://github.com/Trazalog/traz-tools/pull/724) aprobado por
+> Rodolfo y mergeado en `develop` (merge `deed0599`) el 2026-12-15.** Casos `ADM-UC-290` a
+> `ADM-UC-292` en `estado: validado`, `dudas: []`, `fecha_validacion: 2026-12-12`. El plan y el
+> análisis de impacto quedaron aprobados por Rodolfo (2026-12-15) y se ejecutaron las tareas 0 a 5
+> (commits por tarea en la rama `feature/req-017-administracion-formularios-globales`). Por
+> decisión de Pablo (2026-12-15), la confirmación de la Tarea 0 en DEMO/producción, la prueba
+> funcional en copia de DEMO, la regresión pendiente (ALM-UC-010/011 y PAN) y el despliegue quedan
+> para el pasaje / después; no se despliega nada y el despliegue queda para Rodolfo con el OK del
+> PM.
 
 ## Qué se construye (y qué no se toca)
 
@@ -315,17 +315,19 @@ quedaron en `dudas: []`). Se adoptan **tal como las proponía cada caso** y son 
 | Tareas que necesitaron más de dos intentos | Ninguna (T3 y T4 se corrigieron una vez antes de quedar verdes: contrato de `ORDER BY` en mayúsculas) |
 | Veces que se escaló a Pro o a Claude | 0 |
 | Avisos test-gap abiertos | 0 |
-| Devoluciones en la revisión de Rodolfo | Pendiente de revisión (Rodolfo aprobó el plan y el análisis de impacto el 2026-12-15) |
+| Devoluciones en la revisión de Rodolfo | Sin observaciones: PR #724 aprobado por Rodolfo y mergeado en `develop` el 2026-12-15 (merge `deed0599`) |
+| Regresión ALM/PAN | Pendiente de correr en la copia de DEMO: ALM-UC-010 (entregar contra pedido), ALM-UC-011 (entrega directa) y PAN de `regresion` no se corrieron en la pasada final |
 | Corridas de DocTest en rojo por tarea | 0 en la pasada final: contrato 7/7 en verde; funcional local 2/2 (`preparación` + ADM-UC-290 combos) con el MI local; en el primer intento la prueba funcional falló por el page object `EtapaAbmPage` (no tocaba "Agregar"), corregido antes del verde |
 | Despliegues que hubo que volver atrás | 0 (no se desplegó) |
 
 **Nota de cierre (2026-12-15):** tareas 0 a 5 ejecutadas y commiteadas por tarea en la rama
-`feature/req-017-administracion-formularios-globales`; [PR #724](https://github.com/Trazalog/traz-tools/pull/724) abierto a `develop` listo para revisión. T3 y T4
+`feature/req-017-administracion-formularios-globales`; [PR #724](https://github.com/Trazalog/traz-tools/pull/724) aprobado por Rodolfo y mergeado en `develop` (merge `deed0599`) el 2026-12-15. T3 y T4
 implementadas; validación estática en verde, consulta SQL validada en TEST/DEV con rollback, build
 `./mvnw clean install` BUILD SUCCESS. Se corrió la parte funcional local que no depende del
 despliegue de base: `preparación` + ADM-UC-290 combos **2/2 en verde** con el MI local y el `.car`
 nuevo (se corrigió el page object `EtapaAbmPage`, que no hacía clic en "Agregar"). Rodolfo aprobó el
 plan y el análisis de impacto (2026-12-15). Por decisión de Pablo (2026-12-15), la Tarea 0 en
 DEMO/producción, la prueba funcional en copia de DEMO con REQ-015 y (vii)+(viii) aplicados
-(ADM-UC-291/292 y DNATO de alta) y el despliegue quedan para el pasaje / después. Detalle en
+(ADM-UC-291/292 y DNATO de alta), **la regresión ALM-UC-010/011 y PAN (no se corrió en la pasada
+final)** y el despliegue quedan para el pasaje / después. Detalle en
 `doc/v3/administracion/sql/REQ-017-retrato-y-validacion-2026-12-14.md`.
