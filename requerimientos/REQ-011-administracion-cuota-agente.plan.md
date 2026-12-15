@@ -7,13 +7,10 @@ columna **"IA esta semana"** de Usuarios. Revisa Rodolfo. Forma de trabajo:
 `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md` §2.4–§2.12 y
 `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
-> ⚠️ **Estado (verificado el 2026-12-04 contra `requerimientos/README.md`):** REQ-011 figura
-> **"Borrador, escrito por adelantado"**. El propio requerimiento lo confirma en su cabecera:
-> *"Rodolfo tiene que contestar las dudas de los casos, aprobar el análisis de impacto de la barra y
-> acordar el contrato con el frente del agente"*. Los casos **ADM-UC-170 a 175** están en **`borrador`**
-> con sus dudas sin contestar. **Este plan se puede leer y revisar, pero no se programa** hasta que
-> REQ-011 pase a "Listo para Pablo" (casos validados, análisis de impacto aprobado, contrato acordado)
-> — regla §2.3 de la guía y §3 de `REGLAS-PARA-AGENTES.md`.
+> ✅ **Estado: Hecho — aprobado y terminado.** Plan aprobado, casos **ADM-UC-170 a 175** validados,
+> análisis de impacto aprobado, tareas ejecutadas y mergeado en `develop`
+> ([traz-comp-adm#21](https://github.com/Trazalog/traz-comp-adm/pull/21) y
+> [traz-tools#728](https://github.com/Trazalog/traz-tools/pull/728)).
 
 ## Los repositorios (y dónde va cada cosa)
 
