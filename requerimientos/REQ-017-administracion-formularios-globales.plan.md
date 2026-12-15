@@ -8,7 +8,8 @@ de trabajo: `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md` §2.4–§2
 `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
 > **Estado: ✅ Plan y análisis de impacto aprobados por Rodolfo (2026-12-15) — tareas 0 a 5
-> ejecutadas y PR abierto a `develop` (en revisión).** Casos `ADM-UC-290` a
+> ejecutadas y [PR #724](https://github.com/Trazalog/traz-tools/pull/724) abierto a `develop` (listo
+> para revisión).** Casos `ADM-UC-290` a
 > `ADM-UC-292` en `estado: validado`, `dudas: []`, `fecha_validacion: 2026-12-12`. El plan quedó
 > aprobado por instrucción directa de Pablo y se ejecutaron las tareas 0 a 5 (commits por tarea en
 > la rama `feature/req-017-administracion-formularios-globales`). Por decisión de Pablo
@@ -319,7 +320,7 @@ quedaron en `dudas: []`). Se adoptan **tal como las proponía cada caso** y son 
 | Despliegues que hubo que volver atrás | 0 (no se desplegó) |
 
 **Nota de cierre (2026-12-15):** tareas 0 a 5 ejecutadas y commiteadas por tarea en la rama
-`feature/req-017-administracion-formularios-globales`; PR abierto a `develop` para revisión. T3 y T4
+`feature/req-017-administracion-formularios-globales`; [PR #724](https://github.com/Trazalog/traz-tools/pull/724) abierto a `develop` listo para revisión. T3 y T4
 implementadas; validación estática en verde, consulta SQL validada en TEST/DEV con rollback, build
 `./mvnw clean install` BUILD SUCCESS. Se corrió la parte funcional local que no depende del
 despliegue de base: `preparación` + ADM-UC-290 combos **2/2 en verde** con el MI local y el `.car`

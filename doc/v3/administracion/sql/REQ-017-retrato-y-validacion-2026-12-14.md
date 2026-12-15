@@ -166,7 +166,7 @@ Se levantó la pila local para correr lo que no depende de los cambios de base p
   secretos en los archivos tocados.
 - `./mvnw clean install`: **BUILD SUCCESS**; `typecheck` y `validate:catalog`: verdes.
 - **Commit y PR (2026-12-15, pedido de Pablo):** se commiteó por tarea en la rama
-  `feature/req-017-administracion-formularios-globales` y se abrió el PR a `develop` para revisión.
+  `feature/req-017-administracion-formularios-globales` y se abrió el [PR #724](https://github.com/Trazalog/traz-tools/pull/724) a `develop` listo para revisión.
   Los scripts `scripts/dev/ejecutar-req.ps1` y `scripts/dev/pr.ps1` que ya estaban sin trackear en el
   checkout no se tocaron.
 - Pendientes para el pasaje/después: la Tarea 0 en DEMO/producción, la suite funcional en la copia de
