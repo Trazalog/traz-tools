@@ -198,4 +198,6 @@ asigna por disparador y el ABM no lo escribe, los largos son 45/300 y los puntos
 
 **La puerta queda abierta con una salvedad:** el retrato es de TEST/DEV, no de DEMO ni de producción.
 Antes de aplicar el script hay que repetir B1 y B8 en DEMO y producción (freno F-01). Nada de lo
-observado en TEST/DEV obliga a cambiar el diseño del script de la Tarea 2.
+observado en TEST/DEV obliga a cambiar el diseño del script de la Tarea 2. El runbook con el orden de
+despliegue y los chequeos de solo lectura listos para correr está en
+[`doc/despliegue/req-015-formularios-demo.md`](../../despliegue/req-015-formularios-demo.md).
