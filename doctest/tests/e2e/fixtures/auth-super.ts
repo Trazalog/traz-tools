@@ -23,21 +23,21 @@ function variables(): { usuario: string; clave: string } {
 }
 
 /**
- * Abre una sesión de Tools con el superusuario del ambiente.
+ * Abre una sesión de Tools con el superusuario del ambiente en una empresa dada.
  *
- * Entra por el Portal de la empresa 1: el superusuario puede no ser administrador de
- * ninguna empresa, y para llegar a la Consola desde el Portal necesita serlo.
+ * El superusuario es Administrador de todas las empresas nuevas (lo asigna el
+ * disparador de alta), así que se puede elegir la empresa recién creada en el
+ * paso 2 del ingreso.
  */
-export async function sesionSuperusuario(browser: Browser): Promise<Page> {
+export async function sesionSuperusuarioEnEmpresa(browser: Browser, empresa: string): Promise<Page> {
   const { usuario, clave } = variables();
   const email = process.env[usuario]?.trim();
   const password = process.env[clave]?.trim();
-  const empresa = process.env.DOCTEST_EMPRESA1_NOMBRE;
 
   if (!email || !password || !empresa) {
     throw new Error(
       `Falta el superusuario del ambiente: completá ${usuario} y ${clave} en doctest/.env ` +
-        `(y DOCTEST_EMPRESA1_NOMBRE). Es el correo que está en TOOLS_ADMIN_USER; ` +
+        `(y el nombre de la empresa). Es el correo que está en TOOLS_ADMIN_USER; ` +
         `la contraseña nunca se commitea.`,
     );
   }
@@ -58,8 +58,22 @@ export async function sesionSuperusuario(browser: Browser): Promise<Page> {
   }
 
   if (/main\/(login|seleccionar_empresa)/i.test(pagina.url())) {
-    throw new Error(`No se pudo entrar como superusuario (${email}).`);
+    throw new Error(`No se pudo entrar como superusuario (${email}) en "${empresa}".`);
   }
 
   return pagina;
+}
+
+/**
+ * Abre una sesión de Tools con el superusuario del ambiente en la empresa 1.
+ *
+ * Entra por el Portal de la empresa 1: el superusuario puede no ser administrador de
+ * ninguna empresa, y para llegar a la Consola desde el Portal necesita serlo.
+ */
+export async function sesionSuperusuario(browser: Browser): Promise<Page> {
+  const empresa = process.env.DOCTEST_EMPRESA1_NOMBRE;
+  if (!empresa) {
+    throw new Error('Falta DOCTEST_EMPRESA1_NOMBRE en doctest/.env para entrar como superusuario.');
+  }
+  return sesionSuperusuarioEnEmpresa(browser, empresa);
 }
