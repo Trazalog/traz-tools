@@ -14,7 +14,7 @@ ADR-008). Lista completa en [`README.md`](README.md).
 
 | Campo | Valor |
 |---|---|
-| Estado | **Hecho**: terminado |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`: [traz-comp-adm#21](https://github.com/Trazalog/traz-comp-adm/pull/21) y [traz-tools#728](https://github.com/Trazalog/traz-tools/pull/728)) |
 | Se apoya en | [REQ-002](REQ-002-administracion-esqueleto.md) (controlador base, Portal, Consola), [REQ-004](REQ-004-administracion-base-y-atributos.md) (`seg.cuota_periodos`, `seg.consumos_mcp`, auditoría, variables `aviso_cuota_porcentaje` y `zona_horaria_cuotas`, servicio Contexto, barra de Tools), [REQ-005](REQ-005-administracion-catalogo-y-planes.md) (cuota, período y día de renovación del plan; herramientas de IA en el catálogo), [REQ-006](REQ-006-administracion-funcionalidades.md) (R1, R2), [REQ-007](REQ-007-administracion-usuarios-roles-perfil.md) (estado de membresía, columna "IA esta semana"), [REQ-008](REQ-008-administracion-consola-empresas.md) (proceso diario del módulo, ficha, listado, plan vencido) y [REQ-010](REQ-010-administracion-plan-y-pedidos.md) (paso único de cambio de plan, pantalla Plan) |
 | Entrega de la especificación | **E8** de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md`: servicio "Consumir cuota" (R5/R6, atómico), períodos, renovación diaria, avisos, bonificación, Uso de IA, indicador en Contexto. CU-41, CU-51, CU-60, CU-62, CU-21; CP-25, CP-80 a 89 |
 | Casos de uso | `ADM-UC-170` a `ADM-UC-175` en `doctest/catalogo/adm/` |

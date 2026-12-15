@@ -2,7 +2,8 @@ id: ADM-UC-171
 modulo: ADM
 titulo: Renovar la cuota cada período y al cambiar de plan
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-04
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -52,16 +53,15 @@ flujos_alternativos:
 validaciones:
   - "El período sigue el plan: semana desde el día de renovación, mes desde el día N, a las 00:00 de la zona horaria de la variable"
   - "El proceso abre lo que falta; correrlo dos veces o saltear días no duplica ni pierde"
-  - "Al cambiar de plan, el período en curso toma cuota y fin del plan nuevo y no descuenta lo consumido"
+  - "Al cambiar de plan, el período en curso toma cuota y fin del plan nuevo y no descuenta lo consumido; si el período queda más largo (semanal → mensual), lo ya consumido cuenta para el período largo"
+  - "Si el plan pasa a cuota 0 a mitad de período, el período queda con cuota 0 y el servicio responde sin_ia desde ese momento"
   - "El recálculo vale para el cambio directo, el pedido aprobado y el registro"
   - "La bonificación es del período en curso"
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), con nombres inventados; fecha de hoy jueves 29/10/2026"
-dudas:
-  - "¿A qué hora corre la renovación? CP-84 dice 00:05. Propuesta: 00:05 hora de San Juan, en la misma tarea programada que el vencimiento de planes de REQ-008 (una línea que corre los dos procesos uno detrás del otro)."
-  - "La tarea programada que ya existe en DEMO y producción corre una función de PostgreSQL directo (kpi.correr()), y REQ-008 propuso un proceso del módulo por línea de comandos. Propuesta: el de REQ-008 (un solo mecanismo para los procesos del módulo); la alternativa de llamar a seg.renovar_cuotas() con psql desde el crontab de postgres es más simple pero saltea el DataService."
-  - "Al pasar de un plan semanal a uno mensual a mitad de semana, el período en curso queda más largo (de 26/10 a 1/12). ¿Es lo esperado? Propuesta: sí, es lo que dice R6 y CP-87; las consultas ya hechas cuentan para el período largo."
-  - "¿Qué pasa con una empresa cuyo plan pasa a cuota 0 a mitad de período? Propuesta: el período queda con cuota 0 y R5 responde sin_ia desde ese momento."
+dudas: []
 derivados: {}
 notas:
+  - "La renovación corre a las 00:05 hora de San Juan, en la misma tarea programada que el vencimiento de planes de REQ-008 (una línea que corre los dos procesos uno detrás del otro)."
+  - "El mecanismo es el de REQ-008 (proceso del módulo por línea de comandos que llama al DataService), no psql directo al crontab de PostgreSQL."
   - "Cubre CP-84, CP-87 y la parte de proceso de CP-89; completa lo que REQ-008 dejó en la duda de ADM-UC-113."
