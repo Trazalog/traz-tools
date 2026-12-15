@@ -1,0 +1,13 @@
+<!-- Logo Pirkai para fondo claro (impresiones, ingreso). Armado con el isotipo de https://www.pirkai.net/ (pirkia-isotipo-color.svg) y su wordmark "pirk<ai>". Ese isotipo está marcado PROVISORIO en el sitio de Pirkai: reemplazar por el del kit oficial manteniendo este nombre de archivo. REQ-019 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64" width="220" height="64" role="img" aria-label="Pirkai">
+  <g stroke-linejoin="round" stroke-width="2">
+    <polygon points="5,6 30,4 31,21 6,23" fill="#5E655F" stroke="#5E655F"/>
+    <polygon points="34,4 59,6 58,22 35,21" fill="#2E3337" stroke="#2E3337"/>
+    <polygon points="6,27 20,26 21,41 5,40" fill="#2E3337" stroke="#2E3337"/>
+    <polygon points="24,25 42,24 43,41 25,42" fill="#C8622A" stroke="#C8622A"/>
+    <polygon points="46,25 59,27 59,40 47,41" fill="#5E655F" stroke="#5E655F"/>
+    <polygon points="5,45 28,46 27,59 7,58" fill="#5E655F" stroke="#5E655F"/>
+    <polygon points="31,46 59,45 57,58 32,59" fill="#2E3337" stroke="#2E3337"/>
+  </g>
+  <text x="70" y="47" font-family="Sora, Helvetica, Arial, sans-serif" font-size="45" font-weight="700" letter-spacing="-0.75" fill="#1F2326">pirk<tspan fill="#C8622A">ai</tspan></text>
+</svg>

@@ -2,7 +2,8 @@ id: ADM-UC-192
 modulo: ADM
 titulo: Ver cuántos "Me interesa" tiene cada funcionalidad
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-04
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -44,9 +45,9 @@ validaciones:
   - "Solo lo ve el superusuario"
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), con nombres inventados"
-dudas:
-  - "¿El contador cuenta los 'Me interesa' de empresas dadas de baja? Propuesta: no; se muestran solo los de empresas no dadas de baja, y la base los conserva."
-  - "¿Hace falta ver quién dentro de cada empresa? El catálogo muestra solo por empresa. Propuesta: no en la Consola; el detalle por persona queda en la auditoría (funcionalidad.interes)."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-192.contador-intereses.spec.ts
 notas:
   - "Cubre CP-42 con intereses reales; la pantalla y el recurso son de REQ-005 (ADM-UC-052)."
+  - "Dudas resueltas y aprobadas el 2026-12-04; el detalle de cada resolución está en el plan de REQ-012, sección 'Dudas resueltas'."

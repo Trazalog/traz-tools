@@ -1,0 +1,1653 @@
+﻿{
+ "Q-1": [
+  [
+   "tools_prod_t",
+   "postgres",
+   "PostgreSQL 11.18 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 4.8.5 20150623 (Red Hat 4.8.5-44), 64-bit"
+  ]
+ ],
+ "Q1": [
+  [
+   "formularios",
+   "1",
+   "form_id",
+   "integer",
+   "None",
+   "NO",
+   "nextval('frm.formularios_form_id_seq'::regclass)"
+  ],
+  [
+   "formularios",
+   "2",
+   "nombre",
+   "character varying",
+   "45",
+   "YES",
+   "None"
+  ],
+  [
+   "formularios",
+   "3",
+   "descripcion",
+   "character varying",
+   "300",
+   "YES",
+   "None"
+  ],
+  [
+   "formularios",
+   "4",
+   "eliminado",
+   "smallint",
+   "None",
+   "YES",
+   "0"
+  ],
+  [
+   "formularios",
+   "5",
+   "fec_alta",
+   "timestamp without time zone",
+   "None",
+   "YES",
+   "now()"
+  ],
+  [
+   "formularios",
+   "6",
+   "usuario",
+   "character varying",
+   "None",
+   "NO",
+   "CURRENT_USER"
+  ],
+  [
+   "formularios",
+   "7",
+   "empr_id",
+   "integer",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "instancias_formularios",
+   "1",
+   "inst_id",
+   "integer",
+   "None",
+   "NO",
+   "nextval('frm.instancias_formularios_inst_id_seq'::regclass)"
+  ],
+  [
+   "instancias_formularios",
+   "2",
+   "label",
+   "character varying",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "instancias_formularios",
+   "3",
+   "name",
+   "character varying",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "instancias_formularios",
+   "4",
+   "valor",
+   "character varying",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "instancias_formularios",
+   "5",
+   "tipo_dato",
+   "character varying",
+   "50",
+   "YES",
+   "None"
+  ],
+  [
+   "instancias_formularios",
+   "6",
+   "requerido",
+   "boolean",
+   "None",
+   "YES",
+   "false"
+  ],
+  [
+   "instancias_formularios",
+   "7",
+   "valo_id",
+   "character varying",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "instancias_formularios",
+   "8",
+   "info_id",
+   "integer",
+   "None",
+   "YES",
+   "currval('frm.instancias_formularios_info_id_batch_seq'::regclass)"
+  ],
+  [
+   "instancias_formularios",
+   "9",
+   "form_id",
+   "integer",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "instancias_formularios",
+   "10",
+   "orden",
+   "integer",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "instancias_formularios",
+   "11",
+   "variable",
+   "character varying",
+   "100",
+   "YES",
+   "None"
+  ],
+  [
+   "instancias_formularios",
+   "12",
+   "fec_alta",
+   "timestamp without time zone",
+   "None",
+   "NO",
+   "CURRENT_TIMESTAMP"
+  ],
+  [
+   "instancias_formularios",
+   "13",
+   "eliminado",
+   "boolean",
+   "None",
+   "YES",
+   "false"
+  ],
+  [
+   "instancias_formularios",
+   "14",
+   "valor4_base64",
+   "bytea",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "instancias_formularios",
+   "15",
+   "columna",
+   "character varying",
+   "50",
+   "YES",
+   "None"
+  ],
+  [
+   "instancias_formularios",
+   "16",
+   "multiple",
+   "boolean",
+   "None",
+   "YES",
+   "false"
+  ],
+  [
+   "items",
+   "1",
+   "item_id",
+   "integer",
+   "None",
+   "NO",
+   "nextval('frm.items_item_id_seq'::regclass)"
+  ],
+  [
+   "items",
+   "2",
+   "label",
+   "character varying",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "items",
+   "3",
+   "name",
+   "character varying",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "items",
+   "4",
+   "tipo_dato",
+   "character varying",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "items",
+   "5",
+   "valo_id",
+   "character varying",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "items",
+   "6",
+   "orden",
+   "integer",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "items",
+   "7",
+   "variable",
+   "character varying",
+   "100",
+   "YES",
+   "None"
+  ],
+  [
+   "items",
+   "8",
+   "form_id",
+   "integer",
+   "None",
+   "YES",
+   "None"
+  ],
+  [
+   "items",
+   "9",
+   "fec_alta",
+   "timestamp without time zone",
+   "None",
+   "YES",
+   "CURRENT_TIMESTAMP"
+  ],
+  [
+   "items",
+   "10",
+   "eliminado",
+   "boolean",
+   "None",
+   "YES",
+   "false"
+  ],
+  [
+   "items",
+   "11",
+   "requerido",
+   "boolean",
+   "None",
+   "YES",
+   "false"
+  ],
+  [
+   "items",
+   "12",
+   "valor",
+   "character varying",
+   "500",
+   "YES",
+   "None"
+  ],
+  [
+   "items",
+   "13",
+   "columna",
+   "character varying",
+   "50",
+   "YES",
+   "None"
+  ],
+  [
+   "items",
+   "14",
+   "multiple",
+   "boolean",
+   "None",
+   "YES",
+   "false"
+  ],
+  [
+   "utl_tablas",
+   "1",
+   "tabl_id",
+   "integer",
+   "None",
+   "NO",
+   "nextval('frm.utl_tablas_tabl_id_seq'::regclass)"
+  ],
+  [
+   "utl_tablas",
+   "2",
+   "tabla",
+   "character varying",
+   "50",
+   "YES",
+   "NULL::character varying"
+  ],
+  [
+   "utl_tablas",
+   "3",
+   "valor",
+   "character varying",
+   "50",
+   "YES",
+   "NULL::character varying"
+  ],
+  [
+   "utl_tablas",
+   "4",
+   "descripcion",
+   "character varying",
+   "200",
+   "YES",
+   "NULL::character varying"
+  ],
+  [
+   "utl_tablas",
+   "5",
+   "fec_alta",
+   "timestamp without time zone",
+   "None",
+   "YES",
+   "CURRENT_TIMESTAMP"
+  ],
+  [
+   "utl_tablas",
+   "6",
+   "eliminado",
+   "boolean",
+   "None",
+   "YES",
+   "false"
+  ]
+ ],
+ "Q2": [
+  [
+   "formularios",
+   "formularios_pk",
+   "p",
+   "PRIMARY KEY (form_id)"
+  ],
+  [
+   "instancias_formularios",
+   "instancias_formularios_pk",
+   "p",
+   "PRIMARY KEY (inst_id)"
+  ],
+  [
+   "items",
+   "items_fk",
+   "f",
+   "FOREIGN KEY (form_id) REFERENCES frm.formularios(form_id)"
+  ],
+  [
+   "items",
+   "items_pk",
+   "p",
+   "PRIMARY KEY (item_id)"
+  ],
+  [
+   "utl_tablas",
+   "utl_tablas_pkey",
+   "p",
+   "PRIMARY KEY (tabl_id)"
+  ]
+ ],
+ "Q3": [
+  [
+   "formularios",
+   "formularios_pk",
+   "CREATE UNIQUE INDEX formularios_pk ON frm.formularios USING btree (form_id)"
+  ],
+  [
+   "instancias_formularios",
+   "instancias_formularios_pk",
+   "CREATE UNIQUE INDEX instancias_formularios_pk ON frm.instancias_formularios USING btree (inst_id)"
+  ],
+  [
+   "instancias_formularios",
+   "ix_bandeja_inst_form_info",
+   "CREATE INDEX ix_bandeja_inst_form_info ON frm.instancias_formularios USING btree (((info_id)::character varying))"
+  ],
+  [
+   "items",
+   "items_pk",
+   "CREATE UNIQUE INDEX items_pk ON frm.items USING btree (item_id)"
+  ],
+  [
+   "utl_tablas",
+   "utl_tablas_pkey",
+   "CREATE UNIQUE INDEX utl_tablas_pkey ON frm.utl_tablas USING btree (tabl_id)"
+  ]
+ ],
+ "Q4": [
+  [
+   "instancias_formularios",
+   "tg_increment_info_id",
+   "CREATE TRIGGER tg_increment_info_id BEFORE INSERT ON frm.instancias_formularios FOR EACH STATEMENT EXECUTE PROCEDURE frm.increment_info_id_batch()"
+  ]
+ ],
+ "Q5": [
+  [
+   "frm",
+   "increment_info_id_batch"
+  ],
+  [
+   "int",
+   "synch_yudi_neumaticos_terminados_trg"
+  ],
+  [
+   "pro",
+   "actualizarintpediid"
+  ],
+  [
+   "sta",
+   "bulkload_solicitantes_transporte"
+  ],
+  [
+   "sta",
+   "guarda_formulario_dinamico"
+  ]
+ ],
+ "Q6": [
+  [
+   "frm",
+   "instancias_formularios_info_id_batch_seq"
+  ],
+  [
+   "frm",
+   "instancias_formularios_inst_id_seq"
+  ],
+  [
+   "frm",
+   "items_item_id_seq"
+  ],
+  [
+   "frm",
+   "utl_tablas_tabl_id_seq"
+  ],
+  [
+   "frm",
+   "formularios_form_id_seq"
+  ]
+ ],
+ "B1": [],
+ "B2": [
+  [
+   "1",
+   "27",
+   "0"
+  ],
+  [
+   "777",
+   "13",
+   "1"
+  ],
+  [
+   "3",
+   "4",
+   "0"
+  ],
+  [
+   "888",
+   "1",
+   "0"
+  ],
+  [
+   "999",
+   "1",
+   "0"
+  ]
+ ],
+ "B3": [
+  [
+   "1",
+   "-",
+   "1",
+   "Registro Usuarios",
+   "0",
+   "2",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "2",
+   "Detalles Etapa",
+   "0",
+   "8",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "11",
+   "Escaneo Documentaci�n",
+   "0",
+   "5",
+   "5"
+  ],
+  [
+   "1",
+   "-",
+   "12",
+   "Ingreso en Barrera",
+   "0",
+   "14",
+   "13"
+  ],
+  [
+   "1",
+   "-",
+   "13",
+   "Acta de Infracci�n",
+   "0",
+   "1",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "40",
+   "Test Form Imagen",
+   "0",
+   "6",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "57",
+   "SEIN- Espera respuesta cliente",
+   "0",
+   "2",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "58",
+   "SEIN- Revision OC y archivo",
+   "0",
+   "2",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "59",
+   "SEIN- Requiere cobro de anticipo",
+   "0",
+   "1",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "60",
+   "SEIN- Solicitud pago anticipo",
+   "0",
+   "5",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "61",
+   "SEIN- Recibo pago anticipo",
+   "0",
+   "2",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "62",
+   "SEIN- Ejecuta trabajo",
+   "0",
+   "3",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "63",
+   "SEIN- Revision de no conformidad",
+   "0",
+   "4",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "64",
+   "SEIN- Propuesta de solucion",
+   "0",
+   "1",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "65",
+   "SEIN- Coordinar entrega cliente",
+   "0",
+   "1",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "66",
+   "SEIN- Paletizar y despachar",
+   "0",
+   "5",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "67",
+   "Control de Calidad RNS",
+   "0",
+   "6",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "68",
+   "Relevamiento de informaci�n",
+   "0",
+   "4",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "70",
+   "Formulario Generador",
+   "0",
+   "6",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "71",
+   "Formulario Registro Usuario",
+   "0",
+   "0",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "72",
+   "Formulario Registro Usuario",
+   "0",
+   "4",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "73",
+   "Formulario Transportista",
+   "0",
+   "3",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "74",
+   "Formulario Vehiculo",
+   "0",
+   "2",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "75",
+   "Formulario Contenedor",
+   "0",
+   "1",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "76",
+   "Entrega Materiales",
+   "0",
+   "5",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "77",
+   "Salida Herramientas",
+   "0",
+   "2",
+   "0"
+  ],
+  [
+   "1",
+   "-",
+   "78",
+   "CheckList Herramientas",
+   "0",
+   "12",
+   "0"
+  ],
+  [
+   "3",
+   "-",
+   "52",
+   "SEIN- Pedido Trabajo",
+   "0",
+   "6",
+   "0"
+  ],
+  [
+   "3",
+   "-",
+   "53",
+   "SEIN- Evalua Viabilidad",
+   "0",
+   "1",
+   "1"
+  ],
+  [
+   "3",
+   "-",
+   "54",
+   "SEIN- Estado cuenta ",
+   "0",
+   "2",
+   "0"
+  ],
+  [
+   "3",
+   "-",
+   "55",
+   "SEIN- Motivo rechazo cliente",
+   "0",
+   "2",
+   "0"
+  ],
+  [
+   "777",
+   "-",
+   "3",
+   "Vulcanizado en autoclave",
+   "0",
+   "6",
+   "0"
+  ],
+  [
+   "777",
+   "-",
+   "4",
+   "Recepci�n Neum�tico",
+   "0",
+   "0",
+   "0"
+  ],
+  [
+   "777",
+   "-",
+   "5",
+   "Preparaci�n y Aplicaci�n de la Reparaci�n",
+   "0",
+   "0",
+   "0"
+  ],
+  [
+   "777",
+   "-",
+   "6",
+   "Preparaci�n de la Banda",
+   "0",
+   "5",
+   "0"
+  ],
+  [
+   "777",
+   "-",
+   "7",
+   "Pintado y Acabado Final",
+   "0",
+   "6",
+   "13"
+  ],
+  [
+   "777",
+   "-",
+   "8",
+   "Yudica Pedido Trabajo",
+   "0",
+   "1",
+   "0"
+  ],
+  [
+   "777",
+   "-",
+   "9",
+   "Yudica Parches a aplicar",
+   "0",
+   "5",
+   "0"
+  ],
+  [
+   "777",
+   "-",
+   "10",
+   "Yudica Despacho observaciones",
+   "0",
+   "1",
+   "0"
+  ],
+  [
+   "777",
+   "-",
+   "14",
+   "Entrega Materiales",
+   "0",
+   "4",
+   "0"
+  ],
+  [
+   "777",
+   "-",
+   "35",
+   "Recepci�n Neum�tico",
+   "0",
+   "8",
+   "1"
+  ],
+  [
+   "777",
+   "-",
+   "38",
+   "Vulcanizado en autoclave",
+   "0",
+   "0",
+   "0"
+  ],
+  [
+   "777",
+   "-",
+   "51",
+   "Rechazo de Tarea",
+   "0",
+   "2",
+   "0"
+  ],
+  [
+   "777",
+   "-",
+   "56",
+   "Registro de Persona",
+   "1",
+   "4",
+   "0"
+  ],
+  [
+   "888",
+   "-",
+   "69",
+   "Acta Manual",
+   "0",
+   "1",
+   "0"
+  ],
+  [
+   "999",
+   "-",
+   "50",
+   "Recepci�n Neum�tico",
+   "0",
+   "0",
+   "0"
+  ]
+ ],
+ "B4": [
+  [
+   "input",
+   "65"
+  ],
+  [
+   "select",
+   "21"
+  ],
+  [
+   "textarea",
+   "15"
+  ],
+  [
+   "image",
+   "13"
+  ],
+  [
+   "radio",
+   "12"
+  ],
+  [
+   "date",
+   "9"
+  ],
+  [
+   "titulo3",
+   "5"
+  ],
+  [
+   "file",
+   "5"
+  ],
+  [
+   "comentario",
+   "3"
+  ],
+  [
+   "number",
+   "3"
+  ],
+  [
+   "btnAgregar",
+   "3"
+  ],
+  [
+   "urlEvaluador",
+   "2"
+  ],
+  [
+   "urlConsultor",
+   "2"
+  ],
+  [
+   "check",
+   "2"
+  ],
+  [
+   "service",
+   "1"
+  ]
+ ],
+ "B5": [
+  [
+   "(vacio)",
+   "27"
+  ],
+  [
+   "col-sm12 col-md-6",
+   "18"
+  ],
+  [
+   "col-sm12 col-md-12",
+   "17"
+  ],
+  [
+   "col-md-6 center-block",
+   "13"
+  ],
+  [
+   "col-sm-12 col-md-12",
+   "12"
+  ],
+  [
+   "col-sm-12 col-md-6",
+   "11"
+  ],
+  [
+   "col-md-12",
+   "8"
+  ],
+  [
+   "col-sm-12 col-md-4",
+   "8"
+  ],
+  [
+   "col-md-6 col-sm-6 edit-padding",
+   "7"
+  ],
+  [
+   "col-sm-4 col-md-4",
+   "5"
+  ],
+  [
+   "col-md-4",
+   "4"
+  ],
+  [
+   "col-sm12 col-md-3",
+   "3"
+  ],
+  [
+   "col-sm-12 col-md-12 edit-padding",
+   "2"
+  ],
+  [
+   "col-md-12 center-block",
+   "2"
+  ],
+  [
+   "col-sm-6 col-md-6",
+   "2"
+  ],
+  [
+   "",
+   "2"
+  ],
+  [
+   "col-sm-12 col-md-3",
+   "2"
+  ],
+  [
+   "col-md-6 col-sm-6 ",
+   "2"
+  ],
+  [
+   "col-sm-8 col-md-8",
+   "2"
+  ],
+  [
+   "col-md-6 col-sm-6 col-xs-12",
+   "2"
+  ],
+  [
+   "col-md-6 col-sm-6",
+   "2"
+  ],
+  [
+   "col-sm-12 col-md-5",
+   "1"
+  ],
+  [
+   "col-md-12 ocultar bloque_posee_deuda",
+   "1"
+  ],
+  [
+   "col-sm-12 col-md-6 addFotos",
+   "1"
+  ],
+  [
+   "col-xs-12 col-sm-6 col-md-3 addFotosMasiva centrar",
+   "1"
+  ],
+  [
+   "col-sm-6 col-md-4",
+   "1"
+  ],
+  [
+   "col-sm-12 col-md-8",
+   "1"
+  ],
+  [
+   "col-md-12 condicion_cliente",
+   "1"
+  ],
+  [
+   "col-xs-12 col-sm-6 col-md-3",
+   "1"
+  ],
+  [
+   "col-xs-12 col-sm-6 col-md-3 addFotos centrar",
+   "1"
+  ],
+  [
+   "col-sm-12 col-md-12 centrar",
+   "1"
+  ]
+ ],
+ "B6": [
+  [
+   "54",
+   "",
+   "2",
+   "105, 144"
+  ]
+ ],
+ "B7": [
+  [
+   "1",
+   "formulario registro usuario",
+   "2",
+   "71, 72"
+  ],
+  [
+   "777",
+   "recepci�n neum�tico",
+   "2",
+   "4, 35"
+  ],
+  [
+   "777",
+   "vulcanizado en autoclave",
+   "2",
+   "3, 38"
+  ]
+ ],
+ "B8": [
+  [
+   "1",
+   "formulario_checklist_herramientas",
+   "78",
+   "78",
+   "CheckList Herramientas",
+   "1",
+   "0"
+  ],
+  [
+   "1",
+   "formulario_entrega_materiales",
+   "76",
+   "76",
+   "Entrega Materiales",
+   "1",
+   "0"
+  ],
+  [
+   "1",
+   "formulario_salida_herramientas",
+   "77",
+   "77",
+   "Salida Herramientas",
+   "1",
+   "0"
+  ]
+ ],
+ "B9": [
+  [
+   "select",
+   "parches_yudica",
+   "5"
+  ],
+  [
+   "select",
+   "marca_yudica",
+   "3"
+  ],
+  [
+   "select",
+   "medidas_yudica",
+   "2"
+  ],
+  [
+   "select",
+   "banda_yudica",
+   "2"
+  ],
+  [
+   "select",
+   "oficina_tecnica",
+   "2"
+  ],
+  [
+   "radio",
+   "reg-como_enteraste",
+   "1"
+  ],
+  [
+   "radio",
+   "bordes",
+   "1"
+  ],
+  [
+   "radio",
+   "reg-cantidad_empleados",
+   "1"
+  ],
+  [
+   "radio",
+   "parche_pegado",
+   "1"
+  ],
+  [
+   "select",
+   "autoclaves_yudica",
+   "1"
+  ],
+  [
+   "radio",
+   "pintado",
+   "1"
+  ],
+  [
+   "select",
+   "unidades_tiempo",
+   "1"
+  ],
+  [
+   "radio",
+   "control_calidad_test",
+   "1"
+  ],
+  [
+   "radio",
+   "tajeada",
+   "1"
+  ],
+  [
+   "select",
+   "Obras",
+   "1"
+  ],
+  [
+   "select",
+   "doc_impositiva",
+   "1"
+  ],
+  [
+   "radio",
+   "extremos_pegados",
+   "1"
+  ],
+  [
+   "select",
+   "vendedor",
+   "1"
+  ],
+  [
+   "select",
+   "tipo_movilidad",
+   "1"
+  ],
+  [
+   "radio",
+   "posee_deuda",
+   "1"
+  ],
+  [
+   "select",
+   "provincias",
+   "1"
+  ],
+  [
+   "radio",
+   "globos",
+   "1"
+  ],
+  [
+   "check",
+   "reg-actividad_empresa",
+   "1"
+  ],
+  [
+   "radio",
+   "estado_cuenta_cliente",
+   "1"
+  ],
+  [
+   "check",
+   "contratos",
+   "1"
+  ],
+  [
+   "radio",
+   "sexos",
+   "1"
+  ]
+ ],
+ "B10": [
+  [
+   "1",
+   "Registro Usuarios",
+   "1",
+   "1068",
+   "1800"
+  ],
+  [
+   "35",
+   "Recepci�n Neum�tico",
+   "777",
+   "454",
+   "2798"
+  ],
+  [
+   "2",
+   "Detalles Etapa",
+   "1",
+   "449",
+   "3592"
+  ],
+  [
+   "11",
+   "Escaneo Documentaci�n",
+   "1",
+   "389",
+   "2227"
+  ],
+  [
+   "12",
+   "Ingreso en Barrera",
+   "1",
+   "309",
+   "4103"
+  ],
+  [
+   "69",
+   "Acta Manual",
+   "888",
+   "267",
+   "267"
+  ],
+  [
+   "72",
+   "Formulario Registro Usuario",
+   "1",
+   "250",
+   "1000"
+  ],
+  [
+   "52",
+   "SEIN- Pedido Trabajo",
+   "3",
+   "132",
+   "747"
+  ],
+  [
+   "53",
+   "SEIN- Evalua Viabilidad",
+   "3",
+   "61",
+   "61"
+  ],
+  [
+   "51",
+   "Rechazo de Tarea",
+   "777",
+   "52",
+   "85"
+  ],
+  [
+   "3",
+   "Vulcanizado en autoclave",
+   "777",
+   "51",
+   "264"
+  ],
+  [
+   "70",
+   "Formulario Generador",
+   "1",
+   "51",
+   "215"
+  ],
+  [
+   "67",
+   "Control de Calidad RNS",
+   "1",
+   "49",
+   "294"
+  ],
+  [
+   "54",
+   "SEIN- Estado cuenta ",
+   "3",
+   "47",
+   "65"
+  ],
+  [
+   "6",
+   "Preparaci�n de la Banda",
+   "777",
+   "45",
+   "150"
+  ],
+  [
+   "9",
+   "Yudica Parches a aplicar",
+   "777",
+   "38",
+   "190"
+  ],
+  [
+   "77",
+   "Salida Herramientas",
+   "1",
+   "37",
+   "74"
+  ],
+  [
+   "76",
+   "Entrega Materiales",
+   "1",
+   "35",
+   "175"
+  ],
+  [
+   "40",
+   "Test Form Imagen",
+   "1",
+   "32",
+   "126"
+  ],
+  [
+   "7",
+   "Pintado y Acabado Final",
+   "777",
+   "31",
+   "167"
+  ],
+  [
+   "75",
+   "Formulario Contenedor",
+   "1",
+   "30",
+   "30"
+  ],
+  [
+   "58",
+   "SEIN- Revision OC y archivo",
+   "1",
+   "27",
+   "54"
+  ],
+  [
+   "74",
+   "Formulario Vehiculo",
+   "1",
+   "19",
+   "38"
+  ],
+  [
+   "62",
+   "SEIN- Ejecuta trabajo",
+   "1",
+   "17",
+   "51"
+  ],
+  [
+   "73",
+   "Formulario Transportista",
+   "1",
+   "17",
+   "40"
+  ],
+  [
+   "55",
+   "SEIN- Motivo rechazo cliente",
+   "3",
+   "16",
+   "32"
+  ],
+  [
+   "65",
+   "SEIN- Coordinar entrega cliente",
+   "1",
+   "16",
+   "16"
+  ],
+  [
+   "66",
+   "SEIN- Paletizar y despachar",
+   "1",
+   "14",
+   "70"
+  ],
+  [
+   "57",
+   "SEIN- Espera respuesta cliente",
+   "1",
+   "13",
+   "26"
+  ],
+  [
+   "64",
+   "SEIN- Propuesta de solucion",
+   "1",
+   "12",
+   "12"
+  ],
+  [
+   "61",
+   "SEIN- Recibo pago anticipo",
+   "1",
+   "8",
+   "16"
+  ],
+  [
+   "5",
+   "Preparaci�n y Aplicaci�n de la Reparaci�n",
+   "777",
+   "7",
+   "7"
+  ],
+  [
+   "59",
+   "SEIN- Requiere cobro de anticipo",
+   "1",
+   "7",
+   "7"
+  ],
+  [
+   "10",
+   "Yudica Despacho observaciones",
+   "777",
+   "6",
+   "6"
+  ],
+  [
+   "13",
+   "Acta de Infracci�n",
+   "1",
+   "5",
+   "5"
+  ],
+  [
+   "63",
+   "SEIN- Revision de no conformidad",
+   "1",
+   "5",
+   "20"
+  ],
+  [
+   "14",
+   "Entrega Materiales",
+   "777",
+   "4",
+   "17"
+  ],
+  [
+   "56",
+   "Registro de Persona",
+   "777",
+   "4",
+   "15"
+  ],
+  [
+   "78",
+   "CheckList Herramientas",
+   "1",
+   "4",
+   "48"
+  ],
+  [
+   "68",
+   "Relevamiento de informaci�n",
+   "1",
+   "1",
+   "4"
+  ],
+  [
+   "4",
+   "Recepci�n Neum�tico",
+   "777",
+   "0",
+   "0"
+  ],
+  [
+   "8",
+   "Yudica Pedido Trabajo",
+   "777",
+   "0",
+   "0"
+  ],
+  [
+   "38",
+   "Vulcanizado en autoclave",
+   "777",
+   "0",
+   "0"
+  ],
+  [
+   "50",
+   "Recepci�n Neum�tico",
+   "999",
+   "0",
+   "0"
+  ],
+  [
+   "60",
+   "SEIN- Solicitud pago anticipo",
+   "1",
+   "0",
+   "0"
+  ],
+  [
+   "71",
+   "Formulario Registro Usuario",
+   "1",
+   "0",
+   "0"
+  ]
+ ]
+}

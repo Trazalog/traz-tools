@@ -2,9 +2,10 @@ id: ADM-UC-272
 modulo: ADM
 titulo: Verificar que el ambiente quedó listo antes del cambio
 perfil: Superusuario
-estado: borrador
+estado: validado
 version: "1.0"
 origen: baseline
+fecha_validacion: 2026-12-12
 referencias_codigo:
   - repo: traz-tools
     path: requerimientos/REQ-016-administracion-migracion-completa.md
@@ -56,10 +57,8 @@ validaciones:
   - "La verificación no cambia ningún dato"
 datos_prueba:
   ambiente: "copia de DEMO con el orden completo corrido"
-dudas:
-  - "El corte final (redirigir DNATO al módulo y apagarlo): ¿va acá como una función más o queda aparte? Propuesta: aparte, en un REQ-018 (REQ-017 ahora es Formularios globales en Tools) con su propio análisis de impacto, porque toca todas las direcciones de ingreso de Tools (constante DNATO en Dash.php, Login.php, login_helper.php y sesion_helper.php) y porque el token del agente lo sigue emitiendo DNATO (ADR-008): apagar DNATO es mover identidad, que va a workshop. Este requerimiento deja el informe 'Ambiente listo' como condición para empezarlo."
-  - "¿Qué diferencias de menú se aceptan como justificadas? CP-M1 nombra tres motivos. Propuesta: solo esos tres; cualquier otra es 'sin justificar' y frena."
-  - "¿Se exige 'Ambiente listo' también para encender menu_resuelto_en_tools (REQ-009 pedía solo la comparación de menú)? Propuesta: sí, el informe completo, porque una empresa sin plan o sin funcionalidades activas también cambiaría el menú."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-270-272.migracion-completa.spec.ts
 notas:
   - "Cubre CP-M1 (M-8) en cada ambiente con la comparación de REQ-009 (ADM-UC-135), más las verificaciones de M-3 a M-7."

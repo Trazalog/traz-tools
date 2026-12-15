@@ -49,11 +49,15 @@ test.describe('@adm @ADM-UC-151 Pedir un cambio de plan', () => {
       test.skip(true, 'No hay planes para pedir.');
     }
 
+    // No se supone que la empresa esté sin pedido: se compara antes y después, así
+    // el caso sigue valiendo aunque la empresa ya tenga un pedido pendiente.
+    const antes = await plan.pedido.count();
+
     await botones.first().click();
     await expect(plan.modal).toBeVisible();
     await paginaEmpresa1.locator('#adm-plan-modal-cerrar').click();
     await expect(plan.modal).toBeHidden();
-    await expect(plan.pedido).toHaveCount(0);
+    await expect(plan.pedido).toHaveCount(antes);
   });
 
   test('el plan actual no tiene botón de pedir', async ({ paginaEmpresa1 }) => {

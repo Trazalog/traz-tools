@@ -2,9 +2,10 @@ id: ADM-UC-292
 modulo: ADM
 titulo: Pasar a global el formulario de la empresa plantilla que usa el alta de empresa
 perfil: Superusuario
-estado: borrador
+estado: validado
 version: "1.0"
 origen: baseline
+fecha_validacion: 2026-12-12
 referencias_codigo:
   - repo: traz-tools
     path: requerimientos/REQ-017-administracion-formularios-globales.md
@@ -15,6 +16,12 @@ referencias_codigo:
   - repo: traz-tools
     path: doc/v3/dnato/03_CASOS_DE_PRUEBA.md
     detalle: "escenario CP-132 Migración (parcial)"
+  - repo: traz-tools
+    path: _backend/database/scripts/versiones/v2.8.1.8/formularios_globales_pase_minimo.sql
+    detalle: "pase mínimo repetible de 'Entrega Materiales' de la 9000 a global y Global al alta"
+  - repo: traz-tools
+    path: _backend/database/scripts/versiones/v2.8.1.8/formularios_globales_pase_minimo.rollback.sql
+    detalle: "vuelta atrás del pase mínimo"
 pantallas:
   - "Consola → 📝 Formularios globales"
 precondiciones:
@@ -59,11 +66,9 @@ validaciones:
   - "Un administrador ve el global pero no lo edita"
 datos_prueba:
   plantilla: "'Entrega Materiales' de la 9000 en la copia de DEMO"
-dudas:
-  - "Si la 9000 tiene más de un 'Entrega Materiales' no eliminado, ¿se pasa solo el que usa hoy el disparador (el de número más alto)? Propuesta: sí, solo ese; los otros quedan en la 9000 y se informan en el resultado del script."
-  - "¿Quién corre el script en cada ambiente? Propuesta: Rodolfo, con el disparador nuevo y en la misma transacción, después de probarlo en la copia de DEMO; el perfil del caso es Superusuario porque es quien revisa el resultado en la Consola."
-  - "Después del pase, 'Entrega Materiales (global)' aparece en los combos de tareas estándar y etapas de todas las empresas (ADM-UC-290), y las que ya tienen su clon ven también el suyo con el mismo nombre. Propuesta: aceptarlo; si molesta, el superusuario le puede cambiar el nombre al global en la Consola sin romper el alta, porque el disparador lo busca por número."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-290-292.formularios-globales.spec.ts
 notas:
   - "Cubre la parte mínima de CP-132 (RF-131): solo el formulario de la 9000 que usa el disparador. El resto de M-7b no se hace (decisión de Rodolfo del 2026-11-10)."
   - "Cambia una fila existente de frm.formularios (empr_id pasa a vacío): lo aprueba Rodolfo."

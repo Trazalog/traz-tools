@@ -2,7 +2,8 @@ id: ADM-UC-253
 modulo: ADM
 titulo: Copiar un formulario global o uno propio
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-12
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -55,9 +56,8 @@ validaciones:
   - "Copiar no cambia lo que muestran las pantallas de Tools"
 datos_prueba:
   global: "G-2 'Salida de pañol' con la lista global motivos_salida, en la copia de DEMO"
-dudas:
-  - "Si la empresa ya tiene una lista con el mismo nombre que la del global, ¿se pisa, se usa la de la empresa o se crea con otro nombre? Propuesta: se usa la de la empresa y no se copia, porque al dibujar Tools igual busca la de la empresa; la pantalla lo avisa."
-  - "¿Se copian también los tipos avanzados de un global (lista desde servicio o URL)? El administrador no los puede editar. Propuesta: se copian tal cual y en el constructor del Portal se ven bloqueados con 'lo configura Trazalog'."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-250-255.formularios.spec.ts
 notas:
   - "Cubre CP-125. Reemplaza, para quien lo elija, el clonado de la empresa plantilla 9000, que sigue funcionando en el alta hasta que se construya REQ-017 (cambio del disparador)."

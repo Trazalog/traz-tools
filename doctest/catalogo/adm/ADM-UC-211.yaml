@@ -2,7 +2,8 @@ id: ADM-UC-211
 modulo: ADM
 titulo: Comprobar que cada acción administrativa queda auditada
 perfil: Superusuario
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-08
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -47,9 +48,8 @@ validaciones:
 datos_prueba:
   empresa: "empresa DocTest de la base de prueba con plan_id cargado a mano (M-3 es REQ-016)"
   acciones: "lista de RF-100 con los códigos de REQ-004 a REQ-012 (por ejemplo plan.crear, empresa.cambiar_plan, empresa.suspender, pedido.crear, miembro.invitar, menu.asignar, catalogo.publicar, funcionalidad.interes, cuota.bonificar, superusuario.marcar)"
-dudas:
-  - "RF-100 dice 'empresa (… fin de prueba)'; REQ-008 lo escribe como 'empresa.vencer_plan' desde el proceso diario, sin persona. ¿Qué va en Quién? Propuesta: 'sistema' (sin correo), y en la Actividad del Portal se muestra como 'Trazalog'."
-  - "Esta prueba depende de que estén construidos REQ-004 a REQ-012. Si alguno no está, ¿se marca su acción como pendiente o falla la prueba? Propuesta: la prueba recorre solo las acciones de los requerimientos construidos y lista las que faltan, sin fallar por ellas."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-210-211-214.auditoria-actividad.spec.ts
 notas:
   - "Cubre CP-100. Es una prueba de servicio: se puede correr sin pantallas, con pedidos a los recursos."

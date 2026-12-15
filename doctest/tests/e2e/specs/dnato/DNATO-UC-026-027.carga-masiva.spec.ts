@@ -24,9 +24,9 @@ test.describe('@dnato @DNATO-UC-026 @DNATO-UC-027 Carga masiva', () => {
     const entidades = (await paginaEmpresa1.locator('select[name="entidad_negocio"] option').allInnerTexts())
       .map((e) => e.trim())
       .join(' | ');
-    expect(entidades).toContain('Articulos');
+    expect(entidades).toContain('Artículos');
     expect(entidades).toContain('Herramientas');
-    expect(entidades).toContain('Stock Articulos');
+    expect(entidades).toContain('Stock Artículos');
     // Mantenimiento Equipos se carga contra la base de Asset Planner, no contra la de Tools.
     // Estuvo ofrecida y rota hasta el 2026-08-31 (H-030); se verifica que siga ofreciéndose.
     expect(entidades).toContain('Mantenimiento Equipos');

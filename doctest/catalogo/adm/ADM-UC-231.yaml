@@ -2,7 +2,8 @@ id: ADM-UC-231
 modulo: ADM
 titulo: Cargar una planilla y ver el resultado en el historial
 perfil: Administrador
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-08
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -15,6 +16,9 @@ referencias_codigo:
   - repo: traz-tools
     path: doc/v3/dnato/DNATO_v2_RELEVAMIENTO.md
     detalle: "§4.1 'Detalle de la carga masiva (A-21)'"
+  - repo: traz-tools
+    path: _backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs
+    detalle: "Tareas 3 y 4: GET /empresa/{empr_id}/cargas, GET /empresa/{empr_id}/carga/{carga_id} y POST /carga"
 pantallas:
   - "Portal de la empresa → 🗂️ Cargas masivas"
 precondiciones:
@@ -73,11 +77,9 @@ validaciones:
   - "Una carga no se borra ni se deshace"
 datos_prueba:
   planilla: "artículos de prueba con prefijo ART-TEST-, en la base de prueba"
-dudas:
-  - "Los procedimientos leen el archivo con COPY desde el servidor de PostgreSQL, así que el archivo tiene que estar en una carpeta que la base pueda leer (hoy la de DNATO, dentro del sitio web). Con la base en otra máquina deja de andar. Propuesta: usar la misma carpeta de DNATO en cada ambiente, fuera de la parte pública del sitio si se puede, y anotarlo para la infraestructura nueva."
-  - "¿La carga deja una fila en la auditoría? RF-100 no la nombra. Propuesta: no; tiene su propio historial (como el consumo de IA). Los usuarios que crea sí dejan su miembro.invitar."
-  - "Solicitantes de transporte crea una empresa por cada solicitante (POST API_CORE/empresa) desde el PHP de DNATO. Propuesta: el módulo copia ese paso tal cual; no usa la librería de alta de empresa de REQ-008 porque eso cambiaría lo que hace."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
 notas:
   - "Equivale a DNATO-UC-027 (camino PostgreSQL) en la nueva pantalla, con historial persistente (RF-110)."
   - "Todo o nada por decisión de Rodolfo del 2026-11-10 (lo validado en DNATO-UC-027), en lugar de la carga parcial que dice la especificación (RF-110). Si la revisión de procedimientos de la primera tarea encuentra que el de artículos de la base carga fila por fila, Pablo para y lo consulta antes de construir."

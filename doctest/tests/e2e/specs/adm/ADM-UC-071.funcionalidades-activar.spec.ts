@@ -17,7 +17,15 @@ test.describe('@adm @ADM-UC-071 Activar, apagar y ordenar funcionalidades', () =
   test('@smoke encender una funcionalidad se guarda solo', async ({ paginaEmpresa1 }) => {
     await paginaEmpresa1.goto(urlPortal('/funcionalidades'));
 
-    const sw = paginaEmpresa1.locator('[data-testid^="adm-func-interruptor-"]').first();
+    // Encender (las de "sin_activar") no pide confirmación; apagar una que está en
+    // menús sí abre la ventana de confirmación, así que no sirve para este caso.
+    const sw = paginaEmpresa1
+      .locator('tbody[data-grupo="sin_activar"] [data-testid^="adm-func-interruptor-"]')
+      .first();
+    if ((await sw.count()) === 0) {
+      test.skip(true, 'La empresa no tiene funcionalidades apagadas para encender.');
+      return;
+    }
     await expect(sw).toBeVisible();
     await sw.click();
 

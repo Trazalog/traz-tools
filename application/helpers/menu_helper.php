@@ -22,6 +22,14 @@ if(!function_exists('menu')){
       $ul_apertura_menu = '<ul class="sidebar-menu" data-widget="tree" data-testid="adm-tools-menu" data-origen="respaldo">';
 			$ul_cierre_menu = '</ul>';
 
+      // padres con al menos un hijo habilitado (se calcula antes de recorrer)
+      $padres_con_hijos_hab = array();
+      foreach ($item as $value) {
+        if ($value->nivel == '2' && $value->habilitado == "true") {
+          $padres_con_hijos_hab[$value->opcion_padre] = true;
+        }
+      }
+
       foreach ($item as $value) {
 
         $habilitado = $value->habilitado;
@@ -71,6 +79,10 @@ if(!function_exists('menu')){
             if( $nivel1_Opcion == $nivel2_OPadre ){
 
                 if($nivel1_habilitado == 1){
+
+                    $band_niv2_habilitado = isset($padres_con_hijos_hab[$nivel2_OPadre]) ? 1 : 0;
+                    // si el padre tiene hijos habilitados, los no habilitados no se muestran
+                    if ($band_niv2_habilitado == 1 && $habilitado != "true") { continue; }
 
                     //entra la primera vez
                     if ($subniv_habilitado == 0) {
@@ -288,8 +300,22 @@ if(!function_exists('menu_resuelto_otro_plan')){
         $plan_icono = isset($o->plan_icono) ? (string) $o->plan_icono : '';
         $titulo = 'Incluido en el plan '.$plan_nombre;
 
+        // REQ-012: la opción sombreada abre la vista de presentación. Mismo escape
+        // que menu_resuelto() usa para las opciones normales; si el servicio no
+        // trae la dirección, se mantiene el comportamiento de REQ-009 (no navega).
+        $url_presentacion = isset($o->url_presentacion) ? (string) $o->url_presentacion : '';
+        if (trim($url_presentacion) !== '')
+        {
+            $url_js = str_replace(array('\\', "'", "\r", "\n"), array('\\\\', "\\'", '', ''), $url_presentacion);
+            $onclick = 'linkTo(\''.html_escape($url_js).'\')';
+        }
+        else
+        {
+            $onclick = 'return false;';
+        }
+
         $html = '<li class="treeview menu-otro-plan" title="'.html_escape($titulo).'">';
-        $html .= '<a href="#" onclick="return false;" class="menu-otro-plan-link">';
+        $html .= '<a href="#" onclick="'.$onclick.'" data-testid="adm-tools-menu-otro-plan" class="menu-otro-plan-link">';
         $html .= menu_resuelto_icono(isset($o->icono) ? (string) $o->icono : '');
         $html .= '<span class="menu-otro-plan-texto">'.html_escape($etiqueta).'</span>';
         $html .= '<span class="menu-otro-plan-plan">'.menu_resuelto_icono($plan_icono)

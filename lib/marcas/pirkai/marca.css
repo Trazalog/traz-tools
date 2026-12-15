@@ -1,0 +1,127 @@
+/*
+ * Marca pirkai.net (REQ-019, ADR-015)
+ *
+ * Se carga SOLO cuando el usuario entra por un dominio de Pirkai
+ * (application/config/marcas.php). Con el dominio de Trazalog no se carga.
+ *
+ * Colores: paleta oficial de https://www.pirkai.net/ (assets/css/pirkia.css,
+ * variables --pk-*). Para cambiarlos alcanza con editar las variables de abajo.
+ *
+ * Todas las reglas van bajo body[data-marca="pirkai"] para ganarle a los
+ * estilos del skin de AdminLTE y a los bloques <style> de cada pantalla.
+ *
+ * Qué NO se toca a propósito: botones y alertas de peligro, errores de
+ * validación y los asteriscos de campo obligatorio (ahí el rojo significa
+ * "atención", no "marca").
+ */
+
+body[data-marca="pirkai"] {
+    --marca-barra: #2E3337;           /* --pk-grafito: barra superior */
+    --marca-logo-fondo: #1C2023;      /* --pk-noche: fondo del logo */
+    --marca-primario: #C8622A;        /* --pk-cobre: activos, paneles, acentos */
+    --marca-primario-oscuro: #A44E1F; /* --pk-cobre-oscuro */
+    --marca-primario-claro: #E0743A;  /* --pk-cobre-claro */
+    --marca-lateral: #1F2326;         /* --pk-tinta: fondo del menú lateral */
+    --marca-lateral-sub: #171A1C;     /* submenús */
+    --marca-lateral-hover: #2E3337;   /* --pk-grafito */
+    --marca-texto-lateral: #C9CCC6;   /* --pk-piedra-clara */
+}
+
+/* ---------- Barra superior y logo ---------- */
+body[data-marca="pirkai"] .main-header .navbar,
+body[data-marca="pirkai"] .main-header li.user-header {
+    background-color: var(--marca-barra) !important;
+}
+body[data-marca="pirkai"] .main-header .navbar .sidebar-toggle:hover,
+body[data-marca="pirkai"] .main-header .navbar .dropdown-menu li a:hover {
+    background-color: var(--marca-logo-fondo) !important;
+}
+body[data-marca="pirkai"] .main-header .logo,
+body[data-marca="pirkai"] .main-header .logo:hover {
+    background-color: var(--marca-logo-fondo) !important;
+}
+body[data-marca="pirkai"] .main-header {
+    border-bottom: 3px solid var(--marca-primario);
+}
+
+/* ---------- Menú lateral ---------- */
+body[data-marca="pirkai"] .wrapper,
+body[data-marca="pirkai"] .main-sidebar,
+body[data-marca="pirkai"] .left-side {
+    background-color: var(--marca-lateral) !important;
+}
+body[data-marca="pirkai"] .sidebar a {
+    color: var(--marca-texto-lateral);
+}
+body[data-marca="pirkai"] .sidebar-menu > li.header {
+    background: var(--marca-logo-fondo) !important;
+}
+body[data-marca="pirkai"] .sidebar-menu > li:hover > a,
+body[data-marca="pirkai"] .sidebar-menu > li.menu-open > a {
+    background: var(--marca-lateral-hover) !important;
+    color: #FFFFFF;
+}
+body[data-marca="pirkai"] .sidebar-menu > li.active > a {
+    background: var(--marca-lateral-hover) !important;
+    border-left-color: var(--marca-primario) !important;
+    color: #FFFFFF;
+}
+body[data-marca="pirkai"] .sidebar-menu > li > .treeview-menu {
+    background: var(--marca-lateral-sub) !important;
+}
+body[data-marca="pirkai"] .sidebar-menu .treeview-menu > li.active > a,
+body[data-marca="pirkai"] .sidebar-menu .treeview-menu > li > a:hover {
+    background-color: var(--marca-lateral-hover) !important;
+    color: var(--marca-primario-claro) !important;
+}
+
+/* ---------- Paneles y cajas que hoy fuerzan el rojo de Trazalog ---------- */
+body[data-marca="pirkai"] .panel-primary > .panel-heading {
+    background-color: var(--marca-primario) !important;
+    border-color: var(--marca-primario) !important;
+}
+body[data-marca="pirkai"] .panel-primary {
+    border-color: var(--marca-primario) !important;
+}
+body[data-marca="pirkai"] .box.box-primary {
+    border-top-color: var(--marca-primario) !important;
+}
+/* lib/dist/css/AdminLTE.min.css de Trazalog está retocado: pinta de rojo el
+ * título de las cajas (.box-header.with-border, p. ej. "Stock") y la clase
+ * .bg-blue (encabezados de ventanas emergentes). Visto en la prueba local
+ * del 2026-12-04. */
+body[data-marca="pirkai"] .box-header.with-border {
+    background-color: var(--marca-primario) !important;
+}
+body[data-marca="pirkai"] .bg-blue {
+    background-color: var(--marca-primario) !important;
+}
+body[data-marca="pirkai"] .todo-list > li .tools {
+    color: var(--marca-primario);
+}
+
+/* ---------- Acentos de marca escritos a mano en pantallas (#dd4b39) ----------
+ * Censo de develop (2026-11-26): líneas divisorias de títulos (border-bottom /
+ * border-top "solid #dd4b39") y separadores <hr> con fondo #dd4b39.
+ * El color de texto #dd4b39 NO se cambia: son los asteriscos de obligatorio. */
+body[data-marca="pirkai"] [style*="solid #dd4b39" i],
+body[data-marca="pirkai"] [style*="solid#dd4b39" i] {
+    border-color: var(--marca-primario) !important;
+}
+body[data-marca="pirkai"] [style*="background-color: #dd4b39" i],
+body[data-marca="pirkai"] [style*="background-color:#dd4b39" i],
+body[data-marca="pirkai"] [style*="background: #dd4b39" i],
+body[data-marca="pirkai"] [style*="background:#dd4b39" i] {
+    background-color: var(--marca-primario) !important;
+}
+
+/* ---------- Tablero del administrador (views/dashboard/admin_dashboard.php) ----------
+ * Tiene su propio azul (--tz-brand) y un cartel de bienvenida con degradé azul. */
+body[data-marca="pirkai"] .tzdash {
+    --tz-brand: #C8622A;
+    --tz-brand-soft: #F6E7DD;
+}
+body[data-marca="pirkai"] .tzdash .tz-welcome {
+    background: linear-gradient(135deg, #2E3337 0%, #1C2023 100%) !important;
+    border-left: 4px solid var(--marca-primario) !important;
+}
