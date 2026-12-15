@@ -13,7 +13,7 @@ Lista completa en [`README.md`](README.md).
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador**: Rodolfo tiene que contestar las dudas de los casos y aprobar el análisis de impacto. Nace el 2026-11-10 con lo que salió de REQ-015 por decisión de Rodolfo |
+| Estado | **En construcción — plan y análisis de impacto aprobados por Rodolfo (2026-12-15)**: casos `ADM-UC-290` a `ADM-UC-292` validados, dudas resueltas y tareas 0 a 5 ejecutadas; PR abierto a `develop` (en revisión). La Tarea 0 en DEMO/producción y la prueba funcional en copia de DEMO se hacen en el pasaje y el despliegue queda para después (decisión de Pablo, 2026-12-15). Nace el 2026-11-10 con lo que salió de REQ-015 por decisión de Rodolfo |
 | Se apoya en | [REQ-015](REQ-015-administracion-formularios.md) (columna `estado` de `frm.formularios`, tabla `seg.formularios_puntos_uso` con su "Global al alta", estructura de `frm.*` versionada), [REQ-002](REQ-002-administracion-esqueleto.md); relevamiento [`doc/v3/dnato/FORMULARIOS_DINAMICOS_RELEVAMIENTO.md`](../doc/v3/dnato/FORMULARIOS_DINAMICOS_RELEVAMIENTO.md) (§4.2, §8 y decisiones D1 a D3); análisis previo del clonado [`doc/analisis/impacto-config-formulario-entrega-alta.md`](../doc/analisis/impacto-config-formulario-entrega-alta.md) |
 | Entrega de la especificación | Parte de **E11b** de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md`: configuración al alta (RF-127, reemplaza el clonado del disparador), punto T-8 de `02_MODELO_Y_REGLAS.md` (combos), y de M-7b / RF-131 **solo** el pase de los formularios de la 9000 que usa el disparador. CP-127, la parte de combos de CP-130 y la parte mínima de CP-132 |
 | Casos de uso | `ADM-UC-290` a `ADM-UC-292` en `doctest/catalogo/adm/` (rango reservado 290 a 309) |
