@@ -13,7 +13,7 @@ los procedimientos `sta.*` en la base ni la carga de DNATO, que sigue andando en
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador**: Rodolfo tiene que contestar las dudas de los casos. Antes de construir, Pablo le avisa las diferencias entre los procedimientos del repositorio y los de la base de DEMO (primera tarea) |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Se apoya en | [REQ-002](REQ-002-administracion-esqueleto.md) (controlador base, Portal), [REQ-004](REQ-004-administracion-base-y-atributos.md) (`seg.cargas_resultados`, auditoría), [REQ-007](REQ-007-administracion-usuarios-roles-perfil.md) (modelo `Membresias`, invitar, lugares y tope) y [REQ-013](REQ-013-administracion-actividad-y-auditoria.md) (acceso "Cargas masivas" del Inicio) |
 | Entrega de la especificación | **E11** de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md`: cargas masivas en la nueva UI; procedimiento validado contra el catálogo; tope; historial. CU-43; CP-77; RF-110, RNF-03 |
 | Casos de uso | `ADM-UC-230` a `ADM-UC-234` en `doctest/catalogo/adm/` |

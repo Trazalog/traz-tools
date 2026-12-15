@@ -13,7 +13,7 @@ no se toca. Lista completa en [`README.md`](README.md).
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador**: Rodolfo tiene que contestar las dudas de los casos, y aprobar el análisis de impacto en la registración |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Se apoya en | [REQ-002](REQ-002-administracion-esqueleto.md) (controlador base, Portal, Consola), [REQ-003](REQ-003-administracion-identidad.md) (registración copiada), [REQ-004](REQ-004-administracion-base-y-atributos.md) (`seg.pedidos_plan`, columnas de plan en `core.empresas`, auditoría, variables), [REQ-005](REQ-005-administracion-catalogo-y-planes.md) (planes, matriz, precio en variable), [REQ-006](REQ-006-administracion-funcionalidades.md) (R1, "sin activar"), [REQ-007](REQ-007-administracion-usuarios-roles-perfil.md) (lugares usados, botón "Pedir cambio de plan" en Usuarios) y [REQ-008](REQ-008-administracion-consola-empresas.md) (cambio directo de plan, librería `AltaEmpresa`, Registros, "Notificar a infra") |
 | Entrega de la especificación | **E7** de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md`: comparativa, pedir, cancelar, resolver, correos; cancelación automática por cambio directo; paso "Elegí tu plan" en el registro (Freemium por defecto, plan pago = pedido con origen registro). CU-42, CU-20, CU-53; CP-27, CP-30 a 33, CP-54 |
 | Casos de uso | `ADM-UC-150` a `ADM-UC-154` en `doctest/catalogo/adm/` |

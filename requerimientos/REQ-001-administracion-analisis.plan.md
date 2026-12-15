@@ -4,7 +4,7 @@
 |---|---|
 | Requerimiento | [REQ-001](REQ-001-administracion-analisis.md) |
 | Entregable | `doc/v3/administracion/ANALISIS_INICIAL.md` (secciones A a F) |
-| Estado | En revisión (PR en borrador, esperando `✅ Plan aprobado`) |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Fuentes | `doc/v3/dnato/` (especificación 0.5.2 + relevamiento), `traz-comp-dnato` (rama `feat/oauth-login-empresas-igual-que-el-web`, solo lectura), `traz-tools` |
 
 ## Reglas del plan

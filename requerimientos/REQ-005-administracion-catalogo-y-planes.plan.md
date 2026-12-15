@@ -6,9 +6,8 @@ textos y publicación) y **Planes** (qué trae cada plan, cuántos usuarios y cu
 Rodolfo. Forma de trabajo: `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md` §2.4–§2.12 y
 `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
-> Los casos ADM-UC-050 a 053 están en **borrador**; sus dudas ya quedaron resueltas (validado por Pablo).
-> Queda que Rodolfo los valide. Este plan respeta esas resoluciones y el análisis de impacto
-> `doc/v3/administracion/IMPACTO_MENU_TOOLS.md`.
+> ✅ **Estado: Hecho — aprobado y terminado.** Plan aprobado, casos validados y mergeado en `develop`.
+> Este plan respeta las resoluciones y el análisis de impacto `doc/v3/administracion/IMPACTO_MENU_TOOLS.md`.
 
 ## Los repositorios (y dónde va cada cosa)
 

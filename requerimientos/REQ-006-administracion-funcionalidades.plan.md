@@ -6,8 +6,7 @@ con el servicio **"Funcionalidad visible"**. Revisa Rodolfo. Forma de trabajo:
 `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md` §2.4–§2.12 y
 `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
-> Los casos **ADM-UC-070 a 072** están en **borrador**; sus dudas ya quedaron resueltas (validado por
-> Pablo). Queda que Rodolfo los valide. Este plan respeta esas resoluciones.
+> ✅ **Estado: Hecho — aprobado y terminado.** Plan aprobado, casos validados y mergeado en `develop`.
 
 ## Los repositorios (y dónde va cada cosa)
 

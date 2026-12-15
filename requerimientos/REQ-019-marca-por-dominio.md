@@ -11,7 +11,7 @@ de agentes (MCP), que siguen con Trazalog. Las tareas de servidor y dominio est�
 
 | Campo | Valor |
 |---|---|
-| Estado | **Etapa A construida**, en pedido de cambio (PR) en `traz-tools` (#690) y `traz-comp-dnato` (#53), rama `feat/marca-por-dominio-pirkai` desde `develop`. Análisis de impacto aprobado (2026-12-04). Logo y colores tomados de `https://www.pirkai.net/`. Falta: unir, desplegar y probar en DEMO con `demo.pirkai.net` (guías 00 a 05) |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Origen | Backlog v3: "Acceso al sistema via Pirkai y logo" (CORE, v3.2). Pedido de Rodolfo del 2026-11-26 |
 | Decisión de arquitectura | [ADR-015](../doc/adr/ADR-015-marca-por-dominio.md) |
 | Análisis de impacto | [`doc/analisis/impacto-marca-por-dominio.md`](../doc/analisis/impacto-marca-por-dominio.md) |

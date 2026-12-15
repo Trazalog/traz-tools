@@ -12,7 +12,7 @@ que es de otro plan (REQ-012), ni que las pantallas de Tools rechacen lo que no 
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador**: Rodolfo tiene que contestar las dudas de los casos |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Se apoya en | [REQ-002](REQ-002-administracion-esqueleto.md) (controlador base, Portal), [REQ-004](REQ-004-administracion-base-y-atributos.md) (`seg.empresas_funcionalidades`, estado de empresa y de membresía, auditoría, Contexto) y [REQ-005](REQ-005-administracion-catalogo-y-planes.md) (catálogo publicado, planes y matriz) |
 | Entrega de la especificación | **E3** de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md`: Mi empresa → Funcionalidades + reglas R1/R2 + servicio "Funcionalidad visible" + respuestas 403/404. CU-31; CP-14, 15, 41, 50, 52, 53, 91, 92. La validación 403/404 en las pantallas de Tools (RF-94 para toda la suite) **no** va acá: ver "Qué NO hace" |
 | Casos de uso | `ADM-UC-070` a `ADM-UC-072` en `doctest/catalogo/adm/` |

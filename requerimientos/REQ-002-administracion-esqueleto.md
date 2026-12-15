@@ -11,7 +11,7 @@ con datos (REQ-004 en adelante, ver [`README.md`](README.md)). La forma de traba
 
 | Campo | Valor |
 |---|---|
-| Estado | Casos validados por Rodolfo el 2026-11-10. Pasa a "Listo para Pablo" cuando se una a `develop` y exista el repositorio `traz-comp-adm` |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Se apoya en | [REQ-001](REQ-001-administracion-analisis.md) y su resultado, [`doc/v3/administracion/ANALISIS_INICIAL.md`](../doc/v3/administracion/ANALISIS_INICIAL.md) (secciones C.2, F.2 y F.3) |
 | Casos de uso | `ADM-UC-001`, `ADM-UC-002` y `ADM-UC-003` en `doctest/catalogo/adm/` |
 | Repos que se tocan | `traz-comp-adm` (nuevo, ya creado: `https://github.com/Trazalog/traz-comp-adm.git`), `traz-tools` (para montarlo: `.gitmodules` y una constante; y las comparaciones de `TOOLS_ADMIN_USER`) y `traz-comp-dnato` (solo las comparaciones de `TOOLS_ADMIN_USER`) |

@@ -13,7 +13,7 @@ de planes del administrador (REQ-010). Lista completa en [`README.md`](README.md
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador**: Rodolfo tiene que contestar las dudas de los casos, aprobar la ampliación del control de módulos de `seg.menues` y el análisis de impacto sobre el menú de Tools |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Se apoya en | [REQ-002](REQ-002-administracion-esqueleto.md) (controlador base, Consola) y [REQ-004](REQ-004-administracion-base-y-atributos.md) (tablas `seg.planes` y `seg.planes_funcionalidades`, columnas nuevas de `seg.menues`, auditoría, marca de superusuario, `ADMDataService.dbs`) |
 | Entrega de la especificación | **E2** de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md`: Consola → Catálogo (textos, publicación y estructura del menú global) y Planes (matriz con cuota; gratuito / de prueba y vencimiento; aviso y correo al restringir un plan con suscriptores). CU-10, CU-11, CU-17, CU-24; CP-10 a 13, 16, 18, 40, 42, 43 |
 | Casos de uso | `ADM-UC-050` a `ADM-UC-053` en `doctest/catalogo/adm/` |

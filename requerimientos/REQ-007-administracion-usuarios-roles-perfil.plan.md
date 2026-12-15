@@ -5,8 +5,7 @@ invitar, alta directa, banear, dar de baja, cambiar rol; **Roles y accesos**) y 
 persona, más el servicio **"Estado de membresía"**. Revisa Rodolfo. Forma de trabajo:
 `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md` §2.4–§2.12 y `doc/metodologia/REGLAS-PARA-AGENTES.md`.
 
-> Los casos **ADM-UC-090 a 098** están en **borrador**; sus dudas ya quedaron resueltas (validado por Pablo).
-> Queda que Rodolfo los valide y que apruebe el **análisis de impacto** (núcleo, Tarea 1).
+> ✅ **Estado: Hecho — aprobado y terminado.** Plan aprobado, casos validados, análisis de impacto aprobado y mergeado en `develop`.
 
 ## Los repositorios (y dónde va cada cosa)
 

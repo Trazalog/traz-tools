@@ -12,7 +12,7 @@ Tools (T-5, deuda H-123). Lista completa en [`README.md`](README.md).
 
 | Campo | Valor |
 |---|---|
-| Estado | **En construcción**: plan aprobado el 2026-12-04 (casos ADM-UC-190 a 192 validados, `dudas: []`); en ejecución en la rama `feature/req-012-visibilidad` |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Se apoya en | [REQ-002](REQ-002-administracion-esqueleto.md) (controlador base), [REQ-004](REQ-004-administracion-base-y-atributos.md) (`seg.intereses`, `seg.menues.texto_presentacion`, auditoría), [REQ-005](REQ-005-administracion-catalogo-y-planes.md) (catálogo con su contador, plan de menor orden), [REQ-006](REQ-006-administracion-funcionalidades.md) (R1, R2, `otro_plan`, servicio "Funcionalidad visible"), [REQ-009](REQ-009-administracion-menus.md) (menú resuelto con `url_presentacion` y menú lateral de Tools) y [REQ-010](REQ-010-administracion-plan-y-pedidos.md) (Plan) |
 | Entrega de la especificación | **E9** de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md`: vista de presentación, "Me interesa", contador en el catálogo. CU-50; CP-90, CP-93, CP-42. Más el punto **T-6** de `02_MODELO_Y_REGLAS.md` §9b (enlace desde la opción sombreada) |
 | Casos de uso | `ADM-UC-190` a `ADM-UC-192` en `doctest/catalogo/adm/` |

@@ -13,7 +13,7 @@ copiada ([REQ-003](REQ-003-administracion-identidad.md)).
 
 | Campo | Valor |
 |---|---|
-| Estado | Borrador: Rodolfo tiene que contestar las dudas de los casos, aprobar la carga de datos sobre tablas existentes (M-2 de las herramientas del agente y M-6; M-7 lo decide el equipo (regla de Rodolfo del 2026-11-10)) y el análisis de impacto de la barra de Tools |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Se apoya en | [REQ-002](REQ-002-administracion-esqueleto.md) (controlador base, Portal y Consola) y [REQ-003](REQ-003-administracion-identidad.md) (ingreso copiado); análisis [`ANALISIS_INICIAL.md`](../doc/v3/administracion/ANALISIS_INICIAL.md) B.3 (extensiones) y B.4 (criterio membresía → empresa) |
 | Entrega de la especificación | **E1** completa de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md` (atributos y entidades, auditoría, variables con historial, migraciones M-1, M-2, M-5, M-6, M-7; CU-22; CP-101, CP-102) **más lo de E0 que REQ-002 no cubrió**: marca de superusuario (R7, C-5), definición única de administrador (R7, D-07), servicio "Contexto del usuario" (`02_MODELO_Y_REGLAS.md` §4) y el botón en la barra de Tools (`mockups/tools-barra-superior.html`, T-3 de §9b) |
 | Casos de uso | `ADM-UC-030` a `ADM-UC-035` en `doctest/catalogo/adm/` |

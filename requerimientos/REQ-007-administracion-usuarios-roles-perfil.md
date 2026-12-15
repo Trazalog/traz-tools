@@ -15,7 +15,7 @@ Tools corte las sesiones abiertas de un baneado (derivación H-123). Lista compl
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador**: Rodolfo tiene que contestar las dudas de los casos, y aprobar el análisis de impacto sobre el menú y la barra de Tools |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Se apoya en | [REQ-002](REQ-002-administracion-esqueleto.md) (controlador base, Portal), [REQ-003](REQ-003-administracion-identidad.md) (ingreso copiado, `Password`, correo), [REQ-004](REQ-004-administracion-base-y-atributos.md) (`seg.membresias_estado`, `seg.users.cambiar_password`, auditoría, variables, definición única de administrador, `ADMDataService.dbs`), [REQ-005](REQ-005-administracion-catalogo-y-planes.md) (`seg.planes.tope_usuarios`) y [REQ-006](REQ-006-administracion-funcionalidades.md) (funcionalidades activas, R2) |
 | Entrega de la especificación | **E4** de `doc/v3/dnato/PROMPT_CLI_DNATO_V3_BUILD.md`: Portal → Usuarios, Roles y accesos, Perfil; estados de membresía; invitar; alta directa; banear; baja; cambio de rol en línea; tope; servicio "Estado de membresía"; mensajes RF-03. CU-35 a 40, 52; CP-03, 70 a 76, 78, 79, 105, 113 |
 | Casos de uso | `ADM-UC-090` a `ADM-UC-098` en `doctest/catalogo/adm/` |
