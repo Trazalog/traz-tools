@@ -76,6 +76,9 @@ aprobados por Rodolfo (2026-12-15).
    puede hacer contra TEST/DEV por el hallazgo de arriba.
 4. **Despliegue** en el orden de la sección "Dependencias" del plan: script de base de REQ-015 → (vii)+(viii)
    juntos en una transacción → (vi) — **después del pasaje**.
+5. **Regresión pendiente en la copia de DEMO**: la regresión que pedía el plan (ALM-UC-010 entregar contra
+   pedido, ALM-UC-011 entrega directa y PAN de `regresion`) **no se corrió en la pasada final**; hay que
+   incluirla en la copia de DEMO junto con las funcionales de ADM-UC-291/292 y DNATO de alta.
 
 ---
 
@@ -167,10 +170,12 @@ Se levantó la pila local para correr lo que no depende de los cambios de base p
 - `./mvnw clean install`: **BUILD SUCCESS**; `typecheck` y `validate:catalog`: verdes.
 - **Commit y PR (2026-12-15, pedido de Pablo):** se commiteó por tarea en la rama
   `feature/req-017-administracion-formularios-globales` y se abrió el [PR #724](https://github.com/Trazalog/traz-tools/pull/724) a `develop` listo para revisión.
+  Rodolfo aprobó el PR y se mergeó en `develop` el 2026-12-15 (merge `deed0599`).
   Los scripts `scripts/dev/ejecutar-req.ps1` y `scripts/dev/pr.ps1` que ya estaban sin trackear en el
   checkout no se tocaron.
 - Pendientes para el pasaje/después: la Tarea 0 en DEMO/producción, la suite funcional en la copia de
-  DEMO (ADM-UC-291/292 y DNATO de alta) y el despliegue en el orden REQ-015 → (vii)+(viii) en
-  transacción → (vi). Rodolfo aprobó el plan y el análisis de impacto (2026-12-15).
+  DEMO (ADM-UC-291/292 y DNATO de alta), la **regresión ALM-UC-010/011 y PAN** (no se corrió en la pasada
+  final) y el despliegue en el orden REQ-015 → (vii)+(viii) en transacción → (vi). Rodolfo aprobó el plan
+  y el análisis de impacto (2026-12-15).
 - **Freno de la Tarea 0 vigente**: antes de desplegar hay que confirmar en DEMO y producción que el
   disparador desplegado es v2.8.1.7 con el bloque de clonado (TEST/DEV difiere; ver arriba).
