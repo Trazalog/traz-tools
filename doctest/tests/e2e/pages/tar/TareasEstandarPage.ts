@@ -20,6 +20,8 @@ export interface DatosTareaEstandar {
   descripcion?: string;
   /** `HH:MM`. La máscara del campo es `99:99`. */
   duracion: string;
+  /** Opcional: `form_id` a elegir en el combo "Formulario Asociado". */
+  formId?: string;
 }
 
 export class TareasEstandarPage extends ShellTar {
@@ -80,7 +82,33 @@ export class TareasEstandarPage extends ShellTar {
     await dur.click();
     await dur.press('Control+A');
     await dur.pressSequentially(datos.duracion.replace(':', ''));
+    if (datos.formId !== undefined) {
+      await form.locator('[name="form_id"]').selectOption(datos.formId);
+    }
     await this.page.locator('#nuevo .btn-accion').click();
+  }
+
+  /** Opciones del combo "Formulario Asociado" del alta de tarea (sin la vacía). */
+  async opcionesFormularioAlta(): Promise<Array<{ valor: string; texto: string }>> {
+    await this.irATareas();
+    await this.page.locator('#tab_1 button[onclick*="#nuevo"]').click();
+    const form = this.page.locator('#nuevo #frm-tarea');
+    await form.waitFor({ state: 'visible' });
+    return form.locator('[name="form_id"] option').evaluateAll((nodos) =>
+      nodos
+        .map((n) => ({ valor: (n as HTMLOptionElement).value, texto: (n.textContent ?? '').trim() }))
+        .filter((o) => o.texto && !/seleccionar formulario/i.test(o.texto)),
+    );
+  }
+
+  /** Opciones del combo "Formulario Asociado" de las subtareas abiertas. */
+  async opcionesFormularioSubtareas(): Promise<Array<{ valor: string; texto: string }>> {
+    await expect(this.page.locator('#frm-subtarea')).toBeVisible();
+    return this.page.locator('#frm-subtarea [name="form_id"] option').evaluateAll((nodos) =>
+      nodos
+        .map((n) => ({ valor: (n as HTMLOptionElement).value, texto: (n.textContent ?? '').trim() }))
+        .filter((o) => o.texto && !/seleccionar formulario/i.test(o.texto)),
+    );
   }
 
   /** Crea la tarea y espera a verla en la lista. */
