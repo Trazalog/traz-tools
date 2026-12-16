@@ -146,6 +146,10 @@ RUTAS_CURADOR = [
     ("get", "/trazalog/curaduria", None),
     ("post", "/trazalog/curaduria/aprobar", {"tipo": "hecho", "id": 1}),
     ("post", "/trazalog/curaduria/descartar", {"tipo": "hecho", "id": 1}),
+    ("get", "/trazalog/conocimiento", None),
+    ("post", "/trazalog/conocimiento/retirar", {"id": 1, "motivo": "TEST"}),
+    ("post", "/trazalog/conocimiento/reemplazar", {"id": 1, "texto": "TEST"}),
+    ("post", "/trazalog/conocimiento/restaurar", {"id": 1}),
     ("get", "/trazalog/feedback", None),
     ("get", "/trazalog/entrevista-inicial", None),
     ("post", "/trazalog/entrevista-inicial", {"texto": "¿TEST?", "tipo": "texto"}),
@@ -674,3 +678,91 @@ async def test_el_pulgar_abajo_y_su_motivo_son_una_sola_calificacion(con):  # no
     if dsn:
         async with await psycopg.AsyncConnection.connect(dsn) as adm:
             await adm.execute("DELETE FROM agente.interaccion WHERE interaccion_id = %s", (iid,))
+
+
+# ------------------------------------------------- conocimiento (H-87)
+async def _chunk(cur, tipo, nombre, texto, meta=None):
+    await cur.execute("INSERT INTO agente.fuente (tipo, nombre) VALUES (%s, %s) ON CONFLICT (tipo, nombre) "
+                      "DO UPDATE SET nombre = EXCLUDED.nombre RETURNING fuente_id", (tipo, nombre))
+    f = (await cur.fetchone())["fuente_id"]
+    await cur.execute("INSERT INTO agente.chunk (fuente_id, contenido, vertical, metadata) "
+                      "VALUES (%s, %s, 'mineria', %s) RETURNING chunk_id", (f, texto, json.dumps(meta or {})))
+    return (await cur.fetchone())["chunk_id"]
+
+
+@pytest.fixture
+async def saber(cur_con):
+    async with cur_con.cursor() as cur:
+        ids = {"frase": await _chunk(cur, "experto", "TEST saber experto", "TEST zzmanto se inspecciona cada 200 horas."),
+               "doc1": await _chunk(cur, "documento", "TEST saber.docx", "TEST zzdocumento parte uno", {"documento_id": 991}),
+               "doc2": await _chunk(cur, "documento", "TEST saber.docx", "TEST zzdocumento parte dos", {"documento_id": 991}),
+               "otra": await _chunk(cur, "documento", "TEST saber.docx", "TEST zzdocumento version nueva", {"documento_id": 992}),
+               "ayuda": await _chunk(cur, "ayuda", "TEST saber.html", "TEST zzayuda del sistema")}
+    await cur_con.commit()
+    yield ids
+    await cur_con.rollback()
+    async with cur_con.cursor() as cur:
+        await cur.execute("DELETE FROM agente.fuente WHERE nombre LIKE 'TEST saber%%'")
+    await cur_con.commit()
+
+
+async def _buscar(cur_con, q, **k):
+    return (await trazalog.conocimiento(cur_con, Config(), LLMVectores(), q=q, **k))["conocimiento"]
+
+
+async def _vigente(cur_con, *ids):
+    async with cur_con.cursor() as cur:
+        await cur.execute("SELECT chunk_id, vigente FROM agente.chunk WHERE chunk_id = ANY(%s)", (list(ids),))
+        v = {f["chunk_id"]: f["vigente"] for f in await cur.fetchall()}
+    return [v[i] for i in ids]
+
+
+async def test_retirar_y_restaurar_una_frase(cur_con, saber):
+    f = saber["frase"]
+    assert f in [x["id"] for x in await _buscar(cur_con, "zzmanto")]
+    with pytest.raises(trazalog.Invalido, match="por qué"):
+        await trazalog.retirar(cur_con, id=f, motivo=" ", curador="TEST Carla")
+    await cur_con.rollback()
+    await trazalog.retirar(cur_con, id=f, motivo="Cambió el fabricante", curador="TEST Carla")
+    assert f not in [x["id"] for x in await _buscar(cur_con, "zzmanto")]
+    x = next(x for x in await _buscar(cur_con, "zzmanto", estado="retirado") if x["id"] == f)
+    assert (x["historial"][0]["por"], x["historial"][0]["motivo"]) == ("TEST Carla", "Cambió el fabricante")
+    await trazalog.restaurar(cur_con, id=f, curador="TEST Carla")
+    assert await _vigente(cur_con, f) == [True]
+    with pytest.raises(trazalog.Invalido, match="en uso"):
+        await trazalog.restaurar(cur_con, id=f, curador="TEST Carla")
+
+
+async def test_reemplazar_nunca_deja_las_dos(cur_con, saber):
+    f = saber["frase"]
+    r1 = await trazalog.reemplazar(cur_con, LLMVectores(), id=f, curador="TEST Carla",
+                                   texto="TEST zzmanto se inspecciona cada 250 horas.")
+    r2 = await trazalog.reemplazar(cur_con, LLMVectores(), id=r1["id"], curador="TEST Carla",
+                                   texto="TEST zzmanto se inspecciona cada 300 horas.")
+    assert await _vigente(cur_con, f, r1["id"], r2["id"]) == [False, False, True]
+    # Restaurar la primera saca la última, aunque haya otra en el medio.
+    assert (await trazalog.restaurar(cur_con, id=f, curador="TEST Carla"))["retirado"] == r2["id"]
+    assert await _vigente(cur_con, f, r1["id"], r2["id"]) == [True, False, False]
+
+
+async def test_un_documento_se_retira_entero_y_no_toca_la_otra_version(cur_con, saber):
+    docs = [x for x in await _buscar(cur_con, "zzdocumento") if x["fuente"] == "TEST saber.docx"]
+    assert sorted(x["partes"] for x in docs) == [1, 2]
+    assert (await trazalog.retirar(cur_con, id=saber["doc2"], motivo="Versión vieja", curador="T"))["partes"] == 2
+    assert await _vigente(cur_con, saber["doc1"], saber["doc2"], saber["otra"]) == [False, False, True]
+    with pytest.raises(trazalog.Invalido, match="se reemplaza entero"):
+        await trazalog.reemplazar(cur_con, LLMVectores(), id=saber["otra"], curador="T", texto="TEST texto nuevo bien largo")
+
+
+async def test_las_ayudas_del_sistema_se_ven_pero_no_se_tocan(cur_con, saber):
+    assert saber["ayuda"] not in [x["id"] for x in await _buscar(cur_con, "zzayuda")]
+    x = next(x for x in await _buscar(cur_con, "zzayuda", tipo="ayudas") if x["id"] == saber["ayuda"])
+    assert not x["editable"]
+    with pytest.raises(trazalog.Invalido, match="manual"):
+        await trazalog.retirar(cur_con, id=saber["ayuda"], motivo="vieja", curador="T")
+
+
+async def test_la_conexion_del_motor_no_puede_retirar(con, saber):  # noqa: F811
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        await trazalog.retirar(con, id=saber["frase"], motivo="no puede", curador="T")
+    await con.rollback()

@@ -1171,6 +1171,53 @@ async def trazalog_descartar(
         raise _invalido(e) from e
 
 
+# --- conocimiento: ver, retirar, reemplazar y restaurar (solo curador, H-87) ---
+class ConocimientoIn(BaseModel):
+    id: int
+    texto: str | None = Field(default=None, max_length=4000)
+    motivo: str | None = Field(default=None, max_length=500)
+
+
+@app.get("/trazalog/conocimiento")
+async def trazalog_conocimiento(
+    q: str | None = Query(default=None, max_length=300),
+    estado: str = Query(default="vigente"),
+    vertical: str | None = Query(default=None),
+    tipo: str | None = Query(default=None),
+    desde: int = Query(default=0, ge=0),
+    _: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    try:
+        async with OpenRouter(cfg) as llm:
+            return await trazalog.conocimiento(con, cfg, llm, q=q, estado=estado, vertical=vertical,
+                                               tipo=tipo, desde=desde)
+    except ValueError as e:
+        raise _invalido(e) from e
+
+
+@app.post("/trazalog/conocimiento/{accion}")
+async def trazalog_conocimiento_cambiar(
+    accion: Literal["retirar", "reemplazar", "restaurar"],
+    entrada: ConocimientoIn,
+    ident: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    """Nada se borra: queda quién lo cambió, cuándo y por qué."""
+    curador = await _quien(con, ident)
+    try:
+        if accion == "retirar":
+            return await trazalog.retirar(con, id=entrada.id, motivo=entrada.motivo, curador=curador)
+        if accion == "restaurar":
+            return await trazalog.restaurar(con, id=entrada.id, curador=curador)
+        async with OpenRouter(cfg) as llm:
+            return await trazalog.reemplazar(con, llm, id=entrada.id, texto=entrada.texto,
+                                             motivo=entrada.motivo, curador=curador)
+    except ValueError as e:
+        await con.rollback()
+        raise _invalido(e) from e
+
+
 # --- entrevista inicial de Kuntur (solo curador, D-107) ----------------------
 class PreguntaIn(BaseModel):
     texto: str = Field(max_length=300)
