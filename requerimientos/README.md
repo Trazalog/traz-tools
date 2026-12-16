@@ -17,9 +17,12 @@ Cada requerimiento es un archivo `REQ-###-nombre-corto.md` en esta carpeta, más
 | Borrador | Escrito por adelantado, o con dudas por contestar o casos por validar. Pablo no arranca: lo puede leer, no planificar ni programar |
 | Listo para Pablo | Casos validados y unidos a `develop`. Pablo puede armar el plan |
 | En construcción | Plan aprobado; Pablo programando |
-| Hecho | Desplegado en DEMO y verificado con DocTest |
+| Hecho | Cada caso con su prueba escrita, ejecutada en la máquina de Pablo y en verde, y unido a `develop`. DEMO se prueba aparte |
 
 ## Lista
+
+> **REQ-018 y REQ-019 quedan afuera por ahora** (Rodolfo, 2026-12-16): no se programan ni se completan sus
+> pruebas hasta unir el trabajo de los agentes. El pedido D de Administración cubre REQ-001 a REQ-017.
 
 | REQ | Qué | Origen | Estado |
 |---|---|---|---|
