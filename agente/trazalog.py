@@ -27,7 +27,7 @@ from xml.etree import ElementTree as ET
 import psycopg
 
 from .config import Config
-from .entrevistador import promover
+from .entrevistador import cerrar_sesion, promover
 from .ingesta import trocear
 from .planillas import _NS, _REL, _columna, _numero
 from .rag import VERTICALES, _a_vector
@@ -149,7 +149,7 @@ async def entrevista(con: psycopg.AsyncConnection, sesion_id: str, experto_id: i
         await cur.execute(
             """
             SELECT hecho_id, contenido, confianza::float AS confianza, tipo_equipo, situacion,
-                   estado_validacion
+                   estado_validacion, metadata->>'revisar' AS revisar
             FROM agente.hecho WHERE sesion_id = %s ORDER BY hecho_id
             """, (sesion_id,))
         hechos = await cur.fetchall()
@@ -552,6 +552,34 @@ async def aprobar(con, cfg: Config, llm, *, tipo: str, id: int, curador: str,
             raise Invalido("Un documento se aprueba entero: para corregirlo, descartalo y subilo de nuevo")
         return await _aprobar_candidatos(con, llm, curador=curador, documento_id=id)
     raise Invalido(f"Tipo inválido: {tipo}")
+
+
+async def cerrar_y_aprobar(con, con_curador, cfg: Config, llm, *, sesion_id: str, curador: str) -> dict:
+    """Cierra la entrevista y aprueba lo que su experto acaba de revisar.
+
+    Para quien es experto y curador a la vez (pedido del PM, 2026-12-16): revisa
+    una sola vez, sin pasar por Curaduría. Primero aprueba y al final cierra: si
+    algo falla en el medio, la entrevista sigue abierta y se puede reintentar
+    (lo ya aprobado no se repite). `con_curador` es la conexión del curador: la
+    del motor no puede escribir el conocimiento compartido (ADR-A4).
+    """
+    async with con.cursor() as cur:
+        await cur.execute("SELECT estado FROM agente.sesion_entrevista WHERE sesion_id = %s", (sesion_id,))
+        s = await cur.fetchone()
+        if not s or s["estado"] != "en_validacion":
+            raise Invalido("Esta entrevista no está lista para aprobar: primero ordená lo que contaste")
+        await cur.execute("SELECT hecho_id, estado_validacion, chunk_id FROM agente.hecho "
+                          "WHERE sesion_id = %s ORDER BY hecho_id", (sesion_id,))
+        hechos = await cur.fetchall()
+    sin_revisar = sum(1 for h in hechos if h["estado_validacion"] == "borrador")
+    if sin_revisar:
+        raise Invalido("Te queda 1 frase sin revisar" if sin_revisar == 1
+                       else f"Te quedan {sin_revisar} frases sin revisar")
+    for h in hechos:
+        if h["estado_validacion"] in HECHOS_PARA_APROBAR and h["chunk_id"] is None:
+            await promover(con_curador, cfg, llm, h["hecho_id"], curador=curador)
+    r = await cerrar_sesion(con, sesion_id)
+    return {"sesion_id": sesion_id, "aprobados": r["hechos_validados"]}
 
 
 _FUENTE_CANDIDATO = {"patron_operativo": "Lo que se repite en los clientes",

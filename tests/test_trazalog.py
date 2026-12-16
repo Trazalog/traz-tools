@@ -142,6 +142,7 @@ RUTAS_EXPERTO = [
     ("post", "/trazalog/validacion/opinar", {"hecho_id": 1, "veredicto": "coincide"}),
 ]
 RUTAS_CURADOR = [
+    ("post", "/trazalog/entrevista/cerrar-y-aprobar?sesion_id=7a1c0f0e-0000-4000-8000-000000000000", None),
     ("get", "/trazalog/curaduria", None),
     ("post", "/trazalog/curaduria/aprobar", {"tipo": "hecho", "id": 1}),
     ("post", "/trazalog/curaduria/descartar", {"tipo": "hecho", "id": 1}),
@@ -440,6 +441,46 @@ async def test_un_solo_experto_que_tambien_es_curador_hace_todo(con, cur_con, ex
         assert f["estado_validacion"] == "aprobado" and f["curador"] == yo
         await cur.execute("UPDATE agente.hecho SET chunk_id = NULL, estado_validacion = 'rechazado' WHERE hecho_id = %s", (hid,))
         await cur.execute("DELETE FROM agente.chunk WHERE chunk_id = ANY(%s)", (r["chunks"],))
+    await cur_con.commit()
+
+
+async def test_cerrar_y_aprobar_sin_pasar_por_curaduria(con, cur_con, expertos):  # noqa: F811
+    """PM, 2026-12-16: quien es experto y curador revisa una sola vez."""
+    t = await _tema_prueba(con)
+    llm = LLMFalso(["¿Cómo?", "¿Y después?", json.dumps([
+        {"contenido": "TEST El manto se mide con galga en 4 puntos.", "confianza": 0.9},
+        {"contenido": "TEST Las muelas se cambian sin bloquear el alimentador.", "confianza": 0.7,
+         "revisar": "Saltea el bloqueo de energías."},
+        {"contenido": "TEST Esta frase el experto la descarta.", "confianza": 0.7}])])
+    r = await ent.iniciar(con, Config(), llm, expertos[0], t.tema_id)
+    sid = r["sesion_id"]
+    async def cerrar():
+        return await trazalog.cerrar_y_aprobar(con, cur_con, Config(), LLMVectores(), sesion_id=sid, curador="TEST yo")
+    with pytest.raises(trazalog.Invalido, match="no está lista"):
+        await cerrar()
+    await ent.responder(con, Config(), llm, sid, "Lo hacemos así en la planta.")
+    a, b, c = [h["hecho_id"] for h in await ent.estructurar(con, Config(), llm, sid)]
+
+    # Al retomar, la marca de Faustino viene con su motivo.
+    d = await trazalog.entrevista(con, sid, expertos[0])
+    assert [h["revisar"] for h in d["hechos"]] == [None, "Saltea el bloqueo de energías.", None]
+
+    await ent.validar(con, a, aprobado=True)
+    with pytest.raises(trazalog.Invalido, match="2 frases sin revisar"):
+        await cerrar()
+    await ent.validar(con, b, aprobado=True, contenido="TEST Las muelas se cambian con el alimentador bloqueado.")
+    await ent.validar(con, c, aprobado=False)
+    assert (await cerrar())["aprobados"] == 2
+
+    async with cur_con.cursor() as cur:
+        await cur.execute("SELECT h.hecho_id, h.estado_validacion, h.curador, c.contenido, c.vigente FROM agente.hecho h "
+                          "LEFT JOIN agente.chunk c USING (chunk_id) WHERE h.sesion_id = %s ORDER BY 1", (sid,))
+        f = await cur.fetchall()
+        assert [x["estado_validacion"] for x in f] == ["aprobado", "aprobado", "rechazado"]
+        assert f[1]["contenido"].endswith("con el alimentador bloqueado.") and f[1]["vigente"] and f[0]["curador"] == "TEST yo"
+        await cur.execute("SELECT estado FROM agente.sesion_entrevista WHERE sesion_id = %s", (sid,))
+        assert (await cur.fetchone())["estado"] == "cerrada"
+        await cur.execute("UPDATE agente.hecho SET chunk_id = NULL, estado_validacion = 'rechazado' WHERE sesion_id = %s", (sid,))
     await cur_con.commit()
 
 

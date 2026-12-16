@@ -1084,6 +1084,26 @@ async def trazalog_cerrar(
         raise _invalido(e) from e
 
 
+@app.post("/trazalog/entrevista/cerrar-y-aprobar")
+async def trazalog_cerrar_y_aprobar(
+    sesion_id: uuid.UUID,
+    ident: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+    con_curador: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    """Quien es experto y curador aprueba su propia entrevista al cerrarla, sin
+    pasar por Curaduría (pedido del PM 2026-12-16; decisión C: queda quién)."""
+    yo = await _experto(con, ident)
+    try:
+        await trazalog.sesion_es_de(con, str(sesion_id), yo["experto_id"])
+        async with OpenRouter(cfg) as llm:
+            return await trazalog.cerrar_y_aprobar(con, con_curador, cfg, llm,
+                                                   sesion_id=str(sesion_id), curador=yo["nombre"])
+    except (ValueError, PermissionError) as e:
+        await con_curador.rollback()
+        raise _invalido(e) from e
+
+
 # --- validación cruzada --------------------------------------------------------
 @app.get("/trazalog/validacion")
 async def trazalog_para_validar(
