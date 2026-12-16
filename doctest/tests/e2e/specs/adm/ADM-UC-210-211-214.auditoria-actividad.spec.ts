@@ -37,6 +37,8 @@ const DBS = `${RAIZ}/_backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2m
 const XML = readFileSync(DBS, 'utf8');
 const VISTA_CONSOLA = leerModulo('views/consola_auditoria.php');
 const VISTA_PORTAL = leerModulo('views/portal_actividad.php');
+const SIDEBAR_CONSOLA = leerModulo('views/_consola_sidebar.php');
+const SIDEBAR_PORTAL = leerModulo('views/_portal_sidebar.php');
 
 const CONSOLA = 'getConsolaAuditoria';
 const ACTIVIDAD = 'getEmpresaActividad';
@@ -255,8 +257,11 @@ const TESTIDS_ACTIVIDAD = [
 test.describe('@adm @ADM-UC-210 @ADM-UC-214 Contrato de las pantallas', () => {
   test('Consola → Auditoría y uso publica todos los data-testid', () => {
     for (const testid of TESTIDS_CONSOLA) {
-      expect(VISTA_CONSOLA, `falta data-testid="${testid}"`).toContain(`data-testid="${testid}"`);
+      // El menú lateral es la vista compartida _consola_sidebar.
+      const origen = testid.startsWith('adm-consola-menu-') ? SIDEBAR_CONSOLA : VISTA_CONSOLA;
+      expect(origen, `falta data-testid="${testid}"`).toContain(`data-testid="${testid}"`);
     }
+    expect(VISTA_CONSOLA).toContain("$this->load->view(ADM.'_consola_sidebar'");
     // Lo que leen las pruebas funcionales de cada fila.
     for (const atributo of ['data-id', 'data-accion', 'data-quien', 'data-empresa']) {
       expect(VISTA_CONSOLA, `falta ${atributo} en la fila`).toContain(`${atributo}="`);
@@ -276,8 +281,11 @@ test.describe('@adm @ADM-UC-210 @ADM-UC-214 Contrato de las pantallas', () => {
 
   test('Portal → Actividad publica todos los data-testid y las marcas de fila', () => {
     for (const testid of TESTIDS_ACTIVIDAD) {
-      expect(VISTA_PORTAL, `falta data-testid="${testid}"`).toContain(`data-testid="${testid}"`);
+      // El menú lateral es la vista compartida _portal_sidebar.
+      const origen = testid.startsWith('adm-portal-menu-') ? SIDEBAR_PORTAL : VISTA_PORTAL;
+      expect(origen, `falta data-testid="${testid}"`).toContain(`data-testid="${testid}"`);
     }
+    expect(VISTA_PORTAL).toContain("$this->load->view(ADM.'_portal_sidebar'");
     for (const atributo of ['data-id', 'data-accion', 'data-quien', 'data-superusuario']) {
       expect(VISTA_PORTAL, `falta ${atributo} en la fila`).toContain(`${atributo}="`);
     }

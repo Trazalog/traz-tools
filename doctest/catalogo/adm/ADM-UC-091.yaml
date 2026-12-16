@@ -81,6 +81,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-090-091-093.usuarios.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s05
 notas:
   - "Cubre CP-70 (invitación), CP-71 (rechazo del servidor) y CP-22 en la parte de usuarios."
   - "La pantalla manda solo el rol elegido: no repite el defecto de DNATO que reenvía todos los roles (Main.php:947-1022)."

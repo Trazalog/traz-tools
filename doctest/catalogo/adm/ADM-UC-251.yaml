@@ -75,6 +75,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-250-255.formularios.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s13
 notas:
   - "Cubre CP-121, CP-122 (en el constructor), CP-123 y la baja de ítem de CP-128. Que Tools dibuje listas globales (F-1) está prohibido en este plan (decisión de Rodolfo del 2026-11-10): si la empresa no tiene su lista, en Tools se ve como hoy."
   - "Antes del script de columnas nuevas, Pablo saca la estructura de frm.* de DEMO con pg_dump --schema-only (solo lectura, con la columna multiple) y la versiona en el repositorio (F-5, tarea 0 del REQ). Resuelve la duda vieja del DDL."

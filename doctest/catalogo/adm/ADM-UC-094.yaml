@@ -66,6 +66,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-094-095-096.membresia.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s05
 notas:
   - "Cubre CP-03, CP-73 (en el módulo y el ingreso), CP-74 (baneo) y CP-75."
   - "El rechazo del agente (sin_acceso) es de REQ-011 y del frente MCP: usa el mismo estado."

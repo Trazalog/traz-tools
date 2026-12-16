@@ -52,6 +52,9 @@ validaciones:
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), Yudica y MinTest_SJ, con nombres inventados"
 dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-153.plan-cambio-directo.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s10
 notas:
   - "Un solo correo, el del cambio de plan, con la linea \"Tu pedido de plan <plan> quedo resuelto por este cambio\"."
   - "Aunque coincida con lo pedido, el pedido queda \"cancelado\" con motivo \"resuelto por cambio directo\" (CP-27)."

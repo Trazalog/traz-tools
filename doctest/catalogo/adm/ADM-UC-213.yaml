@@ -60,5 +60,6 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-213.base-accesos.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s04
 notas:
   - "Cubre el registro de accesos que pide RF-101 y la 'Último acceso' por empresa que REQ-007 (duda de ADM-UC-090) dejó para acá."

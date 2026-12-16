@@ -71,5 +71,6 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-270-272.migracion-completa.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s18
 notas:
   - "Cubre M-3 de §8. Deja sin efecto, para las empresas existentes, las propuestas de 'sin plan' de REQ-006, REQ-007, REQ-010, REQ-011 y REQ-013."

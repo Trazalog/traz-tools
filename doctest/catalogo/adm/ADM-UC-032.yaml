@@ -56,6 +56,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-032.administrador-unico.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s01
 notas:
   - "Cierra el correctivo C-5 dentro del módulo: reemplaza el servicio /usuario/esadmin que usaba REQ-002 por la definición única."
   - "Cubre CP-106 y CP-108 en la parte de quién ve qué."

@@ -57,5 +57,6 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s12
 notas:
   - "Equivale a DNATO-UC-026 en la nueva pantalla; la diferencia es que no hay lista de prueba y la plantilla se elige por nombre."

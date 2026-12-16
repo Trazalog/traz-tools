@@ -63,6 +63,9 @@ validaciones:
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), MinTest_SJ y Yudica, con nombres inventados"
 dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-151.plan-pedir.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s10
 notas:
   - "Se pide siempre desde Plan: los botones de Uso de IA y del tope de Usuarios llevan ahi, con origen \"portal\"."
   - "El correo de pedido nuevo llega a todos los superusuarios, con el enlace a la Consola."

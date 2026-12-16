@@ -70,6 +70,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-052.catalogo-publicar.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s16
 notas:
   - "Cubre CP-40 (menos 'para Yudica aparece sombreada en el menú', que es REQ-009), CP-42 y la parte de CP-43 sobre el catálogo. CP-41 (sin publicar no se ve en ninguna empresa) es de REQ-006."
   - "Despublicar pone eliminado = 1 para que el menú actual de Tools deje de mostrarla (ver REQ-005, 'El catálogo es seg.menues')."

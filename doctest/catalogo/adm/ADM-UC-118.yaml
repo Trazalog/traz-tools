@@ -62,5 +62,6 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-117-119.consola-registros-usuarios.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s15
 notas:
   - "Cubre CP-107 (salvo 'abre Auditoría filtrada', que es REQ-013)."

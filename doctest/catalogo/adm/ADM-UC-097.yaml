@@ -65,6 +65,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-097-098.roles-perfil.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s06
 notas:
   - "Cubre CP-78. Que la dirección de MAN.ot le responda 403 a Bruno en Tools es la derivación T-5 (fuera de alcance)."
   - "Corrige los defectos de 'Menú por rol' (A-19): opción tomada del campo equivocado, explode('-') y UPDATE que pisa todas las opciones del rol."

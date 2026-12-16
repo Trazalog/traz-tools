@@ -88,8 +88,57 @@ $entidad_seleccionada = 'Usuarios';
 $mensaje = 'No se cargó ninguna fila: 2 con error. Corregí la planilla y volvé a cargarla.';
 $mensaje_tipo = 'error';
 
+// Emula lo mínimo de CodeIgniter para que la vista pueda hacer
+// `$this->load->view(ADM.'_portal_sidebar', ...)`: en CI las variables de la
+// vista padre quedan cacheadas y disponibles en las vistas hijas.
+class AdmCargasVistaFakeCargador
+{
+    public $vars = array();
+    public $load;
+
+    public function __construct()
+    {
+        // Como en CodeIgniter, dentro de una vista `$this->load` es el cargador.
+        $this->load = $this;
+    }
+
+    public function set_vars($datos)
+    {
+        $this->vars = array_merge($this->vars, $datos);
+    }
+
+    public function view($vista, $datos = array())
+    {
+        $this->vars = array_merge($this->vars, (is_array($datos) ? $datos : array()));
+        $vista = ltrim((string) $vista, '/');
+        // En CI las vistas de un módulo viven en <modulo>/views/.
+        $partes = explode('/', $vista, 2);
+        $archivo = dirname(__DIR__, 2).'/application/modules/'.$partes[0].'/views/'
+            .(isset($partes[1]) ? $partes[1] : '').(substr($vista, -4) === '.php' ? '' : '.php');
+        extract($this->vars);
+        include $archivo;
+    }
+}
+
+class AdmCargasVistaFakeCI
+{
+    public $load;
+
+    public function __construct()
+    {
+        $this->load = new AdmCargasVistaFakeCargador();
+    }
+}
+
+$vista_ci = new AdmCargasVistaFakeCI();
+$vista_ci->load->set_vars(compact(
+    'empresa', 'inicial', 'usuario', 'adm_token', 'es_superusuario',
+    'entidades', 'error_entidades', 'historial', 'error_historial',
+    'resultado', 'error_resultado', 'lugares', 'entidad_seleccionada',
+    'mensaje', 'mensaje_tipo'
+));
 ob_start();
-include dirname(__DIR__, 2).'/application/modules/traz-comp-adm/views/portal_cargas.php';
+$vista_ci->load->view('traz-comp-adm/portal_cargas', array());
 $html = ob_get_clean();
 
 // ───────────────────────── Plantilla de Usuarios (.xlsx) ─────────────────

@@ -69,6 +69,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-290-292.formularios-globales.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s18
 notas:
   - "Cubre la parte mínima de CP-132 (RF-131): solo el formulario de la 9000 que usa el disparador. El resto de M-7b no se hace (decisión de Rodolfo del 2026-11-10)."
   - "Cambia una fila existente de frm.formularios (empr_id pasa a vacío): lo aprueba Rodolfo."

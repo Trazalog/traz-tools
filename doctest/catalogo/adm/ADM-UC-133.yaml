@@ -56,3 +56,6 @@ validaciones:
 datos_prueba:
   empresa: "empresa de prueba con plan_id de Free cargado a mano y el menÃƒÂº OperaciÃƒÂ³n del fixture dnato_v3_base"
 dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-133.funcionalidades-aviso.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s07

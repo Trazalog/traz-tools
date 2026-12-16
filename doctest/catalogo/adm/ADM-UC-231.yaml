@@ -80,6 +80,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s12
 notas:
   - "Equivale a DNATO-UC-027 (camino PostgreSQL) en la nueva pantalla, con historial persistente (RF-110)."
   - "Todo o nada por decisión de Rodolfo del 2026-11-10 (lo validado en DNATO-UC-027), en lugar de la carga parcial que dice la especificación (RF-110). Si la revisión de procedimientos de la primera tarea encuentra que el de artículos de la base carga fila por fila, Pablo para y lo consulta antes de construir."

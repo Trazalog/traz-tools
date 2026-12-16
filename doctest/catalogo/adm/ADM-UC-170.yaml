@@ -75,7 +75,9 @@ datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), con nombres inventados"
   ambiente: "pedidos directos al recurso en una copia de DEMO, nunca producción"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-170-171-173.cuota-servicio.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s11
 notas:
   - "Contrato con el frente del agente: el correo de la persona no viaja hoy en X-JWT-Assertion (ADR-009 mapea empr_id y empr_id_mysql); el frente agrega el mapeo del claim de la persona (sub o email del JWT de DNATO). Sin correo, el servicio responde sin_acceso."
   - "Contrato con el frente del agente: si el servicio no responde, el portero de WSO2 frena la consulta con 'No pudimos verificar tu cuota de IA. Probá de nuevo en un rato.' (no deja pasar)."

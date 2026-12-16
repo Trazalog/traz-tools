@@ -68,6 +68,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-090-091-093.usuarios.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s05
 notas:
   - "Cubre CP-71 (mensaje en pantalla) y CP-72 (quién ocupa lugar)."
   - "La columna Menú depende de REQ-009; sin él muestra 'Predeterminado'."

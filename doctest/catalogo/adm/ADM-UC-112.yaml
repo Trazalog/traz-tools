@@ -65,6 +65,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-110-112.consola-empresas.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s15
 notas:
   - "Cubre CP-28 y CP-26 en la parte de ficha (salvo '21 de 30 IA', que es REQ-011)."
   - "La edición de empresa no existe hoy (A-13)."

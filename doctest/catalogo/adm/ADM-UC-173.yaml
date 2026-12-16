@@ -55,7 +55,9 @@ validaciones:
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), con nombres inventados"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-170-171-173.cuota-servicio.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s11
 notas:
   - "El correo 'al cruzar' el umbral lo manda un proceso del módulo cada 5 minutos (la función de consumo solo marca el aviso); llega con hasta 5 minutos de demora."
   - "Cubre CP-86 y CU-62."

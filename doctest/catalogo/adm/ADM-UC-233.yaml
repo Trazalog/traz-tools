@@ -74,5 +74,6 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s12
 notas:
   - "Cubre CP-77 (parte del tope y del historial) y RF-72 en la carga masiva, con el resultado cambiado por la regla todo o nada de Rodolfo del 2026-11-10: con 3 de 5 lugares y 4 filas no se crea ninguno."

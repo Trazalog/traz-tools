@@ -64,6 +64,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-002.consola.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s01
 notas:
   - "Decisiones de Rodolfo (2026-11-10): superusuario = correo incluido en TOOLS_ADMIN_USER, que acepta varios correos separados por coma. Las credenciales del superusuario de DEMO las tiene Pablo y van en su doctest/.env."
   - "En REQ-002 la Consola es solo el marco: la lista de empresas, registros, planes y demás llegan con sus requerimientos. La leyenda y los nombres de botones salen de la maqueta consola-empresas.html."

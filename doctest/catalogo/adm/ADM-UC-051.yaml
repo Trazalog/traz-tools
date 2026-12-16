@@ -75,6 +75,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-051.matriz-restriccion.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s16
 notas:
   - "Cubre CP-13 y CP-16 (menos el aviso en el Inicio del Portal, que es REQ-013, y 'MinTest_SJ la ve como sin activar', que es REQ-006)."
   - "El efecto del plan en lo que ve cada empresa no es de este caso: lo calcula REQ-006 y lo dibuja el menú resuelto (REQ-009)."

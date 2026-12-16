@@ -82,3 +82,6 @@ validaciones:
 datos_prueba:
   empresa: "empresa de prueba con funcionalidades activas cargadas (M-4 o a mano) y planes de REQ-005"
 dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-130.menus-constructor.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s09

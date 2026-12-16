@@ -77,6 +77,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-210-211-214.auditoria-actividad.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s17
 notas:
   - "Cubre CU-19 (auditoría), RF-100 y la parte de CP-107 'abre Auditoría filtrada', que REQ-008 dejó para acá."
   - "La inmutabilidad en la base (CP-101) ya la prueba ADM-UC-034 de REQ-004."

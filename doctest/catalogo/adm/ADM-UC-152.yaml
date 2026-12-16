@@ -70,6 +70,9 @@ validaciones:
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), MinTest_SJ, Yudica, Matheu y Empresa Test, con nombres inventados"
 dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-152.plan-resolver.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s10
 notas:
   - "Un solo asunto \"Tu pedido fue aprobado\" para los dos origenes, con el plan nuevo en el cuerpo."
   - "La ventana muestra los lugares usados; el consumo de IA del periodo llega con REQ-011."

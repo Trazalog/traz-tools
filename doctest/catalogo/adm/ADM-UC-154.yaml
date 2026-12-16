@@ -70,6 +70,9 @@ datos_prueba:
   visitante: "correo de prueba inventado (por ejemplo visitante.plan@example.com), nunca de un cliente real"
   ambiente: "registración del módulo en una copia de DEMO"
 dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-154.registro-plan.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s02
 notas:
   - "Si falla el paso del plan se revierte el alta, como cualquier otro paso de AltaEmpresa."
   - "Se ofrecen todos los planes activos en su orden."

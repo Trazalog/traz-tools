@@ -74,6 +74,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-110-112.consola-empresas.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s15
 notas:
   - "Cubre CP-20, CP-21 y CP-22 (alta)."
   - "Corrige A-12: el alta manual de DNATO no lee la respuesta ni informa el error."

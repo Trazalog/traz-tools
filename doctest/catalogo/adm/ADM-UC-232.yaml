@@ -58,6 +58,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s12
 notas:
   - "Todo o nada por decisión de Rodolfo del 2026-11-10, como DNATO-UC-027 para Mantenimiento."
   - "Mantiene los dos frenos de DNATO-UC-027 para Mantenimiento: empresa sin empr_id_mysql y tabla de paso con filas pendientes."

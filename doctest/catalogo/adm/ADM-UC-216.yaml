@@ -77,5 +77,6 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-215-216.inicio-avisos.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s04
 notas:
   - "Cubre CP-104 (avisos de la auditoría de 30 días), el aviso de restricción en el Inicio que dejó REQ-005 (CP-16) y los de vencimiento de T-1."

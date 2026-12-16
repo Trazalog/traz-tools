@@ -66,3 +66,6 @@ validaciones:
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md Ã‚Â§1), MinTest_SJ, con nombres inventados"
 dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-132.menus-ver-como.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s09

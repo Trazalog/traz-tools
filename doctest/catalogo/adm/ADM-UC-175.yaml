@@ -55,6 +55,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-172-174-175.cuota.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s11
 notas:
   - "Las copias de la barra en los submódulos (ej. traz-comp-pan/views/layout/perfil.php) quedan como hoy; se igualan cuando se unifiquen las barras (T-3)."
   - "Cubre el 'indicador en Contexto' de E8 y la columna 'IA esta semana' que REQ-007 dejó para acá."
