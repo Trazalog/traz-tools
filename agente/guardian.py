@@ -104,7 +104,11 @@ _POSICION_PLANILLA = re.compile(
 # «paso 1 del mismo procedimiento» cita un paso que el modelo leyo numerado (H-86,
 # 2026-12-16): frenaba una respuesta correcta. Vale SOLO si ese numero de paso
 # existe en lo leido; «paso 9» de un procedimiento de cinco sigue bloqueado.
-_CITA_DE_PASO = re.compile(r"\b(?:pasos?|puntos?|[íi]tems?)\s+$", re.IGNORECASE)
+_CITA_DE_PASO = re.compile(
+    r"(?:\b(?:pasos?|puntos?|[íi]tems?)\s+(?:n(?:ro|[.°º]|\.º)*\s*)?(?:\d{1,2}\s*(?:,|y|al?|-)\s*)*|\bn\.?º\s*)$",
+    re.IGNORECASE)
+# «(1) bloqueá; (2) verificá», «4.º paso»: numeran, no miden.
+_ORDINAL = re.compile(r"\(\d{1,2}\)|\b\d{1,2}\s?\.?[º°ª]\s+(?:paso|punto|[íi]tem|etapa)\b", re.IGNORECASE)
 _PASO_LEIDO = re.compile(r"(?m)^\s*(?:[-*]\s*)?(?:paso\s+)?(\d{1,2})\s*[.)\-:]\s", re.IGNORECASE)
 _URL = re.compile(r"https?://[^\s)\]\"'<>]+")
 # Identificadores (uuid, o hexadecimales largos con letras y numeros): no son cifras
@@ -123,6 +127,9 @@ class Veredicto:
     cifras: list[str] = field(default_factory=list)       # las controladas
     sin_fuente: list[str] = field(default_factory=list)   # las que no tienen origen
     web_sin_cita: list[str] = field(default_factory=list) # solo en la web, sin URL citada
+    # Dónde está cada uno: (posición, largo, cifra, motivo). Para corregir esa frase y no
+    # tirar la respuesta entera (H-88).
+    donde: list[tuple[int, int, str, str]] = field(default_factory=list)
 
     @property
     def bloquear(self) -> bool:
@@ -180,6 +187,15 @@ def _interpretaciones(token: str) -> set[Decimal]:
 def _decimales(token: str) -> int:
     m = re.search(r"[.,](\d+)\s?%?$", token)
     return len(m.group(1)) if m else 0
+
+
+_MILES = re.compile(r"\d{1,3}(?:\.\d{3})+")
+
+
+def _leido_por_una_persona(token: str) -> set[Decimal]:
+    """En la respuesta «12.000» es doce mil: antes pasaba por un 12.0 de la base (H-88)."""
+    t = token.strip().rstrip("%").strip()
+    return {Decimal(t.replace(".", ""))} if _MILES.fullmatch(t) else _interpretaciones(token)
 
 
 def _numeros_en(texto: str) -> set[Decimal]:
@@ -251,7 +267,7 @@ def _tiene_origen(token: str, fuentes: set[Decimal]) -> bool:
     es_porcentaje = token.rstrip().endswith("%")
     dec = _decimales(token)
     cuanto = Decimal(1).scaleb(-dec)
-    for valor in _interpretaciones(token):
+    for valor in _leido_por_una_persona(token):
         for f in fuentes:
             candidatos = [f]
             if es_porcentaje and abs(f) <= 1:
@@ -268,13 +284,24 @@ def _tiene_origen(token: str, fuentes: set[Decimal]) -> bool:
 
 
 def _sin_lo_que_no_se_controla(texto: str) -> str:
-    texto = _URL.sub(" ", texto)
-    texto = _FECHA.sub(" ", texto)
-    texto = _FECHA_HABLADA.sub(" ", texto)
-    texto = _MARCADOR_LISTA.sub(" ", texto)
-    texto = _POSICION_PLANILLA.sub(" ", texto)
-    texto = _CODIGO.sub(" ", texto)
+    """Lo no controlado pasa a ser espacios, del mismo largo: las posiciones siguen
+    siendo las de la respuesta, que es como se ubica la frase de cada número."""
+    for patron in (_URL, _FECHA, _FECHA_HABLADA, _MARCADOR_LISTA, _POSICION_PLANILLA, _CODIGO):
+        texto = patron.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), texto)
     return texto
+
+
+# Números escritos en letras, solo si miden algo («doce horas», no «dos veces»). Si no
+# se miraran, escribir la cifra en letras sería la forma de saltear el control (H-88).
+_EN_LETRAS = {p: n for n, p in enumerate(
+    "dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete "
+    "dieciocho diecinueve veinte".split(), 2)} | {
+    "treinta": 30, "cuarenta": 40, "cincuenta": 50, "sesenta": 60, "setenta": 70, "ochenta": 80, "noventa": 90,
+    "cien": 100, "doscientos": 200, "doscientas": 200, "quinientos": 500, "quinientas": 500, "mil": 1000}
+_LETRAS_Y_UNIDAD = re.compile(
+    r"\b(" + "|".join(sorted(_EN_LETRAS, key=len, reverse=True)) + r")(?=\s+(?:horas?|minutos?|d[íi]as?|semanas?|"
+    r"mes(?:es)?|años?|mil[íi]metros?|cent[íi]metros?|metros?|litros?|kilos?|grados?|bares?|unidades)\b)", re.IGNORECASE)
+_LETRAS = re.compile(r"\b(" + "|".join(sorted(_EN_LETRAS, key=len, reverse=True)) + r")\b", re.IGNORECASE)
 
 
 def _es_de_discurso(texto: str, m: re.Match) -> bool:
@@ -391,8 +418,11 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
 
     tools: [(nombre_de_tool, contenido_que_vio_el_modelo), ...]
     """
-    fuentes = _numeros_en(pregunta) | _largos_de_listas_propias(respuesta)
-    del_contexto = _numeros_con_entorno(contexto)
+    fuentes = _numeros_en(pregunta) | _largos_de_listas_propias(respuesta) | {
+        Decimal(_EN_LETRAS[m.group(1).lower()]) for m in _LETRAS.finditer(pregunta)}
+    del_contexto = _numeros_con_entorno(contexto) + [
+        (str(_EN_LETRAS[m.group(1).lower()]), _entorno(contexto, m.start(), m.end()))
+        for m in _LETRAS.finditer(contexto)]
     web_textos: list[str] = []
     for nombre, contenido in tools:
         if not contenido:
@@ -421,11 +451,16 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
         if not _es_de_discurso(limpio, m) and _tiene_origen(t, fuentes):
             escritos |= {x for x in _interpretaciones(t) if x in fuentes} or _interpretaciones(t)
     leidos = fuentes if len(fuentes) <= MAX_FUENTES_PARA_CUENTAS else set()
-    for m in _NUMERO.finditer(limpio):
-        token = m.group(0).strip()
+    ordinales = [(o.start(), o.end()) for o in _ORDINAL.finditer(respuesta)]
+    encontrados = [(m, m.group(0).strip()) for m in _NUMERO.finditer(limpio)]
+    encontrados += [(m, str(_EN_LETRAS[m.group(1).lower()])) for m in _LETRAS_Y_UNIDAD.finditer(limpio)]
+    for m, token in sorted(encontrados, key=lambda x: x[0].start()):
         if _es_de_discurso(limpio, m):
             continue
-        if token in pasos_leidos and _CITA_DE_PASO.search(limpio[:m.start()]):
+        if token in pasos_leidos and _CITA_DE_PASO.search(limpio[max(0, m.start() - 40):m.start()]):
+            continue
+        ordinal = any(a <= m.start() < b for a, b in ordinales)
+        if ordinal and (respuesta[m.start() - 1:m.start()] == "(" or token in pasos_leidos):
             continue
         v.cifras.append(token)
         if _tiene_origen(token, fuentes):
@@ -437,6 +472,98 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
         if _tiene_origen(token, fuentes_web):
             if not cita_web:
                 v.web_sin_cita.append(token)
+                v.donde.append((m.start(), len(m.group(0)), token, "salió de internet y falta la dirección de la fuente"))
             continue
         v.sin_fuente.append(token)
+        v.donde.append((m.start(), len(m.group(0)), token, "no aparece en lo que leíste"))
     return v
+
+
+# ------------------------------------------------- corregir frase por frase (H-88)
+_MARCA_INICIAL = re.compile(r"\s*(?:[-*•]\s+|\d{1,2}[.)]\s+|#+\s*)?")
+_FIN_DE_FRASE = re.compile(r"(?<=[.!?…:;])[*_»\")]*\s+(?=\S)")
+_DE_SEGURIDAD = re.compile(
+    r"bloque[aáoe]|etiquet|energ[íi]a|permiso de trabajo|espacio[s]? confinado|\bEPP\b|segurid|riesgo|peligr|"
+    r"advertencia|cuidado|no sigas|atrapamiento|⚠", re.IGNORECASE)
+SIN_CONFIRMAR = "[dato sin confirmar]"
+AVISO_RECORTE = ("\n\n_⚠️ Saqué una parte de la respuesta porque no pude confirmar un dato. "
+                 "Si lo necesitás, consultá el manual o a tu supervisor._")
+
+
+def frases(texto: str) -> list[tuple[int, int]]:
+    """Dónde empieza y termina cada frase. Una fila de tabla es una sola."""
+    salida, ini = [], 0
+    for linea in texto.splitlines(keepends=True):
+        fin = ini + len(linea.rstrip())
+        if linea.strip():
+            desde = ini
+            if not _FILA_MD.match(linea):
+                arranque = ini + _MARCA_INICIAL.match(linea).end()
+                for c in _FIN_DE_FRASE.finditer(texto, arranque, fin):
+                    salida.append((desde, c.start()))
+                    desde = c.end()
+            salida.append((desde, fin))
+        ini += len(linea)
+    return salida
+
+
+def _lo_mas_parecido(frase: str, leido: str, cuantas: int = 2) -> list[str]:
+    """Las líneas de lo leído que más palabras comparten con la frase."""
+    def palabras(t):
+        return {n for n in (_normal(w) for w in _PALABRA.findall(t)) if len(n) > 3 and n not in _STOP}
+    buscadas, puntajes = palabras(frase), []
+    for linea in {x.strip() for x in leido.splitlines() if 15 < len(x.strip())}:
+        comunes = len(buscadas & palabras(linea))
+        if comunes >= 2:
+            puntajes.append((comunes, linea[:300]))
+    return [linea for _, linea in sorted(puntajes, key=lambda x: (-x[0], x[1]))[:cuantas]]
+
+
+def pedido_de_correccion(respuesta: str, v: Veredicto, leido: str) -> str:
+    """Lo que se le dice al modelo: qué frase, por qué y qué dice la fuente.
+
+    Antes se le pasaba solo el número («1») y volvía a escribir lo mismo (H-86). No se
+    le dice «inventado»: a veces el que se equivoca es este control."""
+    lineas = []
+    for a, b in frases(respuesta):
+        aca = [(t, por) for pos, _, t, por in v.donde if a <= pos < b]
+        if not aca:
+            continue
+        lineas.append(f"- En «{respuesta[a:b].strip()[:400]}»: " + "; ".join(
+            f"{t} {por}" for t, por in dict.fromkeys(aca)) + ".")
+        lineas += [f"  Lo más parecido que leíste: «{x}»" for x in _lo_mas_parecido(respuesta[a:b], leido)]
+    return "\n".join(lineas)
+
+
+def recortar(respuesta: str, v: Veredicto) -> str | None:
+    """Último recurso: la respuesta sin las frases que no se pudieron respaldar.
+
+    En una frase de seguridad sale solo el número: la advertencia no se pierde. None si
+    no queda nada que responda: ahí corresponde el mensaje de siempre."""
+    partes, hasta, quedan = [], 0, 0
+    for a, b in frases(respuesta):
+        aca = [(pos, largo) for pos, largo, _, _ in v.donde if a <= pos < b]
+        texto = respuesta[a:b]
+        if aca and _DE_SEGURIDAD.search(texto):
+            for pos, largo in sorted(aca, reverse=True):
+                ini, fin = pos - a, pos - a + largo
+                par = next((p for p in re.finditer(r"\s*\([^()]*\)", texto) if p.start() < ini < p.end()), None)
+                texto = (texto[:par.start()] + texto[par.end():] if par
+                         else texto[:ini] + SIN_CONFIRMAR + texto[fin:])
+        elif aca:
+            texto = ""
+        antes = respuesta[hasta:a]
+        partes.append((antes if texto or "\n" in antes else "") + texto)
+        hasta = b
+        limpio = _MARCA_INICIAL.sub("", texto, count=1).strip(" *_")
+        if (len(limpio) >= 15 and not limpio.endswith(("?", ":")) and not texto.lstrip().startswith("#")
+                and not _SEPARADOR_MD.match(texto)
+                and not limpio.lower().startswith(("fuente", "(fuente", "según el procedimiento,"))):
+            quedan += 1
+    if not quedan:
+        return None
+    texto = re.sub(r"\n{3,}", "\n\n", "".join(partes)).strip()
+    # Un título o un «estos son:» que quedó sin nada abajo no dice nada.
+    while (lineas := texto.splitlines()) and (lineas[-1].rstrip(" *_").endswith(":") or lineas[-1].startswith("#")):
+        texto = "\n".join(lineas[:-1]).strip()
+    return texto + AVISO_RECORTE if texto else None

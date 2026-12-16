@@ -1536,6 +1536,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         pintar('Vos', 'agp-usuario', '<div class="agp-texto">' + escapar(texto) + '</div>');
         pintar(agente.nombre, 'agp-agente agp-pensando-wrap', '<div class="agp-texto agp-pensando">Pensando...</div>');
         estado('pensando');
+        setTimeout(function () { $('.agp-pensando').text('Buscando y revisando los datos…'); }, 12000);
         SONIDO.pensar();
         var latido = setInterval(SONIDO.pensar, 3000);
 

@@ -242,6 +242,12 @@ def _textos_del_plan(p: dict) -> list[str]:
     return [x for x in out if x]
 
 
+# Cuántas veces se le devuelve la respuesta al modelo (PM, 2026-12-16). Con tarjetas
+# en juego es una sola: rehacer un plan tarda minutos. Pasado el tiempo, no se insiste.
+MAX_CORRECCIONES = 2
+SEGUNDOS_PARA_CORREGIR = 60
+
+
 class Orquestador:
     def __init__(self, cfg: Config):
         self.cfg = cfg
@@ -467,13 +473,14 @@ class Orquestador:
             "publicadas": len(del_gateway), "ofrecidas": len(tools),
         })
 
-        reintento_usado = False
+        correcciones = 0
+        empezo = time.monotonic()
         cerrada = False
         ya_consultadas: set[tuple[str, str]] = set()
-        # Una vuelta de mas, reservada para el reintento: no compite con las consultas.
-        for vuelta in range(self.cfg.max_iteraciones + 1):
-            if vuelta == self.cfg.max_iteraciones and not reintento_usado:
-                break  # la vuelta extra es solo para el reintento
+        # Vueltas de mas, reservadas para las correcciones: no compiten con las consultas.
+        for vuelta in range(self.cfg.max_iteraciones + MAX_CORRECCIONES):
+            if vuelta >= self.cfg.max_iteraciones + correcciones:
+                break
             respuesta = await llm.chat(mensajes, tools=tools)
             res.modelo = respuesta.modelo
             res.tokens_prompt += respuesta.tokens_prompt
@@ -484,12 +491,19 @@ class Orquestador:
             if not respuesta.pide_tools:
                 texto = respuesta.texto.strip()
                 res.respuesta = texto
-                bloqueada = bool(texto) and self._guardian(consulta, res, contexto)
-                # Un solo reintento (2026-11-22): si la respuesta vino vacia o el guardian
+                veredicto = self._guardian(consulta, res, contexto) if texto else None
+                bloqueada = veredicto is not None
+                con_tarjetas = bool(res.propuestas_plan or res.propuestas_meta or res.propuestas_carga
+                                    or res.planes_limpios or res.metas_limpias or res.cargas_guardadas
+                                    or res.planes_caidos or res.metas_caidas)
+                insistir = correcciones == 0 or (
+                    correcciones < MAX_CORRECCIONES and not con_tarjetas
+                    and time.monotonic() - empezo < SEGUNDOS_PARA_CORREGIR)
+                # Un reintento, o dos (2026-11-22; desde 2026-12-16 se le dice que frase): si la respuesta vino vacia o el guardian
                 # la bloqueo, se le pide al modelo que la rehaga. Lo que se muestra pasa
                 # igual por el guardian: R4 no se afloja, se le da una segunda oportunidad.
-                if (not texto or bloqueada) and not reintento_usado:
-                    reintento_usado = True
+                if (not texto or bloqueada) and insistir:
+                    correcciones += 1
                     res.controles.append({"control": "reintento",
                                           "motivo": "vacia" if not texto else "cifras_sin_fuente"})
                     # Los planes sanos vuelven a la respuesta: el reintento los controla de nuevo.
@@ -499,7 +513,8 @@ class Orquestador:
                     # (prueba en navegador 2026-12-03: la tarjeta del depósito se perdía).
                     res.propuestas_carga, res.cargas_guardadas = res.cargas_guardadas, []
                     if texto:
-                        cifras = res.incidentes[-1].get("cifras", []) if res.incidentes else []
+                        detalle = guardian.pedido_de_correccion(
+                            res.incidentes[-1]["respuesta_bloqueada"], veredicto, contexto)
                         tarjetas = ("Los planes que ya propusiste quedan en pie: no los vuelvas a proponer. "
                                     if res.propuestas_plan else "")
                         if res.propuestas_carga:
@@ -520,16 +535,25 @@ class Orquestador:
                         mensajes.append({"role": "assistant", "content": texto})
                         mensajes.append({"role": "system", "content":
                             "Esa respuesta no se le mostró al usuario (no la vio: escribí la respuesta completa, "
-                            "sin «de nuevo» ni «otra vez»). Tiene cifras que no aparecen tal cual "
-                            f"en los datos ({', '.join(map(str, cifras)) or 'ver arriba'}). Reescribila sin esas "
-                            "cifras y sin cuentas propias (sumas, totales, promedios): nombrá cada valor como vino "
-                            "de las herramientas. " + (tarjetas or "Las tarjetas que propusiste en esta respuesta tampoco se "
+                            "sin «de nuevo» ni «otra vez» y sin comentar esta corrección). Comparé sus números "
+                            f"con lo que leíste y estos no los pude confirmar:\n{detalle}\n\n"
+                            "Corregí SOLO esas frases y dejá el resto igual, con sus advertencias de seguridad. "
+                            "En cada una podés: usar el dato de la fuente, consultarlo con una herramienta, "
+                            "escribirla sin el número, o decir que no tenés ese dato. No hagas cuentas propias: "
+                            "nombrá cada valor como vino. " + (tarjetas or "Las tarjetas que propusiste en esta respuesta tampoco se "
                             "mostraron: si querés proponer algo, volvé a usar la herramienta sin esas cifras.")})
                     else:
                         mensajes.append({"role": "system", "content":
                             "No respondiste nada. Respondele al usuario ahora con lo que ya consultaste, "
                             "o usá la herramienta que corresponda."})
                     continue
+                if bloqueada and not con_tarjetas:
+                    # Último recurso: sale la frase sin respaldo y queda el resto. Con una
+                    # tarjeta en juego no: ahí un número malo termina en el sistema.
+                    recortada = guardian.recortar(texto, veredicto)
+                    if recortada:
+                        res.respuesta = recortada
+                        res.controles.append({"control": "recorte", "cifras": len(veredicto.donde)})
                 if not texto:
                     res.respuesta = ("No pude armar una respuesta esta vez. "
                                      "Probá de nuevo o reformulá la pregunta.")
@@ -599,7 +623,7 @@ class Orquestador:
         res.tools_llamadas = [ll.a_dict() for ll in mcp.llamadas]
         return res
 
-    def _guardian(self, consulta: Consulta, res: Resultado, contexto: str) -> bool:
+    def _guardian(self, consulta: Consulta, res: Resultado, contexto: str) -> "guardian.Veredicto | None":
         """R4: toda cifra de la respuesta tiene que tener origen, o se bloquea.
 
         Se compara contra lo que el modelo LEYO en esta corrida: el contenido de
@@ -639,8 +663,8 @@ class Orquestador:
                                         contexto=contexto, pregunta=consulta.pregunta).bloquear]
             res.planes_caidos += len(res.propuestas_plan) - len(res.planes_limpios)
             res.propuestas_plan = []
-            return True
-        return False
+            return veredicto
+        return None
 
     async def _ejecutar(self, mcp: ClienteMCP, llamada: dict,
                         permitidas: frozenset[str], res: Resultado | None = None) -> dict:
