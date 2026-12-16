@@ -646,3 +646,11 @@ async def test_la_respuesta_se_puede_pedir_despues_si_se_corto_la_espera(monkeyp
     with pytest.raises(RuntimeError):
         await api.consulta(api.ConsultaIn(pregunta="hola", pedido_id="b" * 32), yo, None)
     assert (await api.consulta_pendiente("b" * 32, yo))["estado"] == "desconocida"
+
+
+def test_al_sacar_una_frase_no_quedan_dos_puntos_colgados():
+    from agente import guardian
+    sano, sacado = orquestador_mod()._sanear_plan(
+        {"porque": "La primaria tuvo varias correctivas: atascamiento hace 37 días. La secundaria no registra fallas."},
+        lambda t: guardian.revisar(t, tools=[]))
+    assert sacado and "37" not in sano["porque"] and ": La" not in sano["porque"]

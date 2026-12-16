@@ -248,6 +248,8 @@ def _sanear_plan(p: dict, revisar) -> tuple[dict, list]:
         if v and v.bloquear:
             sacado.append(v.incidente(texto) | {"tipo": "frase_sacada_del_plan"})
             d[campo] = (guardian.recortar(texto, v) or "").removesuffix(guardian.AVISO_RECORTE)
+            # «tuvo 3 correctivas: [frase sacada] La secundaria…»: el «:» no puede quedar colgado.
+            d[campo] = re.sub(r":\s+(?=[A-ZÁÉÍÓÚÑ])", ". ", d[campo])
 
     limpiar(p, "porque")
     limpiar(p, "objetivo")
@@ -697,6 +699,8 @@ class Orquestador:
                 res.controles.append({"control": "tarjeta_mostrada_de_nuevo", "plan_id": tarjeta["plan_id"]})
 
         res.respuesta = sin_nombres_internos(res.respuesta, {t["function"]["name"] for t in tools})
+        # «disponibilidad de equipos (disponibilidad de equipos)»: el nombre interno ya traducido.
+        res.respuesta = re.sub(r"\b([^\W\d_][\w ]{3,60}) \(\1\)", r"\1", res.respuesta, flags=re.I)
         res.respuesta = sin_citas_internas(res.respuesta)
         res.tools_llamadas = [ll.a_dict() for ll in mcp.llamadas]
         return res
