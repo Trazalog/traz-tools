@@ -1398,8 +1398,9 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             if (typeof cargarAprendizajes === 'function' && !$('#agp-kuntur-caja').prop('hidden')) { cargarAprendizajes(); }
         }
         if (!r.error && r.interaccion_id) { html += htmlFeedback(r.interaccion_id); }
-        // Un plan nuevo reemplaza al que esperaba: la lista de arriba no puede quedar con el viejo.
-        if ((r.propuestas_plan || []).length && $('#agp-planes .agp-plan').length) { cargarPlanes(); }
+        // Mientras espere respuesta, el plan está también arriba (PM, 2026-12-16). El bloque no se
+        // abre solo: la tarjeta ya se está viendo en la charla.
+        if ((r.propuestas_plan || []).length) { kunturFijado = true; cargarPlanes(); }
         pintar(agente.nombre, r.error ? 'agp-agente agp-error' : 'agp-agente', html);
     }
 
