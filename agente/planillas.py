@@ -246,6 +246,11 @@ async def obtener(con: psycopg.AsyncConnection, planilla_id: str) -> Planilla:
 
 
 # ===================================================== para el modelo
+def leido(p: Planilla) -> str:
+    """Lo que el modelo ve de la planilla, para el control de cifras (H-92)."""
+    return json.dumps({"total_filas": p.total, "filas": p.filas[:FILAS_PARA_EL_MODELO]}, ensure_ascii=False)
+
+
 def contexto(p: Planilla) -> str:
     """Encabezados y unas 20 filas (P-8), y las plantillas. Nada mas de la planilla."""
     muestra = [dict(zip(p.encabezados, f)) for f in p.filas[:FILAS_PARA_EL_MODELO]]

@@ -66,6 +66,10 @@ from . import origen
 
 # Tool cuyo contenido solo vale como fuente si la respuesta cita su URL.
 TOOL_WEB = "web_buscar"
+# Lo ya hablado y la planilla que subió el administrador valen por su valor, como la
+# pregunta: repetir un número que dio la persona no es inventarlo (H-92).
+PLANILLA = "planilla_subida"
+DICHO_POR_LA_PERSONA = ("charla_reciente", PLANILLA)
 
 # Numeros chicos que se usan para ordenar el discurso, no como dato.
 # Configurable: si aparece un falso positivo recurrente en los incidentes,
@@ -449,10 +453,10 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
     urls_citadas = {u.rstrip(".,;") for u in _URL.findall(respuesta)}
     cita_web = bool(urls_web & urls_citadas)
 
-    datos = origen.leer([t for t in tools if t[0] not in (TOOL_WEB, "charla_reciente")])
+    datos = origen.leer([t for t in tools if t[0] not in (TOOL_WEB, *DICHO_POR_LA_PERSONA)])
     # Lo que ya se dijo, la pregunta y el conocimiento respaldan por su cuenta: ahí no se
     # discute de qué casillero salió.
-    sueltas = _numeros_en(pregunta) | _numeros_en("\n".join(c for n, c in tools if n == "charla_reciente"))
+    sueltas = _numeros_en(pregunta) | _numeros_en("\n".join(c for n, c in tools if n in DICHO_POR_LA_PERSONA))
     partes = frases(respuesta)
 
     v = Veredicto()

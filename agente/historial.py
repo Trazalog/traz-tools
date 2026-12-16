@@ -29,6 +29,31 @@ POR_TANDA = 10
 MAX_TANDA = 50
 
 
+async def reemplazar(con: psycopg.AsyncConnection, *, empr_id: int, nick: str | None, agente: str,
+                     interaccion_id: str) -> bool:
+    """La persona editó su último mensaje: la vuelta vieja no se muestra más (H-92).
+
+    Solo la propia y solo la última con ese agente: así no se pierde nada de lo que siguió.
+    Las tarjetas de esa vuelta que esperaban respuesta vencen: ya no están a la vista."""
+    async with con.cursor() as cur:
+        await cur.execute(
+            """UPDATE agente.interaccion i SET reemplazada = true
+                WHERE i.interaccion_id = %s::uuid AND i.empr_id = %s AND i.usuario_nick = %s AND i.agente = %s
+                  AND i.disparador = 'consulta'
+                  AND NOT EXISTS (SELECT 1 FROM agente.interaccion s
+                                   WHERE s.empr_id = i.empr_id AND s.usuario_nick = i.usuario_nick
+                                     AND s.agente = i.agente AND s.disparador = 'consulta'
+                                     AND NOT s.reemplazada AND s.fec_alta > i.fec_alta)""",
+            (interaccion_id, empr_id, nick, agente))
+        if not cur.rowcount:
+            return False
+        for tabla in ("carga_propuesta", "plan_propuesta"):
+            await cur.execute(f"UPDATE agente.{tabla} SET estado = 'vencida', fec_respuesta = now() "
+                              "WHERE interaccion_id = %s::uuid AND empr_id = %s AND estado = 'propuesta'",
+                              (interaccion_id, empr_id))
+    return True
+
+
 async def leer(con: psycopg.AsyncConnection, *, empr_id: int, nick: str | None,
                agentes: list[str], antes: datetime | None = None,
                limite: int = POR_TANDA) -> dict:
@@ -50,7 +75,7 @@ async def leer(con: psycopg.AsyncConnection, *, empr_id: int, nick: str | None,
                  FROM agente.interaccion i
                 WHERE i.empr_id = %s AND i.usuario_nick = %s AND i.agente = ANY(%s)
                   AND i.disparador = 'consulta' AND i.canal = 'chat_tools'
-                  AND i.respuesta IS NOT NULL
+                  AND i.respuesta IS NOT NULL AND NOT i.reemplazada
                   AND (%s::timestamptz IS NULL OR i.fec_alta < %s::timestamptz)
                 ORDER BY i.fec_alta DESC
                 LIMIT %s""",

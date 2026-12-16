@@ -97,15 +97,36 @@ class Agente extends CI_Controller
         }
 
         // La planilla que el administrador subió a Kuntur (kuntur_planilla). Solo el id.
-        $planilla = (string) $this->input->post('planilla_id');
-        if (!preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $planilla)) {
-            $planilla = '';
-        }
+        $planilla = $this->_uuid($this->input->post('planilla_id'));
+        // El mensaje que el usuario editó: este ocupa su lugar (H-92).
+        $reemplaza = $this->_uuid($this->input->post('reemplaza'));
 
         log_message('DEBUG', '#TRAZA | AGENTE | Agente | consultar() >> ' . substr($pregunta, 0, 80)
             . ($pantalla !== '' ? ' | pantalla: ' . substr($pantalla, 0, 120) : ''));
-        $this->_json($this->Agentes->consultar($this->_token(), $pregunta, $pantalla, $agente, $planilla, $ventana,
-            $this->_pedidoId($this->input->post('pedido_id'))));
+        $jwt    = $this->_token();
+        $pedido = $this->_pedidoId($this->input->post('pedido_id'));
+        // La sesión de CI usa archivos: mientras el agente piensa, quedaba trabada y ni el
+        // botón «Parar» ni otra pantalla de Tools contestaban (H-92). Acá ya no se escribe.
+        session_write_close();
+        $this->_json($this->Agentes->consultar($jwt, $pregunta, $pantalla, $agente, $planilla, $ventana,
+            $pedido, $reemplaza));
+    }
+
+    /** «Parar»: corta la respuesta que se está armando (H-92). */
+    public function consulta_parar()
+    {
+        $id = $this->_pedidoId($this->input->post('pedido_id'));
+        if ($id === '') {
+            $this->_json(array('error' => 'Falta la consulta'), 400);
+            return;
+        }
+        $this->_proxyKuntur('POST', '/consulta/' . $id . '/parar', array());
+    }
+
+    private function _uuid($id)
+    {
+        return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', (string) $id)
+            ? (string) $id : '';
     }
 
     /** La respuesta de una consulta que tardó más que la espera de consultar() (H-90). */

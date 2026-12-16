@@ -21,7 +21,7 @@ from httpx import ASGITransport, AsyncClient
 
 from agente import agentes, cargas, planillas, rag
 from agente.config import Config
-from agente.orquestador import Consulta, Orquestador
+from agente.orquestador import CARGA_EN_TARJETA, Consulta, Orquestador
 from conftest import respuesta_texto, respuesta_tool
 from test_orquestador import MCPFalso, _parchar
 
@@ -243,6 +243,50 @@ async def test_si_el_mapeo_no_alcanza_vuelve_al_modelo_sin_tarjeta(con, monkeypa
     assert res.propuestas_carga == []
     devuelto = [m for m in llm.llamadas_chat[-1]["mensajes"] if m.get("role") == "tool"][0]["content"]
     assert "Faltan columnas obligatorias" in devuelto
+
+
+# F41 (PM, 2026-12-16, H-92): la planilla del guion y la respuesta que frenó el control.
+CSV_F41 = """Cod. interno;Descripción del artículo;Unid.;Stock mín.;Ubicación
+EPP-001;Guantes de nitrilo talle L;PAR;50;Pañol central
+EPP-002;Casco de seguridad blanco;UN;20;Pañol central
+EPP-003;Protector auditivo de copa;UN;30;Pañol central
+LUB-010;Grasa de litio EP2 balde 18 kg;BAL;6;Depósito Central
+FIL-220;Filtro de combustible camión 240 t;UN;12;Depósito Central
+""".encode()
+MAPEO_F41 = {"codigo": "Cod. interno", "descripcion": "Descripción del artículo", "unidad_medida": "Unid.",
+             "punto_pedido": "Stock mín."}
+TIPOS_F41 = {"tipo": {"2": "EPP", "3": "EPP", "4": "EPP", "5": "Insumo", "6": "Insumo"}}
+TABLA_F41 = """Te dejé la carga lista en una tarjeta (5 filas).
+
+| Código | Descripción | Unidad | Tipo | Punto pedido |
+|--------|-------------|--------|------|--------------|
+| EPP-001 | Guantes de nitrilo talle L | PAR | EPP | 50 |
+| EPP-002 | Casco de seguridad blanco | UN | EPP | 20 |
+| EPP-003 | Protector auditivo de copa | UN | EPP | 30 |
+| LUB-010 | Grasa de litio EP2 balde 18 kg | BAL | Insumo | 6 |
+| FIL-220 | Filtro de combustible camión 240 t | UN | Insumo | 12 |"""
+
+
+async def _f41(con, monkeypatch, llm_falso, *textos):
+    await rag.fijar_empresa(con, EMPRESA)
+    p = await planillas.guardar(con, empr_id=EMPRESA, usuario="admin@empresa", nombre="f41.csv", contenido=CSV_F41)
+    llm = llm_falso([respuesta_tool(planillas.NOMBRE, json.dumps({
+        "planilla_id": p.planilla_id, "entidad": "Articulos", "mapeo": MAPEO_F41, "valores_por_fila": TIPOS_F41})),
+        *[respuesta_texto(t) for t in textos]])
+    return await _consultar(con, monkeypatch, llm, p.planilla_id)
+
+
+async def test_los_numeros_de_la_planilla_tienen_fuente(con, monkeypatch, llm_falso):
+    res = await _f41(con, monkeypatch, llm_falso, TABLA_F41)
+    assert res.incidentes == [] and "| 20 |" in res.respuesta
+    assert [f["tipo"] for f in res.propuestas_carga[0]["filas"]] == ["EPP"] * 3 + ["Insumo"] * 2
+
+
+async def test_un_numero_que_no_esta_en_la_planilla_se_frena_pero_la_carga_se_muestra(con, monkeypatch, llm_falso):
+    mal = "Te dejé la carga lista. Con esto vas a ahorrar 8750 pesos por mes."
+    res = await _f41(con, monkeypatch, llm_falso, mal, mal)
+    assert res.incidentes and "8750" not in res.respuesta
+    assert res.respuesta == CARGA_EN_TARJETA and len(res.propuestas_carga) == 1
 
 
 # ============================================================ la confirmacion

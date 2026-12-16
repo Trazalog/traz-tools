@@ -35,6 +35,7 @@ import base64
 import binascii
 import json
 import logging
+import re
 import time
 import uuid
 
@@ -164,6 +165,8 @@ class ConsultaIn(BaseModel):
 
     # Lo elige el panel: con esto pide la respuesta si la espera se cortó antes (H-90).
     pedido_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
+    # El mensaje que la persona editó (su interaccion_id): este lo reemplaza (H-92).
+    reemplaza: str | None = Field(default=None, pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 
 class ConsultaOut(BaseModel):
@@ -302,6 +305,9 @@ async def listar_agentes(
 # el panel avisa.
 _pedidos: dict[tuple, tuple[float, ConsultaOut | None]] = {}
 PEDIDO_SEGUNDOS = 900
+# Las consultas en curso, para poder pararlas, y las que la persona paró (H-92).
+_tareas: dict[tuple, asyncio.Task] = {}
+_parados: dict[tuple, float] = {}
 
 
 @app.get("/consulta/{pedido_id}")
@@ -311,6 +317,23 @@ async def consulta_pendiente(pedido_id: str, ident: Identidad = Depends(identida
     if p is None:
         return {"estado": "desconocida"}
     return {"estado": "lista", "respuesta": p[1].model_dump()} if p[1] else {"estado": "en_curso"}
+
+
+@app.post("/consulta/{pedido_id}/parar")
+async def consulta_parar(pedido_id: str, ident: Identidad = Depends(identidad)) -> dict:
+    """La persona tocó «Parar»: se corta el trabajo y no queda nada a medias. Solo la propia.
+
+    Puede llegar antes que la consulta: queda anotado y la consulta no arranca."""
+    if not re.fullmatch(r"[0-9a-f]{32}", pedido_id):
+        raise HTTPException(422, "pedido_id inválido")
+    clave = (ident.empr_id, ident.nick, pedido_id)
+    p = _pedidos.get(clave)
+    if p and p[1]:
+        return {"estado": "lista"}
+    _parados[clave] = time.monotonic()
+    if tarea := _tareas.get(clave):
+        tarea.cancel()
+    return {"estado": "detenida"}
 
 
 @app.post("/consulta", response_model=ConsultaOut)
@@ -323,13 +346,22 @@ async def consulta(
         return await _consultar(entrada, ident, con)
     for k in [k for k, (t, _) in _pedidos.items() if time.monotonic() - t > PEDIDO_SEGUNDOS]:
         del _pedidos[k]
+    for k in [k for k, t in _parados.items() if time.monotonic() - t > PEDIDO_SEGUNDOS]:
+        del _parados[k]
     clave = (ident.empr_id, ident.nick, entrada.pedido_id)
+    if clave in _parados:
+        raise HTTPException(409, "Consulta detenida")
     _pedidos[clave] = (time.monotonic(), None)
+    tarea = _tareas[clave] = asyncio.create_task(_consultar(entrada, ident, con))
     try:
-        salida = await _consultar(entrada, ident, con)
-    except BaseException:
+        salida = await tarea
+    except BaseException as e:
         _pedidos.pop(clave, None)
+        if isinstance(e, asyncio.CancelledError) and clave in _parados:
+            raise HTTPException(409, "Consulta detenida") from None
         raise
+    finally:
+        _tareas.pop(clave, None)
     _pedidos[clave] = (time.monotonic(), salida)
     return salida
 
@@ -351,6 +383,7 @@ async def _consultar(entrada: ConsultaIn, ident: Identidad, con: psycopg.AsyncCo
         usuario_nick=ident.nick, canal=entrada.canal, agente=agente,
         pantalla=entrada.pantalla, ventana=entrada.ventana,
         planilla_id=entrada.planilla_id if agente.clave == "kuntur" else None,
+        reemplaza=entrada.reemplaza,
     ))
     return ConsultaOut(
         interaccion_id=res.interaccion_id, agente=agente.clave, respuesta=res.respuesta,

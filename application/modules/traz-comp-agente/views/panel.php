@@ -84,11 +84,6 @@
     <div id="agp-mediciones"></div>
     <div id="agp-aprendizajes"></div>
     <div id="agp-funciones"></div>
-    <div id="agp-planilla">
-      <label class="agp-planilla-subir">📎 Subí tu planilla de artículos, herramientas o equipos
-        <input type="file" id="agp-planilla-archivo" accept=".xlsx,.csv" hidden></label>
-      <span class="agp-planilla-estado" hidden></span>
-    </div>
   </div>
   </div>
   <div id="agp-sug" class="agp-plegable" hidden>
@@ -114,11 +109,18 @@
     </div>
   </div>
 
+  <!-- El archivo adjunto, arriba de la caja: se suma con el + o arrastrándolo al chat (PM, 2026-12-16). -->
+  <div id="agp-adjunto" role="status" aria-live="polite" hidden></div>
   <form id="agp-form" autocomplete="off">
+    <button type="button" id="agp-adjuntar" title="Agregar un archivo" aria-label="Agregar un archivo" hidden>+</button>
+    <input type="file" id="agp-archivo" accept=".xlsx,.csv" hidden>
     <input type="text" id="agp-pregunta" maxlength="4000" placeholder="Escribí tu pregunta...">
     <button type="submit" id="agp-enviar" title="Enviar">&#10148;</button>
   </form>
 </div>
+
+<!-- Va fuera de la caja del chat para no moverla al arrastrar. -->
+<div id="agp-soltar" aria-hidden="true" hidden><span>📎 Soltá el archivo acá</span></div>
 
 <!-- La ayuda se abre acá, al lado del panel, sin perder la pantalla (prueba del PM 2026-12-02). -->
 <div id="agp-ayuda-ventana" hidden>
@@ -135,9 +137,12 @@
 #agp-boton { position: fixed; right: 22px; bottom: 22px; z-index: 1060; cursor: pointer; }
 #agp-boton .tzag { box-shadow: 0 3px 10px rgba(0,0,0,.25); border-radius: 50%; }
 /* Franja a la derecha, de alto completo, con ancho ajustable y "Agrandar" (prueba del PM 2026-12-02, F05/F13). */
-#agp-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 400px; max-width: 100%;
+/* Arranca debajo de la barra de Tools: nunca tapa el nombre del usuario ni su menú (PM, 2026-12-16). */
+#agp-panel { position: fixed; top: var(--agp-arriba, 50px); right: 0; bottom: 0; width: 520px; max-width: 100%;
              z-index: 1061; background: #fff; box-shadow: -4px 0 18px rgba(0,0,0,.2); display: none;
              flex-direction: column; overflow: hidden; }
+/* Con un menú de la barra abierto (usuario, avisos), la barra va por encima del chat. */
+.main-header.agp-menu-abierto { z-index: 1063; }
 #agp-panel.amplio { width: min(960px, 100%) !important; }
 /* Entrevista inicial obligatoria (D-107): una empresa nueva no usa Tools hasta
    contestarla. Tools queda de fondo, en gris y borroso, y Kuntur aparece en una
@@ -210,7 +215,7 @@ body.agp-obligatoria .agp-cfg .agp-cfg-acciones a.agp-cfg-atras { margin-right: 
 .agp-letra { font-size: 13px; font-weight: 600; }
 /* Tamaño de letra elegido por la persona (A− / A+): agranda todo lo de adentro del panel. */
 #agp-panel > *:not(.agp-borde):not(.agp-cabecera) { zoom: var(--agp-escala, 1); }
-.agp-cabecera .tzag { width: 44px; height: 44px; }
+.agp-cabecera .tzag { width: 76px; height: 76px; }
 #agp-ayuda-ventana { position: fixed; top: 60px; bottom: 16px; left: 16px; z-index: 1062; background: #fff;
                      border-radius: 4px; box-shadow: 0 6px 24px rgba(0,0,0,.3); display: flex; flex-direction: column; }
 #agp-ayuda-ventana[hidden] { display: none; }
@@ -266,7 +271,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
 #agp-conversacion { flex: 1; overflow-y: auto; padding: 10px 12px; font-size: 13px; }
 .agp-bienvenida { color: #888; }
 .agp-msg { margin: 8px 0; }
-.agp-usuario .agp-texto { background: #eaf3f9; padding: 7px 10px; border-radius: 4px; }
+.agp-usuario .agp-texto { white-space: pre-wrap; overflow-wrap: anywhere; background: #eaf3f9; padding: 7px 10px; border-radius: 4px; }
 .agp-quien { font-size: 11px; color: #999; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
 .agp-hora { color: #bbb; }
 .agp-copiar.copiado { color: #00a65a; }
@@ -314,10 +319,33 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
 .agp-meta .agp-meta-msg { margin-top: 4px; }
 .agp-carga { border: 1px solid #f0e0c0; border-left: 3px solid #f39c12; border-radius: 3px;
              padding: 6px 8px; margin-top: 6px; font-size: 12px; background: #fffdf8; }
-#agp-planilla { margin: 6px 0; }
-#agp-planilla .agp-planilla-subir { cursor: pointer; color: #3c8dbc; font-weight: normal; }
-#agp-planilla .agp-planilla-estado { display: block; }
-#agp-planilla .agp-planilla-estado a { cursor: pointer; margin-left: 6px; }
+#agp-adjunto { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px; font-size: 12px;
+               background: #f4f7fb; border-top: 1px solid #dde6f0; }
+#agp-adjunto[hidden] { display: none; }
+#agp-adjunto.error { background: #fdf1ef; color: #b03a2a; }
+#agp-adjunto span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#agp-adjunto button { border: 0; background: none; font-size: 18px; line-height: 1; color: #777; cursor: pointer; }
+#agp-adjuntar { border: 0; background: none; color: #3c8dbc; font-size: 24px; line-height: 1; width: 44px; cursor: pointer; }
+#agp-adjuntar:hover { background: #eaf3f9; }
+#agp-adjuntar[hidden] { display: none; }
+#agp-soltar { position: fixed; z-index: 1062; display: flex; align-items: center; justify-content: center;
+              background: rgba(234,243,249,.94); border: 3px dashed #3c8dbc; color: #2a6f97; font-size: 18px;
+              font-weight: 600; pointer-events: none; }
+#agp-soltar[hidden] { display: none; }
+/* Parar y editar, en cada mensaje propio (PM, 2026-12-16). */
+.agp-acciones { margin-top: 4px; text-align: right; }
+.agp-acciones button, .agp-edicion button { border: 1px solid #ddd; background: #fff; border-radius: 3px; padding: 1px 8px;
+    font-size: 12px; color: #555; cursor: pointer; }
+.agp-acciones button:hover { border-color: #3c8dbc; color: #3c8dbc; }
+.agp-acciones .agp-parar { display: none; }
+.agp-en-curso .agp-acciones .agp-parar { display: inline-block; color: #b03a2a; border-color: #e0b4ad; }
+.agp-detenido { margin-right: 8px; color: #999; font-size: 11px; }
+.agp-edicion textarea { width: 100%; min-height: 70px; padding: 7px 10px; border: 1px solid #3c8dbc; border-radius: 4px;
+    font-size: 13px; resize: vertical; }
+.agp-edicion div { margin-top: 4px; text-align: right; }
+.agp-edicion .agp-editar-enviar { background: #3c8dbc; border-color: #3c8dbc; color: #fff; }
+.agp-editando > .agp-texto, .agp-editando > .agp-acciones { display: none; }
+@media (max-width: 600px) { .agp-acciones button, .agp-edicion button { min-height: 40px; padding: 0 12px; } }
 .agp-carga strong { display: block; }
 .agp-carga table { width: 100%; border-collapse: collapse; margin: 4px 0; font-size: 11px; }
 .agp-carga th, .agp-carga td { border: 1px solid #eee; padding: 2px 4px; text-align: left; }
@@ -530,7 +558,8 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
     // --- ancho del panel ------------------------------------------------------
     // Agrandado, el menú de la izquierda se achica solo para no tapar tanto la
     // pantalla, y vuelve a como estaba al achicar o cerrar (prueba del PM 2026-12-02, F48).
-    var ANCHO = 'tzag-ancho', menuYaAchicado = null;
+    // Clave nueva: el ancho guardado antes era el del chat angosto (PM, 2026-12-16).
+    var ANCHO = 'tzag-ancho-2', menuYaAchicado = null;
     function menuChico(si) {
         var $b = $('body');
         // Se anota cómo estaba solo la primera vez: abrir agrandado desde el menú pasaba dos
@@ -544,6 +573,18 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         $panel.toggleClass('amplio', amplio);
         $(this).text(amplio ? '⤡' : '⤢').attr('title', amplio ? 'Achicar' : 'Agrandar');
         menuChico(amplio);
+    });
+    // El chat empieza donde termina la barra de Tools, también en el celular (ahí mide el
+    // doble) y cuando la barra se va al bajar la página.
+    var $barraTools = $('.main-header');
+    function ubicar() {
+        var abajo = $barraTools.length ? Math.max(0, Math.round($barraTools[0].getBoundingClientRect().bottom)) : 0;
+        $panel[0].style.setProperty('--agp-arriba', abajo + 'px');
+    }
+    ubicar();
+    $(window).on('resize.agp scroll.agp load.agp', ubicar);
+    $barraTools.on('shown.bs.dropdown hidden.bs.dropdown', function () {
+        $barraTools.toggleClass('agp-menu-abierto', $barraTools.find('.dropdown.open').length > 0);
     });
     $panel.on('mousedown', '.agp-borde', function (e) {
         e.preventDefault();
@@ -697,6 +738,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
     function abrir(opc)  {
         if (opc && opc.amplio && !$panel.hasClass('amplio')) { $panel.find('.agp-agrandar').trigger('click'); }
         if ($panel.hasClass('abierto')) { return; }
+        ubicar();
         if ($panel.hasClass('amplio')) { menuChico(true); }
         $panel.addClass('abierto').attr('aria-hidden', 'false'); $('#agp-boton').hide(); $('#agp-pregunta').focus();
         estado('saludo'); SONIDO.abrir(); cargarPropuestas(); cargarAvisos();
@@ -772,6 +814,8 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         $('.agp-bienvenida').each(function () { $(this).prop('hidden', $(this).data('agente') !== agente.rol); });
         contarSugerencias();
         $('#agp-kuntur-caja').prop('hidden', !coach);
+        $('#agp-adjuntar').prop('hidden', !coach);
+        pintarAdjunto();
         if (coach) { cargarKuntur(); }
         if ($conv.find('.agp-msg').length) {
             $conv.append('<div class="agp-cambio">Ahora hablás con ' + escapar(agente.nombre) + '</div>'); alFinal();
@@ -1158,6 +1202,13 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         var hm = dos(d.getHours()) + ':' + dos(d.getMinutes());
         return d.toDateString() === hoy.toDateString() ? hm : dos(d.getDate()) + '/' + dos(d.getMonth() + 1) + ' ' + hm;
     }
+    // Cada mensaje propio lleva «Editar», y «Parar» mientras se arma la respuesta (PM, 2026-12-16).
+    function htmlUsuario(texto, agenteClave, fecha) {
+        return htmlMsg('Vos', 'agp-usuario', '<div class="agp-texto">' + escapar(texto) + '</div>' +
+            '<div class="agp-acciones" data-agente="' + escapar(agenteClave) + '"><span class="agp-detenido" hidden>Detenido</span>' +
+            '<button type="button" class="agp-parar" title="Parar la respuesta">⏹ Parar</button> ' +
+            '<button type="button" class="agp-editar" title="Cambiar este mensaje y volver a enviarlo">✏️ Editar</button></div>', fecha);
+    }
     function htmlMsg(quien, clase, html, fecha) {
         return '<div class="agp-msg ' + clase + '"><div class="agp-quien"><span>' + escapar(quien) + '</span>' +
                '<span class="agp-hora">' + hora(fecha) + '</span></div>' +
@@ -1242,6 +1293,8 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         var $t = $(this).closest('.agp-carga');
         responderCarga($t, 'kuntur_cargar').done(function (r) {
             var bien = r.estado === 'ejecutada';
+            // La planilla ya está cargada: no hace falta seguir mandándosela a Kuntur.
+            if (bien && planilla && $t.find('table').length) { usarPlanilla(null); pintarAdjunto(); }
             $t.find('.agp-carga-msg').prop('hidden', false)
               .attr('class', 'agp-carga-msg ' + (bien ? 'text-success' : 'text-danger'))
               .text(bien ? 'Cargado.' : 'No se cargó nada: ' + (r.error || 'hubo un error.') +
@@ -1429,7 +1482,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
                 (r.mensajes || []).forEach(function (m) {
                     if (ya[m.interaccion_id]) { return; }
                     var f = new Date(m.fecha);
-                    html += htmlMsg('Vos', 'agp-usuario', '<div class="agp-texto">' + escapar(m.pregunta) + '</div>', f);
+                    html += htmlUsuario(m.pregunta, m.agente, f);
                     html += htmlMsg(nombreDe(m.agente), m.error ? 'agp-agente agp-error' : 'agp-agente',
                                     htmlTexto(m) + (m.error ? '' : htmlFeedback(m.interaccion_id, m.util)), f);
                 });
@@ -1500,46 +1553,94 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
        quedaba trabado (prueba en navegador 2026-12-04, F38). */
     function enviarDesdeCaja(e) {
         if (e) { e.preventDefault(); e.stopImmediatePropagation(); }
-        if ($('#agp-enviar').prop('disabled')) { return; }
+        if ($('#agp-enviar').prop('disabled') || subiendo) { return; }
         var texto = $.trim($('#agp-pregunta').val());
+        // Con un archivo recién agregado alcanza con tocar enviar.
+        var nueva = planilla && !planilla.usada && esCoach();
+        if (nueva) {
+            texto = texto ? texto + '\n📎 ' + planilla.nombre : 'Te subí la planilla «' + planilla.nombre + '». ¿Cómo la cargamos?';
+        }
         if (!texto) { return; }
-        $('#agp-pregunta').val('');
+        $('#agp-pregunta').val('').attr('placeholder', CAJA);
         enviar(texto);
     }
     $('#agp-form').on('submit', enviarDesdeCaja);
     $('#agp-pregunta').on('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { enviarDesdeCaja(e); } });
     $('#agp-enviar').on('click', enviarDesdeCaja);
 
-    // --- planilla para la Carga Masiva (ADR-A12, lote 2) ---------------------
-    // Se sube una vez; mientras esté, cada pregunta a Kuntur lleva su id. Kuntur
-    // ve solo los encabezados y 20 filas, y propone la carga como tarjeta.
-    var planilla = null;
-    function pintarPlanilla(msg, clase) {
-        var $e = $('#agp-planilla .agp-planilla-estado').prop('hidden', false).attr('class', 'agp-planilla-estado ' + (clase || ''));
-        $e.html(msg);
+    // --- archivos en el chat (ADR-A12, lote 2; rehecho por pedido del PM, 2026-12-16) ---
+    // Se suman con el + o arrastrándolos sobre el chat. Por ahora solo los usa Kuntur, y solo
+    // planillas. Mientras esté, cada pregunta a Kuntur lleva su id: ve los encabezados y 20
+    // filas, y propone la carga como tarjeta.
+    // Se recuerda en esta pestaña: al recargar la página, Kuntur la perdía a mitad de la carga.
+    var PLANILLA = 'tzag-planilla', planilla = null, subiendo = false;
+    try { planilla = JSON.parse(sessionStorage.getItem(PLANILLA)); } catch (e) {}
+    function usarPlanilla(p) {
+        planilla = p;
+        try { if (p) { sessionStorage.setItem(PLANILLA, JSON.stringify(p)); } else { sessionStorage.removeItem(PLANILLA); } } catch (e) {}
     }
-    $('#agp-planilla-archivo').on('change', function () {
-        var archivo = this.files && this.files[0];
-        if (!archivo) { return; }
+    function esCoach() { return agente.rol === 'coach'; }
+    function pintarAdjunto(msg, error) {
+        var $a = $('#agp-adjunto').toggleClass('error', !!error);
+        if (!msg && planilla && esCoach()) {
+            msg = '📎 ' + planilla.nombre + ' · ' + planilla.total_filas + ' filas' + (planilla.usada ? ' · Kuntur la está usando' : '');
+        }
+        if (!msg) { $a.prop('hidden', true).empty(); return; }
+        $a.prop('hidden', false).html('<span>' + escapar(msg) + '</span>' +
+            (subiendo ? '' : '<button type="button" class="agp-adjunto-quitar" title="Quitar" aria-label="Quitar">&times;</button>'));
+    }
+    function adjuntar(archivos) {
+        var archivo = archivos && archivos[0];
+        if (!archivo || subiendo) { return; }
+        if (!esCoach()) {
+            return pintarAdjunto(disponibles.some(function (a) { return a.rol === 'coach'; })
+                ? 'Los archivos los recibe Kuntur: elegí su pestaña, arriba, y volvé a soltarlo.'
+                : agente.nombre + ' todavía no recibe archivos.', true);
+        }
+        if (archivos.length > 1) { return pintarAdjunto('Agregá de a un archivo por vez.', true); }
+        if (!/\.(xlsx|csv)$/i.test(archivo.name)) {
+            return pintarAdjunto('No puedo leer «' + archivo.name + '». Por ahora solo planillas de Excel (.xlsx) o .csv.', true);
+        }
         var datos = new FormData();
         datos.append('planilla', archivo);
-        pintarPlanilla('Subiendo ' + escapar(archivo.name) + '...');
+        subiendo = true;
+        pintarAdjunto('Subiendo ' + archivo.name + '…');
         $.ajax({ url: BASE + 'kuntur_planilla', type: 'POST', data: datos, processData: false, contentType: false })
             .done(function (r) {
-                planilla = r;
-                pintarPlanilla('Planilla «' + escapar(r.nombre) + '», ' + r.total_filas + ' filas.' +
-                               '<a class="agp-planilla-quitar">Quitar</a>', 'text-success');
-                enviar('Te subí la planilla «' + r.nombre + '». ¿Cómo la cargamos?');
+                subiendo = false; usarPlanilla(r); pintarAdjunto();
+                $('#agp-pregunta').attr('placeholder', 'Contale qué hacer, o tocá enviar').focus();
             })
             .fail(function (xhr) {
                 var r = xhr && xhr.responseJSON;
-                pintarPlanilla(escapar((r && r.error) || 'No se pudo subir la planilla.'), 'text-danger');
-            })
-            .always(function () { $('#agp-planilla-archivo').val(''); });
+                subiendo = false;
+                pintarAdjunto((r && r.error) || 'No se pudo subir el archivo. Probá de nuevo.', true);
+            });
+    }
+    $('#agp-adjuntar').on('click', function () { $('#agp-archivo').trigger('click'); });
+    $('#agp-archivo').on('change', function () { adjuntar(this.files); $(this).val(''); });
+    $('#agp-adjunto').on('click', '.agp-adjunto-quitar', function () {
+        // Con un aviso de error a la vista, la cruz saca el aviso y no el archivo que ya estaba.
+        if (!$('#agp-adjunto').hasClass('error')) { usarPlanilla(null); }
+        pintarAdjunto(); $('#agp-pregunta').attr('placeholder', CAJA);
     });
-    $('#agp-planilla').on('click', '.agp-planilla-quitar', function () {
-        planilla = null;
-        $('#agp-planilla .agp-planilla-estado').prop('hidden', true).empty();
+    var CAJA = $('#agp-pregunta').attr('placeholder'), arrastre = null;
+    function traeArchivos(e) {
+        var t = e.originalEvent.dataTransfer;
+        return !!t && Array.prototype.indexOf.call(t.types || [], 'Files') >= 0;
+    }
+    function soltar(ver) {
+        var r = $panel[0].getBoundingClientRect();
+        $('#agp-soltar').prop('hidden', !ver).css({ left: r.left, top: r.top, width: r.width, height: r.height });
+    }
+    $panel.on('dragenter dragover', function (e) {
+        if (!traeArchivos(e) || $('body').hasClass('agp-obligatoria')) { return; }
+        e.preventDefault(); soltar(true);
+        // «dragleave» salta con cada cosa de adentro: se apaga cuando deja de llegar «dragover».
+        clearTimeout(arrastre); arrastre = setTimeout(function () { soltar(false); }, 250);
+    }).on('drop', function (e) {
+        if (!traeArchivos(e)) { return; }
+        e.preventDefault(); clearTimeout(arrastre); soltar(false);
+        if (!$('body').hasClass('agp-obligatoria')) { adjuntar(e.originalEvent.dataTransfer.files); }
     });
 
     // La consulta sigue en el motor aunque Tools haya dejado de esperar: se pregunta cada
@@ -1552,15 +1653,62 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             $.getJSON(BASE + 'consulta_pendiente', { pedido_id: id }).done(function (r) {
                 fallos = 0;
                 if (r.estado === 'lista') { envio.resolve(r.respuesta); }
+                else if (envio.state() !== 'pending') { return; }
                 else if (r.estado === 'en_curso') { $('.agp-pensando').text('Está llevando más de lo normal, pero sigo trabajando en eso…'); otraVez(); }
                 else { rendirse(); }
             }).fail(function () { if (++fallos >= 3) { rendirse(); } else { otraVez(); } });
         }
         preguntar();
     }
-    function enviar(texto) {
+    var enCurso = null;
+    // «Parar»: se deja de esperar ya, y se avisa al agente para que corte el trabajo.
+    function parar() {
+        if (!enCurso) { return; }
+        var c = enCurso;
+        $.post(BASE + 'consulta_parar', { pedido_id: c.id });
+        c.envio.reject({ parado: true });
+        c.xhr.abort();
+    }
+    $conv.on('click', '.agp-parar', parar);
+
+    // --- editar un mensaje propio -------------------------------------------------
+    // El último se reemplaza: su respuesta se va y llega la nueva. Uno más viejo se manda
+    // como mensaje nuevo, al final, para no perder lo que se habló después.
+    $conv.on('click', '.agp-editar', function () {
+        var $m = $(this).closest('.agp-msg');
+        if ($m.hasClass('agp-en-curso')) { parar(); }
+        $conv.find('.agp-edicion').remove(); $conv.find('.agp-editando').removeClass('agp-editando');
+        $m.addClass('agp-editando').append('<div class="agp-edicion"><textarea maxlength="4000" aria-label="Tu mensaje"></textarea>' +
+            '<div><button type="button" class="agp-editar-no">Cancelar</button> ' +
+            '<button type="button" class="agp-editar-enviar">Enviar</button></div></div>');
+        $m.find('textarea').val($m.children('.agp-texto').text()).focus();
+    });
+    function cerrarEdicion($m) { $m.removeClass('agp-editando').find('.agp-edicion').remove(); }
+    $conv.on('click', '.agp-editar-no', function () { cerrarEdicion($(this).closest('.agp-msg')); });
+    $conv.on('keydown', '.agp-edicion textarea', function (e) {
+        if (e.key === 'Escape') { e.stopPropagation(); cerrarEdicion($(this).closest('.agp-msg')); }
+        if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+            e.preventDefault(); $(this).closest('.agp-msg').find('.agp-editar-enviar').trigger('click');
+        }
+    });
+    $conv.on('click', '.agp-editar-enviar', function () {
+        var $m = $(this).closest('.agp-msg'), texto = $.trim($m.find('textarea').val());
+        if (!texto || $('#agp-enviar').prop('disabled')) { return; }
+        var clave = String($m.find('.agp-acciones').data('agente') || agente.clave), reemplaza = '';
+        cerrarEdicion($m);
+        if ($m.is($conv.find('.agp-usuario').last())) {
+            var $sigue = $m.nextAll('.agp-msg');
+            reemplaza = String($sigue.find('.agp-feedback[data-interaccion]').last().data('interaccion') || '');
+            $sigue.remove(); $m.remove();
+        }
+        elegir(clave);
+        enviar(texto, reemplaza);
+    });
+
+    function enviar(texto, reemplaza) {
         $('#agp-enviar').prop('disabled', true);
-        pintar('Vos', 'agp-usuario', '<div class="agp-texto">' + escapar(texto) + '</div>');
+        $conv.append(htmlUsuario(texto, agente.clave));
+        var $mio = $conv.children('.agp-usuario').last().addClass('agp-en-curso');
         pintar(agente.nombre, 'agp-agente agp-pensando-wrap', '<div class="agp-texto agp-pensando">Pensando...</div>');
         estado('pensando');
         setTimeout(function () { $('.agp-pensando').text('Buscando y revisando los datos…'); }, 12000);
@@ -1570,28 +1718,37 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         var pedido = { pregunta: texto, pantalla: pantallaActual(), agente: agente.clave };
         var ventana = ventanaActual();
         if (ventana && pedido.pantalla) { pedido.ventana = ventana; }
-        if (planilla && agente.rol === 'coach') { pedido.planilla_id = planilla.planilla_id; }
+        if (planilla && esCoach()) { pedido.planilla_id = planilla.planilla_id; planilla.usada = true; usarPlanilla(planilla); pintarAdjunto(); }
+        if (reemplaza) { pedido.reemplaza = reemplaza; }
         // Con este número se pide la respuesta si tarda más que la espera de Tools (H-90).
         pedido.pedido_id = '';
         while (pedido.pedido_id.length < 32) { pedido.pedido_id += Math.floor(Math.random() * 16).toString(16); }
         var envio = $.Deferred();
-        $.post(BASE + 'consultar', pedido)
-            .done(function (r) { if (r && r.error === 'tarda') { seguirEsperando(pedido.pedido_id, envio, r); } else { envio.resolve(r); } })
+        var xhr = $.post(BASE + 'consultar', pedido);
+        enCurso = { id: pedido.pedido_id, envio: envio, xhr: xhr };
+        xhr.done(function (r) { if (r && r.error === 'tarda') { seguirEsperando(pedido.pedido_id, envio, r); } else { envio.resolve(r); } })
             .fail(function (xhr) {
+                if (envio.state() !== 'pending') { return; }  // la paró la persona
                 // 502/503/504 o corte: puede haberse cansado un intermediario, no el agente.
                 if ([0, 502, 503, 504].indexOf(xhr.status) >= 0) { seguirEsperando(pedido.pedido_id, envio, null, xhr); }
                 else { envio.reject(xhr); }
             });
         envio
             .done(function (r) { $('.agp-pensando-wrap').remove(); pintarRespuesta(r); SONIDO.responder();
+                                 if (reemplaza && esCoach()) { cargarPlanes(); }
                                  estado('hablando'); setTimeout(function () { estado('saludo'); }, 2500); })
             .fail(function (xhr) {
                 $('.agp-pensando-wrap').remove(); estado('saludo');
+                if (xhr.parado) { $mio.find('.agp-detenido').prop('hidden', false); return; }
                 pintarRespuesta({ error: true, respuesta: xhr.status === 401
                     ? 'Tu sesión venció. Recargá la página para seguir.'
                     : 'No se pudo enviar la consulta. Revisá tu conexión y probá de nuevo.' });
             })
-            .always(function () { clearInterval(latido); $('#agp-enviar').prop('disabled', false); $('#agp-pregunta').focus(); });
+            .always(function () {
+                clearInterval(latido); enCurso = null; $mio.removeClass('agp-en-curso');
+                $('#agp-enviar').prop('disabled', false);
+                if (!$conv.find('.agp-edicion').length) { $('#agp-pregunta').focus(); }
+            });
     }
 
     // Enlace directo a una pantalla de Tools (AGE-UC-004): el agente escribe [texto](tools:ruta)
