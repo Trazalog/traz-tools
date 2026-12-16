@@ -423,6 +423,26 @@ async def test_hecho_de_entrevista_se_aprueba_con_texto_corregido_y_queda_quien(
     await cur_con.commit()
 
 
+async def test_un_solo_experto_que_tambien_es_curador_hace_todo(con, cur_con, expertos):  # noqa: F811
+    """La validación cruzada es opcional (PM, 2026-12-16): lo más probable es un experto por industria."""
+    async with con.cursor() as cur:
+        await cur.execute("SELECT nombre FROM agente.experto WHERE experto_id = %s", (expertos[0],))
+        yo = (await cur.fetchone())["nombre"]
+    hid = await _hecho_validado(con, expertos[0], "TEST Se revisa el anillo de ajuste.")
+    assert hid not in [h["hecho_id"] for h in await ent.para_validar(con, expertos[0])]
+    x = next(h for h in (await trazalog.bandeja(cur_con))["hechos"] if h["id"] == hid)
+    assert x["propuesto_por"] == yo and x["opiniones"] == []
+    r = await trazalog.aprobar(cur_con, Config(), LLMVectores(), tipo="hecho", id=hid, curador=yo)
+    assert r["chunks"]
+    async with cur_con.cursor() as cur:
+        await cur.execute("SELECT estado_validacion, curador FROM agente.hecho WHERE hecho_id = %s", (hid,))
+        f = await cur.fetchone()
+        assert f["estado_validacion"] == "aprobado" and f["curador"] == yo
+        await cur.execute("UPDATE agente.hecho SET chunk_id = NULL, estado_validacion = 'rechazado' WHERE hecho_id = %s", (hid,))
+        await cur.execute("DELETE FROM agente.chunk WHERE chunk_id = ANY(%s)", (r["chunks"],))
+    await cur_con.commit()
+
+
 async def test_hecho_descartado(con, cur_con, expertos):  # noqa: F811
     hid = await _hecho_validado(con, expertos[0], "TEST Un hecho que el curador no aprueba.")
     await trazalog.descartar(cur_con, tipo="hecho", id=hid, curador="TEST curador")
