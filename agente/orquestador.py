@@ -18,6 +18,7 @@ prompt de sistema le dice cuando corresponde cada fuente.
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
 import re
 import time
@@ -120,6 +121,8 @@ class Resultado:
     # el panel los muestra y se crean si el administrador toca "Aceptar".
     propuestas_plan: list[dict] = field(default_factory=list)
     planes_limpios: list[dict] = field(default_factory=list)
+    # Los que, sin la frase mala, se pueden mostrar si el modelo no logra uno mejor (H-90).
+    planes_rescate: list[dict] = field(default_factory=list)
     # Planes que el guardian saco por tener cifras sin respaldo en su propio texto.
     planes_caidos: int = 0
 
@@ -226,6 +229,51 @@ AVISO_PLAN_CAIDO = ("\n\n_Armé un plan, pero tenía una cifra que no sale de tu
                     "muestro. Pedímelo de nuevo y lo rehago._")
 
 
+PLAN_EN_TARJETA = "Te dejé el plan en la tarjeta: revisalo y decidí."
+PORQUE_SACADO = ("Saqué la explicación que había escrito porque tenía un número que no pude confirmar con tus "
+                 "datos. Si la necesitás, preguntame.")
+
+
+def _sanear_plan(p: dict, revisar) -> tuple[dict, list]:
+    """El plan sin las frases cuyo número no se pudo confirmar, y lo que se sacó (H-90).
+
+    Rehacer un plan entero por una frase de la explicación tarda minutos: se saca la frase.
+    Los nombres de hitos y tareas no se tocan: si el número malo está ahí, el plan se cae."""
+    p = copy.deepcopy(p)
+    sacado = []
+
+    def limpiar(d: dict, campo: str) -> None:
+        texto = d.get(campo) or ""
+        v = revisar(texto) if texto else None
+        if v and v.bloquear:
+            sacado.append(v.incidente(texto) | {"tipo": "frase_sacada_del_plan"})
+            d[campo] = (guardian.recortar(texto, v) or "").removesuffix(guardian.AVISO_RECORTE)
+
+    limpiar(p, "porque")
+    limpiar(p, "objetivo")
+    for campo in list(p.get("justificacion") or {}):
+        limpiar(p["justificacion"], campo)
+        if not p["justificacion"][campo]:
+            del p["justificacion"][campo]
+    limpiar(p.get("pedido") or {}, "descripcion")
+    for h in p.get("hitos") or []:
+        for t in h.get("tareas") or []:
+            limpiar(t, "descripcion")
+    return p, sacado
+
+
+def _periodo(argumentos) -> str:
+    """Los días que abarca lo que se consultó: «en los últimos 90 días» sale de ahí (H-90)."""
+    try:
+        a = json.loads(argumentos or "{}") if not isinstance(argumentos, dict) else argumentos
+        desde = date.fromisoformat(str(a.get("fec_inicio") or a.get("desde"))[:10])
+        hasta = date.fromisoformat(str(a.get("fec_fin") or a.get("hasta"))[:10])
+    except (ValueError, AttributeError):
+        return ""
+    dias = (hasta - desde).days
+    return f"\n\nPeríodo consultado: los últimos {dias} días." if dias > 1 else ""
+
+
 def _textos_del_plan(p: dict) -> list[str]:
     """Todo lo que el plan deja escrito en Tareas, para que el guardian lo revise.
 
@@ -272,12 +320,14 @@ class Orquestador:
                 res = await self._loop(con, consulta, llm, mcp, res)
         except (LLMError, MCPError) as e:
             res.error = f"{type(e).__name__}: {e}"
+            res.propuestas_plan = []  # lo que quedó a medias no pasó el control
             res.respuesta = (
                 "No pude responder ahora mismo por un problema técnico. "
                 "Probá de nuevo en un momento."
             )
         except Exception as e:  # noqa: BLE001 - se registra y se responde igual
             res.error = f"{type(e).__name__}: {e}"
+            res.propuestas_plan = []
             res.respuesta = "No pude responder ahora mismo por un problema técnico."
 
         res.latencia_ms = int((time.monotonic() - t0) * 1000)
@@ -288,6 +338,11 @@ class Orquestador:
         if con.info.transaction_status == psycopg.pq.TransactionStatus.INERROR:
             await con.rollback()
             await rag.fijar_empresa(con, consulta.empr_id)
+            res.propuestas_plan = []
+        if consulta.agente.clave == "kuntur":
+            res.propuestas_plan = await planes.cerrar(
+                con, empr_id=consulta.empr_id, interaccion_id=res.interaccion_id,
+                agente=consulta.agente.clave, tarjetas=res.propuestas_plan)
         await self._registrar(con, consulta, res)
         return res
 
@@ -304,6 +359,7 @@ class Orquestador:
         # Queda registrado en la interaccion para que se vea por que esa
         # respuesta no tuvo fragmentos.
         fragmentos = []
+        esperan: list[dict] = []  # los planes de Kuntur que esperan respuesta
         # Lo que contaron los usuarios de como opera la empresa (D-106): va entero
         # al contexto, no solo lo parecido a la pregunta, para que un plan no
         # choque con una restriccion que no se parece a lo que se pregunto.
@@ -400,7 +456,17 @@ class Orquestador:
                 mensajes.append({"role": "system", "content":
                                  "Planes de acción que el administrador no quiso en los últimos 90 días "
                                  "(no los vuelvas a proponer igual):\n" + "\n".join(lineas)})
-            texto_planes = planes.contexto_pendientes(await planes.pendientes(con))
+            esperan = await planes.pendientes(con)
+            if esperan and consulta.disparador == "consulta" and planes.pide_verla(consulta.pregunta):
+                # Pedir que la vuelva a mostrar hacía rehacer el plan entero, y si el nuevo no
+                # pasaba el control se quedaba sin ninguno (PM, 2026-12-16, H-90).
+                res.propuestas_plan = esperan[:1]
+                res.error = None
+                res.controles.append({"control": "tarjeta_mostrada_de_nuevo", "plan_id": esperan[0]["plan_id"]})
+                res.respuesta = (f"Acá la tenés: es el plan «{esperan[0]['pedido']['nombre']}», que sigue "
+                                 "esperando tu respuesta. Podés aceptarlo, pedir cambios o descartarlo.")
+                return res
+            texto_planes = planes.contexto_pendientes(esperan)
             if texto_planes:
                 mensajes.append({"role": "system", "content": texto_planes})
                 contexto += "\n\n" + texto_planes
@@ -554,7 +620,10 @@ class Orquestador:
                     if recortada:
                         res.respuesta = recortada
                         res.controles.append({"control": "recorte", "cifras": len(veredicto.donde)})
-                if not texto:
+                self._rescatar_plan(res, texto, veredicto)
+                if not texto and res.propuestas_plan:
+                    res.respuesta = PLAN_EN_TARJETA
+                elif not texto:
                     res.respuesta = ("No pude armar una respuesta esta vez. "
                                      "Probá de nuevo o reformulá la pregunta.")
                 elif res.planes_caidos and not res.propuestas_plan and not bloqueada:
@@ -598,6 +667,7 @@ class Orquestador:
                         continue
                     ya_consultadas.add(clave_llamada)
                     mensaje = await self._ejecutar(mcp, llamada, permitidas, res)
+                    contexto += _periodo(fn.get("arguments"))
                 mensajes.append(mensaje)
                 res.contenidos_tools.append(mensaje["content"])
                 res.tools_vistas.append((mensaje["name"], mensaje["content"]))
@@ -609,7 +679,9 @@ class Orquestador:
         if not cerrada and (res.propuestas_meta or res.propuestas_carga
                             or getattr(res, "propuestas_plan", None)):
             # Se quedo sin vueltas justo despues de proponer: la propuesta es la respuesta.
-            res.respuesta = "Te dejé la propuesta lista en la tarjeta: revisala y decidí."
+            # Pasa por el control como cualquiera (hasta H-90 salía sin revisar).
+            aviso = res.respuesta = "Te dejé la propuesta lista en la tarjeta: revisala y decidí."
+            self._rescatar_plan(res, aviso, self._guardian(consulta, res, contexto))
         elif not cerrada:
             # Se agotaron las iteraciones sin una respuesta final.
             res.respuesta = (
@@ -618,10 +690,29 @@ class Orquestador:
             )
             res.error = "max_iteraciones alcanzado"
 
+        # «Ya tenés la tarjeta del plan…» sin la tarjeta no sirve: va con ella (H-90).
+        if esperan and not (res.error or res.propuestas_plan or res.propuestas_meta or res.propuestas_carga):
+            if tarjeta := planes.nombrada(res.respuesta, esperan):
+                res.propuestas_plan = [tarjeta]
+                res.controles.append({"control": "tarjeta_mostrada_de_nuevo", "plan_id": tarjeta["plan_id"]})
+
         res.respuesta = sin_nombres_internos(res.respuesta, {t["function"]["name"] for t in tools})
         res.respuesta = sin_citas_internas(res.respuesta)
         res.tools_llamadas = [ll.a_dict() for ll in mcp.llamadas]
         return res
+
+    @staticmethod
+    def _rescatar_plan(res: Resultado, texto: str, veredicto) -> None:
+        """Último recurso: si el plan ya está sano (o se le sacó la frase), se muestra igual.
+
+        Sin esto, un número dudoso en la explicación dejaba al administrador sin plan y sin
+        manera de conseguirlo (H-90)."""
+        if res.propuestas_plan or not (res.planes_limpios or res.planes_rescate):
+            return
+        res.propuestas_plan = (res.planes_limpios or res.planes_rescate)[-1:]
+        if veredicto is not None:
+            res.respuesta = guardian.recortar(texto, veredicto) or PLAN_EN_TARJETA
+        res.controles.append({"control": "plan_rescatado", "plan_id": res.propuestas_plan[0]["plan_id"]})
 
     def _guardian(self, consulta: Consulta, res: Resultado, contexto: str) -> "guardian.Veredicto | None":
         """R4: toda cifra de la respuesta tiene que tener origen, o se bloquea.
@@ -630,6 +721,23 @@ class Orquestador:
         cada tool tal como se le paso, el contexto de conocimiento y memoria, y
         la pregunta. Ver agente/guardian.py.
         """
+        def revisar(t: str) -> guardian.Veredicto:
+            return guardian.revisar(t, tools=res.tools_vistas + res.charla_vista, contexto=contexto,
+                                    pregunta=consulta.pregunta)
+
+        # Al plan se le saca la frase que no se pudo confirmar, en vez de rehacerlo entero (H-90).
+        # Si sin eso queda sin explicación, se le pide al modelo otro y este queda de reserva.
+        for i, p in enumerate(res.propuestas_plan):
+            sano, sacado = _sanear_plan(p, revisar)
+            if not sacado or revisar("\n\n".join(_textos_del_plan(sano))).bloquear:
+                continue
+            if sano["porque"] and sano["objetivo"]:
+                res.propuestas_plan[i] = sano
+                res.incidentes += sacado
+                res.controles.append({"control": "recorte_del_plan", "frases": len(sacado)})
+            else:
+                res.planes_rescate.append(sano | {"porque": sano["porque"] or PORQUE_SACADO,
+                                                  "objetivo": sano["objetivo"] or sano["pedido"]["nombre"]})
         # El motivo de una meta propuesta lo escribe el modelo y se muestra en la
         # tarjeta: sus cifras se controlan igual que las de la respuesta.
         texto = "\n\n".join([res.respuesta] + [p["motivo"] for p in res.propuestas_meta]
@@ -799,7 +907,7 @@ class Orquestador:
             p = await planes.proponer(
                 con, empr_id=consulta.empr_id, interaccion_id=res.interaccion_id,
                 usuario=consulta.usuario_nick or str(consulta.usr_id or ""), plan=plan,
-                agente=consulta.agente.clave)
+                agente=consulta.agente.clave, reemplazar=False)
             res.propuestas_plan.append(p.tarjeta())
             mcp.llamadas.append(LlamadaTool(planes.NOMBRE, {"pedido": plan["pedido"]["nombre"],
                                                              "hitos": len(plan["hitos"]),

@@ -138,7 +138,7 @@ class Agentes extends CI_Model
      * Devuelve el cuerpo del orquestador tal cual, que incluye el
      * interaccion_id necesario para calificar la respuesta despues.
      */
-    public function consultar($jwt, $pregunta, $pantalla = '', $agente = '', $planilla_id = '', $ventana = '')
+    public function consultar($jwt, $pregunta, $pantalla = '', $agente = '', $planilla_id = '', $ventana = '', $pedido_id = '')
     {
         $cuerpo = [
             'pregunta' => $pregunta,
@@ -156,12 +156,16 @@ class Agentes extends CI_Model
         if ($planilla_id !== '') {
             $cuerpo['planilla_id'] = $planilla_id;
         }
+        if ($pedido_id !== '') {
+            $cuerpo['pedido_id'] = $pedido_id;
+        }
         $rsp = $this->_llamar('POST', '/consulta', $cuerpo, $jwt, self::TIMEOUT_CONSULTA);
 
         if (!$rsp['ok']) {
             log_message('ERROR', '#TRAZA | AGENTE | Agentes | consultar() >> ' . $rsp['error']);
             return [
-                'error'     => 'no_disponible',
+                // El agente sigue trabajando: el panel espera y pide la respuesta (H-90).
+                'error'     => !empty($rsp['tarda']) ? 'tarda' : 'no_disponible',
                 'respuesta' => 'El agente no está disponible en este momento. Probá de nuevo en un rato.',
                 'detalle'   => $rsp['error'],
             ];
@@ -266,10 +270,11 @@ class Agentes extends CI_Model
         $body   = curl_exec($curl);
         $status = curl_getinfo($curl, CURLINFO_HTTP_CODE);
         $err    = curl_error($curl);
+        $tarda  = curl_errno($curl) === CURLE_OPERATION_TIMEOUTED && curl_getinfo($curl, CURLINFO_CONNECT_TIME) > 0;
         curl_close($curl);
 
         if ($body === false) {
-            return ['ok' => false, 'error' => 'no se pudo contactar al orquestador: ' . $err];
+            return ['ok' => false, 'error' => 'no se pudo contactar al orquestador: ' . $err, 'tarda' => $tarda];
         }
         $data = json_decode($body, true);
         if ($status >= 300) {

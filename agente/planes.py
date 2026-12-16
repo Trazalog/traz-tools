@@ -348,8 +348,21 @@ class Propuesta:
 
 
 async def proponer(con: psycopg.AsyncConnection, *, empr_id: int, interaccion_id: str | None,
-                   usuario: str, plan: dict, agente: str = "kuntur") -> Propuesta:
+                   usuario: str, plan: dict, agente: str = "kuntur", reemplazar: bool = True) -> Propuesta:
+    """reemplazar=False: en la charla todavía no se sabe si el plan se va a mostrar. El que
+    espera respuesta se reemplaza recién en cerrar() (H-90)."""
     plan_id = str(uuid.uuid4())
+    if reemplazar:
+        await _reemplazar(con, empr_id=empr_id, agente=agente, plan_id=plan_id, plan=plan)
+    async with con.cursor() as cur:
+        await cur.execute(
+            "INSERT INTO agente.plan_propuesta (plan_id, empr_id, interaccion_id, agente, usuario, plan) "
+            "VALUES (%s, %s, %s, %s, %s, %s::jsonb)",
+            (plan_id, empr_id, interaccion_id, agente, usuario, json.dumps(plan, ensure_ascii=False)))
+    return Propuesta(plan_id, plan)
+
+
+async def _reemplazar(con, *, empr_id: int, agente: str, plan_id: str, plan: dict) -> None:
     async with con.cursor() as cur:
         # Un plan nuevo sobre lo mismo (el mismo pedido, o una meta sobre el mismo
         # indicador) reemplaza al que todavía espera respuesta: con cada «Pedir cambios»
@@ -359,16 +372,60 @@ async def proponer(con: psycopg.AsyncConnection, *, empr_id: int, interaccion_id
             """UPDATE agente.plan_propuesta
                   SET estado = 'vencida', fec_respuesta = now(),
                       resultado = jsonb_build_object('reemplazada_por', %s::text)
-                WHERE empr_id = %s AND estado = 'propuesta' AND agente = %s
+                WHERE empr_id = %s AND estado = 'propuesta' AND agente = %s AND plan_id::text <> %s
                   AND (lower(plan->'pedido'->>'nombre') = lower(%s)
                        OR (%s::text IS NOT NULL AND plan->'meta'->>'kpi' = %s::text))""",
-            (plan_id, empr_id, agente, plan["pedido"]["nombre"],
+            (plan_id, empr_id, agente, plan_id, plan["pedido"]["nombre"],
              (plan.get("meta") or {}).get("kpi"), (plan.get("meta") or {}).get("kpi")))
+
+
+async def cerrar(con: psycopg.AsyncConnection, *, empr_id: int, interaccion_id: str, agente: str,
+                 tarjetas: list[dict]) -> list[dict]:
+    """Al terminar la respuesta: qué planes quedan esperando. Devuelve las tarjetas a mostrar.
+
+    Solo lo que se muestra reemplaza a lo que esperaba. Uno que no se mostró no puede pisar
+    al bueno ni aparecer después en «Lo que te propone Kuntur» (H-90)."""
+    ids = [t["plan_id"] for t in tarjetas]
+    async with con.cursor() as cur:
         await cur.execute(
-            "INSERT INTO agente.plan_propuesta (plan_id, empr_id, interaccion_id, agente, usuario, plan) "
-            "VALUES (%s, %s, %s, %s, %s, %s::jsonb)",
-            (plan_id, empr_id, interaccion_id, agente, usuario, json.dumps(plan, ensure_ascii=False)))
-    return Propuesta(plan_id, plan)
+            """UPDATE agente.plan_propuesta SET estado = 'vencida', fec_respuesta = now(),
+                      resultado = '{"no_se_mostro": true}'::jsonb
+                WHERE interaccion_id = %s AND estado = 'propuesta' AND NOT (plan_id::text = ANY(%s))""",
+            (interaccion_id, ids))
+        for t in tarjetas:
+            # El texto puede haber cambiado: se sacó una frase que no se pudo confirmar.
+            textos = {k: t[k] for k in ("porque", "objetivo", "justificacion", "pedido", "hitos") if k in t}
+            await cur.execute(
+                "UPDATE agente.plan_propuesta SET plan = plan || %s::jsonb "
+                "WHERE plan_id::text = %s AND interaccion_id = %s AND estado = 'propuesta' RETURNING plan",
+                (json.dumps(textos, ensure_ascii=False), t["plan_id"], interaccion_id))
+            if f := await cur.fetchone():
+                await _reemplazar(con, empr_id=empr_id, agente=agente, plan_id=t["plan_id"], plan=f["plan"])
+        await cur.execute("SELECT plan_id::text FROM agente.plan_propuesta "
+                          "WHERE plan_id::text = ANY(%s) AND estado = 'propuesta'", (ids,))
+        vivas = {f["plan_id"] for f in await cur.fetchall()}
+    return [t for t in tarjetas if t["plan_id"] in vivas]
+
+
+# «¿Podés volver a mostrarme la tarjeta?»: se muestra la que hay, sin pedirle nada al modelo.
+_VERLA = re.compile(r"mostr|mu[eé]str|aparec|d[oó]nde|no (?:la |lo |me )?(?:veo|vi|sale|sali[oó])|"
+                    r"(?:quiero|puedo|dej[aá]me) ver|perd[ií]|desapareci", re.I)
+_TARJETA = re.compile(r"tarjeta|propuesta|plan de acci[oó]n", re.I)
+_OTRA_COSA = re.compile(r"cambi|agreg|sac[aá]|pon[eé]|arm[aá]|(?<!de )nuev[oa]|\bmetas?\b|carga|planilla|"
+                        r"\botr[oa]s?\b|descart", re.I)
+
+
+def pide_verla(pregunta: str) -> bool:
+    return bool(_TARJETA.search(pregunta) and _VERLA.search(pregunta) and not _OTRA_COSA.search(pregunta))
+
+
+def nombrada(respuesta: str, tarjetas: list[dict]) -> dict | None:
+    """La tarjeta que espera y de la que habla la respuesta: «ya tenés la tarjeta del plan»."""
+    r = respuesta.lower()
+    for t in tarjetas:
+        if t["pedido"]["nombre"].lower() in r:
+            return t
+    return tarjetas[0] if tarjetas and "tarjeta" in r and "plan" in r else None
 
 
 async def pendientes(con: psycopg.AsyncConnection) -> list[dict]:
@@ -396,7 +453,9 @@ def contexto_pendientes(tarjetas: list[dict]) -> str:
     cuerpo = "\n".join("- " + json.dumps(t, ensure_ascii=False, default=str)[:3000] for t in tarjetas[:3])
     return ("Planes de acción que propusiste y todavía esperan respuesta del administrador. NO están en "
             "Tareas (no los busques ahí): si pide cambios, armá uno nuevo con la herramienta del plan, "
-            "partiendo de este y cambiando solo lo que pide:\n" + cuerpo)
+            "partiendo de este y cambiando solo lo que pide. Si pide verlo, o pide un plan para lo mismo, NO "
+            "armes otro: contale en dos líneas que ya lo tiene, nombrando el plan; la pantalla le vuelve a "
+            "mostrar la tarjeta:\n" + cuerpo)
 
 
 async def _pendiente(con: psycopg.AsyncConnection, plan_id: str) -> dict:

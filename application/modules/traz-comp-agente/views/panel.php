@@ -1310,6 +1310,10 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             (r.planes || []).forEach(function (p) { $p.append(tarjetaPlan(p)); });
         }).fail(function () { $('#agp-planes').empty(); });
     }
+    // El mismo plan puede estar en la charla y arriba: se responde una sola vez.
+    function otrasCopias($t) {
+        $('#agp-panel .agp-plan').filter(function () { return $(this).data('plan') === $t.data('plan'); }).not($t).remove();
+    }
     function mensajePlan($t, clase, texto) {
         $t.find('.agp-plan-msg').prop('hidden', false).attr('class', 'agp-plan-msg ' + clase).text(texto);
     }
@@ -1319,6 +1323,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         mensajePlan($t, 'text-muted', 'Creando el pedido...');
         $.post(BASE + 'kuntur_plan_aceptar', { plan_id: String($t.data('plan')) })
             .done(function (r) {
+                otrasCopias($t);
                 if (r.estado !== 'aceptada') {
                     mensajePlan($t, 'text-danger', 'No se creó nada: ' + (r.error || 'hubo un error.') +
                                 ' Contale a Kuntur qué pasó y lo arma de nuevo.');
@@ -1360,7 +1365,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         var $t = $(this).closest('.agp-plan');
         $.post(BASE + 'kuntur_plan_descartar', { plan_id: String($t.data('plan')), motivo: $(this).data('motivo'),
                                                  texto: $.trim($t.find('.agp-plan-motivos textarea').val()) })
-            .done(function () { $t.slideUp(150, function () { $t.remove(); }); })
+            .done(function () { otrasCopias($t); $t.slideUp(150, function () { $t.remove(); }); })
             .fail(function () { mensajePlan($t, 'text-danger', 'No se pudo. Probá de nuevo.'); });
     });
 
@@ -1393,6 +1398,8 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             if (typeof cargarAprendizajes === 'function' && !$('#agp-kuntur-caja').prop('hidden')) { cargarAprendizajes(); }
         }
         if (!r.error && r.interaccion_id) { html += htmlFeedback(r.interaccion_id); }
+        // Un plan nuevo reemplaza al que esperaba: la lista de arriba no puede quedar con el viejo.
+        if ((r.propuestas_plan || []).length && $('#agp-planes .agp-plan').length) { cargarPlanes(); }
         pintar(agente.nombre, r.error ? 'agp-agente agp-error' : 'agp-agente', html);
     }
 
@@ -1531,6 +1538,22 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         $('#agp-planilla .agp-planilla-estado').prop('hidden', true).empty();
     });
 
+    // La consulta sigue en el motor aunque Tools haya dejado de esperar: se pregunta cada
+    // 4 s, hasta 5 minutos más, y se muestra con sus tarjetas (PM, 2026-12-16).
+    function seguirEsperando(id, envio, error, xhr) {
+        var hasta = Date.now() + 5 * 60000, fallos = 0;
+        function rendirse() { if (error) { envio.resolve(error); } else { envio.reject(xhr); } }
+        function otraVez() { if (Date.now() > hasta) { rendirse(); } else { setTimeout(preguntar, 4000); } }
+        function preguntar() {
+            $.getJSON(BASE + 'consulta_pendiente', { pedido_id: id }).done(function (r) {
+                fallos = 0;
+                if (r.estado === 'lista') { envio.resolve(r.respuesta); }
+                else if (r.estado === 'en_curso') { $('.agp-pensando').text('Está llevando más de lo normal, pero sigo trabajando en eso…'); otraVez(); }
+                else { rendirse(); }
+            }).fail(function () { if (++fallos >= 3) { rendirse(); } else { otraVez(); } });
+        }
+        preguntar();
+    }
     function enviar(texto) {
         $('#agp-enviar').prop('disabled', true);
         pintar('Vos', 'agp-usuario', '<div class="agp-texto">' + escapar(texto) + '</div>');
@@ -1544,7 +1567,18 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         var ventana = ventanaActual();
         if (ventana && pedido.pantalla) { pedido.ventana = ventana; }
         if (planilla && agente.rol === 'coach') { pedido.planilla_id = planilla.planilla_id; }
+        // Con este número se pide la respuesta si tarda más que la espera de Tools (H-90).
+        pedido.pedido_id = '';
+        while (pedido.pedido_id.length < 32) { pedido.pedido_id += Math.floor(Math.random() * 16).toString(16); }
+        var envio = $.Deferred();
         $.post(BASE + 'consultar', pedido)
+            .done(function (r) { if (r && r.error === 'tarda') { seguirEsperando(pedido.pedido_id, envio, r); } else { envio.resolve(r); } })
+            .fail(function (xhr) {
+                // 502/503/504 o corte: puede haberse cansado un intermediario, no el agente.
+                if ([0, 502, 503, 504].indexOf(xhr.status) >= 0) { seguirEsperando(pedido.pedido_id, envio, null, xhr); }
+                else { envio.reject(xhr); }
+            });
+        envio
             .done(function (r) { $('.agp-pensando-wrap').remove(); pintarRespuesta(r); SONIDO.responder();
                                  estado('hablando'); setTimeout(function () { estado('saludo'); }, 2500); })
             .fail(function (xhr) {

@@ -104,7 +104,24 @@ class Agente extends CI_Controller
 
         log_message('DEBUG', '#TRAZA | AGENTE | Agente | consultar() >> ' . substr($pregunta, 0, 80)
             . ($pantalla !== '' ? ' | pantalla: ' . substr($pantalla, 0, 120) : ''));
-        $this->_json($this->Agentes->consultar($this->_token(), $pregunta, $pantalla, $agente, $planilla, $ventana));
+        $this->_json($this->Agentes->consultar($this->_token(), $pregunta, $pantalla, $agente, $planilla, $ventana,
+            $this->_pedidoId($this->input->post('pedido_id'))));
+    }
+
+    /** La respuesta de una consulta que tardó más que la espera de consultar() (H-90). */
+    public function consulta_pendiente()
+    {
+        $id = $this->_pedidoId($this->input->get('pedido_id'));
+        if ($id === '') {
+            $this->_json(array('estado' => 'desconocida'));
+            return;
+        }
+        $this->_proxyKuntur('GET', '/consulta/' . $id, null);
+    }
+
+    private function _pedidoId($id)
+    {
+        return preg_match('/^[0-9a-f]{32}$/', (string) $id) ? (string) $id : '';
     }
 
     /** Siguiente paso en la pantalla (AGENTE-AS-02). Lo pide el panel al abrirse. */

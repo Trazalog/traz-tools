@@ -35,6 +35,7 @@ import base64
 import binascii
 import json
 import logging
+import time
 import uuid
 
 import psycopg
@@ -159,6 +160,10 @@ class ConsultaIn(BaseModel):
     # La planilla que el administrador subio a Kuntur (POST /kuntur/planillas).
     # Solo cuenta para Kuntur; para los demas agentes se ignora.
     planilla_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+    # Lo elige el panel: con esto pide la respuesta si la espera se cortó antes (H-90).
+    pedido_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
 
 
 class ConsultaOut(BaseModel):
@@ -291,12 +296,45 @@ async def listar_agentes(
     ]}
 
 
+# Las respuestas de los últimos minutos, por si quien preguntó dejó de esperar: un plan
+# puede tardar más de 3 minutos y Tools corta a los 180 s. La respuesta, con su tarjeta, se
+# perdía (PM, 2026-12-16, H-90). En memoria: con varios procesos del motor, cae en otro y
+# el panel avisa.
+_pedidos: dict[tuple, tuple[float, ConsultaOut | None]] = {}
+PEDIDO_SEGUNDOS = 900
+
+
+@app.get("/consulta/{pedido_id}")
+async def consulta_pendiente(pedido_id: str, ident: Identidad = Depends(identidad)) -> dict:
+    """La respuesta de una consulta que seguía en curso. Solo la propia."""
+    p = _pedidos.get((ident.empr_id, ident.nick, pedido_id))
+    if p is None:
+        return {"estado": "desconocida"}
+    return {"estado": "lista", "respuesta": p[1].model_dump()} if p[1] else {"estado": "en_curso"}
+
+
 @app.post("/consulta", response_model=ConsultaOut)
 async def consulta(
     entrada: ConsultaIn,
     ident: Identidad = Depends(identidad),
     con: psycopg.AsyncConnection = Depends(conexion),
 ) -> ConsultaOut:
+    if not entrada.pedido_id:
+        return await _consultar(entrada, ident, con)
+    for k in [k for k, (t, _) in _pedidos.items() if time.monotonic() - t > PEDIDO_SEGUNDOS]:
+        del _pedidos[k]
+    clave = (ident.empr_id, ident.nick, entrada.pedido_id)
+    _pedidos[clave] = (time.monotonic(), None)
+    try:
+        salida = await _consultar(entrada, ident, con)
+    except BaseException:
+        _pedidos.pop(clave, None)
+        raise
+    _pedidos[clave] = (time.monotonic(), salida)
+    return salida
+
+
+async def _consultar(entrada: ConsultaIn, ident: Identidad, con: psycopg.AsyncConnection) -> ConsultaOut:
     # Se resuelve y se verifica el acceso ANTES de gastar un token. Un agente
     # inexistente y uno al que el usuario no accede responden lo mismo (404):
     # que un empleado no pueda ni confirmar que el Coach existe (R1).
