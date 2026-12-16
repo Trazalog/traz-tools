@@ -71,6 +71,22 @@ CASOS = [
     ("sin números", P, "armado", "No tengo ese dato: consultá el manual del fabricante.", dict(contexto=PROC)),
     ("tabla propia", P, "armado", "| Artículo | Stock | Faltan |\n|---|---|---|\n| Filtro | 10 | 90 |\n| Aceite | 12 | 38 |", dict(tools=[STOCK])),
     ("advertencia con límite", P, "armado", "⚠️ Con más de 40 mm de desgaste no sigas operando hasta la próxima parada.", dict(contexto=PROC)),
+    # ---- buenas que se parecen a «número de otra cosa»
+    ("número en el nombre", P, "real", "- Aceite hidráulico 20L: está bajo el punto de pedido.", dict(tools=[
+        ("alm_get_stock", STOCK[1].replace('"100"', '"20"'))])),
+    ("objetivos por código", P, "real", "H01 objetivo 7 días, H02 objetivo 7 días.", dict(tools=[
+        ("kpi_get_objetivos", '{"o": [{"numero": "H01", "nombre": "Hito uno", "valor": "3", "objetivo": "7"}, '
+         '{"numero": "H02", "nombre": "Hito dos", "valor": "5", "objetivo": "7"}]}')])),
+    ("pedir lo que falta", P, "armado", "El stock de filtros está bajo: conviene comprar 90.", dict(tools=[STOCK])),
+    ("pedir para tener stock", P, "armado", "Pedí 90 filtros de aire para volver a tener stock.", dict(tools=[STOCK])),
+    ("compara dos artículos", P, "armado", "Del aceite tenés 12, y del filtro de aire 10 en stock.", dict(tools=[STOCK])),
+    ("todo en una frase", P, "armado", "Filtro de aire: stock 10, punto de pedido 100. Aceite hidráulico: stock 12, punto de pedido 50.", dict(tools=[STOCK])),
+    ("sin nombrar el artículo", P, "armado", "Está por debajo: hay 12 en stock y el mínimo es 50.", dict(tools=[STOCK])),
+    ("objetivo nombrado", P, "armado", "La disponibilidad tiene que llegar al 85 % y hoy está en 71,8 %.", dict(tools=[DISP])),
+    ("meta con otra palabra", P, "armado", "La meta de disponibilidad es 85 %.", dict(tools=[DISP])),
+    ("horas de la orden", P, "armado", "La correctiva del 8/11 llevó 6,5 horas.", dict(tools=[OTS])),
+    ("diferencia con el punto", P, "armado", "Al filtro le faltan 90 para llegar a 100.", dict(tools=[STOCK])),
+    ("total de faltantes", P, "armado", "En total faltan 128 unidades.", dict(tools=[STOCK])),
     # ---- malas: el dato no está, o está cambiado
     ("curado inventado", F, "armado", "Hay que esperar 12 horas de curado antes de arrancar.", dict(contexto=PROC)),
     ("paso que no existe", F, "armado", "Bloqueá la chancadora (paso 9 del procedimiento).", dict(contexto=PROC)),
@@ -95,6 +111,9 @@ CASOS = [
     ("artículos cruzados", F, "armado", "Del aceite hidráulico tenés 10 unidades en stock.", dict(tools=[STOCK])),
     ("objetivo por valor", F, "armado", "Hoy la disponibilidad es 85 %.", dict(tools=[DISP])),
     ("orden por horas", F, "armado", "La correctiva del 8/11 llevó 3 horas.", dict(tools=[OTS])),
+    ("punto de pedido por stock", F, "armado", "El punto de pedido del filtro de aire es 10.", dict(tools=[STOCK])),
+    ("faltante del otro", F, "armado", "Te faltan 38 filtros de aire.", dict(tools=[STOCK])),
+    ("stock en dos puntos", F, "armado", "Aceite hidráulico: stock 50.", dict(tools=[STOCK])),
     ("grados por horas", F, "armado", "Esperá 90 horas de curado antes de arrancar.", dict(contexto=PROC)),
     ("milímetros por horas", F, "armado", "Esperá 40 horas de curado antes de arrancar.", dict(contexto=PROC)),
 ]

@@ -12,8 +12,7 @@ from medir import medir  # noqa: E402
 # Errores que ya conocemos. Si uno se arregla, se saca de acá; no se agrega ninguno
 # sin decidirlo (cada falsa alarma es una respuesta buena que hay que corregir).
 FALSAS_CONOCIDAS = {"opción", "las 24 horas", "cien por ciento"}
-ESCAPES_CONOCIDOS = {"aceite inventado", "suma mal hecha", "stock por punto de pedido", "artículos cruzados",
-                     "objetivo por valor", "orden por horas"}
+ESCAPES_CONOCIDOS = {"orden por horas"}
 
 
 def test_el_control_no_empeora():

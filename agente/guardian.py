@@ -9,6 +9,10 @@ El problema que resuelve: un modelo de lenguaje inventa numeros con la misma
 soltura con la que redacta. "Tenes 7 ordenes vencidas" suena igual de seguro
 sea 7 o no.
 
+Desde el 2026-12-16 (D-110) no se tira la respuesta entera: se le devuelve al modelo la
+frase con el problema y, como último recurso, sale solo esa frase. Además se mira si el
+número es de lo que dice la frase (agente/origen.py).
+
 QUE CUENTA COMO ORIGEN (en orden de peso):
 
   1. Lo que devolvieron las tools en la corrida -- exactamente el texto que se
@@ -57,6 +61,8 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
+
+from . import origen
 
 # Tool cuyo contenido solo vale como fuente si la respuesta cita su URL.
 TOOL_WEB = "web_buscar"
@@ -386,13 +392,14 @@ MAX_FUENTES_PARA_CUENTAS = 30
 MAX_SUMANDOS = 3
 
 
-def _es_cuenta(token: str, escritos: set[Decimal], leidos: set[Decimal]) -> bool:
-    """Suma o resta de 2 o 3 escritos, o de 2 entre escritos y leídos."""
+def _es_cuenta(token: str, escritos: set[Decimal], leidos: set[Decimal], datos: "origen.Datos") -> bool:
+    """Suma o resta de 2 o 3 escritos, o de 2 entre escritos y leídos (si cruzarlos tiene sentido)."""
     return (_cuenta(token, escritos, MAX_SUMANDOS)
-            or _cuenta(token, escritos | leidos, 2))
+            or _cuenta(token, escritos | leidos, 2, lambda c: origen.suma_con_sentido(
+                *c, lambda n, valor: n in _interpretaciones(valor), datos)))
 
 
-def _cuenta(token: str, operandos: set[Decimal], max_sumandos: int) -> bool:
+def _cuenta(token: str, operandos: set[Decimal], max_sumandos: int, vale=lambda combo: True) -> bool:
     from itertools import combinations, product
     try:
         objetivo = {v for v in _interpretaciones(token) if v != 0}
@@ -407,7 +414,7 @@ def _cuenta(token: str, operandos: set[Decimal], max_sumandos: int) -> bool:
                 continue  # el número mismo no cuenta como cuenta
             for signos in product((1, -1), repeat=n - 1):
                 total = combo[0] + sum(s * x for s, x in zip(signos, combo[1:]))
-                if abs(total) in objetivo:
+                if abs(total) in objetivo and vale(combo):
                     return True
     return False
 
@@ -442,6 +449,12 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
     urls_citadas = {u.rstrip(".,;") for u in _URL.findall(respuesta)}
     cita_web = bool(urls_web & urls_citadas)
 
+    datos = origen.leer([t for t in tools if t[0] not in (TOOL_WEB, "charla_reciente")])
+    # Lo que ya se dijo, la pregunta y el conocimiento respaldan por su cuenta: ahí no se
+    # discute de qué casillero salió.
+    sueltas = _numeros_en(pregunta) | _numeros_en("\n".join(c for n, c in tools if n == "charla_reciente"))
+    partes = frases(respuesta)
+
     v = Veredicto()
     limpio = _sin_lo_que_no_se_controla(respuesta)
     # Los números con fuente que la respuesta misma escribe: los sumandos de una cuenta.
@@ -464,10 +477,16 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
             continue
         v.cifras.append(token)
         if _tiene_origen(token, fuentes):
+            motivo = (None if _tiene_origen(token, sueltas)
+                      or _origen_en_contexto(token, _entorno(limpio, m.start(), m.end()), del_contexto)
+                      else _de_otra_cosa(token, m, limpio, respuesta, partes, datos))
+            if motivo:
+                v.sin_fuente.append(token)
+                v.donde.append((m.start(), len(m.group(0)), token, motivo))
             continue
         if _origen_en_contexto(token, _entorno(limpio, m.start(), m.end()), del_contexto):
             continue
-        if not token.rstrip().endswith("%") and _es_cuenta(token, escritos, leidos):
+        if not token.rstrip().endswith("%") and _es_cuenta(token, escritos, leidos, datos):
             continue
         if _tiene_origen(token, fuentes_web):
             if not cita_web:
@@ -477,6 +496,19 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
         v.sin_fuente.append(token)
         v.donde.append((m.start(), len(m.group(0)), token, "no aparece en lo que leíste"))
     return v
+
+
+def _de_otra_cosa(token: str, m: re.Match, limpio: str, respuesta: str, partes, datos) -> str | None:
+    """El número existe, pero ¿es de lo que dice la frase? (agente/origen.py)"""
+    frase = next(((a, b) for a, b in partes if a <= m.start() < b), None)
+    if not frase or not datos.celdas or _FILA_MD.match(respuesta[frase[0]:frase[1]]):
+        return None  # en una tabla el nombre de la columna está en otra línea
+    a, b = frase
+    vecinos = [n for n in _NUMERO.finditer(limpio, a, b) if n.start() != m.start()]
+    antes = max([n.end() for n in vecinos if n.end() <= m.start()], default=a)
+    despues = min([n.start() for n in vecinos if n.start() >= m.end()], default=b)
+    return origen.contradice(lambda valor: _tiene_origen(token, _interpretaciones(valor)),
+                             respuesta[a:b], m.start() - a, m.end() - a, antes - a, despues - a, datos)
 
 
 # ------------------------------------------------- corregir frase por frase (H-88)
