@@ -804,7 +804,7 @@ async def _unidad(cur, id: int) -> list[dict]:
     if not u:
         raise Invalido(f"No existe el conocimiento {id}")
     if u["tipo"] not in _SE_CURAN:
-        raise Invalido("Esto sale de los manuales del sistema: se corrige en el manual, no acá")
+        raise Invalido("Esto sale de los manuales y casos de uso del sistema: no se edita acá, se actualiza solo cuando cambian")
     if u["tipo"] in _DE_A_UNA:
         await cur.execute("SELECT * FROM agente.chunk WHERE chunk_id = %s FOR UPDATE", (id,))
     else:

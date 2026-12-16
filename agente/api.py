@@ -30,6 +30,7 @@ cualquier empresa.
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import json
@@ -37,6 +38,7 @@ import logging
 import uuid
 
 import psycopg
+from contextlib import asynccontextmanager
 from datetime import datetime
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
@@ -55,7 +57,18 @@ from .prompt import pendientes as prompt_pendientes
 log = logging.getLogger("agente")
 
 cfg: Config = cargar()
-app = FastAPI(title="Agentes de IA de Trazalog", version="0.2.0")
+@asynccontextmanager
+async def _vida(_app: FastAPI):
+    """De fondo, mientras el motor está prendido: los casos de uso y las ayudas se
+    actualizan solos cuando cambian sus archivos (H-89)."""
+    tarea = (asyncio.create_task(sincronizar.siempre(cfg))
+             if cfg.dsn_curador and cfg.sincronizar_minutos > 0 else None)
+    yield
+    if tarea:
+        tarea.cancel()
+
+
+app = FastAPI(title="Agentes de IA de Trazalog", version="0.2.0", lifespan=_vida)
 orquestador = Orquestador(cfg)
 
 
@@ -249,6 +262,9 @@ async def salud() -> dict:
         # Que quede visible: salir a produccion con los textos de ejemplo del
         # prompt es un error facil de cometer y dificil de notar.
         "prompt_bloques_sin_definir": sin_definir,
+        # Casos de uso y ayudas: cuándo se compararon con sus archivos y qué cambió.
+        "conocimiento_del_sistema": sincronizar.ultimo or (
+            "apagado" if not (cfg.dsn_curador and cfg.sincronizar_minutos > 0) else "todavía no se revisó"),
     }
 
 

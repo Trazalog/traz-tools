@@ -754,12 +754,31 @@ async def test_un_documento_se_retira_entero_y_no_toca_la_otra_version(cur_con, 
         await trazalog.reemplazar(cur_con, LLMVectores(), id=saber["otra"], curador="T", texto="TEST texto nuevo bien largo")
 
 
-async def test_las_ayudas_del_sistema_se_ven_pero_no_se_tocan(cur_con, saber):
-    assert saber["ayuda"] not in [x["id"] for x in await _buscar(cur_con, "zzayuda")]
-    x = next(x for x in await _buscar(cur_con, "zzayuda", tipo="ayudas") if x["id"] == saber["ayuda"])
-    assert not x["editable"]
-    with pytest.raises(trazalog.Invalido, match="manual"):
-        await trazalog.retirar(cur_con, id=saber["ayuda"], motivo="vieja", curador="T")
+@pytest.mark.parametrize("tipo", ["caso_uso", "ayuda"])
+async def test_el_conocimiento_del_sistema_jamas_se_edita(cur_con, saber, tipo):
+    """PM, 2026-12-16: los casos de uso de DocTest no se editan desde la consola. Jamás."""
+    async with cur_con.cursor() as cur:
+        x = await _chunk(cur, tipo, f"TEST saber {tipo}", "TEST zzsistema: pasos de la pantalla de artículos")
+    await cur_con.commit()
+    assert x not in [c["id"] for c in await _buscar(cur_con, "zzsistema")]
+    assert not next(c for c in await _buscar(cur_con, "zzsistema", tipo="ayudas") if c["id"] == x)["editable"]
+    for intento in (
+        lambda: trazalog.retirar(cur_con, id=x, motivo="no va más", curador="T"),
+        lambda: trazalog.reemplazar(cur_con, LLMVectores(), id=x, texto="TEST un texto nuevo bien largo", curador="T"),
+        lambda: trazalog.restaurar(cur_con, id=x, curador="T"),
+    ):
+        with pytest.raises(trazalog.Invalido, match="no se edita acá"):
+            await intento()
+        await cur_con.rollback()
+    # El candado de la base (041): ni salteando el programa, ni mudándolo a otra fuente.
+    for sql in ("UPDATE agente.chunk SET contenido = 'TEST otro' WHERE chunk_id = %s",
+                "UPDATE agente.chunk SET vigente = false WHERE chunk_id = %s",
+                "UPDATE agente.chunk SET fuente_id = (SELECT fuente_id FROM agente.fuente "
+                "WHERE nombre = 'TEST saber experto') WHERE chunk_id = %s"):
+        with pytest.raises(psycopg.errors.CheckViolation, match="no se edita"):
+            async with cur_con.cursor() as cur:
+                await cur.execute(sql, (x,))
+        await cur_con.rollback()
 
 
 async def test_la_conexion_del_motor_no_puede_retirar(con, saber):  # noqa: F811
