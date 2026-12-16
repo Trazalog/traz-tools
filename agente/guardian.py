@@ -38,6 +38,8 @@ QUE NO SE CONTROLA (para no bloquear de mas):
   * Posiciones en una planilla ("fila 3", "filas 2-4", "columna 5"): como un
     marcador de lista, dicen donde esta algo, no un dato (prueba en navegador
     2026-12-04, F41: «filas 2-4 EPP, filas 5-6 Insumo» bloqueaba la carga).
+  * La cita de un paso numerado que SI esta en lo leido ("paso 1 del
+    procedimiento", H-86). Un paso que no existe se controla.
   * Numeros chicos de discurso: "en 3 pasos", "2 opciones". La lista de
     palabras es configurable (PALABRAS_DE_DISCURSO).
 
@@ -99,6 +101,11 @@ _MARCADOR_LISTA = re.compile(r"(?m)^\s*(?:[-*]\s*)?(?:paso\s+)?\d{1,2}\s*[.)\-:]
 _POSICION_PLANILLA = re.compile(
     r"\b(?:filas?|columnas?|renglon(?:es)?|renglón)\s+\d{1,4}(?:\s*(?:[-‐‑–—]|a|al|y|,)\s*\d{1,4})*",
     re.IGNORECASE)
+# «paso 1 del mismo procedimiento» cita un paso que el modelo leyo numerado (H-86,
+# 2026-12-16): frenaba una respuesta correcta. Vale SOLO si ese numero de paso
+# existe en lo leido; «paso 9» de un procedimiento de cinco sigue bloqueado.
+_CITA_DE_PASO = re.compile(r"\b(?:pasos?|puntos?|[íi]tems?)\s+$", re.IGNORECASE)
+_PASO_LEIDO = re.compile(r"(?m)^\s*(?:[-*]\s*)?(?:paso\s+)?(\d{1,2})\s*[.)\-:]\s", re.IGNORECASE)
 _URL = re.compile(r"https?://[^\s)\]\"'<>]+")
 # Identificadores (uuid, o hexadecimales largos con letras y numeros): no son cifras
 # y no pueden servir de fuente. Un «0f5a…» de un plan_id hacia pasar un «0»
@@ -395,6 +402,8 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
             continue
         fuentes |= _numeros_en(contenido) | _largos_de_listas(contenido)
 
+    pasos_leidos = {m.group(1).lstrip("0") for m in _PASO_LEIDO.finditer(contexto)}
+
     fuentes_web: set[Decimal] = set()
     urls_web: set[str] = set()
     for w in web_textos:
@@ -415,6 +424,8 @@ def revisar(respuesta: str, *, tools: list[tuple[str, str]], contexto: str = "",
     for m in _NUMERO.finditer(limpio):
         token = m.group(0).strip()
         if _es_de_discurso(limpio, m):
+            continue
+        if token in pasos_leidos and _CITA_DE_PASO.search(limpio[:m.start()]):
             continue
         v.cifras.append(token)
         if _tiene_origen(token, fuentes):

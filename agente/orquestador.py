@@ -188,7 +188,13 @@ def sin_nombres_internos(texto: str, nombres: set[str]) -> str:
 
 
 CHARLA_VUELTAS = 3
-CHARLA_MINUTOS = 30
+# Eran 30: el PM volvio a los 37 minutos, veia la charla entera en el panel y
+# Quirqui le nego lo que habia dicho (H-86, 2026-12-16).
+CHARLA_MINUTOS = 120
+AVISO_CHARLA = (
+    "De la charla con este usuario ves solo las últimas vueltas; en la pantalla puede ver más. "
+    "Si menciona algo que dijiste y no lo ves, NO lo niegues: decí que no tenés a la vista esa parte "
+    "de la charla y respondé con el conocimiento recuperado o pedile que repita la pregunta.")
 
 
 async def charla_reciente(con: psycopg.AsyncConnection, consulta: "Consulta") -> list[dict]:
@@ -300,13 +306,22 @@ class Orquestador:
         # ADR-A11: el conocimiento de la industria de la empresa, mas lo general.
         vertical = await rag.vertical_de(con, consulta.empr_id)
         res.controles.append({"control": "vertical", "vertical": vertical or "sin_declarar"})
+        previos = (await charla_reciente(con, consulta)
+                   if consulta.disparador == "consulta" and consulta.usuario_nick else [])
+
+        async def recuperar(texto: str) -> list:
+            vector = (await llm.embeddings([texto]))[0]
+            return (await rag.buscar_conocimiento(con, self.cfg, vector, vertical=vertical)
+                    + await rag.buscar_memoria(con, self.cfg, consulta.empr_id, vector,
+                                               excluir=[a["memoria_id"] for a in anotados]))
         try:
-            vector = (await llm.embeddings([consulta.pregunta]))[0]
-            fragmentos = (
-                await rag.buscar_conocimiento(con, self.cfg, vector, vertical=vertical)
-                + await rag.buscar_memoria(con, self.cfg, consulta.empr_id, vector,
-                                           excluir=[a["memoria_id"] for a in anotados])
-            )
+            fragmentos = await recuperar(consulta.pregunta)
+            anteriores = [m["content"] for m in previos if m["role"] == "user"]
+            if not fragmentos and anteriores:
+                # «¿no está en un documento?» sola no se parece a nada: se busca
+                # junto con lo que venia preguntando (H-86).
+                fragmentos = await recuperar("\n".join(anteriores + [consulta.pregunta]))
+                res.controles.append({"control": "busqueda_con_charla", "encontrados": len(fragmentos)})
             fragmentos.sort(key=lambda f: f.distancia)
         except LLMError as e:
             res.error = f"RAG no disponible: {e}"
@@ -391,7 +406,7 @@ class Orquestador:
         # La charla reciente: sin esto cada pregunta llegaba sola y una respuesta
         # corta («Sí, en Mina Angaco») perdía el hilo (prueba en navegador 2026-12-03).
         if consulta.disparador == "consulta" and consulta.usuario_nick:
-            previos = await charla_reciente(con, consulta)
+            mensajes.append({"role": "system", "content": AVISO_CHARLA})
             mensajes.extend(previos)
             # Lo que ya se dijo en la charla pasó por el guardián al mostrarse: vale como fuente.
             contexto += "".join("\n\n" + m["content"] for m in previos)

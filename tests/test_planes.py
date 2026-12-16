@@ -498,3 +498,28 @@ def test_la_justificacion_llega_a_la_tarjeta_y_la_revisa_el_guardian():
     t = planes.Propuesta("p-1", p).tarjeta()
     assert set(t["justificacion"]) == {"indicador", "meta", "plazo"}
     assert "Lo que tardan los preventivos atrasados más una semana para medir." in orquestador._textos_del_plan(p)
+
+
+async def test_la_repregunta_busca_junto_con_lo_que_venia_preguntando(con, monkeypatch, llm_falso):
+    """H-86 (PM, 2026-12-16): «¿no está en un documento?» sola no encontraba nada."""
+    from agente import orquestador
+
+    async def charla(_con, _consulta):
+        return [{"role": "user", "content": "¿Cuánto espero tras montar el manto?"},
+                {"role": "assistant", "content": "No tengo ese dato confirmado."}]
+    monkeypatch.setattr(orquestador, "charla_reciente", charla)
+    llm = llm_falso([respuesta_texto("Lo busco.")])
+    buscados, original = [], llm.embeddings
+
+    async def embeddings(textos):
+        buscados.extend(textos)
+        return await original(textos)
+    llm.embeddings = embeddings
+
+    async def vacio(*a, **k):
+        return []
+    monkeypatch.setattr("agente.orquestador.rag.buscar_conocimiento", vacio)
+    monkeypatch.setattr("agente.orquestador.rag.buscar_memoria", vacio)
+    await _consultar(con, monkeypatch, llm)
+    assert len(buscados) == 2 and "montar el manto" in buscados[1]
+    assert any(m["content"] == orquestador.AVISO_CHARLA for m in llm.llamadas_chat[-1]["mensajes"])

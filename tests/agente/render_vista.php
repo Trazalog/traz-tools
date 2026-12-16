@@ -7,9 +7,11 @@ class Cargador {
     public $dir;
     public function view($v) { include $this->dir . '/' . substr($v, strlen(AGE)) . '.php'; }
 }
+class Sesion { public function userdata($c) { return 'Ana'; } }
 class Pagina {
     public $load;
-    public function __construct($dir) { $this->load = new Cargador; $this->load->dir = $dir; }
+    public $session;
+    public function __construct($dir) { $this->session = new Sesion; $this->load = new Cargador; $this->load->dir = $dir; }
     public function render($vista) { ob_start(); include $this->load->dir . '/' . $vista . '.php'; return ob_get_clean(); }
 }
 $dir = $argv[1] . '/application/modules/traz-comp-agente/views';

@@ -343,3 +343,16 @@ def test_las_fechas_no_cuentan_como_cifras(texto):
 ])
 def test_las_duraciones_y_cantidades_siguen_controladas(texto):
     assert revisar(texto, tools=[]).bloquear
+
+
+def test_citar_un_paso_que_existe_no_es_una_cifra():
+    """H-86 (PM, 2026-12-16): «(paso 1 del mismo procedimiento)» frenó una respuesta correcta."""
+    from agente import guardian
+    contexto = ("Procedimiento de cambio de mantos\n\n1. Bloquear y etiquetar la chancadora.\n\n"
+                "4. Al montar el manto nuevo, aplicar resina y esperar 8 horas de curado antes de arrancar.")
+    r = ("Hay que aplicar resina de respaldo y esperar 8 horas de curado antes de arrancar.\n\n"
+         "Verificá energía cero (paso {} del mismo procedimiento).")
+    assert not guardian.revisar(r.format(1), tools=[], contexto=contexto).bloquear
+    # Un paso que no existe, o una cifra inventada al lado, siguen bloqueados.
+    assert guardian.revisar(r.format(9), tools=[], contexto=contexto).bloquear
+    assert guardian.revisar("Paso 1: esperar 12 horas de curado.", tools=[], contexto=contexto).bloquear
