@@ -11,7 +11,9 @@ No explica qué probar ni qué tiene que aparecer: eso está en el [guion de pru
 
 ```mermaid
 flowchart LR
-  V["🔐 VPN a DEV"] --> A["🌐 Apache"] --> T["🤖 todo.sh<br/>(unos 10 minutos)"] --> P["👤 probar en<br/>el navegador"]
+  V["🔐 VPN a DEV"] --> A["🌐 Apache"] --> Q{"¿Seguís una prueba<br/>o empezás de cero?"}
+  Q -->|"sigo (lo de todos los días)"| S["🔌 todo.sh prender<br/>(hasta 2 minutos)"] --> P["👤 probar en<br/>el navegador"]
+  Q -->|"de cero: borra lo cargado"| T["🤖 todo.sh<br/>(unos 10 minutos)"] --> P
 ```
 
 1. 🔐 **Levantá la VPN a desarrollo** (la de siempre).
@@ -19,14 +21,26 @@ flowchart LR
    ```
    sudo /opt/lampp/lampp startapache
    ```
-3. 🤖 **En la terminal local**, dejá todo listo con un solo comando:
+3. 🤖 **En la terminal local**, elegí **uno** de los dos:
+
+   **🔌 A. Seguir una prueba** (lo de todos los días, o si reiniciaste la máquina). Solo prende lo que está apagado: no toca los datos ni la versión:
    ```
    cd /mnt/win/dev/git/traz-v35/traz-tools-agentes-prueba && \
+     scripts/dev/agentes-prueba/todo.sh prender
+   ```
+   Termina mostrando todo con ✅.
+
+   **🧹 B. Empezar de cero** (ronda nueva). ⚠️ **Borra lo que cargaste en las pruebas** y trae la última versión:
+   ```
+   cd /mnt/win/dev/git/traz-v35/traz-tools-agentes-prueba && \
+     RAMA_PRUEBA=feat/AGENTE-PRUEBAS-05-historial \
      scripts/dev/agentes-prueba/todo.sh
    ```
-   Hace todo solo:
+   La línea `RAMA_PRUEBA` hace falta mientras la [propuesta #723](https://github.com/Trazalog/traz-tools/pull/723) no esté unida: sin ella se prueba `develop-v3.5`, que todavía no tiene el historial ni los cambios de las entrevistas. Cuando esté unida, sacala.
+
+   La opción B hace todo solo:
    - revisa que Apache y la VPN estén;
-   - trae lo último de Tools (`develop-v3.5`) y de la consola de Dnato;
+   - trae lo último de Tools (la rama indicada) y de la consola de Dnato;
    - vuelve los datos al punto de partida (las empresas, los usuarios y el conocimiento de ejemplo);
    - prende la base de agentes, el integrador de prueba y el motor, y espera a que contesten.
 
@@ -70,8 +84,6 @@ Todos **en la terminal local**, dentro de `/mnt/win/dev/git/traz-v35/traz-tools-
 | Querés | Comando |
 |---|---|
 | Ver qué está prendido | `scripts/dev/agentes-prueba/todo.sh estado` |
-| Empezar de cero (datos como al principio y lo último del código) | `scripts/dev/agentes-prueba/todo.sh` |
-| Solo volver a prender lo que se apagó, **sin tocar los datos** (por ejemplo, después de reiniciar la máquina) | `scripts/dev/agentes-prueba/todo.sh prender` |
 | Apagar todo al terminar | `scripts/dev/agentes-prueba/todo.sh parar` |
 | Probar otra rama de Tools en vez de `develop-v3.5` | `RAMA_PRUEBA=feat/LA-RAMA scripts/dev/agentes-prueba/todo.sh` |
 | Ver qué dijo el motor (si algo anda mal) | `tail -50 ~/.local/share/agentes-prueba/motor.log` |
@@ -85,7 +97,7 @@ Todos **en la terminal local**, dentro de `/mnt/win/dev/git/traz-v35/traz-tools-
 | `todo.sh` dice **❌ No pude poner la copia de prueba…** | Hay cambios a mano en la copia de prueba que chocan con lo nuevo. Avisame |
 | No aparece el botón redondo de Quirqui | `todo.sh estado`. Si el motor está apagado: `todo.sh prender`. Si está prendido: salí y volvé a entrar a Tools |
 | Tarda mucho en contestar | Hasta 2 minutos y medio es normal. Pasados 4, recargá la página y repetí |
-| Algo no coincide con el guion | Anotalo en la planilla. Si querés repetir desde cero: `todo.sh` |
+| Algo no coincide con el guion | Anotalo en la planilla. Si querés repetir desde cero: paso 3, opción B |
 
 Más casos en el guion, §8.
 

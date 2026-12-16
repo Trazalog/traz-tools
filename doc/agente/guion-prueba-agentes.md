@@ -32,7 +32,7 @@
 
 ## 1. Antes de empezar
 
-1. 💻 **En la terminal local**: dejá todo listo con un solo comando, como dice la [hoja rápida](pruebas/hoja-rapida.md) (`scripts/dev/agentes-prueba/todo.sh`). Los pasos sueltos, por si hace falta hacer alguno a mano, están en §9. Si ya lo preparó otra persona, pedile que te confirme que corrió `preparar_prueba.py --borrar` hoy.
+1. 💻 **En la terminal local**: con la VPN a desarrollo levantada, entrá a `/mnt/win/dev/git/traz-v35/traz-tools-agentes-prueba` y prendé los agentes con `scripts/dev/agentes-prueba/todo.sh prender` (hasta 2 minutos; no toca los datos). Hacelo **cada vez que reinicies la máquina**: no se prenden solos. Para **empezar de cero** (borra lo que cargaste), usá la opción B de la [hoja rápida](pruebas/hoja-rapida.md), paso 3. Los pasos sueltos, por si hace falta hacer alguno a mano, están en §9. Si ya lo preparó otra persona, pedile que te confirme que corrió `preparar_prueba.py --borrar` hoy.
 2. 🌐 **En el navegador**: abrí la **planilla de opiniones** en una pestaña y dejala abierta. Lo que marques se guarda solo.
 3. 🌐 Usá **Google Chrome o Microsoft Edge** en la computadora.
 4. 🌐 **Para entrar a Tools con un usuario**:
@@ -40,7 +40,7 @@
    2. Escribí el correo y la clave del usuario (§2).
    3. Te va a llevar a una página con error (`traz-v3/traz-tools`): es esperable. **Escribí en la barra de direcciones** `http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/` y Enter.
    4. Para cambiar de usuario: arriba a la derecha → **Salir**, o usá una **ventana privada** (Ctrl + Shift + N) para tener dos usuarios a la vez.
-5. ✅ **Revisá que esté listo**: entrá con el operario (`operario.minero@trazalog.local`). Abajo a la derecha tiene que estar el **botón redondo de Quirqui**. Si no está, el motor no corre: volvé a §9, paso 5.
+5. ✅ **Revisá que esté listo**: entrá con el operario (`operario.minero@trazalog.local`). Abajo a la derecha tiene que estar el **botón redondo de Quirqui**. Si no está, lo más probable es que los agentes estén apagados: volvé al paso 1 (`todo.sh prender`) y recargá la página.
 6. 🔁 **Si ya estabas adentro desde antes de preparar la prueba, salí y volvé a entrar**: el menú y la empresa de AssetPlanner se cargan al ingresar.
 7. 🌐 🆕 **Para entrar a la Consola de Trazalog** (bloques D y E):
    1. Abrí `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/consola`.
@@ -316,7 +316,7 @@ No hace falta anotarlo de nuevo, pero sí decir si es importante. El detalle est
 | Kuntur o Quirqui dicen que no pueden leer los datos de la empresa | El integrador de prueba no está prendido: mirá la terminal de §9, paso 5 |
 | Quirqui dice «No hay órdenes de trabajo» con la minera (F07) | Dnato no supo la empresa de AssetPlanner al entrar (H-12). En la terminal de §9, paso 5, tiene que decir **✅ Puente 8290 → 8301** o **✅ En el 8290 ya hay un integrador**. Después **salí y volvé a entrar** a Tools |
 | Un usuario no ve una opción del menú que debería ver | Salí y volvé a entrar: el menú se arma al ingresar. Si sigue igual, anotalo con el usuario y la opción |
-| F14: entrás con `admin.electrica` y **Tools no queda tapado**, te deja usarlo | La entrevista de Eléctrica del Sur ya quedó contestada en una prueba anterior, y para Kuntur la empresa ya no es nueva. Volvé a preparar los datos corriendo `todo.sh` completo (§9, paso 4), no solo `todo.sh prender`. Ojo: eso deja todas las empresas como al principio |
+| F14: entrás con `admin.electrica` y **Tools no queda tapado**, te deja usarlo | La entrevista de Eléctrica del Sur ya quedó contestada en una prueba anterior, y para Kuntur la empresa ya no es nueva. Volvé a preparar los datos con la opción B de la [hoja rápida](pruebas/hoja-rapida.md) (paso 3), no solo `todo.sh prender`. Ojo: eso deja todas las empresas como al principio |
 | Kuntur no se abrió solo en F14 | Se abre una sola vez por sesión y solo si la empresa no está configurada. Cerrá el navegador (o usá una ventana privada) y volvé a entrar |
 | Con una ventana emergente abierta no puedo escribir en Quirqui | Hacé clic en el cuadro de texto del panel. Si igual no deja, es un hallazgo: anotalo en F09 |
 | Un número no coincide con el guion | ¿Preparaste otro día? Las fechas se corren. Si no, anotalo en la función |
