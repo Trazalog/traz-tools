@@ -65,6 +65,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-190.presentacion.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s08
 notas:
   - "Cubre CP-90, el clic de CP-67 y la parte de la vista de CP-19 y CU-63. Completa T-6 de 02_MODELO_Y_REGLAS.md §9b."
   - "Los textos 'Esta funcionalidad ya está en tu plan.' y 'Esta página no está disponible.' son propuesta: la especificación no los trae."

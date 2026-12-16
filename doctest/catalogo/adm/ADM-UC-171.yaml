@@ -60,7 +60,9 @@ validaciones:
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), con nombres inventados; fecha de hoy jueves 29/10/2026"
 dudas: []
-derivados: {}
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-170-171-173.cuota-servicio.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s11
 notas:
   - "La renovación corre a las 00:05 hora de San Juan, en la misma tarea programada que el vencimiento de planes de REQ-008 (una línea que corre los dos procesos uno detrás del otro)."
   - "El mecanismo es el de REQ-008 (proceso del módulo por línea de comandos que llama al DataService), no psql directo al crontab de PostgreSQL."

@@ -74,6 +74,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-097-098.roles-perfil.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s03
 notas:
   - "Cubre CP-105."
   - "Reemplaza a main/profile y main/changeuser de DNATO (A-25, ID-08), que no piden la contraseña actual."

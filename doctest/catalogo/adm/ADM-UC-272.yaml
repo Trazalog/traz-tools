@@ -60,5 +60,6 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-270-272.migracion-completa.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s18
 notas:
   - "Cubre CP-M1 (M-8) en cada ambiente con la comparación de REQ-009 (ADM-UC-135), más las verificaciones de M-3 a M-7."

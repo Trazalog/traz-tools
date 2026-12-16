@@ -30,6 +30,7 @@ const MODULO = `${RAIZ}/application/modules/traz-comp-adm`;
 const HARNESS = `${RAIZ}/doctest/scripts/adm-uc-230-233-pantalla.php`;
 
 const HTML_VISTA = leerModulo('views/portal_cargas.php');
+const SIDEBAR = leerModulo('views/_portal_sidebar.php');
 const CONTROL = leerModulo('controllers/Portal.php');
 const MODELO_TXT = leerModulo('models/Cargas.php');
 const ASSET = leerModulo('libraries/Carga_asset.php');
@@ -91,14 +92,17 @@ test.describe('@adm @ADM-UC-230 @ADM-UC-231 @ADM-UC-232 @ADM-UC-233 Pantalla Car
       expect(HTML_VISTA, `falta data-testid="${testid}"`).toContain(`data-testid="${testid}"`);
     }
 
-    expect(HTML_VISTA).toContain('data-testid="adm-portal-menu-cargas"');
-    expect(HTML_VISTA).toContain("site_url(ADM.'portal/cargas')");
+    // El menú lateral es una vista compartida (_portal_sidebar): Cargas masivas
+    // aparece ahí y cada pantalla del Portal la carga.
+    expect(HTML_VISTA).toContain("$this->load->view(ADM.'_portal_sidebar'");
+    expect(SIDEBAR).toContain('data-testid="adm-portal-menu-cargas"');
+    expect(SIDEBAR).toContain("site_url(ADM.'portal/cargas')");
     expect(HTML_VISTA).toContain('data-testid="adm-carga-<?php echo (int) $f->carga_id; ?>"');
 
-    for (const vista of VISTAS_CON_MENU) {
+    for (const vista of [...VISTAS_CON_MENU, 'portal_cargas.php']) {
       const html = readFileSync(`${MODULO}/views/${vista}`, 'utf8');
-      expect(html, `falta el acceso a Cargas masivas en ${vista}`).toContain(
-        'data-testid="adm-portal-menu-cargas"',
+      expect(html, `falta la barra lateral compartida en ${vista}`).toContain(
+        "_portal_sidebar",
       );
     }
 

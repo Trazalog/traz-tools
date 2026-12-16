@@ -56,6 +56,9 @@ validaciones:
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), MinTest_SJ y Empresa Test, con nombres inventados"
 dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-150.plan-comparativa.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s10
 notas:
   - "Empresa sin plan: ninguna columna como actual, todas con su boton, y el aviso \"Tu empresa todavia no tiene un plan asignado\"."
   - "Bajar de plan: la ventana muestra \"Dejas de tener: ...\" y, si no caben, \"Usas N lugares y el plan permite M\"; el pedido se puede mandar igual."

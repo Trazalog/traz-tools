@@ -56,6 +56,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-031.superusuario-marca.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s01
 notas:
   - "Cubre CP-108 (la Consola solo para el superusuario, por marca) y contesta la duda de ADM-UC-002 (la marca la propone REQ-004)."
   - "La regla 'tiene que quedar al menos un superusuario' (CP-103) es de REQ-008."

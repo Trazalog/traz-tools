@@ -63,5 +63,6 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-217-218.tablero-tools.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s04
 notas:
   - "Cubre T-1 parte a (tarjeta resumida de plan y uso para administradores). El indicador de cuota de la barra es de REQ-011."

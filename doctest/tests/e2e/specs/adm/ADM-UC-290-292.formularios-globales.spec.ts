@@ -132,6 +132,7 @@ async function cerrarRequisitos(page: Page): Promise<void> {
 // ── Contrato estático (corre sin la pila) ────────────────────────────────────
 
 test.describe('@adm @ADM-UC-290 Consulta getFormularios (contrato)', () => {
+  // @ADM-UC-290
   const XML = readFileSync(DBS_FRM, 'utf8');
 
   test('GET /formularios/{empr_id} mantiene el recurso y las tres claves del contrato', () => {
@@ -159,7 +160,7 @@ test.describe('@adm @ADM-UC-290 Consulta getFormularios (contrato)', () => {
   });
 });
 
-test.describe('@adm @ADM-291 Disparador de alta (contrato)', () => {
+test.describe('@adm @ADM-UC-291 Disparador de alta (contrato)', () => {
   const SQL = readFileSync(TRIGGER_SQL, 'utf8');
   const SQL_MIN = SQL.toLowerCase();
 
@@ -190,7 +191,7 @@ test.describe('@adm @ADM-291 Disparador de alta (contrato)', () => {
   });
 });
 
-test.describe('@adm @ADM-292 Pase mínimo de la 9000 (contrato)', () => {
+test.describe('@adm @ADM-UC-292 Pase mínimo de la 9000 (contrato)', () => {
   const PASE = readFileSync(PASE_SQL, 'utf8');
   const PASE_MIN = PASE.toLowerCase();
   const ROLLBACK = readFileSync(ROLLBACK_SQL, 'utf8');
@@ -223,7 +224,7 @@ test.describe('@adm @ADM-292 Pase mínimo de la 9000 (contrato)', () => {
 
 // ── Pruebas funcionales ──────────────────────────────────────────────────────
 
-test.describe('@adm @REQ-017 Formularios globales en Tools', () => {
+test.describe('@adm @ADM-UC-290 @ADM-UC-291 @ADM-UC-292 @REQ-017 Formularios globales en Tools', () => {
   test('@smoke preparación: formularios P-9, P-10, P-1, G-1..G-4 con sello de la corrida', async ({
     paginaEmpresa1,
     paginaEmpresa2,

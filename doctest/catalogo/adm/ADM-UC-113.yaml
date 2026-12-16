@@ -67,5 +67,6 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-113-116.consola-plan-estado.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s15
 notas:
   - "Cubre CP-23 (aviso y aplicación) y CP-17 (fecha calculada al asignar, ajustar o extender)."

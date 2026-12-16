@@ -62,6 +62,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-090-091-093.usuarios.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s05
 notas:
   - "Cubre CP-76 (alta directa y pedido por número o correo de otra empresa)."
   - "Agrega un paso al ingreso copiado de REQ-003 solo para quien tiene la marca; DNATO-UC-001 a 008 no cambian."

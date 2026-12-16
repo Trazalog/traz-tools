@@ -62,6 +62,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-094-095-096.membresia.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s05
 notas:
   - "Cubre CP-72 (la baja libera lugar) y CP-74 (baja)."
   - "Reemplaza el borrado físico de DNATO (A-04), que borra al usuario de todas sus empresas."

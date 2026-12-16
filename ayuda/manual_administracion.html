@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Administración · Trazalog Tools</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<!--
+  Generado por doctest/generators/build-ayudas.ts — no editar a mano.
+  Contenido: ayudas/src/adm/manual_administracion.html
+  Casos de uso que cubre: ADM-UC-001 a ADM-UC-292 (84 casos validados; ADM-UC-134 y ADM-UC-135 siguen en borrador)
+  Versión 1.0
+  (Sin fecha de generación a propósito: estampar el día hacía que regenerar el sitio produjera un
+  diff en TODOS los manuales aunque el contenido fuera idéntico, y eso terminaba en conflictos de
+  merge en cada PR. La versión sale del caso de uso, que es lo que de verdad cambia.)
+-->
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-logo">
+        <div class="brand-icon">T</div>
+        <span class="brand-name">TRAZA<span>LOG</span> TOOLS</span>
+      </div>
+      <div class="brand-sub">Manual · Administración</div>
+    </div>
+
+    <div class="nav-section">
+      <a class="nav-item" href="index.html" style="color:var(--amber);border-left-color:transparent">
+        <span class="nav-num" style="background:rgba(245,166,35,.15);color:var(--amber)">&#8592;</span>
+        Volver al inicio
+      </a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">En este manual</div>
+      <a class="nav-item" href="#s01"><span class="nav-num">01</span> Portal y Consola: dos puertas distintas</a>
+      <a class="nav-item" href="#s02"><span class="nav-num">02</span> Registrarse e ingresar</a>
+      <a class="nav-item" href="#s03"><span class="nav-num">03</span> Mi perfil</a>
+      <a class="nav-item" href="#s04"><span class="nav-num">04</span> Inicio del Portal, avisos y actividad</a>
+      <a class="nav-item" href="#s05"><span class="nav-num">05</span> Usuarios de la empresa</a>
+      <a class="nav-item" href="#s06"><span class="nav-num">06</span> Roles y accesos</a>
+      <a class="nav-item" href="#s07"><span class="nav-num">07</span> Funcionalidades activas de tu empresa</a>
+      <a class="nav-item" href="#s08"><span class="nav-num">08</span> Funcionalidades de otros planes y "Me interesa"</a>
+      <a class="nav-item" href="#s09"><span class="nav-num">09</span> Menús de la empresa</a>
+      <a class="nav-item" href="#s10"><span class="nav-num">10</span> Plan y pedidos de cambio</a>
+      <a class="nav-item" href="#s11"><span class="nav-num">11</span> Uso de IA y cuota</a>
+      <a class="nav-item" href="#s12"><span class="nav-num">12</span> Cargas masivas</a>
+      <a class="nav-item" href="#s13"><span class="nav-num">13</span> Formularios de tu empresa</a>
+      <a class="nav-item" href="#s14"><span class="nav-num">14</span> Formularios globales y formularios asociados (Consola)</a>
+      <a class="nav-item" href="#s15"><span class="nav-num">15</span> Consola: Empresas, registros y usuarios de la plataforma</a>
+      <a class="nav-item" href="#s16"><span class="nav-num">16</span> Consola: Planes, catálogo y menú global</a>
+      <a class="nav-item" href="#s17"><span class="nav-num">17</span> Consola: Auditoría, uso y variables del sistema</a>
+      <a class="nav-item" href="#s18"><span class="nav-num">18</span> Puesta a punto de la plataforma (para soporte e implementación)</a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-label">Otros manuales</div>
+      <a class="nav-item" href="manual_configuracion_inicial.html" style="color:var(--teal)"><span class="nav-num" style="background:rgba(13,115,119,.15);color:var(--teal)">›</span> Configuración inicial</a>
+      <a class="nav-item" href="manual_alta_equipos_componentes.html" style="color:var(--teal)"><span class="nav-num" style="background:rgba(13,115,119,.15);color:var(--teal)">›</span> Alta de equipos</a>
+      <a class="nav-item" href="manual_mantenimiento_correrctivo.html" style="color:var(--teal)"><span class="nav-num" style="background:rgba(13,115,119,.15);color:var(--teal)">›</span> Mantenimiento correctivo</a>
+      <a class="nav-item" href="manual_mantenimeinto_preventivo.html" style="color:var(--teal)"><span class="nav-num" style="background:rgba(13,115,119,.15);color:var(--teal)">›</span> Mantenimiento preventivo</a>
+      <a class="nav-item" href="manual_almacen_mantenimiento.html" style="color:var(--teal)"><span class="nav-num" style="background:rgba(13,115,119,.15);color:var(--teal)">›</span> Almacén</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" onclick="toggleSidebar()">☰</button>
+        <span class="topbar-title">Manual de Usuario</span>
+        <span class="topbar-sub">· Administración</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <a href="index.html" class="btn-home">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M1 7l6-6 6 6M2.5 5.5V13h3.5V9h2v4h3.5V5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Volver al inicio
+        </a>
+        <span class="doc-code">ADM.001</span>
+      </div>
+    </div>
+
+    <div class="content">
+      <section id="cover" class="section visible">
+        <div class="cover-tag">📋 Instructivo de procedimientos</div>
+        <div class="cover-title">Administración</div>
+        <div class="cover-sub">Cómo administrar tu empresa y la plataforma: usuarios, roles, planes, funcionalidades, menús, formularios, cargas masivas y auditoría.</div>
+        <div class="cover-meta">
+          <div class="cover-pill"><strong>ADM.001</strong></div>
+          <div class="cover-pill">Versión <strong>1.0</strong></div>
+          <div class="cover-pill">Módulo <strong>Administración</strong></div>
+          <div class="cover-pill"><strong>Trazalog Tools</strong></div>
+        </div>
+      </section>
+
+<section id="s01" class="section">
+  <div class="section-header">
+    <div class="section-num">01</div>
+    <div class="section-meta">
+      <h2>Portal y Consola: dos puertas distintas</h2>
+      <p>Quién entra a cada lugar y cómo se llega desde Tools.</p>
+    </div>
+  </div>
+
+  <p class="intro-text">
+    El módulo de <strong>Administración</strong> tiene dos lugares y no hay que confundirlos:
+    el <strong>Portal</strong> es el de tu empresa, y la <strong>Consola</strong> es la de Trazalog.
+  </p>
+
+  <table class="compare-table">
+    <thead>
+      <tr><th>Lugar</th><th>Quién entra</th><th>Para qué sirve</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Portal de la empresa</strong> (barra <em>Trazalog · Mi empresa</em>)</td>
+        <td><strong>Administrador</strong> de la empresa activa</td>
+        <td>Usuarios, roles, funcionalidades, menús, plan, uso de IA, cargas masivas, formularios y actividad de tu empresa.</td>
+      </tr>
+      <tr>
+        <td><strong>Consola</strong> (barra <em>Trazalog · Consola</em>, leyenda <em>solo súper usuarios</em>)</td>
+        <td><strong>Superusuario</strong> (marca en el usuario)</td>
+        <td>Empresas de la plataforma, planes y catálogo, registros, usuarios de la plataforma, auditoría, variables y formularios globales.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>
+    Un administrador que además es superusuario ve en la cabecera del Portal el botón
+    <strong>🔑 Consola</strong> para saltar de una a otra. En la Consola, <strong>🏢 Mi empresa</strong>
+    lo devuelve al Portal de su empresa activa. Desde cualquiera de las dos, <strong>← Ir a Tools</strong>
+    vuelve al tablero con la misma sesión y la misma empresa.
+  </p>
+
+  <p>
+    En Tools, si tenés rol de <strong>Administrador</strong> en la empresa activa, aparece el botón
+    <strong>🏢 Mi empresa</strong> en la barra superior, a la izquierda de tu perfil. Si no
+    administrás la empresa activa, el botón no aparece y el Portal no te deja entrar; podés cambiar de
+    empresa desde el selector de siempre. Si el servicio de datos del módulo no responde, el botón
+    simplemente no aparece y el resto de Tools sigue funcionando igual.
+  </p>
+
+  <p>
+    La sesión es la misma para Tools, DNATO y el módulo: si entrás por uno, los otros te reconocen sin
+    pedirte la contraseña otra vez. Cuando salís en Tools, se cierra también la del módulo y la de DNATO.
+  </p>
+
+  <div class="alert info">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">Si entraste por un enlace y te pide ingreso</div>
+      <div class="alert-text">Después de ingresar volvés a la pantalla del módulo que habías pedido, no al tablero de Tools. Si tenés varias empresas, elegís con cuál entrar y sos llevado a esa empresa.</div>
+    </div>
+  </div>
+
+  <p>
+    Cada formulario que envías en el módulo lleva un código de seguridad de tu sesión. Si dejás una
+    pestaña abierta y abrís otra, o si el envío llega sin ese código, el sistema lo rechaza y te
+    muestra una pantalla de error: volvé a la pantalla y hacé de nuevo la operación.
+  </p>
+</section>
+
+<section id="s02" class="section">
+  <div class="section-header">
+    <div class="section-num">02</div>
+    <div class="section-meta">
+      <h2>Registrarse e ingresar</h2>
+      <p>Crear la empresa, elegir el plan al registrarse, entrar y recuperar la contraseña.</p>
+    </div>
+  </div>
+
+  <p>
+    La registración y el ingreso funcionan igual que en DNATO. Si venís de DNATO, usás el mismo correo
+    y la misma contraseña. Las páginas públicas del módulo son solo tres: el ingreso
+    (<strong>Bienvenido</strong>), el registro (<strong>Registro Nuevo Usuario</strong>) y la
+    recuperación de contraseña (<strong>Recuperar Contraseña</strong>). Cualquier otra dirección del
+    módulo te pide sesión.
+  </p>
+
+  <div class="steps">
+    <div class="step teal-accent">
+      <div class="step-num teal">1</div>
+      <div class="step-body">
+        <div class="step-title">Entrá a <strong>Registrese por favor</strong></div>
+        <div class="step-desc">Completá los datos de tu usuario y de tu empresa. Recibís un correo con el enlace <strong>Activar mi cuenta</strong>.</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">2</div>
+      <div class="step-body">
+        <div class="step-title">Abrí el enlace del correo y establecé tu contraseña</div>
+        <div class="step-desc">La contraseña tiene que cumplir las reglas que se van poniendo en verde (al menos 10 caracteres, mayúscula y minúscula, un número y un símbolo).</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">3</div>
+      <div class="step-body">
+        <div class="step-title">Elegí tu plan</div>
+        <div class="step-desc">En el registro aparece <strong>Registro · paso 3 de 4 · Tu plan</strong>, con las tarjetas de los planes. <strong>Freemium</strong> viene preseleccionado y es el que arranca sin aprobación; los planes pagos quedan como pedido pendiente para que Trazalog los apruebe. Podés volver al paso anterior con <strong>← Volver</strong>.</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">4</div>
+      <div class="step-body">
+        <div class="step-title">Ingresá con tu correo y contraseña</div>
+        <div class="step-desc">Si tenés una sola empresa, entrás directo; si tenés varias, elegís con cuál trabajar. Tu empresa activa queda para Tools, DNATO y el módulo al mismo tiempo.</div>
+      </div>
+    </div>
+  </div>
+
+  <p>
+    Para recuperar la contraseña, tocá <strong>Recupere contraseña</strong> en el ingreso, poné tu
+    correo y abrí el enlace del correo de recuperación. El enlace vence y se usa una sola vez; si pedís
+    un enlace nuevo, el anterior deja de servir.
+  </p>
+
+  <div class="alert tip">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">Los enlaces vienen del módulo</div>
+      <div class="alert-text">Los correos de activación, invitación y recuperación llevan al módulo de Administración, no a DNATO. Si abrís un enlace viejo de DNATO y te pide ingresar de nuevo, entrá normal desde el ingreso: las dos puertas comparten la misma cuenta.</div>
+    </div>
+  </div>
+</section>
+
+<section id="s03" class="section">
+  <div class="section-header">
+    <div class="section-num">03</div>
+    <div class="section-meta">
+      <h2>Mi perfil</h2>
+      <p>Tus datos, tu foto y tu contraseña.</p>
+    </div>
+  </div>
+
+  <p>
+    Desde <strong>Mi perfil</strong> ves tu foto o tus iniciales, tus datos y la tabla
+    <strong>Mis empresas</strong>, con la empresa, el rol, el plan y el estado de cada una.
+  </p>
+
+  <div class="steps">
+    <div class="step teal-accent">
+      <div class="step-num teal">1</div>
+      <div class="step-body">
+        <div class="step-title">Editá tus datos</div>
+        <div class="step-desc">Cambiá nombre, apellido y teléfono. El teléfono lleva el país adelante (por ejemplo <strong>+54 264 555 1234</strong>). El correo no se cambia desde acá.</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">2</div>
+      <div class="step-body">
+        <div class="step-title">Subí tu foto</div>
+        <div class="step-desc">Con <strong>📁 Subir foto</strong> elegís una imagen y ves la vista previa recortada a cuadrado. También podés elegir uno de los avatares o quitar la foto con <strong>Quitar</strong>. Si tu equipo no tiene cámara, la opción de tomar foto te avisa y no pasa nada.</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">3</div>
+      <div class="step-body">
+        <div class="step-title">Cambiá tu contraseña</div>
+        <div class="step-desc">Escribí la actual y la nueva: las reglas se ponen en verde a medida que las cumplís y <strong>Cambiar contraseña</strong> se habilita solo cuando están todas. Si entraste con una contraseña inicial, el sistema te pide cambiarla antes de seguir.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert warn">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">Contraseña inicial</div>
+      <div class="alert-text">Cuando un administrador te crea con <strong>Crear con contraseña inicial</strong>, al entrar te muestra <strong>Cambiá tu contraseña</strong> y no te deja seguir hasta cambiarla. Pedile la contraseña inicial a quien te dio de alta.</div>
+    </div>
+  </div>
+</section>
+
+<section id="s04" class="section">
+  <div class="section-header">
+    <div class="section-num">04</div>
+    <div class="section-meta">
+      <h2>Inicio del Portal, avisos y actividad</h2>
+      <p>Lo que tenés que controlar de tu empresa, y quién hizo qué.</p>
+    </div>
+  </div>
+
+  <p>
+    El <strong>Inicio</strong> del Portal es la pantalla a la que caés cuando tocás
+    <strong>🏢 Mi empresa</strong>. Muestra el saludo <em>Hola, &lt;nombre&gt;</em>, las tarjetas
+    <strong>Plan</strong>, <strong>Lugares del plan</strong> y <strong>Consultas de IA esta semana</strong>,
+    los avisos de <strong>Requiere tu atención</strong> y los accesos a las pantallas de administración.
+    Los indicadores de operación (KPIs) siguen estando en el tablero de Tools.
+  </p>
+
+  <figure class="screen">
+    <div class="screen-card">
+      <div class="screen-bar">
+        <div class="screen-dots"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+        <span class="screen-caption">Trazalog Tools · Portal de la empresa</span>
+      </div>
+      <div class="screen-body">
+        <div class="screen-app-bar">
+          <span class="marca">TRAZA<span>LOG</span> · Mi empresa</span>
+          <span class="ruta">/ Inicio</span>
+        </div>
+        <div style="padding:18px 22px">
+          <div class="screen-panel">
+            <div class="cab">Hola, Ana</div>
+            <div class="cuerpo">
+              <p style="margin:0 0 12px;color:#64748B;font-size:12.5px">Lo que tenés que controlar de MinTest_SJ. Los indicadores de operación (KPIs) siguen en el tablero de Tools.</p>
+              <div class="screen-campos" style="grid-template-columns:repeat(3,1fr);display:grid">
+                <div class="screen-campo"><div class="et">Plan</div><div class="val">🥉 Free · 5 usuarios · 30 consultas de IA por semana</div><div class="screen-hint">Ver planes →</div></div>
+                <div class="screen-campo"><div class="et">Lugares del plan</div><div class="val foco">5 de 5 · tope alcanzado</div><div class="screen-hint aviso">1 invitación sin aceptar</div></div>
+                <div class="screen-campo"><div class="et">Consultas de IA esta semana</div><div class="val">21 de 30</div><div class="screen-hint">Se renueva el lunes 2/11 00:00</div></div>
+              </div>
+              <table class="screen-tabla" style="margin-top:14px">
+                <thead><tr><th>Requiere tu atención</th><th>Acción</th></tr></thead>
+                <tbody>
+                  <tr><td>⚠️ Se quitó "Órdenes de trabajo" del plan Free</td><td>Ver funcionalidades</td></tr>
+                  <tr><td>✉️ Darío Gómez todavía no aceptó la invitación</td><td>Reenviar</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <figcaption class="screen-footer">Las tres tarjetas resumen plan, lugares e IA; abajo, lo que reclama una acción tuya.</figcaption>
+  </figure>
+
+  <p>
+    En <strong>Requiere tu atención</strong> aparecen los avisos de los últimos 30 días: una
+    funcionalidad que se quitó de tu plan, una invitación sin aceptar (con <strong>Reenviar</strong>),
+    la cuota de IA agotada, el tope de usuarios que bajó, un plan por vencer o vencido. Cuando el aviso
+    se resuelve (la persona acepta la invitación, pedís más cuota, cambiás de plan), desaparece solo.
+  </p>
+
+  <p>
+    En el tablero de Tools, si sos administrador, debajo del saludo aparece una tarjeta con el plan real
+    (por ejemplo <strong>🥉 Free</strong>, no "Freemium"), <strong>Lugares</strong> e
+    <strong>IA</strong>, con el aviso correspondiente y el botón <strong>Ir a Mi empresa →</strong>.
+    Además, la caja <strong>Suscripción</strong> y los <strong>Módulos habilitados</strong> muestran los
+    datos reales de tu empresa, y <strong>Últimos movimientos de tu cuenta</strong> trae las últimas
+    acciones con el enlace a la Actividad. Esta tarjeta no se refresca sola: recargá el tablero para
+    ver números nuevos.
+  </p>
+
+  <p>
+    La pantalla <strong>📜 Actividad</strong> muestra <em>Quién hizo qué en tu empresa</em>, de la más
+    nueva a la más vieja, con filtros por tipo (Usuarios, Funcionalidades, Menús, Plan, etc.) y
+    <strong>⬇ CSV</strong>. Ves solo la actividad de tu empresa; el consumo de IA no figura acá (está
+    en Uso de IA).
+  </p>
+
+  <div class="alert info">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">Último acceso y accesos</div>
+      <div class="alert-text">Cada vez que alguien entra a Tools con tu empresa como activa queda registrado un acceso, y en Usuarios ves su <strong>Último acceso a esta empresa</strong>. Recargar la página no suma accesos; cambiar de empresa sí registra un acceso en la empresa nueva. Si la persona no entró desde que existe el registro, la columna muestra un guion.</div>
+    </div>
+  </div>
+</section>
+
+<section id="s05" class="section">
+  <div class="section-header">
+    <div class="section-num">05</div>
+    <div class="section-meta">
+      <h2>Usuarios de la empresa</h2>
+      <p>Invitaciones, altas, roles, ban y baja. Los lugares del plan.</p>
+    </div>
+  </div>
+
+  <p>
+    Entrá a <strong>👥 Usuarios</strong>. Arriba ves cuántos lugares usás del plan
+    (<strong>N de M lugares usados</strong>) y una tabla con una fila por persona: Usuario, Rol,
+    Menú, Estado (<em>Activo</em>, <em>Invitado · vence &lt;fecha&gt;</em>,
+    <em>Baneado · &lt;fecha&gt;</em>), Último acceso e IA esta semana. Tu propia fila dice
+    <em>· vos</em> y no tiene botones. Podés buscar por nombre o correo y filtrar por estado.
+  </p>
+
+  <div class="alert warn">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">Qué ocupa un lugar en el plan</div>
+      <div class="alert-text">Los <strong>activos</strong>, los <strong>invitados</strong> y los <strong>baneados</strong> ocupan lugar; los dados de baja lo liberan. Cuando llegás al tope, en lugar de <strong>✉️ Invitar</strong> aparece el aviso <em>Llegaste al tope de N usuarios del plan</em> con el botón <strong>Pedir cambio de plan</strong>.</div>
+    </div>
+  </div>
+
+  <div class="sub-title">Invitar a una persona</div>
+
+  <div class="steps">
+    <div class="step teal-accent">
+      <div class="step-num teal">1</div>
+      <div class="step-body">
+        <div class="step-title">Tocá <strong>✉️ Invitar</strong></div>
+        <div class="step-desc">Completá Correo, Nombre y Apellido, el <strong>Rol</strong> de la empresa y, si querés, un <strong>Menú</strong>.</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">2</div>
+      <div class="step-body">
+        <div class="step-title">Enviá la invitación</div>
+        <div class="step-desc">La persona queda como <em>Invitado · vence &lt;fecha&gt;</em> y le llega un correo con el enlace para crear su contraseña. La invitación vence a los 7 días (lo fija la variable <em>validez_invitacion_dias</em>). Si no llega, usá <strong>Reenviar invitación</strong>: vence el enlace anterior.</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">3</div>
+      <div class="step-body">
+        <div class="step-title">La persona abre el enlace y activa su cuenta</div>
+        <div class="step-desc">Ve <strong>Te invitaron a &lt;empresa&gt;</strong>, elige su contraseña y toca <strong>Activar mi cuenta</strong> (o <strong>Aceptar la invitación</strong> si ya tenía usuario en otra empresa). Queda <em>Activo</em> y puede entrar.</div>
+      </div>
+    </div>
+  </div>
+
+  <p>
+    Si preferís entregar la contraseña vos mismo, marcá <strong>Crear con contraseña inicial</strong>:
+    aparecen los campos de contraseña, el botón pasa a <strong>Crear</strong> y la persona queda activa
+    sin recibir correo. Al entrar, el sistema le exige cambiarla. No podés usar este alta con el correo
+    de alguien que ya tiene usuario, ni pasarte del tope de lugares.
+  </p>
+
+  <p>
+    En la fila de cada persona podés:
+  </p>
+
+  <table class="compare-table">
+    <thead>
+      <tr><th>Acción</th><th>Qué hace</th><th>Ojo con</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Banear</strong></td>
+        <td>La persona no puede entrar a esta empresa (ni desde la web ni desde la IA) hasta que la reactives. Podés escribir un motivo.</td>
+        <td>Conserva su lugar en el plan y sigue pudiendo usar otras empresas donde esté activa. Si tenía sesión abierta, se le cierra en el próximo pedido.</td>
+      </tr>
+      <tr>
+        <td><strong>Reactivar</strong></td>
+        <td>Vuelve a <em>Activo</em> y puede entrar.</td>
+        <td>—</td>
+      </tr>
+      <tr>
+        <td><strong>Baja</strong></td>
+        <td>Saca a la persona de la empresa y libera su lugar.</td>
+        <td>Su usuario no se borra: la podés invitar de nuevo.</td>
+      </tr>
+      <tr>
+        <td><strong>Cambiar el rol</strong> (en la fila)</td>
+        <td>Cambia el rol en el acto, sin tocar el resto.</td>
+        <td>No podés quitar el único rol de una persona ni quedarte sin ningún administrador.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="alert tip">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">Persona baneada o empresa suspendida</div>
+      <div class="alert-text">Si a alguien lo baneaste de su única empresa, al ingresar ve <em>Tu acceso a &lt;empresa&gt; está suspendido</em> con el correo del administrador. Si la empresa entera está suspendida, ve <em>Tu empresa está momentáneamente suspendida</em> con el contacto de soporte. Si tiene otra empresa activa, puede entrar a esa.</div>
+    </div>
+  </div>
+</section>
+
+<section id="s06" class="section">
+  <div class="section-header">
+    <div class="section-num">06</div>
+    <div class="section-meta">
+      <h2>Roles y accesos</h2>
+      <p>Elegir a qué funcionalidades entra cada rol.</p>
+    </div>
+  </div>
+
+  <p>
+    En <strong>🎭 Roles y accesos</strong> ves todos los roles de la empresa con cuántas personas tiene
+    cada uno. El rol <strong>🔒 Administrador</strong> tiene todo y no se edita. Tocá un rol para ver
+    su ficha: las personas que lo tienen, el menú y una casilla por cada funcionalidad activa de la
+    empresa.
+  </p>
+
+  <p>
+    Desmarcá o marcá las funcionalidades y tocá <strong>Guardar</strong>. La persona lo ve en su
+    siguiente ingreso: si le sacaste una opción, deja de aparecerle en el menú; el resto de su menú no
+    cambia. No hay permisos de "ver" u "operar" separados: es acceso o no.
+  </p>
+
+  <div class="alert info">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">Opción padre asignada</div>
+      <div class="alert-text">Si un rol tiene asignado solo el padre (por ejemplo "Mantenimiento"), ve todas sus hijas. Si desmarcás una hija puntual, esa queda afuera y las demás siguen. Solo podés marcar funcionalidades que tu empresa tenga activas en su plan.</div>
+    </div>
+  </div>
+</section>
+
+<section id="s07" class="section">
+  <div class="section-header">
+    <div class="section-num">07</div>
+    <div class="section-meta">
+      <h2>Funcionalidades activas de tu empresa</h2>
+      <p>Qué usa la empresa dentro de su plan, en qué orden, y qué pasa al apagar una.</p>
+    </div>
+  </div>
+
+  <p>
+    Entrá a <strong>Funcionalidades</strong> desde el menú del Portal. En la cabecera ves tu plan
+    (por ejemplo <strong>🥉 Plan Free</strong>) y la pantalla se divide en tres grupos:
+    <strong>✅ Activas</strong>, <strong>💤 Sin activar</strong> y <strong>💎 De otros planes</strong>.
+    Las activas se ordenan arrastrándolas; el orden se mantiene al recargar y es el que ven tus
+    usuarios en el menú.
+  </p>
+
+  <figure class="screen">
+    <div class="screen-card">
+      <div class="screen-bar">
+        <div class="screen-dots"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+        <span class="screen-caption">Trazalog Tools · Portal de la empresa</span>
+      </div>
+      <div class="screen-body">
+        <div class="screen-app-bar">
+          <span class="marca">TRAZA<span>LOG</span> · Mi empresa</span>
+          <span class="ruta">/ Funcionalidades</span>
+        </div>
+        <div style="padding:18px 22px">
+          <div class="screen-panel">
+            <div class="cab">🥉 Plan Free</div>
+            <div class="cuerpo">
+              <p style="margin:0 0 12px;color:#64748B;font-size:12.5px">Elegí qué usa tu empresa dentro del plan 🥉 Free y ordenalas arrastrando…</p>
+              <table class="screen-tabla">
+                <thead><tr><th>Grupo</th><th>Opciones</th></tr></thead>
+                <tbody>
+                  <tr><td>✅ Activas</td><td>Stock · Equipos · Órdenes de trabajo · Herramientas · IA: consultar equipos</td></tr>
+                  <tr><td>💤 Sin activar</td><td>Indicadores</td></tr>
+                  <tr><td>💎 De otros planes</td><td>Ajustes de stock (🥈 Team) · Procesos (🥇 Business) · IA: crear orden de trabajo (🥈 Team)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <figcaption class="screen-footer">Encendé o apagá con el interruptor; las de otro plan solo se muestran, sin interruptor.</figcaption>
+  </figure>
+
+  <p>
+    Encender o apagar una funcionalidad se guarda en el acto (<em>Guardado ✓</em>). Lo que está en
+    <strong>De otros planes</strong> no se puede encender desde acá: si subís de plan, esas
+    funcionalidades nuevas aparecen en <strong>Sin activar</strong> para que las prendas vos. Si tu plan
+    vence o cambia, la pantalla te lo avisa.
+  </p>
+
+  <p>
+    Si una funcionalidad que estás apagando está usada en algún menú, el sistema te avisa antes de
+    guardar: <em>"X" está en N menú(s): dejará de verse en él</em>. La opción sigue en el árbol del menú
+    pero oculta; si la volvés a encender, reaparece en su lugar. Si cancelás, no se cambia nada.
+  </p>
+
+  <div class="alert info">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">El servicio "¿está habilitada?"</div>
+      <div class="alert-text">Además de esta pantalla, el sistema consulta por cada funcionalidad si está habilitada para tu empresa y tu rol. Si está activa y el rol tiene acceso, responde que sí; si es de otro plan, que no está activa; si no tenés permiso, que no tenés acceso; y si tu membresía está baneada o la empresa suspendida, también lo rechaza.</div>
+    </div>
+  </div>
+</section>
+
+<section id="s08" class="section">
+  <div class="section-header">
+    <div class="section-num">08</div>
+    <div class="section-meta">
+      <h2>Funcionalidades de otros planes y "Me interesa"</h2>
+      <p>Una vista para saber qué te falta, sin mostrar tus datos.</p>
+    </div>
+  </div>
+
+  <p>
+    En el menú lateral de Tools, las opciones que no están en tu plan aparecen sombreadas en cursiva y
+    con el ícono del plan en el que sí están (por ejemplo <strong>🥈 Team</strong> o
+    <strong>🥇 Business</strong>). Al hacer clic se abre una <strong>vista de presentación</strong>
+    dentro de Tools con el nombre de la funcionalidad, el texto que cuenta qué hace y el botón
+    <strong>👍 Me interesa</strong>. El fondo muestra tarjetas y una tabla esfumadas con datos de
+    relleno: no hay ningún dato real de tu empresa ni de tus procesos.
+  </p>
+
+  <p>
+    Si tocás <strong>👍 Me interesa</strong>, el sistema le avisa por correo a tu administrador con el
+    enlace a <strong>Mi empresa → Plan</strong> para que pueda pedir el cambio, y te muestra
+    <em>Listo: le avisamos a tu administrador</em>. El botón queda deshabilitado y, si volvés otro día,
+    dice <em>Ya avisaste el …</em>. Se registra una sola vez por persona y funcionalidad.
+  </p>
+
+  <p>
+    Si sos superusuario, en la Consola → <strong>Catálogo</strong> ves cuántos "Me interesa" tiene cada
+    funcionalidad en total y en la ficha el detalle por empresa (por ejemplo
+    <em>Me interesa (7): MinTest_SJ ×4, Yudica ×3</em>). Ese número te ayuda a priorizar qué sumar a
+    los planes.
+  </p>
+</section>
+
+<section id="s09" class="section">
+  <div class="section-header">
+    <div class="section-num">09</div>
+    <div class="section-meta">
+      <h2>Menús de la empresa</h2>
+      <p>Armar menús propios, asignarlos a roles o personas y ver cómo quedan.</p>
+    </div>
+  </div>
+
+  <p>
+    Entrá a <strong>Menús</strong>. En <strong>Mis menús</strong> tenés siempre
+    <strong>Predeterminado</strong> (el automático, que arma el sistema con las funcionalidades activas
+    y el orden del catálogo y que ve quien no tiene otro menú asignado) y los menús que creaste.
+  </p>
+
+  <div class="steps">
+    <div class="step teal-accent">
+      <div class="step-num teal">1</div>
+      <div class="step-body">
+        <div class="step-title">Tocá <strong>＋ Nuevo menú</strong></div>
+        <div class="step-desc">Poné un nombre y una descripción opcional. Se abre el árbol vacío con <strong>＋ Nuevo grupo</strong> y el panel <strong>Funcionalidades activas</strong> agrupado por módulo.</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">2</div>
+      <div class="step-body">
+        <div class="step-title">Armá los grupos y arrastrá las opciones</div>
+        <div class="step-desc">El panel solo ofrece lo que tu empresa puede usar. Con <strong>✎</strong> en una opción le podés poner una etiqueta propia (por ejemplo <em>Equipos del taller</em>); la etiqueta se muestra como texto, sin interpretar código.</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">3</div>
+      <div class="step-body">
+        <div class="step-title">Guardá</div>
+        <div class="step-desc">El menú aparece en <strong>Mis menús</strong>. No puede quedar vacío ni repetir nombre; si el menú tiene errores, el sistema lo avisa al guardar.</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">4</div>
+      <div class="step-body">
+        <div class="step-title">Asignalo</div>
+        <div class="step-desc">En la pestaña <strong>Asignaciones → Por rol / persona</strong> elegís qué menu usa cada rol o cada persona. También podés hacerlo desde el botón <strong>Asignar</strong> del constructor.</div>
+      </div>
+    </div>
+  </div>
+
+  <p>
+    Hay dos formas de asignar y se resuelven en este orden: <strong>por persona</strong> primero y
+    <strong>por rol</strong> después; si no hay ninguna asignación, la persona ve el
+    <strong>Predeterminado</strong>. En <strong>Por rol / persona</strong> ves cada rol o persona con su
+    menú asignado y el <strong>resuelto</strong> (lo que realmente ve). En <strong>Por menú</strong> ves
+    qué roles y personas usan cada menú y cuántos lo ven en total.
+  </p>
+
+  <div class="alert info">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">Ver como…</div>
+      <div class="alert-text">En el constructor, <strong>Ver como…</strong> te muestra el menú que le toca a una persona de tu empresa y de dónde sale (por persona, por rol o predeterminado). Es exactamente lo que le va a aparecer y lo mismo que devuelve el servicio <em>Menú resuelto</em>. Si una funcionalidad de un menú está apagada en la empresa, no se ve; si la volvés a encender, reaparece.</div>
+    </div>
+  </div>
+
+  <p>
+    Podés duplicar un menú con <strong>⧉ Duplicar</strong> y borrar uno propio con
+    <strong>🗑 Borrar menú</strong>. El Predeterminado no se puede borrar. Un menú guardado se toma al
+    recargar la página o al volver a ingresar.
+  </p>
+</section>
+
+<section id="s10" class="section">
+  <div class="section-header">
+    <div class="section-num">10</div>
+    <div class="section-meta">
+      <h2>Plan y pedidos de cambio</h2>
+      <p>Comparar planes, pedir uno mejor y seguir el pedido.</p>
+    </div>
+  </div>
+
+  <p>
+    Entrá a <strong>Plan</strong> desde el menú del Portal. La tabla <strong>Qué incluye</strong>
+    compara todos los planes: usuarios, consultas de IA y funcionalidades por módulo. Tu plan actual está
+    marcado (<em>Tu plan actual</em>), y en verde se ve lo que gana el plan que mirás respecto del tuyo.
+    El pie de cada columna tiene el botón para pedir el cambio; los planes que no se pueden pedir
+    (por ejemplo un plan de prueba ya usado) no muestran botón, y <strong>Enterprise</strong> dice
+    <strong>Consultar</strong>.
+  </p>
+
+  <div class="steps">
+    <div class="step teal-accent">
+      <div class="step-num teal">1</div>
+      <div class="step-body">
+        <div class="step-title">Elegí <strong>Pedir cambio a &lt;plan&gt;</strong></div>
+        <div class="step-desc">Se abre el pedido con lo que ganás, un <strong>Motivo</strong> opcional y el aviso de que Trazalog lo revisa y el cobro se maneja aparte.</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">2</div>
+      <div class="step-body">
+        <div class="step-title">Enviá el pedido</div>
+        <div class="step-desc">Queda pendiente con <strong>Cancelar pedido</strong> y los demás botones deshabilitados. Mientras haya un pedido pendiente no podés pedir otro; sí podés cancelarlo y volver a pedir.</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">3</div>
+      <div class="step-body">
+        <div class="step-title">Trazalog lo resuelve</div>
+        <div class="step-desc">Un superusuario lo aprueba o lo rechaza desde la Consola (ver sección 15). Cuando se aprueba pasás al plan, las nuevas funcionalidades aparecen <em>sin activar</em> para que las prendas vos, y te llega el correo del resultado.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert info">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">Si bajás de plan</div>
+      <div class="alert-text">Tus datos se conservan. Si el plan nuevo tiene un tope de usuarios menor al que usás hoy, el sistema te avisa y no podrás invitar a nadie nuevo hasta quedar bajo el tope; los usuarios existentes siguen. Un superusuario también puede cambiarte el plan directamente sin pasar por un pedido.</div>
+    </div>
+  </div>
+</section>
+
+<section id="s11" class="section">
+  <div class="section-header">
+    <div class="section-num">11</div>
+    <div class="section-meta">
+      <h2>Uso de IA y cuota</h2>
+      <p>Cuántas consultas al agente usó tu empresa, quién las hizo y cómo se renueva la cuota.</p>
+    </div>
+  </div>
+
+  <p>
+    Entrá a <strong>Uso de IA</strong>. La tarjeta principal muestra cuántas consultas usaste en el
+    período del plan (<em>21 / 30 esta semana</em>, por ejemplo), con su barra y cuándo se renueva. En
+    Tools, al lado de <strong>🏢 Mi empresa</strong>, el administrador ve el indicador
+    <strong>🤖 21/30</strong> y al tocarlo abre esta misma pantalla.
+  </p>
+
+  <p>
+    Debajo de la tarjeta ves:
+  </p>
+
+  <ul>
+    <li><strong>Por persona</strong>: cuántas consultas hizo cada uno.</li>
+    <li><strong>Por herramienta</strong>: las de tu plan (por ejemplo Consultar equipos) y las de otro plan con su ícono, cuántas veces se pidieron fuera del plan.</li>
+    <li><strong>Por día</strong>: una barra por cada día del período.</li>
+    <li><strong>Períodos anteriores</strong>: cuántas usaste y la cuota de cada uno, con los días que quedó bloqueado si llegó al tope.</li>
+  </ul>
+
+  <p>
+    <strong>⬇ Exportar CSV</strong> baja el detalle del período con fecha, persona, herramienta y
+    resultado. Si una empresa no tiene IA en su plan, la pantalla lo indica; si el plan es ilimitado,
+    muestra el consumo sin tope.
+  </p>
+
+  <div class="alert warn">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">Qué pasa cuando llegan al tope</div>
+      <div class="alert-text">La próxima consulta del agente se rechaza con el mensaje de cuota agotada, que dice cuándo se renueva y sugiere pedir un cambio de plan. Los administradores reciben un correo al llegar al <strong>80 %</strong> de la cuota y otro al agotarla; si la empresa tiene varios administradores, les llega a todos. Los avisos no se repiten por la misma cuota y se reinician al renovarse el período.</div>
+    </div>
+  </div>
+
+  <p>
+    La cuota se renueva sola al empezar cada período del plan (semanal o mensual, según el plan) y se
+    recalcula cuando cambiás de plan. Las <strong>consultas bonificadas</strong> que Trazalog te regala
+    suman solo para el período actual. Si sos superusuario, desde la ficha de una empresa podés otorgar
+    consultas extra con <strong>Bonificar</strong> (sección 15).
+  </p>
+</section>
+
+<section id="s12" class="section">
+  <div class="section-header">
+    <div class="section-num">12</div>
+    <div class="section-meta">
+      <h2>Cargas masivas</h2>
+      <p>Subir una planilla de artículos, equipos o usuarios y ver el resultado.</p>
+    </div>
+  </div>
+
+  <p>
+    Entrá a <strong>🗂️ Cargas masivas</strong> desde el menú del Portal. La pantalla tiene
+    <strong>Nueva carga</strong> y el <strong>Historial de cargas</strong> de tu empresa (el historial es
+    el de la empresa de tu sesión y una carga no se puede borrar ni deshacer).
+  </p>
+
+  <figure class="screen">
+    <div class="screen-card">
+      <div class="screen-bar">
+        <div class="screen-dots"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+        <span class="screen-caption">Trazalog Tools · Portal de la empresa</span>
+      </div>
+      <div class="screen-body">
+        <div class="screen-app-bar">
+          <span class="marca">TRAZA<span>LOG</span> · Mi empresa</span>
+          <span class="ruta">/ Cargas masivas</span>
+        </div>
+        <div style="padding:18px 22px">
+          <div class="screen-panel">
+            <div class="cab">Nueva carga</div>
+            <div class="cuerpo">
+              <div class="screen-campos" style="grid-template-columns:1fr 1fr;display:grid">
+                <div class="screen-campo"><div class="et">Entidad</div><div class="val lista">Artículos</div></div>
+                <div class="screen-campo"><div class="et">Plantilla</div><div class="val"><span class="screen-btn">⬇ Descargar plantilla artículos.xlsx</span></div></div>
+              </div>
+              <div class="screen-campos" style="grid-template-columns:1fr;display:grid;margin-top:14px">
+                <div class="screen-campo"><div class="et">Archivo</div><div class="val">articulos_empresa.xlsx · 120 filas</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="screen-footer"><span class="screen-btn primario">Procesar carga</span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption class="screen-footer">Elegí la entidad, bajá su plantilla, adjuntá el archivo y procesá.</figcaption>
+  </figure>
+
+  <div class="steps">
+    <div class="step teal-accent">
+      <div class="step-num teal">1</div>
+      <div class="step-body">
+        <div class="step-title">Elegí la <strong>Entidad</strong></div>
+        <div class="step-desc">En la lista están las entidades del catálogo. Las de Mantenimiento aparecen marcadas como <em>(AssetPlanner)</em> y además está <strong>Usuarios</strong>.</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">2</div>
+      <div class="step-body">
+        <div class="step-title">Bajá la plantilla</div>
+        <div class="step-desc">Cada entidad tiene su <strong>⬇ Descargar plantilla</strong> con las columnas que se esperan. Para Usuarios, la plantilla trae Correo, Nombre, Apellido y Rol, y la pantalla avisa del tope de tu plan.</div>
+      </div>
+    </div>
+    <div class="step teal-accent">
+      <div class="step-num teal">3</div>
+      <div class="step-body">
+        <div class="step-title">Adjuntá la planilla y tocá <strong>Procesar carga</strong></div>
+        <div class="step-desc">Al terminar ves cuántas filas se cargaron y queda el resultado abierto. Si una fila tiene error, no se carga ninguna fila: el resultado muestra cuáles fallaron y podés bajar el detalle en <strong>⬇ CSV</strong>.</div>
+      </div>
+    </div>
+  </div>
+
+  <p>
+    El resultado queda en el <strong>Historial de cargas</strong> con la fecha, quién la hizo, la
+    entidad y cuántas filas salieron bien o con error; al tocarlo se vuelve a abrir. Si elegís
+    <strong>Usuarios</strong>, las personas entran como <em>Invitado</em> y reciben su invitación; si no
+    entran todos en el tope del plan, no se carga ninguno. Para Mantenimiento, la empresa tiene que
+    estar vinculada con AssetPlanner.
+  </p>
+
+  <div class="alert warn">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">Antes de procesar</div>
+      <div class="alert-text">No podés procesar sin elegir entidad, sin archivo o con un archivo que no sea planilla (<em>.xlsx</em> o <em>.xls</em>). Los datos van siempre a la empresa de tu sesión y el sistema rechaza cualquier entidad que no esté en el catálogo autorizado, aunque alguien la mande a mano.</div>
+    </div>
+  </div>
+</section>
+
+<section id="s13" class="section">
+  <div class="section-header">
+    <div class="section-num">13</div>
+    <div class="section-meta">
+      <h2>Formularios de tu empresa</h2>
+      <p>Armar formularios, verlos como quedan, copiar globales y decidir dónde se usa cada uno.</p>
+    </div>
+  </div>
+
+  <p>
+    Entrá a <strong>📝 Formularios</strong>. Arriba está <strong>Mis formularios</strong> (tuyos, con
+    estado Publicado, Borrador o Inactivo, cantidad de campos, dónde se usan y cuántas respuestas
+    tienen) y abajo <strong>Globales disponibles</strong>, los que Trazalog pone a disposición de todas
+    las empresas. Los globales no se editan: solo tienen <strong>Vista previa</strong> y
+    <strong>⧉ Usar como base</strong>.
+  </p>
+
+  <div class="sub-title">Crear un formulario</div>
+
+  <p>
+    Tocá <strong>＋ Nuevo formulario</strong>, poné un nombre y armalo en el constructor arrastrando
+    tipos de campo desde la paleta: título, texto corto, número, fecha, lista desplegable, casillas,
+    opciones excluyentes, archivo, imagen, etc. Cada campo tiene un nombre interno que no puede repetirse
+    dentro del formulario. En una lista desplegable podés elegir una lista que ya existe en tu empresa o
+    crear una nueva escribiendo un valor por línea. Con <strong>Publicar</strong> queda disponible para
+    elegirlo en las pantallas de Tools; un borrador no se ofrece.
+  </p>
+
+  <p>
+    Si un formulario ya tiene respuestas cargadas, sus campos no se pueden cambiar de nombre interno ni
+    borrar de forma que se pierdan datos; los cambios quedan registrados en la Actividad de la empresa.
+  </p>
+
+  <p>
+    <strong>Vista previa</strong> dibuja el formulario exactamente como se va a ver en Tools, con las
+    listas de tu empresa o las globales, sin crear ninguna respuesta. Sirve para revisar antes de
+    publicar; si cambiás el orden de los campos en el constructor sin guardar, la vista previa muestra
+    ese orden igual.
+  </p>
+
+  <div class="sub-title">Inactivar, activar, copiar y duplicar</div>
+
+  <p>
+    <strong>Inactivar</strong> un formulario no borra nada: las respuestas ya cargadas se siguen viendo
+    en los vales y pantallas viejas. Si el formulario está en uso en una pantalla, el aviso te dice en
+    cuál y esa pantalla queda sin formulario hasta que elijas otro en <strong>Dónde se usan</strong>.
+    Lo podés volver a <strong>Activar</strong> cuando quieras.
+  </p>
+
+  <p>
+    <strong>⧉ Usar como base</strong> en un global crea una copia propia en Borrador dentro de tu
+    empresa, con las mismas listas copiadas a tu empresa. Esa copia ya no sigue los cambios del global:
+    es tuya. <strong>Duplicar</strong> hace lo mismo con un formulario propio.
+  </p>
+
+  <div class="sub-title">Dónde se usan</div>
+
+  <p>
+    La pestaña <strong>Dónde se usan</strong> muestra una fila por cada pantalla de Tools que puede
+    usar un formulario (Entrega de materiales, Salida de pañol, Recepción de pañol, Checklist de
+    herramienta) y el formulario elegido en cada una, propio o global (por ejemplo
+    <strong>🌐 G-1 (global)</strong>). Cambialo y tocá <strong>Guardar</strong>: la pantalla de Tools
+    pasa a dibujar ese formulario. Si elegís <strong>Ninguno</strong>, la pantalla queda sin formulario.
+    Los formularios elegidos desde procesos y tareas estándar se ven en la parte de solo lectura con el
+    enlace para ir a editarlos.
+  </p>
+</section>
+
+<section id="s14" class="section">
+  <div class="section-header">
+    <div class="section-num">14</div>
+    <div class="section-meta">
+      <h2>Formularios globales y formularios asociados (Consola)</h2>
+      <p>Mantener los globales, los puntos de uso y los formularios de tareas, subtareas y etapas.</p>
+    </div>
+  </div>
+
+  <p>
+    En la Consola, <strong>📝 Formularios globales</strong> lista los formularios de Trazalog (por
+    ejemplo G-1, G-2 y G-3), con su estado y cuántas empresas los usan o tienen copia. Los superusuarios
+    los crean y editan con el mismo constructor y tienen los tipos avanzados de lista (desde servicio o
+    URL).
+  </p>
+
+  <p>
+    Si un global está en uso por referencia en algún punto (por ejemplo Salida y Recepción de pañol de
+    tres empresas), al <strong>Inactivar</strong> el sistema avisa: esas pantallas quedan sin formulario
+    hasta que cada empresa elija otro, y las copias que las empresas ya hicieron no se tocan.
+  </p>
+
+  <p>
+    La pestaña <strong>Puntos de uso</strong> define, para cada pantalla clave de Tools, cuál es el
+    formulario <strong>global al alta</strong>: el que se usa por referencia cuando se da de alta una
+    empresa nueva (por ejemplo Entrega de materiales), sin copiarlo. Si un punto no tiene global al
+    alta, la empresa nueva no tiene formulario en esa pantalla; si el global se inactiva, deja de
+    aplicarse a las empresas nuevas.
+  </p>
+
+  <p>
+    Al elegir el <strong>Formulario Asociado</strong> de una tarea estándar, una subtarea o una etapa en
+    Tools, la lista muestra primero los formularios propios de la empresa y después los globales con el
+    sufijo <strong>(global)</strong>. Un formulario global elegido ahí se dibuja en la tarea planificada
+    igual que uno propio. Solo aparecen los publicados y activos; los borradores y los inactivos no se
+    ofrecen, y no podés elegir un formulario de otra empresa.
+  </p>
+</section>
+
+<section id="s15" class="section">
+  <div class="section-header">
+    <div class="section-num">15</div>
+    <div class="section-meta">
+      <h2>Consola: Empresas, registros y usuarios de la plataforma</h2>
+      <p>Ver, crear, cambiar de plan, suspender y dar de baja empresas; resolver pedidos y aprobar altas.</p>
+    </div>
+  </div>
+
+  <p>
+    Entrá a la Consola con un usuario marcado como superusuario y tocá <strong>🏢 Empresas</strong>.
+    Ves una fila por empresa con su logo o inicial, plan, usuarios (<em>N / M</em>), estado y pedido, y
+    los filtros <em>Todas</em>, <em>Suspendidas</em>, <em>Por vencer</em>, <em>Admin sin aceptar</em> y
+    <em>Plan pendiente de aprobación</em>. Podés buscar por nombre o detalle y <strong>⬇ Exportar</strong>
+    un CSV con las mismas columnas.
+  </p>
+
+  <figure class="screen">
+    <div class="screen-card">
+      <div class="screen-bar">
+        <div class="screen-dots"><span class="d1"></span><span class="d2"></span><span class="d3"></span></div>
+        <span class="screen-caption">Trazalog Tools · Consola</span>
+      </div>
+      <div class="screen-body">
+        <div class="screen-app-bar">
+          <span class="marca">TRAZA<span>LOG</span> · Consola</span>
+          <span class="ruta">/ Empresas</span>
+        </div>
+        <div style="padding:18px 22px">
+          <div class="screen-panel">
+            <div class="cab">Empresas</div>
+            <div class="cuerpo">
+              <p style="margin:0 0 12px;color:#64748B;font-size:12.5px">Todas las empresas de la plataforma, su plan y lo que requiere acción.</p>
+              <table class="screen-tabla">
+                <thead><tr><th>Empresa</th><th>Plan</th><th>Usuarios</th><th>Estado</th><th>Pedido</th></tr></thead>
+                <tbody>
+                  <tr><td>MinTest_SJ</td><td>🥉 Free</td><td>5 / 5</td><td>Activa</td><td>Free → Team pendiente · Resolver</td></tr>
+                  <tr><td>Tierras de Capayán</td><td>🥈 Team</td><td>3 / 15</td><td>Suspendida · 12/11</td><td>Reactivar</td></tr>
+                  <tr><td>Matheu</td><td>🥈 Team</td><td>0 / 15</td><td>admin sin aceptar</td><td>Reenviar invitación</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="screen-footer"><span class="screen-btn">＋ Nueva empresa</span> <span class="screen-btn">⬇ Exportar</span></div>
+        </div>
+      </div>
+    </div>
+    <figcaption class="screen-footer">Cada fila dice lo que hay que hacer; los filtros separan lo que requiere acción.</figcaption>
+  </figure>
+
+  <div class="sub-title">Alta de empresa</div>
+
+  <p>
+    Con <strong>＋ Nueva empresa</strong> cargás Nombre, Descripción para soporte, País, CUIT, Plan,
+    Moneda, Idioma, Fin del plan, Correo del primer administrador y Logo, y tocás <strong>Crear</strong>.
+    La empresa queda creada con las funcionalidades de su plan activas y el administrador recibe la
+    invitación. Si la creación falla a mitad de camino (por ejemplo, al crear el establecimiento por
+    defecto), el sistema te deja <strong>Reintentar</strong> sin duplicar nada. No se puede repetir
+    nombre, país y CUIT de una empresa existente.
+  </p>
+
+  <div class="sub-title">Ficha de la empresa</div>
+
+  <p>
+    Tocando <strong>Ficha</strong> ves el nombre, la descripción, moneda, idioma, fecha de alta y
+    contacto, el estado y las tarjetas Plan, Usuarios y Pedido pendiente, con el historial de planes y
+    la auditoría reciente de la empresa. Con <strong>✎ Editar</strong> cambiás descripción, contacto y
+    logo (el logo también se ve en el Portal de la empresa), y desde ahí podés reenviar la invitación del
+    administrador o ver <strong>Miembros</strong>. En la misma ficha tenés la tarjeta de
+    <strong>IA este período</strong> con <strong>Otorgar consultas de IA extra</strong>: poné la cantidad
+    y un motivo y tocá <strong>Bonificar</strong>; las consultas se suman al período actual y el
+    administrador recibe el aviso.
+  </p>
+
+  <div class="sub-title">Plan, vencimiento, suspender y dar de baja</div>
+
+  <table class="compare-table">
+    <thead>
+      <tr><th>Acción</th><th>Qué hace</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Plan</strong></td>
+        <td>Cambiás el plan de la empresa en el acto. Si el nuevo tope es menor a los usuarios actuales, te avisa cuántos sobran y que no podrá invitar hasta quedar bajo el tope. Si había un pedido pendiente, queda cancelado y se registra el motivo. Los administradores reciben un correo. Si el plan es de prueba, tiene vencimiento (por ejemplo 30 días); un plan de prueba ya usado no se puede volver a asignar.</td>
+      </tr>
+      <tr>
+        <td><strong>Extender vencimiento</strong></td>
+        <td>En la ficha de una empresa con plan gratuito o de prueba, elegís una fecha nueva para extender su vencimiento (también sirve si ya venció).</td>
+      </tr>
+      <tr>
+        <td><strong>Suspender</strong></td>
+        <td>La empresa deja de aparecer en el ingreso y nadie puede entrar hasta que la reactives. Los datos no se tocan. Podés escribir un motivo.</td>
+      </tr>
+      <tr>
+        <td><strong>Reactivar</strong></td>
+        <td>Vuelve a operar con sus datos, plan y funcionalidades como estaban.</td>
+      </tr>
+      <tr>
+        <td><strong>Dar de baja</strong></td>
+        <td>La empresa sale de "Todas" y queda en el filtro <strong>Dadas de baja</strong> con el botón <strong>Recuperar</strong>. No se borra nada, y la podés recuperar con sus datos, plan y funcionalidades. No se puede dar de baja una empresa con personas activas.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="sub-title">Registros y pedidos</div>
+
+  <p>
+    <strong>📬 Registros</strong> muestra las tarjetas de pendientes, altas del mes, notificaciones a
+    infraestructura y la pestaña <strong>Pendientes</strong> con las altas por registro y sus pedidos
+    de plan. Con <strong>Aprobar</strong> la empresa pasa al plan pedido y el administrador recibe el
+    correo; con <strong>Rechazar</strong> podés escribir un motivo. En <strong>Pedidos de plan</strong>
+    están los pedidos que hicieron las empresas desde el Portal: <strong>Resolver</strong> abre el
+    detalle (plan actual, plan pedido, motivo, lugares usados) y podés <strong>Aprobar</strong> o
+    <strong>Rechazar</strong>. Si el pedido venció o lo cancelaron antes, te lo avisa. Las pestañas
+    <em>Todos</em>, <em>Altas</em>, <em>Pedidos</em> y <strong>⬇ Exportar</strong> sirven para revisar el
+    historial. Si una notificación a infraestructura falla, la fila lo muestra y tiene
+    <strong>Reintentar</strong>.
+  </p>
+
+  <p>
+    El proceso diario de vencimientos revisa los planes gratuitos o de prueba: avisa a los
+    administradores antes del vencimiento, marca el plan como vencido el día que corresponde y no repite
+    el aviso si se corre dos veces el mismo día. Con el plan vencido, la empresa puede seguir entrando
+    pero las funcionalidades aparecen sombreadas y desde el Portal puede pedir un cambio de plan.
+  </p>
+
+  <div class="sub-title">Usuarios de la plataforma</div>
+
+  <p>
+    <strong>👥 Usuarios</strong> lista a todas las personas con sus empresas y roles, la marca de
+    <strong>Súper</strong>, el <strong>Ban global</strong>, el Último acceso y <strong>📜 Ver
+    actividad</strong>. Podés filtrar por empresa, rol, último acceso, ban y superusuarios, y
+    <strong>⬇ Exportar CSV (filtrado)</strong>. Desde Empresas → <strong>👥 Usuarios</strong> de una
+    fila llegás con el filtro de esa empresa ya aplicado; <strong>Quitar filtro</strong> lo saca.
+  </p>
+
+  <p>
+    En la línea de empresa y rol de cada persona tenés <strong>Banear</strong> y <strong>Reenviar</strong>
+    (invitación). Desde acá aplicás el <strong>Ban global</strong>: la persona no puede entrar a ninguna
+    empresa, ni por el ingreso del módulo ni por DNATO, hasta que lo quites; no se le puede aplicar a un
+    superusuario. La columna <strong>Súper</strong> marca superusuarios: no te podés desmarcar a vos
+    mismo si sos el único, y siempre tiene que quedar al menos uno. No hay que confundir el ban global
+    con el ban de una empresa: el ban global bloquea toda la cuenta.
+  </p>
+</section>
+
+<section id="s16" class="section">
+  <div class="section-header">
+    <div class="section-num">16</div>
+    <div class="section-meta">
+      <h2>Consola: Planes, catálogo y menú global</h2>
+      <p>Definir los planes de Trazalog, publicar funcionalidades del catálogo y ordenar el menú base.</p>
+    </div>
+  </div>
+
+  <div class="sub-title">Planes</div>
+
+  <p>
+    En <strong>Planes</strong> ves la matriz con un plan por fila: orden, código, nombre, precio,
+    <em>Gratuito / de prueba</em>, tope de usuarios y <em>Cuota IA · período · renovación</em>. Con
+    <strong>＋ Nuevo plan</strong> creás uno; con <strong>✎</strong> editás; con
+    <strong>⧉</strong> duplicás y con <strong>🗑</strong> das de baja (solo si ninguna empresa lo tiene).
+    El precio admite el texto <strong>Consultar</strong>. El tope de usuarios y la cuota pueden ser
+    ilimitados. Un plan <em>gratuito / de prueba</em> puede vencer a los N días; un plan pago no tiene
+    vencimiento. Solo puede haber un plan base, y el código no se repite.
+  </p>
+
+  <p>
+    En la misma matriz marcás qué funcionalidades publicadas trae cada plan, agrupadas por módulo (las
+    herramientas de IA aparecen bajo MCP). Cada casilla y cada cambio de cuota se guarda solo
+    (<em>Guardado ✓</em>) y queda en la auditoría. Las funcionalidades sin publicar se muestran
+    atenuadas y sin casilla. Si le quitás una funcionalidad a un plan que tiene empresas, el sistema
+    pide confirmación y avisa a las empresas afectadas; si bajás el tope por debajo de lo usado también
+    confirma. Un administrador de empresa no puede entrar a esta pantalla.
+  </p>
+
+  <div class="sub-title">Catálogo y menú global</div>
+
+  <p>
+    En <strong>Catálogo y menú global</strong> están todas las opciones del sistema con su módulo,
+    nombre, tipo, en qué planes está, cuántos "Me interesa" tiene y su estado, con búsqueda y filtros
+    <em>Todas</em>, <em>Sin publicar</em>, <em>Publicadas</em> y <em>Despublicadas</em>. Abrí una opción
+    para completar o corregir Nombre, Ícono, Tipo, Texto de presentación y Ayuda. Para que una opción
+    aparezca en los planes primero tenés que completarla y tocá <strong>Publicar</strong>; con
+    <strong>Despublicar</strong> deja de ofrecerse en los planes (y desaparece de los menús que la
+    usaban).
+  </p>
+
+  <p>
+    La pestaña <strong>Estructura del menú</strong> muestra el árbol por módulo y permite crear
+    opciones (<strong>＋ Nueva opción</strong>, que queda sin publicar), editar las existentes y cambiar
+    el orden arrastrándolas dentro del mismo módulo con <strong>Guardar orden</strong>. No se puede mover
+    una opción a otro módulo, ni usar un padre de otro módulo: el menú de cada módulo se arma por
+    separado.
+  </p>
+
+  <div class="alert info">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">Numeración de planes</div>
+      <div class="alert-text">El orden de la matriz de planes es el que se usa en las comparativas del Portal (Free, Team, Business, Enterprise). El plan <strong>Completo</strong> es el plan base que usa la migración para las empresas que ya existían: trae todo, sin tope y sin vencimiento.</div>
+    </div>
+  </div>
+</section>
+
+<section id="s17" class="section">
+  <div class="section-header">
+    <div class="section-num">17</div>
+    <div class="section-meta">
+      <h2>Consola: Auditoría, uso y variables del sistema</h2>
+      <p>Quién hizo qué en la plataforma, cuánto se usa y qué configuración general se puede tocar.</p>
+    </div>
+  </div>
+
+  <p>
+    <strong>📜 Auditoría y uso</strong> tiene dos pestañas. En <strong>Auditoría</strong> ves, de la más
+    nueva a la más vieja, la tabla con Fecha, Quién, Empresa, Acción, Entidad y Detalle. Se filtra por
+    empresa, acción, usuario y rango de fechas; si ponés "Desde" posterior a "Hasta" te lo avisa. El pie
+    indica cuántos registros son, que es <strong>solo lectura</strong> y que se conservan 5 años. No hay
+    botón para editar ni borrar filas: la auditoría no se modifica desde el sistema.
+  </p>
+
+  <p>
+    En la pestaña <strong>Uso</strong> ves, por mes, una fila por empresa con su plan, usuarios activos,
+    accesos, IA usadas contra la cuota y lo más usado del mes; podés elegir otro mes y bajar el
+    <strong>⬇ CSV</strong>. Solo aparecen accesos a empresas vigentes: las dadas de baja no figuran. El
+    consumo de IA no está en la auditoría: está en la pestaña Uso y en Uso de IA de cada empresa.
+  </p>
+
+  <p>
+    Desde Consola → <strong>Usuarios</strong>, <strong>📜 Ver actividad</strong> abre la auditoría
+    filtrada por esa persona; desde la ficha de una empresa, <strong>Actividad</strong> la abre filtrada
+    por la empresa. Cada acción administrativa que se completa queda auditada con quién la hizo (el
+    correo de la sesión, no el que alguien ponga en el envío), la empresa si corresponde, la acción, la
+    entidad y el detalle. Las acciones que fallan no dejan fila.
+  </p>
+
+  <p>
+    En <strong>⚙️ Variables de sistema</strong> está la tabla de configuraciones generales (grupo,
+    clave, valor, última modificación e <strong>Historial</strong>): por ejemplo
+    <em>validez_invitacion_dias</em>, <em>contacto_soporte</em>, <em>zona_horaria_cuotas</em> y el
+    porcentaje de aviso de cuota. Cambiá el valor y tocá <strong>Guardar cambios</strong>; se pueden
+    cambiar varias a la vez. Con <strong>Historial</strong> ves cada cambio con su autor y fecha, y con
+    <strong>Volver a N</strong> restaurás el valor anterior (que también queda registrado como un cambio
+    nuevo). La auditoría conserva cada modificación.
+  </p>
+</section>
+
+<section id="s18" class="section">
+  <div class="section-header">
+    <div class="section-num">18</div>
+    <div class="section-meta">
+      <h2>Puesta a punto de la plataforma (para soporte e implementación)</h2>
+      <p>Migración de empresas, funcionalidades, menús y formularios globales. Se corre en una copia, nunca en producción.</p>
+    </div>
+  </div>
+
+  <p class="intro-text">
+    Esta sección es para el equipo que instala o migra un ambiente, no para el administrador de una
+    empresa. Todo script se corre primero en una <strong>copia de prueba</strong> y nunca en producción.
+  </p>
+
+  <div class="steps">
+    <div class="step dark-accent">
+      <div class="step-num dark">1</div>
+      <div class="step-body">
+        <div class="step-title">Preparar la base (REQ-004)</div>
+        <div class="step-desc">El script base agrega las estructuras nuevas sin tocar las existentes. Después de correrlo, Tools, el ingreso y las pantallas de siempre funcionan igual, las membresías y el menú de cada usuario no cambian, y se puede volver atrás con su script de reversión.</div>
+      </div>
+    </div>
+    <div class="step dark-accent">
+      <div class="step-num dark">2</div>
+      <div class="step-body">
+        <div class="step-title">Migrar funcionalidades y menús (M-4) y pasar empresas a "Completo" (M-3)</div>
+        <div class="step-desc">M-4 carga las funcionalidades activas de cada empresa según lo que hoy usan sus roles, sin escribir los menús de los usuarios. M-3 pasa al plan <em>Completo</em> las empresas que todavía no tienen plan; no manda correos y deja en la auditoría una fila por empresa con origen <em>migración</em>. Los dos scripts son repetibles y tienen vuelta atrás: correrlos dos veces no duplica ni cambia nada. Si una empresa se registra después por DNATO, una nueva corrida de M-3 también la alcanza.</div>
+      </div>
+    </div>
+    <div class="step dark-accent">
+      <div class="step-num dark">3</div>
+      <div class="step-body">
+        <div class="step-title">Ejecutar todo en el orden único y verificar</div>
+        <div class="step-desc">El documento <strong>orden de ejecución</strong> de REQ-016 lista el paso 0 y los 22 pasos numerados en orden, cada uno con su requerimiento, aprobación y vuelta atrás. El registro de ejecución deja qué script corrió, cuándo y con qué resultado. Después de correr la cadena, el script de verificación <strong>M-8</strong> compara el menú que hoy ve cada usuario con el menú nuevo: cada diferencia aparece con su motivo (por ejemplo una opción despublicada o la regla "todos los hijos") o queda como una diferencia sin explicar que hay que revisar antes de encender el menú resuelto en Tools. El informe termina con <strong>Ambiente listo</strong> cuando no quedan diferencias sin explicar y las verificaciones de plan, membresías, funcionalidades, superusuario, variables y herramientas del agente están bien.</div>
+      </div>
+    </div>
+    <div class="step dark-accent">
+      <div class="step-num dark">4</div>
+      <div class="step-body">
+        <div class="step-title">Pasar a global el formulario del alta de empresa</div>
+        <div class="step-desc">El pase de REQ-017 convierte en global el formulario de la empresa plantilla que usa el alta de empresa (por ejemplo "Entrega Materiales"), junto con el cambio del disparador, y lo deja como <strong>Global al alta</strong> en el punto de uso correspondiente. Las empresas nuevas ya no reciben una copia: usan el global por referencia. Las empresas existentes conservan su versión y sus vales viejos se siguen viendo completos. El pase es repetible y tiene vuelta atrás.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="alert warn">
+    <div class="alert-bar"></div>
+    <div class="alert-body">
+      <div class="alert-label">Antes de encender el menú resuelto</div>
+      <div class="alert-text">La variable <em>menu_resuelto_en_tools</em> arranca apagada (el menú de Tools es el de siempre). Se enciende recién cuando M-4 y M-3 corrieron en el ambiente y la comparación M-8 no tiene diferencias sin explicar. Si el servicio del menú no responde, Tools dibuja el menú de siempre como respaldo.</div>
+    </div>
+  </div>
+</section>
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<button id="back-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script src="manual.js"></script>
+
+</body>
+</html>

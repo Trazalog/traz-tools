@@ -65,6 +65,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-117-119.consola-registros-usuarios.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s15
 notas:
   - "Cubre CP-29 (con el pendiente cargado a mano y la notificación según el contrato que se acuerde)."
   - "El registro copiado (REQ-003) suma la fila del evento al terminar el alta; no cambia nada visible para el visitante."

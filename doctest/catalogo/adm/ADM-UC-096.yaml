@@ -63,6 +63,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-094-095-096.membresia.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s05
 notas:
   - "Cubre CP-79."
   - "Corrige el defecto de DNATO: al agregar un rol a quien ya tiene roles, DNATO reenvía todos y el primero repetido hace fallar el lote."

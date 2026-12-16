@@ -74,6 +74,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-250-255.formularios.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s13
 notas:
   - "Cubre CP-120, CP-128 (inactivar en uso, baja lógica, respuestas viejas) y CP-130 en las pantallas del módulo. El combo de tareas estándar con '(global)' (D2/D3 en FRMDataService) pasa a REQ-017."
   - "En este plan está prohibido tocar cómo se dibujan los formularios en Tools (decisión de Rodolfo del 2026-11-10): un inactivo pedido por número fijo se sigue dibujando en Tools (F-4 no se hace); en los puntos de uso se cubre limpiando la configuración."

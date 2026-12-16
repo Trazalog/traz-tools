@@ -62,5 +62,6 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-250-255.formularios.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s13
 notas:
   - "Cubre CP-126. Funciona sin tocar Tools porque las pantallas ya leen esa configuración (T-7 sigue pendiente para R9)."

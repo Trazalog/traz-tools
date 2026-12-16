@@ -63,6 +63,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-030.barra-tools.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s01
 notas:
   - "Cubre CP-106 (solo el botón 'Mi empresa') y CP-108 (botón 'Consola' en Tools)."
   - "Toca la barra de Tools: es núcleo y necesita análisis de impacto aprobado por Rodolfo antes de construir."

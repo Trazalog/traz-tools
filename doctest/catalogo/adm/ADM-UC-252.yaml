@@ -54,5 +54,6 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-250-255.formularios.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s13
 notas:
   - "Cubre CP-124 dentro de la vista previa. Que Tools resuelva empresa → global al dibujar (F-1) está prohibido en este plan: no se hace."

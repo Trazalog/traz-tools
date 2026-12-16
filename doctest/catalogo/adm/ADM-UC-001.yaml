@@ -61,6 +61,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-001.portal.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s01
 notas:
   - "Decisiones de Rodolfo (2026-11-10): el Portal muestra la empresa activa de la sesión, sin selector; sin sesión va al ingreso de DNATO y después al tablero de Tools; el superusuario entra al Portal solo si además es administrador."
   - "En REQ-002 el Portal es solo el marco: el contenido de la maqueta (plan, uso de IA, avisos, accesos) llega con las pantallas de REQ-004 en adelante. El botón \"Mi empresa\" en la barra de Tools tampoco es parte de este caso."

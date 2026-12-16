@@ -72,6 +72,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-172-174-175.cuota.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s11
 notas:
   - "No se puede ver un período anterior en detalle: Exportar CSV es del período en curso."
   - "Cubre CP-85 y CU-41."

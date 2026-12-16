@@ -52,6 +52,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-113-116.consola-plan-estado.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s15
 notas:
   - "Usa el recurso existente de baja lógica de COREDataService (DELETE /empresa, CORE.dbs:325); recuperar es un recurso nuevo."
   - "Reemplaza a empresa/borrarEmpresa de DNATO, que está roto (A-14)."

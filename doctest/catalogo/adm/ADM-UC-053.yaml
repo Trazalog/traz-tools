@@ -65,6 +65,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-053.estructura-menu.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s16
 notas:
   - "Cubre CP-18 (menos 'aparece en el menú de MinTest_SJ al publicarla y sumarla a Free', que depende del menú resuelto de REQ-009)."
   - "Los cambios de estructura se ven en el menú de Tools de todas las empresas en el próximo pedido, como hoy con el ABM de DNATO: por eso el análisis de impacto de REQ-005."

@@ -64,6 +64,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-071.funcionalidades-activar.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s07
 notas:
   - "Cubre la parte de CU-31 sin menús custom, CP-14 (activación y orden se conservan) y CP-52 (bajar y volver a subir), probados con la matriz de REQ-005 porque el cambio de plan de una empresa es REQ-008."
   - "El aviso 'Está en N menús' al apagar (CU-31 A1, CP-51) lo agrega REQ-009."

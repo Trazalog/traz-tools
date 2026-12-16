@@ -62,7 +62,7 @@ async function loginSuper(page: import('@playwright/test').Page): Promise<boolea
 }
 
 test.describe('@adm @REQ-015 Formularios de la empresa', () => {
-  test('@smoke ADM-UC-250/254 el Portal muestra el listado y los puntos de uso', async ({ browser }) => {
+  test('@smoke @ADM-UC-250 @ADM-UC-254 ADM-UC-250/254 el Portal muestra el listado y los puntos de uso', async ({ browser }) => {
     const contexto = await browser.newContext({ ignoreHTTPSErrors: true });
     const page = await contexto.newPage();
     await loginEmpresa(page, 'empresa1');
@@ -86,7 +86,7 @@ test.describe('@adm @REQ-015 Formularios de la empresa', () => {
     await contexto.close();
   });
 
-  test('ADM-UC-251/252/253 crear, publicar, vista previa y copiar', async ({ browser }) => {
+  test('@ADM-UC-251 @ADM-UC-252 @ADM-UC-253 ADM-UC-251/252/253 crear, publicar, vista previa y copiar', async ({ browser }) => {
     const contexto = await browser.newContext({ ignoreHTTPSErrors: true });
     const page = await contexto.newPage();
     await loginEmpresa(page, 'empresa1');
@@ -144,7 +144,7 @@ test.describe('@adm @REQ-015 Formularios de la empresa', () => {
     await contexto.close();
   });
 
-  test('ADM-UC-255 la Consola muestra globales y puntos de uso', async ({ browser }) => {
+  test('@ADM-UC-255 ADM-UC-255 la Consola muestra globales y puntos de uso', async ({ browser }) => {
     const contexto = await browser.newContext({ ignoreHTTPSErrors: true });
     const page = await contexto.newPage();
     const haySuper = await loginSuper(page);
@@ -181,7 +181,7 @@ test.describe('@adm @REQ-015 Formularios de la empresa', () => {
     await contexto.close();
   });
 
-  test('ADM-UC-250 un formulario de otra empresa da 404', async ({ browser }) => {
+  test('@ADM-UC-250 ADM-UC-250 un formulario de otra empresa da 404', async ({ browser }) => {
     const contexto = await browser.newContext({ ignoreHTTPSErrors: true });
     const page = await contexto.newPage();
     await loginEmpresa(page, 'empresa2');

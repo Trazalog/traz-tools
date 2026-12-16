@@ -62,6 +62,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-117-119.consola-registros-usuarios.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s15
 notas:
   - "Cubre CP-103."
   - "Hoy el ban global lo puede cambiar cualquier administrador de empresa desde DNATO (A-08); en el módulo pasa a ser solo del superusuario. DNATO sigue igual hasta la redirección."

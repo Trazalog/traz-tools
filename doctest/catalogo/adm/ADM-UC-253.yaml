@@ -59,5 +59,6 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-250-255.formularios.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s13
 notas:
   - "Cubre CP-125. Reemplaza, para quien lo elija, el clonado de la empresa plantilla 9000, que sigue funcionando en el alta hasta que se construya REQ-017 (cambio del disparador)."

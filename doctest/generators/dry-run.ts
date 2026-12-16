@@ -13,8 +13,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-/** Los generadores son TypeScript: se ejecutan con el tsx del propio proyecto. */
-const TSX = join(HERE, '..', 'node_modules', '.bin', process.platform === 'win32' ? 'tsx.cmd' : 'tsx');
+/**
+ * Los generadores son TypeScript: se ejecutan con el tsx del propio proyecto.
+ * Se invoca el CLI con `node` (no el `.cmd` de Windows): desde Node 20.12/24
+ * un `.cmd` lanzado sin shell falla con ENOENT/EINVAL y el generador parece
+ * terminar con código null.
+ */
+const TSX = join(HERE, '..', 'node_modules', 'tsx', 'dist', 'cli.mjs');
 
 interface Generador {
   archivo: string;
@@ -90,7 +95,7 @@ for (const gen of GENERADORES) {
     continue;
   }
 
-  const res = spawnSync(TSX, [ruta, ...(gen.dryRunArgs ?? [])], { stdio: 'inherit', env: process.env });
+  const res = spawnSync(process.execPath, [TSX, ruta, ...(gen.dryRunArgs ?? [])], { stdio: 'inherit', env: process.env });
   if (res.status !== 0) {
     console.log(`  ✖ ${gen.archivo} — terminó con código ${res.status}`);
     fallas += 1;

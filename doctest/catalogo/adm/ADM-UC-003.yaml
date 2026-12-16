@@ -55,6 +55,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-003.envios-falsificados.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s01
 notas:
   - "Decisiones de Rodolfo (2026-11-10): la protección se prueba contra la pantalla de inicio y se vuelve a probar con la primera pantalla que guarde algo; el código de seguridad dura toda la sesión."
   - "Es la protección que en DNATO falta (correctivo C-4). No usa la de CodeIgniter de Tools porque esa se prende para todo Tools desde application/config/config.php, y el control vive solo en el módulo."

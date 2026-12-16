@@ -65,6 +65,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-070.funcionalidades-ver.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s07
 notas:
   - "Cubre CP-50, CP-15 (en Funcionalidades), CP-41 (en Funcionalidades) y CP-53 (en Funcionalidades)."
   - "Lo que se ve acá no cambia todavía el menú de Tools: eso es REQ-009 y su derivación."

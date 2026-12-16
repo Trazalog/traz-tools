@@ -1,6 +1,7 @@
 # ⚠️ Generado por generators/catalog-to-feature.ts — no editar a mano.
 # Fuente: catalogo/adm/ADM-UC-013.yaml (versión 1.0, validado 2026-11-20).
 # Si algo está mal, se corrige el caso y se regenera con `npm run features`.
+# Test que lo implementa: tests/e2e/specs/adm/ADM-UC-013.enlaces-correo.spec.ts
 
 @adm @ADM-UC-013
 Característica: Los enlaces de los correos llevan al módulo

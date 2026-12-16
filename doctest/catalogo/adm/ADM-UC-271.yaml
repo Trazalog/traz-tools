@@ -58,6 +58,7 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-270-272.migracion-completa.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s18
 notas:
   - "El registro de la ejecución queda en la tabla nueva de control seg.migracion_scripts (REQ-016, sección 'Datos'): es aditiva y la decide el equipo (regla de Rodolfo del 2026-11-10)."
   - "Junta M-1, M-2, M-4, M-5, M-6 y M-7, que quedaron en REQ-004 a REQ-015, con M-3 de este requerimiento. M-7b (formularios) queda fuera (REQ-015)."

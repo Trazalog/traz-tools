@@ -64,5 +64,6 @@ datos_prueba:
 dudas: []
 derivados:
   test_e2e: tests/e2e/specs/adm/ADM-UC-072.funcionalidad-visible.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s07
 notas:
   - "Cubre CP-91 contra el servicio y la parte de CP-92 que es del servicio (motivo sin_permiso). Que las pantallas de Tools respondan 403 o escondan el botón es la deuda H-123, fuera de este requerimiento."
