@@ -68,6 +68,10 @@ cubre qué caso.
 Hoy hay **28 casos de DNATO**. Los otros módulos (`man/`, `alm/`, `mcp/`) tienen la carpeta creada y
 vacía.
 
+> **"Genera" no quiere decir que todo salga de un comando.** El `.feature` sí (`npm run features`). La
+> **prueba automática la escribe un agente o una persona** siguiendo el caso: ningún comando crea los
+> `.spec.ts`. Y se da por terminada cuando se ejecutó y dio verde, no cuando existe el archivo.
+
 **El estado de un caso decide qué se genera** — está en el campo `estado` del YAML:
 
 | Estado | Qué significa | Genera derivados |

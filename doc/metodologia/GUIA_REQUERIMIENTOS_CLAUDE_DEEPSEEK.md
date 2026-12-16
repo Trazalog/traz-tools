@@ -10,7 +10,13 @@ técnico de DocTest (está en [`doctest/README.md`](../../doctest/README.md) y
 [`doctest/GUIA-PRUEBAS-Y-AYUDAS.md`](../../doctest/GUIA-PRUEBAS-Y-AYUDAS.md)) ni la metodología de ramas
 y PR (está en el `CLAUDE.md` del repo).
 
-> Versión 1.6 · noviembre 2026 · Trazalog v2.5 / v3
+> Versión 1.7 · diciembre 2026 · Trazalog v2.5 / v3
+> **Cambios en 1.7:** queda explícito que **la prueba automática la escribe el agente** (ningún comando la
+> genera) y cuándo un caso está **terminado**: prueba escrita, declarada en el YAML, **ejecutada y en
+> verde** —una prueba salteada no cuenta—, `.feature` generado y ayuda escrita si tiene pantalla (sección
+> 2.6). Se agrega el **pedido D**, para completar los casos que quedaron sin terminar (sección 2.8), y la
+> tabla caso por caso en el pull request (sección 2.10).
+>
 > **Cambios en 1.6:** cómo se trabaja cuando el código va en un **módulo con repositorio propio**
 > (submódulo), como `traz-comp-adm`: el código se commitea en el repositorio del módulo, en `traz-tools`
 > solo el puntero, y cada cambio lleva dos pull requests (sección 2.9 y `REGLAS-PARA-AGENTES.md`).
@@ -136,6 +142,8 @@ flowchart TD
       máquina → verde: commit y push (sección 2.9).
 - [ ] **Falta un caso o uno está mal:** pedido C → commitea el borrador → aviso test-gap a Rodolfo. No
       escribe la prueba hasta que Rodolfo lo valide (sección 2.7).
+- [ ] **Antes de cerrar un requerimiento:** cada caso cumple la definición de "terminado" (sección 2.6). Si
+      falta algo, pedido D (sección 2.8).
 - [ ] **Terminó todas las tareas:** completa la descripción del mismo pull request con los resultados
       reales de DocTest y lo pasa a "Ready for review" (sección 2.10).
 - [ ] **Rodolfo aprobó:** despliega a DEMO → DocTest contra DEMO → rojo: vuelve a la versión anterior
@@ -154,6 +162,9 @@ flowchart TD
 - 📑 **Un requerimiento por vez para Pablo.** Puede haber varios escritos en borrador; Pablo solo toma
   el que está "Listo para Pablo" en `requerimientos/README.md`.
 - 🧪 **Sin caso validado no hay prueba, y sin DocTest en verde no hay commit.**
+- ✍️ **La prueba la escribe el agente.** Ningún comando genera los `.spec.ts`. "DocTest no lo genera" no
+  es motivo para dejar un caso sin prueba (sección 2.6).
+- ⏭️ **Salteada no es verde.** Un caso cuyas pruebas no se ejecutaron no está aprobado.
 - 🚫 **Nada se deriva desde un caso en `borrador`.** El validador lo rechaza.
 - 🗣️ **Si hay duda, se pregunta.** Pablo abre un aviso test-gap; Rodolfo lo aclara en el caso.
 - 👀 **Rodolfo aprueba todo** antes de que se despliegue.
@@ -435,6 +446,42 @@ npm run doctest:consola
 
 ## 2.6 Cómo se escribe la prueba de una tarea
 
+### Qué sale de cada caso y quién lo hace
+
+| Qué | Quién lo hace | Cómo |
+|---|---|---|
+| Prueba automática (`doctest/tests/e2e/specs/<modulo>/*.spec.ts`) | **El agente la escribe** | Pedido B. **No hay comando que la genere** |
+| Escenario en castellano (`doctest/features/`) | Un comando | `npm run features -- <modulo>`, en `doctest/` |
+| Ayuda de usuario | El agente escribe el contenido en `doctest/ayudas/src/<modulo>/`; un comando arma el sitio | `npm run ayudas`, en `doctest/` |
+
+### Cuándo un caso está terminado
+
+Un caso validado está terminado cuando se cumplen **las cinco** condiciones:
+
+1. **Tiene prueba escrita**, con un escenario por cada flujo del YAML y su id en el título (`@MAN-UC-001`).
+2. **El YAML la declara** en `derivados.test_e2e`. El validador no avisa si falta: hay que mirarlo.
+3. **Se ejecutó y dio verde.** Generar la prueba no alcanza. Una prueba **salteada** (`test.skip`,
+   `test.fixme`) no cuenta: si falta un dato, un usuario o un servicio, se prepara y se vuelve a ejecutar.
+   Si no se puede, el caso queda **pendiente**, con el motivo en el pull request, y lo decide Rodolfo.
+4. **Tiene su `.feature`**, generado con `npm run features -- <modulo>` y declarado en `derivados.feature`.
+5. **Si el caso tiene pantalla, tiene ayuda**, declarada en `derivados.ayuda`. Si no corresponde (un script
+   de base, un proceso interno), se dice en el pull request.
+
+### Si la prueba da rojo
+
+Se busca la causa y se corrige **lo que está mal**, y se vuelve a ejecutar:
+
+| Qué está mal | Qué se corrige |
+|---|---|
+| El sistema no hace lo que dice el caso | El código |
+| La prueba no refleja el caso (selector, dato, espera) | La prueba |
+| El caso parece equivocado o incompleto | **Nada: se para** y se avisa a Rodolfo (sección 2.7) |
+
+Nunca se cambia el caso, se saca una comprobación ni se saltea la prueba para que dé verde. Después de dos
+intentos fallidos, se escala (sección 2.13).
+
+### Cómo se escribe
+
 La prueba la escribe **DeepSeek Flash, no Pablo a mano**, con el **pedido B** (sección 2.8). No hay un
 generador de esqueletos: el agente la escribe **copiando una existente del mismo módulo**
 (`doctest/tests/e2e/specs/<modulo>/`) y adaptándola. Para que la escriba bien, necesita **cuatro cosas**
@@ -467,8 +514,9 @@ Reglas que Flash tiene que respetar (van en el pedido):
   Sin la línea `debeFallarCon`, la prueba queda `sin-comprobar`. Un error **nuevo** no se marca: se avisa
   a Rodolfo (sección 2.7).
 
-Después, si el caso tiene ayuda de usuario, `npm run features` y `npm run ayudas` regeneran el `.feature`
-y el manual. Los `.feature` no se editan a mano.
+Con la prueba en verde, se generan el `.feature` (`npm run features -- <modulo>`) **siempre**, y la ayuda
+si el caso tiene pantalla: se escribe en `ayudas/src/<modulo>/` y se arma con `npm run ayudas`. Los
+`.feature` y el sitio `ayuda/` no se editan a mano.
 
 ## 2.7 Casos que faltan o cambios que aparecen mientras se programa
 
@@ -540,7 +588,8 @@ hoy y dudas vacías, y corré el validador"*.
 Se pega una vez por tarea del plan, después de que el código de la tarea existe (o junto con él).
 
 ```text
-Escribí la prueba automática DocTest de esta tarea: <tarea N del requerimientos/REQ-###-nombre.plan.md>.
+Escribí vos la prueba automática DocTest (el .spec.ts): ningún comando la genera.
+Es la prueba de esta tarea: <tarea N del requerimientos/REQ-###-nombre.plan.md>.
 Cubre el caso de uso <doctest/catalogo/<modulo>/<MOD-UC-###>.yaml>, que ya está validado. No lo
 modifiques salvo los dos campos que se indican abajo.
 
@@ -558,13 +607,22 @@ Reglas:
 - Nada de waitForTimeout: usá las esperas automáticas de Playwright.
 - Los datos que crees llevan el prefijo de datos_prueba del YAML más un sello de tiempo.
 - No uses credenciales escritas en el código: salen de las fixtures que ya existen.
-- En el YAML, solo agregá la ruta de la prueba en derivados.test_e2e y los archivos que tocó la tarea en
-  referencias_codigo.
+- En el YAML, solo agregá las rutas en derivados (test_e2e, y feature cuando lo generes) y los archivos que
+  tocó la tarea en referencias_codigo.
+- No uses test.skip ni test.fixme para esquivar un dato o un servicio que falta: prepará el dato en la
+  prueba o avisame qué falta. Una prueba salteada no cuenta como aprobada.
+- Si da rojo, corregí lo que esté mal (el código o la prueba). Nunca cambies el caso ni saques una
+  comprobación para que dé verde.
 
-Al terminar, en doctest/ corré, en este orden: npm run typecheck, npm run validate:catalog y
-npm run doctest -- --entorno local. Si algo falla, corregí y volvé a correr; si después de dos
+Al terminar, en doctest/ corré, en este orden: npm run features -- <modulo>, npm run typecheck,
+npm run validate:catalog y npm run doctest -- --entorno local. Mostrame el resultado real, con cuántas
+pasaron, fallaron y quedaron salteadas, y por qué. Si algo falla, corregí y volvé a correr; si después de dos
 intentos sigue fallando, pará y mostrame el error completo sin tocar nada más. No hagas commit.
 ```
+
+Si el caso tiene pantalla, después se pide la ayuda: *"Escribí la ayuda de usuario de <MOD-UC-###> en
+doctest/ayudas/src/<modulo>/, siguiendo la parte de ayudas de doctest/GUIA-PRUEBAS-Y-AYUDAS.md y tomando
+como modelo un manual que ya exista. Declarala en derivados.ayuda y corré npm run ayudas"*.
 
 ### Pedido C — Pablo propone un caso que falta (DeepSeek Pro)
 
@@ -589,6 +647,38 @@ Al terminar, corré npm run validate:catalog en doctest/ hasta que dé 0 problem
 la lista de dudas.
 ```
 
+### Pedido D — Pablo completa los casos que quedaron sin terminar (DeepSeek Pro)
+
+Para un requerimiento o módulo ya programado con casos que no cumplen la sección 2.6. Primero el
+inventario; después, **de a un caso por vez**.
+
+```text
+Vamos a terminar los casos de uso DocTest del módulo <modulo> (<todos, o los del REQ-###>). Ningún comando
+genera las pruebas automáticas (.spec.ts): las escribís vos, siguiendo el caso.
+
+Leé antes doc/metodologia/REGLAS-PARA-AGENTES.md y la sección 2.6 de
+doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md ("Cuándo un caso está terminado").
+
+Paso 1 — Inventario, sin tocar nada. Por cada YAML en estado validado de doctest/catalogo/<modulo>/,
+armá una tabla con: id · archivo .spec.ts (buscalo por el id, aunque el YAML no lo declare) · si está
+declarado en derivados.test_e2e · qué flujos del YAML no tienen escenario · pruebas con test.skip o
+test.fixme y qué les falta · si tiene .feature · si tiene ayuda o no le corresponde. Mostramela y pará.
+
+Paso 2 — Cuando te diga "seguí", de a UN caso por vez:
+1. Escribí o completá la prueba con las reglas del pedido B (sección 2.8 de la guía).
+2. Declarala en derivados.test_e2e.
+3. Corré esa prueba contra mi ambiente local, en doctest/:
+   DOCTEST_ENV=local node scripts/pw.mjs tests/e2e/specs/<modulo>/<archivo>.spec.ts
+4. Si da rojo, corregí lo que esté mal: el código o la prueba. Nunca cambies el caso, saques una
+   comprobación ni la saltees. Si falla dos veces seguidas, o si el error está en el núcleo del sistema
+   (sección 5 de las reglas), pará y mostrame el error completo.
+5. Mostrame el resultado real (pasa, falla, salteada) antes de seguir con el próximo.
+
+Paso 3 — Al final: npm run features -- <modulo>, la ayuda de los casos con pantalla y npm run ayudas,
+npm run typecheck, npm run validate:catalog y npm run doctest -- --entorno local. Mostrame la tabla del
+paso 1 actualizada con los resultados. No hagas commit hasta que te lo pida.
+```
+
 ## 2.9 Cómo programa Pablo cada tarea (DeepSeek Flash)
 
 Pablo trabaja **de a una tarea del plan**. Para cada una:
@@ -600,7 +690,7 @@ Pablo trabaja **de a una tarea del plan**. Para cada una:
 3. Corre `npm run doctest -- --entorno local`.
 4. Si falla, se lo devuelve a Flash con el error. Máximo **dos intentos**.
 5. Si al tercer intento sigue fallando, **escala** (sección 2.13).
-6. Si pasa, commit + push y sigue con la próxima.
+6. Si pasa **y ninguna prueba de la tarea quedó salteada**, commit + push y sigue con la próxima.
 
 Lo que Flash **no** debe recibir nunca: varias tareas juntas, un pedido vago ("mejorá esto"), o un
 pedido sin caso de uso asociado.
@@ -675,7 +765,14 @@ npm run doctest -- --entorno local
   Set de regresión: 68 pasa · 3 error-conocido (H-086, H-089, H-119)
   Sin falla, otro-punto ni dejo-de-fallar
 (resultados reales, copiados del resumen de npm run doctest:consola, no supuestos)
+
+| Caso | Prueba | Pasa | Falla | Salteada y por qué | .feature | Ayuda |
+|---|---|---|---|---|---|---|
+| MAN-UC-001 | MAN-UC-001.alta-equipo.spec.ts | 4 | 0 | 0 | sí | sí |
 ```
+
+La tabla lleva **un renglón por caso** del requerimiento. `typecheck`, `validate:catalog` y el build no
+reemplazan la ejecución de las pruebas.
 
 ## 2.11 Qué tiene que estar en verde para que Rodolfo apruebe el pull request
 
@@ -695,7 +792,9 @@ seguridad y submódulos. Cuando existan, se suman a esta tabla.
 ### Lo que verifica Rodolfo
 
 - [ ] **La descripción trae resultados reales** de DocTest, no "debería pasar".
-- [ ] **Cada caso del requerimiento tiene su prueba** (`derivados.test_e2e` completo) y la prueba pasa.
+- [ ] **Cada caso del requerimiento está terminado** (sección 2.6): prueba escrita, declarada en
+      `derivados.test_e2e`, ejecutada y en verde. La tabla del pull request tiene todos los casos.
+- [ ] **Ningún caso aprobado con pruebas salteadas**, salvo que Rodolfo lo acepte por escrito en el PR.
 - [ ] **Cada YAML está cerrado:** `estado: validado`, `fecha_validacion`, `dudas: []`,
       `referencias_codigo` con los archivos reales.
 - [ ] **Ninguna prueba nueva en `@quarantine`.** Si quedó inestable, se abre issue y no se aprueba.

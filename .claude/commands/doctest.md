@@ -60,6 +60,16 @@ el caso y se bumpea la versión.
 Los issues con label `test-gap` y `ayuda-gap` son entrada de trabajo: se convierten en casos nuevos o
 en correcciones, y el PR que los incorpora los cierra con `Closes #N`.
 
+## Escribí la prueba de cada caso validado
+
+**Ningún comando genera los `.spec.ts`: los escribís vos**, en `doctest/tests/e2e/specs/<modulo>/`,
+siguiendo el caso y copiando el estilo de una prueba existente del módulo. Un escenario por cada flujo del
+YAML, el id en el título (`@<MOD-UC-###>`) y la ruta en `derivados.test_e2e`.
+
+Después **ejecutala**. El caso está terminado recién cuando la prueba da verde; salteada no cuenta. Si da
+rojo, corregí el código o la prueba, nunca el caso para que pase. La definición completa está en la sección
+2.6 de `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md`.
+
 ## Regenerá lo derivado y verificá
 
 Desde `doctest/`:

@@ -11,7 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const MODULOS = ['dnato', 'man', 'alm', 'mcp', 'pan', 'prd', 'tar'];
+const MODULOS = ['adm', 'dnato', 'man', 'alm', 'mcp', 'pan', 'prd', 'tar'];
 
 const [modulo, ...resto] = process.argv.slice(2);
 if (!modulo) {

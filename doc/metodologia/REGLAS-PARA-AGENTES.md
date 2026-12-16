@@ -100,8 +100,17 @@ Closes #NNN
 
 - Se corre en `doctest/`: `npm run doctest -- --entorno local` **antes de cada commit**. La primera
   vez en la máquina: `npm run doctest -- casi-full --entorno local`.
+- **La prueba automática (`.spec.ts`) la escribís vos, el agente.** Ningún comando la genera:
+  `npm run features` solo genera los `.feature`, y `npm run ayudas` solo arma el sitio de ayudas.
 - Cada tarea lleva su prueba, escrita contra un caso de uso **validado** del catálogo
   (`doctest/catalogo/`). Nada se escribe contra un caso en `borrador`.
+- **Un caso está terminado** cuando su prueba está escrita, declarada en `derivados.test_e2e`, **ejecutada
+  y en verde**, con su `.feature` generado y, si tiene pantalla, su ayuda. Detalle en la sección 2.6 de
+  `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md`.
+- **Salteada no es verde.** No usar `test.skip` ni `test.fixme` para esquivar un dato o un servicio que
+  falta: prepararlo, o informar el caso como **pendiente** con el motivo.
+- **Si da rojo**, corregir lo que esté mal (el código o la prueba) y volver a ejecutar. Nunca cambiar el
+  caso ni sacar comprobaciones para que dé verde.
 - Los casos de uso los valida Rodolfo. Si falta uno, el agente redacta un borrador y **para**.
 - Las pruebas **nunca** apuntan a producción.
 - Si algo falla dos veces seguidas, **parar** y mostrar el error completo, sin seguir tocando.
