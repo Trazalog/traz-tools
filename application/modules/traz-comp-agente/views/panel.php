@@ -327,7 +327,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
 #agp-adjunto button { border: 0; background: none; font-size: 18px; line-height: 1; color: #777; cursor: pointer; }
 #agp-adjuntar { border: 0; background: none; color: #3c8dbc; font-size: 24px; line-height: 1; width: 44px; cursor: pointer; }
 #agp-adjuntar:hover { background: #eaf3f9; }
-#agp-adjuntar[hidden] { display: none; }
+#agp-adjuntar[hidden], #agp-archivo { display: none !important; }
 #agp-soltar { position: fixed; z-index: 1062; display: flex; align-items: center; justify-content: center;
               background: rgba(234,243,249,.94); border: 3px dashed #3c8dbc; color: #2a6f97; font-size: 18px;
               font-weight: 600; pointer-events: none; }
