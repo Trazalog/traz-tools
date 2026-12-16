@@ -1342,7 +1342,10 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
                             try { m = typeof m === 'string' ? JSON.parse(m) : m; } catch (e) { m = {}; }
                             if (!m || !m.ok) { mensajePlan($t, 'text-warning', 'El pedido quedó creado, pero la meta no: ' +
                                                 ((m && m.error) || 'cargala desde Planificación.')); }
-                        });
+                        })
+                        /* Sin esto decía «Listo» aunque la meta no se hubiera cargado (PM, 2026-12-16, H-91). */
+                        .fail(function () { mensajePlan($t, 'text-warning',
+                            'El pedido quedó creado, pero la meta no se pudo cargar. Cargala desde Planificación Tareas.'); });
                 }
             })
             .fail(function (xhr) {
