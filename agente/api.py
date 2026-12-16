@@ -47,7 +47,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 
 from . import (agentes, aprendizajes, cargas, configuracion, entrevistador, historial, mediciones, planes,
-               planillas, rag, trazalog)
+               planillas, rag, sincronizar, trazalog)
 from .config import Config, cargar
 from .llm import OpenRouter
 from .orquestador import AGENTE_POR_DEFECTO, Consulta, Orquestador
@@ -57,6 +57,8 @@ from .prompt import pendientes as prompt_pendientes
 log = logging.getLogger("agente")
 
 cfg: Config = cargar()
+
+
 @asynccontextmanager
 async def _vida(_app: FastAPI):
     """De fondo, mientras el motor está prendido: los casos de uso y las ayudas se

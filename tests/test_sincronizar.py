@@ -109,3 +109,24 @@ async def test_lo_cargado_a_mano_que_ya_esta_igual_no_se_vuelve_a_vectorizar(cur
     await cur_con.commit()
     llm = Vectores()
     assert (await _correr(raiz, llm))["actualizados"] == [] and llm.pedidos == []
+
+
+async def test_el_motor_arranca_y_revisa_solo(monkeypatch):
+    """Ninguna prueba arrancaba el motor: un error ahí recién se vio al desplegar."""
+    import asyncio
+    from dataclasses import replace
+
+    import agente.api as mod
+    revisado = asyncio.Event()
+
+    async def una_vez(_cfg):
+        revisado.set()
+        return {"revisados": 3, "actualizados": [], "sacados": [], "con_error": []}
+    monkeypatch.setattr(sinc, "una_vez", una_vez)
+    monkeypatch.setattr(sinc, "ultimo", {})
+    monkeypatch.setattr(mod, "cfg", replace(mod.cfg, db_curador_user="x", db_curador_password="x",
+                                            sincronizar_minutos=10))
+    async with mod.app.router.lifespan_context(mod.app):
+        await asyncio.wait_for(revisado.wait(), 5)
+        await asyncio.sleep(0)
+        assert (await mod.salud())["conocimiento_del_sistema"]["revisados"] == 3
