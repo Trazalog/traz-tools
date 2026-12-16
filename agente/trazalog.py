@@ -27,9 +27,10 @@ from xml.etree import ElementTree as ET
 import psycopg
 
 from .config import Config
-from .entrevistador import promover
+from .entrevistador import cerrar_sesion, promover
 from .ingesta import trocear
 from .planillas import _NS, _REL, _columna, _numero
+from .llm import LLMError
 from .rag import VERTICALES, _a_vector
 
 MAX_BYTES = 10 * 1024 * 1024
@@ -149,7 +150,7 @@ async def entrevista(con: psycopg.AsyncConnection, sesion_id: str, experto_id: i
         await cur.execute(
             """
             SELECT hecho_id, contenido, confianza::float AS confianza, tipo_equipo, situacion,
-                   estado_validacion
+                   estado_validacion, metadata->>'revisar' AS revisar
             FROM agente.hecho WHERE sesion_id = %s ORDER BY hecho_id
             """, (sesion_id,))
         hechos = await cur.fetchall()
@@ -554,6 +555,34 @@ async def aprobar(con, cfg: Config, llm, *, tipo: str, id: int, curador: str,
     raise Invalido(f"Tipo inválido: {tipo}")
 
 
+async def cerrar_y_aprobar(con, con_curador, cfg: Config, llm, *, sesion_id: str, curador: str) -> dict:
+    """Cierra la entrevista y aprueba lo que su experto acaba de revisar.
+
+    Para quien es experto y curador a la vez (pedido del PM, 2026-12-16): revisa
+    una sola vez, sin pasar por Curaduría. Primero aprueba y al final cierra: si
+    algo falla en el medio, la entrevista sigue abierta y se puede reintentar
+    (lo ya aprobado no se repite). `con_curador` es la conexión del curador: la
+    del motor no puede escribir el conocimiento compartido (ADR-A4).
+    """
+    async with con.cursor() as cur:
+        await cur.execute("SELECT estado FROM agente.sesion_entrevista WHERE sesion_id = %s", (sesion_id,))
+        s = await cur.fetchone()
+        if not s or s["estado"] != "en_validacion":
+            raise Invalido("Esta entrevista no está lista para aprobar: primero ordená lo que contaste")
+        await cur.execute("SELECT hecho_id, estado_validacion, chunk_id FROM agente.hecho "
+                          "WHERE sesion_id = %s ORDER BY hecho_id", (sesion_id,))
+        hechos = await cur.fetchall()
+    sin_revisar = sum(1 for h in hechos if h["estado_validacion"] == "borrador")
+    if sin_revisar:
+        raise Invalido("Te queda 1 frase sin revisar" if sin_revisar == 1
+                       else f"Te quedan {sin_revisar} frases sin revisar")
+    for h in hechos:
+        if h["estado_validacion"] in HECHOS_PARA_APROBAR and h["chunk_id"] is None:
+            await promover(con_curador, cfg, llm, h["hecho_id"], curador=curador)
+    r = await cerrar_sesion(con, sesion_id)
+    return {"sesion_id": sesion_id, "aprobados": r["hechos_validados"]}
+
+
 _FUENTE_CANDIDATO = {"patron_operativo": "Lo que se repite en los clientes",
                      "plan_accion": "Planes de acción que funcionaron",
                      "feedback": "Feedback de los usuarios",
@@ -673,6 +702,197 @@ async def descartar(con, *, tipo: str, id: int, curador: str, comentario: str | 
         raise Invalido(f"No existe el {tipo} {id}, o ya fue curado")
     await con.commit()
     return {"tipo": tipo, "id": id, "estado": "descartado"}
+
+
+# ============================================================ conocimiento
+# Dar de baja lo viejo (H-87, pedido del PM 2026-12-16). Nada se borra: se retira
+# con vigente = false, que es lo que ya respeta la búsqueda de los agentes. Quién,
+# cuándo y por qué queda en metadata.historial, sin cambiar la base.
+#
+# La unidad: una frase (entrevistas y lo aprendido en los clientes) o un documento
+# entero. La pantalla manda el número de cualquiera de sus partes.
+_DE_A_UNA = ("experto", "operativo")
+TIPOS_CONOCIMIENTO = {
+    "entrevistas": ("experto",),
+    "documentos": ("documento", "manual", "normativa"),
+    "clientes": ("operativo",),
+    # Salen de los manuales y casos de uso del sistema: se miran, no se tocan acá.
+    "ayudas": ("ayuda", "caso_uso"),
+}
+_SE_CURAN = sum((v for k, v in TIPOS_CONOCIMIENTO.items() if k != "ayudas"), ())
+POR_TANDA = 20
+# Más permisiva que la búsqueda de los agentes: acá decide una persona.
+_DISTANCIA_PANTALLA = 0.65
+
+
+def _patron(palabra: str) -> str:
+    return "%" + palabra.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+
+
+async def conocimiento(con, cfg: Config, llm, *, q: str | None = None, estado: str = "vigente",
+                       vertical: str | None = None, tipo: str | None = None, desde: int = 0) -> dict:
+    """Lo que saben los agentes, de a tandas. Con `q` busca por sentido y por palabras."""
+    if estado not in ("vigente", "retirado", "todos"):
+        raise Invalido(f"Estado inválido: {estado}")
+    if vertical and vertical not in VERTICALES:
+        raise Invalido(f"Industria inválida: {vertical}")
+    if tipo and tipo not in TIPOS_CONOCIMIENTO:
+        raise Invalido(f"Tipo inválido: {tipo}")
+    q = (q or "").strip()
+    vector = None
+    if q:
+        try:
+            vector = _a_vector((await llm.embeddings([q]))[0])
+        except LLMError:
+            pass  # sin vectores se busca igual, solo por palabras
+    async with con.cursor() as cur:
+        await cur.execute(
+            """
+            WITH piezas AS (
+                SELECT c.*, f.tipo, f.nombre AS fuente,
+                       CASE WHEN f.tipo = ANY(%(de_a_una)s) THEN 'c' || c.chunk_id
+                            ELSE 'd' || c.fuente_id || '-' || coalesce(c.metadata->>'documento_id', '') END AS unidad,
+                       CASE WHEN %(q)s = '' THEN NULL
+                            WHEN c.contenido ILIKE ALL(%(palabras)s) THEN 0
+                            ELSE c.embedding <=> %(vector)s::vector END AS distancia
+                  FROM agente.chunk c JOIN agente.fuente f USING (fuente_id)
+                 WHERE f.tipo = ANY(%(tipos)s)
+                   AND (%(estado)s = 'todos' OR c.vigente = (%(estado)s = 'vigente'))
+                   AND (%(vertical)s::text IS NULL OR c.vertical = %(vertical)s)
+            ), unidades AS (
+                SELECT DISTINCT ON (unidad) *, count(*) OVER (PARTITION BY unidad) AS partes
+                  FROM piezas
+                 WHERE %(q)s = '' OR distancia <= %(max)s
+                 ORDER BY unidad, distancia NULLS LAST, chunk_id
+            )
+            SELECT u.chunk_id AS id, u.tipo, u.fuente, u.contenido, u.vertical, u.modulo, u.vigente,
+                   u.metadata, u.fec_alta, t.nombre AS tema,
+                   CASE WHEN u.tipo = ANY(%(de_a_una)s) THEN 1 ELSE
+                        (SELECT count(*) FROM agente.chunk p WHERE p.fuente_id = u.fuente_id
+                            AND p.metadata->>'documento_id' IS NOT DISTINCT FROM u.metadata->>'documento_id') END AS partes
+              FROM unidades u
+              LEFT JOIN agente.hecho h ON h.hecho_id = (u.metadata->>'hecho_id')::bigint
+              LEFT JOIN agente.sesion_entrevista s ON s.sesion_id = h.sesion_id
+              LEFT JOIN agente.tema t ON t.tema_id = s.tema_id
+             ORDER BY u.distancia NULLS LAST, u.fec_alta DESC, u.chunk_id DESC
+             LIMIT %(limite)s OFFSET %(desde)s
+            """,
+            {"de_a_una": list(_DE_A_UNA), "q": q, "vector": vector,
+             "palabras": [_patron(p) for p in q.split()] or ["%"],
+             "tipos": list(TIPOS_CONOCIMIENTO[tipo] if tipo else _SE_CURAN), "estado": estado,
+             "vertical": vertical or None, "max": _DISTANCIA_PANTALLA,
+             "limite": POR_TANDA + 1, "desde": max(0, desde)})
+        filas = await cur.fetchall()
+    salida = []
+    for f in filas[:POR_TANDA]:
+        meta = f["metadata"] or {}
+        salida.append({
+            "id": f["id"], "clase": "frase" if f["tipo"] in _DE_A_UNA else "documento",
+            "editable": f["tipo"] in _SE_CURAN, "fuente": f["fuente"], "tipo": f["tipo"],
+            "contenido": f["contenido"], "partes": f["partes"], "tema": f["tema"],
+            "vertical": f["vertical"], "modulo": f["modulo"], "vigente": f["vigente"],
+            "aprobo": meta.get("curador"), "fec_alta": f["fec_alta"],
+            "reemplazado_por": meta.get("reemplazado_por"), "historial": meta.get("historial") or []})
+    return {"conocimiento": salida, "hay_mas": len(filas) > POR_TANDA}
+
+
+async def _unidad(cur, id: int) -> list[dict]:
+    """Las partes de lo que se eligió en la pantalla, tomadas para cambiarlas."""
+    await cur.execute("SELECT c.fuente_id, c.metadata->>'documento_id' AS doc, f.tipo FROM agente.chunk c "
+                      "JOIN agente.fuente f USING (fuente_id) WHERE c.chunk_id = %s", (id,))
+    u = await cur.fetchone()
+    if not u:
+        raise Invalido(f"No existe el conocimiento {id}")
+    if u["tipo"] not in _SE_CURAN:
+        raise Invalido("Esto sale de los manuales y casos de uso del sistema: no se edita acá, se actualiza solo cuando cambian")
+    if u["tipo"] in _DE_A_UNA:
+        await cur.execute("SELECT * FROM agente.chunk WHERE chunk_id = %s FOR UPDATE", (id,))
+    else:
+        await cur.execute("SELECT * FROM agente.chunk WHERE fuente_id = %s AND "
+                          "metadata->>'documento_id' IS NOT DISTINCT FROM %s ORDER BY chunk_id FOR UPDATE",
+                          (u["fuente_id"], u["doc"]))
+    return [{**f, "tipo": u["tipo"]} for f in await cur.fetchall()]
+
+
+async def _marcar(cur, filas: list[dict], *, vigente: bool, accion: str, por: str, motivo: str | None,
+                  reemplazado_por: int | None = None) -> None:
+    await cur.execute(
+        """UPDATE agente.chunk
+              SET vigente = %s,
+                  metadata = (metadata - 'reemplazado_por') || %s::jsonb || jsonb_build_object('historial',
+                      coalesce(metadata->'historial', '[]'::jsonb) || jsonb_build_array(jsonb_build_object(
+                          'accion', %s::text, 'por', %s::text, 'motivo', %s::text, 'fecha', now())))
+            WHERE chunk_id = ANY(%s)""",
+        (vigente, json.dumps({"reemplazado_por": reemplazado_por} if reemplazado_por else {}),
+         accion, por, motivo, [f["chunk_id"] for f in filas]))
+
+
+async def retirar(con, *, id: int, motivo: str, curador: str) -> dict:
+    """Los agentes dejan de usarlo. Queda guardado, con quién lo retiró y por qué."""
+    motivo = (motivo or "").strip()
+    if len(motivo) < 3:
+        raise Invalido("Contá por qué lo retirás")
+    async with con.cursor() as cur:
+        filas = await _unidad(cur, id)
+        if not any(f["vigente"] for f in filas):
+            raise Invalido("Ya estaba retirado")
+        await _marcar(cur, filas, vigente=False, accion="retirado", por=curador, motivo=motivo)
+    await con.commit()
+    return {"id": id, "estado": "retirado", "partes": len(filas)}
+
+
+async def reemplazar(con, llm, *, id: int, texto: str, curador: str, motivo: str | None = None) -> dict:
+    """Entra la versión nueva y sale la vieja, en la misma operación: nunca conviven."""
+    texto = (texto or "").strip()
+    if len(texto) < 20:
+        raise Invalido("El texto nuevo es muy corto: escribí la frase completa")
+    async with con.cursor() as cur:
+        filas = await _unidad(cur, id)
+        vieja = filas[0]
+        if vieja["tipo"] not in _DE_A_UNA:
+            raise Invalido("Un documento se reemplaza entero: subí la versión nueva, aprobala y retirá esta")
+        if not vieja["vigente"]:
+            raise Invalido("Ya estaba retirado: restauralo antes de reemplazarlo")
+        if texto == vieja["contenido"].strip():
+            raise Invalido("El texto es igual al actual: no hay nada para reemplazar")
+        vector = (await llm.embeddings([texto]))[0]
+        meta = {k: v for k, v in (vieja["metadata"] or {}).items() if k not in ("historial", "reemplazado_por")}
+        meta.update(curador=curador, reemplaza=id)
+        await cur.execute(
+            """INSERT INTO agente.chunk (fuente_id, contenido, embedding, tipo_equipo, situacion, modulo,
+                                         confianza, metadata, vertical)
+               VALUES (%s, %s, %s::vector, %s, %s, %s, %s, %s::jsonb, %s) RETURNING chunk_id""",
+            (vieja["fuente_id"], texto, _a_vector(vector), vieja["tipo_equipo"], vieja["situacion"],
+             vieja["modulo"], vieja["confianza"], json.dumps(meta), vieja["vertical"]))
+        nueva = (await cur.fetchone())["chunk_id"]
+        await _marcar(cur, filas, vigente=False, accion="reemplazado", por=curador,
+                      motivo=(motivo or "").strip() or None, reemplazado_por=nueva)
+    await con.commit()
+    return {"id": nueva, "reemplaza": id, "estado": "reemplazado"}
+
+
+async def restaurar(con, *, id: int, curador: str) -> dict:
+    """Deshace: vuelve a usarse. Si la había reemplazado otra versión, esa sale."""
+    async with con.cursor() as cur:
+        filas = await _unidad(cur, id)
+        if all(f["vigente"] for f in filas):
+            raise Invalido("Ya está en uso")
+        sale, siguiente, vistos = None, (filas[0]["metadata"] or {}).get("reemplazado_por"), {id}
+        while siguiente and siguiente not in vistos:
+            vistos.add(siguiente)
+            await cur.execute("SELECT * FROM agente.chunk WHERE chunk_id = %s FOR UPDATE", (siguiente,))
+            otra = await cur.fetchone()
+            if not otra:
+                break
+            if otra["vigente"]:
+                sale = siguiente
+                await _marcar(cur, [otra], vigente=False, accion="retirado", por=curador,
+                              motivo="Se restauró la versión anterior")
+                break
+            siguiente = (otra["metadata"] or {}).get("reemplazado_por")
+        await _marcar(cur, filas, vigente=True, accion="restaurado", por=curador, motivo=None)
+    await con.commit()
+    return {"id": id, "estado": "vigente", "retirado": sale}
 
 
 # =============================================================== feedback

@@ -151,6 +151,12 @@ class Config:
     # --- Prompts ------------------------------------------------------------
     # Carpeta con un archivo por agente (quirqui.md, kuntur.md, faustino.md).
     # Que archivo usa cada uno lo dice su configuracion en agente.agente.
+    # --- Casos de uso y ayudas (H-89) ---------------------------------------
+    # La raíz del repo: ahí están doctest/catalogo/ y ayuda/. El motor compara esos
+    # archivos con el conocimiento al arrancar y cada tantos minutos. 0 = apagado.
+    fuentes_dir: Path = field(default_factory=lambda: Path(_env("AGENTE_FUENTES_DIR", str(RAIZ))))
+    sincronizar_minutos: int = field(default_factory=lambda: _env_int("AGENTE_SINCRONIZAR_MINUTOS", 10))
+
     prompts_dir: Path = field(
         default_factory=lambda: Path(_env("AGENTE_PROMPTS_DIR", str(RAIZ / "prompts")))
     )

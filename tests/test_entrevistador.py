@@ -417,3 +417,25 @@ async def test_una_pregunta_sin_respuesta_sube_su_tema(con_admin):
             await cur.execute("DELETE FROM agente.interaccion WHERE pregunta = %s", (pregunta,))
         await con.commit()
         await ent.recalcular_prioridades(con, {})
+
+
+async def test_se_corrige_una_respuesta_sin_perder_lo_que_siguio(con, expertos):
+    """Pedido del PM 2026-12-14: volver atrás si se equivocó."""
+    temas = await ent.agenda(con, limite=1)
+    llm = LLMFalso(["¿Cómo lo hacés?", "¿Cada cuántas horas?", "¿Y después?"])
+    cfg = Config()
+    r = await ent.iniciar(con, cfg, llm, expertos[0], temas[0].tema_id)
+    await ent.responder(con, cfg, llm, r["sesion_id"], "Cada 20 horas.")
+    await ent.responder(con, cfg, llm, r["sesion_id"], "Con galga.")
+
+    await ent.corregir(con, r["sesion_id"], 1, "Cada 200 horas.")
+    async with con.cursor() as cur:
+        await cur.execute("SELECT transcripcion FROM agente.sesion_entrevista WHERE sesion_id = %s",
+                          (r["sesion_id"],))
+        t = (await cur.fetchone())["transcripcion"]
+    expertas = [m for m in t if m["rol"] == "experto"]
+    assert [m["texto"] for m in expertas] == ["Cada 200 horas.", "Con galga."]
+    assert expertas[0].get("corregida") is True and len(t) == 5
+
+    with pytest.raises(ValueError, match="número 3"):
+        await ent.corregir(con, r["sesion_id"], 3, "x")

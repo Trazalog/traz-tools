@@ -27,7 +27,7 @@ from agente.config import Config, cargar
 
 DIAS = 30
 # Las frases con las que los agentes dicen que no saben (prompts y guardián).
-NO_SUPO = ("no tengo registrado%", "%no tengo ese dato confirmado%")
+NO_SUPO = ("no tengo registrado%", "%no tengo ese dato confirmado%", "%no pude confirmar un dato%")
 # Palabras que no dicen de qué trata una pregunta.
 _VACIAS = {"cuales", "cuando", "donde", "porque", "tengo", "tenes", "tienen", "puedo", "hacer",
            "sobre", "entre", "desde", "hasta", "segun", "tiene", "estan", "nuestra", "nuestro",
@@ -63,7 +63,7 @@ async def preguntas_sin_respuesta(con: psycopg.AsyncConnection, dias: int = DIAS
             """SELECT pregunta FROM agente.interaccion
                 WHERE agente IN ('quirqui', 'kuntur') AND disparador = 'consulta' AND error IS NULL
                   AND fec_alta > now() - make_interval(days => %s)
-                  AND (respuesta ILIKE %s OR respuesta ILIKE %s)""", (dias, *NO_SUPO))
+                  AND respuesta ILIKE ANY(%s)""", (dias, list(NO_SUPO)))
         return [f["pregunta"] for f in await cur.fetchall()]
 
 

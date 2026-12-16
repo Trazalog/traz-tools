@@ -484,6 +484,43 @@ async def contestar(con: psycopg.AsyncConnection, empr_id: int, usuario: str,
     return estado(await perfil(con, empr_id), await entrevista(con, empr_id))
 
 
+def anterior(respuestas: dict, guion=GUION) -> Pregunta | None:
+    """La última pregunta respondida antes de la que sigue (o antes de la tarjeta final)."""
+    sig = siguiente(respuestas, guion)
+    ids = [p.id for p in guion]
+    hasta = ids.index(sig.id) if sig is not None else len(ids)
+    return next((p for p in reversed(guion[:hasta]) if p.id in respuestas), None)
+
+
+async def volver(con: psycopg.AsyncConnection, empr_id: int, usuario: str) -> dict:
+    """Vuelve a la pregunta anterior, con lo que había contestado ya marcado.
+
+    Pedido del PM (2026-12-14): si se equivocó, poder ir para atrás y para
+    adelante. La respuesta sale de las contestadas y queda como preselección;
+    «Seguir» la vuelve a mandar tal cual o cambiada.
+    """
+    ent = await entrevista(con, empr_id)
+    if not ent or ent["estado"] != "en_curso":
+        raise RespuestaInvalida("No hay una entrevista en curso")
+    guion = _guion_de(ent)
+    respuestas = dict(ent["respuestas"] or {})
+    previas = dict(respuestas.pop("_previas", {}) or {})
+    foto = respuestas.pop("_guion", None)
+    p = anterior(respuestas, guion)
+    if p is None:
+        raise RespuestaInvalida("Ya estás en la primera pregunta")
+    previas[p.id] = respuestas.pop(p.id)
+    respuestas["_previas"] = previas
+    if foto is not None:
+        respuestas["_guion"] = foto
+    async with con.cursor() as cur:
+        await cur.execute(
+            "UPDATE agente.entrevista_config SET respuestas = %s::jsonb, usuario = %s, fec_mod = now() "
+            "WHERE empr_id = %s", (json.dumps(respuestas, ensure_ascii=False), usuario, empr_id))
+    await _commit(con, empr_id)
+    return estado(await perfil(con, empr_id), await entrevista(con, empr_id))
+
+
 async def confirmar(con: psycopg.AsyncConnection, empr_id: int, usuario: str, llm=None) -> dict:
     """Guarda la configuracion propuesta en el perfil. Solo con todas las preguntas respondidas.
 

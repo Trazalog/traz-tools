@@ -482,3 +482,39 @@ async def test_el_servicio_solo_crea_la_memoria_de_la_empresa_del_contexto(con):
         async with con.cursor() as cur:
             await cur.execute("SELECT agente.crear_particion_empresa(%s)", (EMPRESA + 7,))
     await con.rollback()
+
+
+# ------------------------------------------------ volver atrás (pedido del PM 2026-12-14)
+async def test_se_vuelve_atras_con_lo_contestado_marcado_y_se_sigue(con):
+    await rag.fijar_empresa(con, EMPRESA)
+    await c.iniciar(con, EMPRESA, "admin@empresa")
+    with pytest.raises(c.RespuestaInvalida, match="primera pregunta"):
+        await rag.fijar_empresa(con, EMPRESA)
+        await c.volver(con, EMPRESA, "admin@empresa")
+    await rag.fijar_empresa(con, EMPRESA)
+    await c.contestar(con, EMPRESA, "admin@empresa", "industria", ["electricidad"])
+    await rag.fijar_empresa(con, EMPRESA)
+    e = await c.contestar(con, EMPRESA, "admin@empresa", "modulos", ["almacenes"])
+    assert e["pregunta"]["id"] == "operadora" and e["paso"] == 3
+
+    await rag.fijar_empresa(con, EMPRESA)
+    e = await c.volver(con, EMPRESA, "admin@empresa")
+    assert e["pregunta"]["id"] == "modulos" and e["paso"] == 2
+    assert e["pregunta"]["preseleccion"]["valores"] == ["almacenes"]
+    await rag.fijar_empresa(con, EMPRESA)
+    e = await c.volver(con, EMPRESA, "admin@empresa")
+    assert e["pregunta"]["id"] == "industria" and e["paso"] == 1
+    assert e["pregunta"]["preseleccion"]["valores"] == ["electricidad"]
+
+    # «Seguir» con lo marcado avanza; cambiarlo también vale.
+    await rag.fijar_empresa(con, EMPRESA)
+    e = await c.contestar(con, EMPRESA, "admin@empresa", "industria", ["mineria"])
+    assert e["pregunta"]["id"] == "modulos" and e["pregunta"]["preseleccion"]["valores"] == ["almacenes"]
+
+
+async def test_desde_la_tarjeta_final_se_vuelve_a_la_ultima_pregunta(con):
+    e = await _completar(con, EMPRESA)
+    assert e["propuesta"]
+    await rag.fijar_empresa(con, EMPRESA)
+    e = await c.volver(con, EMPRESA, "admin@empresa")
+    assert e["propuesta"] is None and e["pregunta"]["id"] == "algo_mas" and e["paso"] == e["pasos"]

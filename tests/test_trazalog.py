@@ -142,9 +142,14 @@ RUTAS_EXPERTO = [
     ("post", "/trazalog/validacion/opinar", {"hecho_id": 1, "veredicto": "coincide"}),
 ]
 RUTAS_CURADOR = [
+    ("post", "/trazalog/entrevista/cerrar-y-aprobar?sesion_id=7a1c0f0e-0000-4000-8000-000000000000", None),
     ("get", "/trazalog/curaduria", None),
     ("post", "/trazalog/curaduria/aprobar", {"tipo": "hecho", "id": 1}),
     ("post", "/trazalog/curaduria/descartar", {"tipo": "hecho", "id": 1}),
+    ("get", "/trazalog/conocimiento", None),
+    ("post", "/trazalog/conocimiento/retirar", {"id": 1, "motivo": "TEST"}),
+    ("post", "/trazalog/conocimiento/reemplazar", {"id": 1, "texto": "TEST"}),
+    ("post", "/trazalog/conocimiento/restaurar", {"id": 1}),
     ("get", "/trazalog/feedback", None),
     ("get", "/trazalog/entrevista-inicial", None),
     ("post", "/trazalog/entrevista-inicial", {"texto": "¿TEST?", "tipo": "texto"}),
@@ -423,6 +428,66 @@ async def test_hecho_de_entrevista_se_aprueba_con_texto_corregido_y_queda_quien(
     await cur_con.commit()
 
 
+async def test_un_solo_experto_que_tambien_es_curador_hace_todo(con, cur_con, expertos):  # noqa: F811
+    """La validación cruzada es opcional (PM, 2026-12-16): lo más probable es un experto por industria."""
+    async with con.cursor() as cur:
+        await cur.execute("SELECT nombre FROM agente.experto WHERE experto_id = %s", (expertos[0],))
+        yo = (await cur.fetchone())["nombre"]
+    hid = await _hecho_validado(con, expertos[0], "TEST Se revisa el anillo de ajuste.")
+    assert hid not in [h["hecho_id"] for h in await ent.para_validar(con, expertos[0])]
+    x = next(h for h in (await trazalog.bandeja(cur_con))["hechos"] if h["id"] == hid)
+    assert x["propuesto_por"] == yo and x["opiniones"] == []
+    r = await trazalog.aprobar(cur_con, Config(), LLMVectores(), tipo="hecho", id=hid, curador=yo)
+    assert r["chunks"]
+    async with cur_con.cursor() as cur:
+        await cur.execute("SELECT estado_validacion, curador FROM agente.hecho WHERE hecho_id = %s", (hid,))
+        f = await cur.fetchone()
+        assert f["estado_validacion"] == "aprobado" and f["curador"] == yo
+        await cur.execute("UPDATE agente.hecho SET chunk_id = NULL, estado_validacion = 'rechazado' WHERE hecho_id = %s", (hid,))
+        await cur.execute("DELETE FROM agente.chunk WHERE chunk_id = ANY(%s)", (r["chunks"],))
+    await cur_con.commit()
+
+
+async def test_cerrar_y_aprobar_sin_pasar_por_curaduria(con, cur_con, expertos):  # noqa: F811
+    """PM, 2026-12-16: quien es experto y curador revisa una sola vez."""
+    t = await _tema_prueba(con)
+    llm = LLMFalso(["¿Cómo?", "¿Y después?", json.dumps([
+        {"contenido": "TEST El manto se mide con galga en 4 puntos.", "confianza": 0.9},
+        {"contenido": "TEST Las muelas se cambian sin bloquear el alimentador.", "confianza": 0.7,
+         "revisar": "Saltea el bloqueo de energías."},
+        {"contenido": "TEST Esta frase el experto la descarta.", "confianza": 0.7}])])
+    r = await ent.iniciar(con, Config(), llm, expertos[0], t.tema_id)
+    sid = r["sesion_id"]
+    async def cerrar():
+        return await trazalog.cerrar_y_aprobar(con, cur_con, Config(), LLMVectores(), sesion_id=sid, curador="TEST yo")
+    with pytest.raises(trazalog.Invalido, match="no está lista"):
+        await cerrar()
+    await ent.responder(con, Config(), llm, sid, "Lo hacemos así en la planta.")
+    a, b, c = [h["hecho_id"] for h in await ent.estructurar(con, Config(), llm, sid)]
+
+    # Al retomar, la marca de Faustino viene con su motivo.
+    d = await trazalog.entrevista(con, sid, expertos[0])
+    assert [h["revisar"] for h in d["hechos"]] == [None, "Saltea el bloqueo de energías.", None]
+
+    await ent.validar(con, a, aprobado=True)
+    with pytest.raises(trazalog.Invalido, match="2 frases sin revisar"):
+        await cerrar()
+    await ent.validar(con, b, aprobado=True, contenido="TEST Las muelas se cambian con el alimentador bloqueado.")
+    await ent.validar(con, c, aprobado=False)
+    assert (await cerrar())["aprobados"] == 2
+
+    async with cur_con.cursor() as cur:
+        await cur.execute("SELECT h.hecho_id, h.estado_validacion, h.curador, c.contenido, c.vigente FROM agente.hecho h "
+                          "LEFT JOIN agente.chunk c USING (chunk_id) WHERE h.sesion_id = %s ORDER BY 1", (sid,))
+        f = await cur.fetchall()
+        assert [x["estado_validacion"] for x in f] == ["aprobado", "aprobado", "rechazado"]
+        assert f[1]["contenido"].endswith("con el alimentador bloqueado.") and f[1]["vigente"] and f[0]["curador"] == "TEST yo"
+        await cur.execute("SELECT estado FROM agente.sesion_entrevista WHERE sesion_id = %s", (sid,))
+        assert (await cur.fetchone())["estado"] == "cerrada"
+        await cur.execute("UPDATE agente.hecho SET chunk_id = NULL, estado_validacion = 'rechazado' WHERE sesion_id = %s", (sid,))
+    await cur_con.commit()
+
+
 async def test_hecho_descartado(con, cur_con, expertos):  # noqa: F811
     hid = await _hecho_validado(con, expertos[0], "TEST Un hecho que el curador no aprueba.")
     await trazalog.descartar(cur_con, tipo="hecho", id=hid, curador="TEST curador")
@@ -613,3 +678,110 @@ async def test_el_pulgar_abajo_y_su_motivo_son_una_sola_calificacion(con):  # no
     if dsn:
         async with await psycopg.AsyncConnection.connect(dsn) as adm:
             await adm.execute("DELETE FROM agente.interaccion WHERE interaccion_id = %s", (iid,))
+
+
+# ------------------------------------------------- conocimiento (H-87)
+async def _chunk(cur, tipo, nombre, texto, meta=None):
+    await cur.execute("INSERT INTO agente.fuente (tipo, nombre) VALUES (%s, %s) ON CONFLICT (tipo, nombre) "
+                      "DO UPDATE SET nombre = EXCLUDED.nombre RETURNING fuente_id", (tipo, nombre))
+    f = (await cur.fetchone())["fuente_id"]
+    await cur.execute("INSERT INTO agente.chunk (fuente_id, contenido, vertical, metadata) "
+                      "VALUES (%s, %s, 'mineria', %s) RETURNING chunk_id", (f, texto, json.dumps(meta or {})))
+    return (await cur.fetchone())["chunk_id"]
+
+
+@pytest.fixture
+async def saber(cur_con):
+    async with cur_con.cursor() as cur:
+        ids = {"frase": await _chunk(cur, "experto", "TEST saber experto", "TEST zzmanto se inspecciona cada 200 horas."),
+               "doc1": await _chunk(cur, "documento", "TEST saber.docx", "TEST zzdocumento parte uno", {"documento_id": 991}),
+               "doc2": await _chunk(cur, "documento", "TEST saber.docx", "TEST zzdocumento parte dos", {"documento_id": 991}),
+               "otra": await _chunk(cur, "documento", "TEST saber.docx", "TEST zzdocumento version nueva", {"documento_id": 992}),
+               "ayuda": await _chunk(cur, "ayuda", "TEST saber.html", "TEST zzayuda del sistema")}
+    await cur_con.commit()
+    yield ids
+    await cur_con.rollback()
+    async with cur_con.cursor() as cur:
+        await cur.execute("DELETE FROM agente.fuente WHERE nombre LIKE 'TEST saber%%'")
+    await cur_con.commit()
+
+
+async def _buscar(cur_con, q, **k):
+    return (await trazalog.conocimiento(cur_con, Config(), LLMVectores(), q=q, **k))["conocimiento"]
+
+
+async def _vigente(cur_con, *ids):
+    async with cur_con.cursor() as cur:
+        await cur.execute("SELECT chunk_id, vigente FROM agente.chunk WHERE chunk_id = ANY(%s)", (list(ids),))
+        v = {f["chunk_id"]: f["vigente"] for f in await cur.fetchall()}
+    return [v[i] for i in ids]
+
+
+async def test_retirar_y_restaurar_una_frase(cur_con, saber):
+    f = saber["frase"]
+    assert f in [x["id"] for x in await _buscar(cur_con, "zzmanto")]
+    with pytest.raises(trazalog.Invalido, match="por qué"):
+        await trazalog.retirar(cur_con, id=f, motivo=" ", curador="TEST Carla")
+    await cur_con.rollback()
+    await trazalog.retirar(cur_con, id=f, motivo="Cambió el fabricante", curador="TEST Carla")
+    assert f not in [x["id"] for x in await _buscar(cur_con, "zzmanto")]
+    x = next(x for x in await _buscar(cur_con, "zzmanto", estado="retirado") if x["id"] == f)
+    assert (x["historial"][0]["por"], x["historial"][0]["motivo"]) == ("TEST Carla", "Cambió el fabricante")
+    await trazalog.restaurar(cur_con, id=f, curador="TEST Carla")
+    assert await _vigente(cur_con, f) == [True]
+    with pytest.raises(trazalog.Invalido, match="en uso"):
+        await trazalog.restaurar(cur_con, id=f, curador="TEST Carla")
+
+
+async def test_reemplazar_nunca_deja_las_dos(cur_con, saber):
+    f = saber["frase"]
+    r1 = await trazalog.reemplazar(cur_con, LLMVectores(), id=f, curador="TEST Carla",
+                                   texto="TEST zzmanto se inspecciona cada 250 horas.")
+    r2 = await trazalog.reemplazar(cur_con, LLMVectores(), id=r1["id"], curador="TEST Carla",
+                                   texto="TEST zzmanto se inspecciona cada 300 horas.")
+    assert await _vigente(cur_con, f, r1["id"], r2["id"]) == [False, False, True]
+    # Restaurar la primera saca la última, aunque haya otra en el medio.
+    assert (await trazalog.restaurar(cur_con, id=f, curador="TEST Carla"))["retirado"] == r2["id"]
+    assert await _vigente(cur_con, f, r1["id"], r2["id"]) == [True, False, False]
+
+
+async def test_un_documento_se_retira_entero_y_no_toca_la_otra_version(cur_con, saber):
+    docs = [x for x in await _buscar(cur_con, "zzdocumento") if x["fuente"] == "TEST saber.docx"]
+    assert sorted(x["partes"] for x in docs) == [1, 2]
+    assert (await trazalog.retirar(cur_con, id=saber["doc2"], motivo="Versión vieja", curador="T"))["partes"] == 2
+    assert await _vigente(cur_con, saber["doc1"], saber["doc2"], saber["otra"]) == [False, False, True]
+    with pytest.raises(trazalog.Invalido, match="se reemplaza entero"):
+        await trazalog.reemplazar(cur_con, LLMVectores(), id=saber["otra"], curador="T", texto="TEST texto nuevo bien largo")
+
+
+@pytest.mark.parametrize("tipo", ["caso_uso", "ayuda"])
+async def test_el_conocimiento_del_sistema_jamas_se_edita(cur_con, saber, tipo):
+    """PM, 2026-12-16: los casos de uso de DocTest no se editan desde la consola. Jamás."""
+    async with cur_con.cursor() as cur:
+        x = await _chunk(cur, tipo, f"TEST saber {tipo}", "TEST zzsistema: pasos de la pantalla de artículos")
+    await cur_con.commit()
+    assert x not in [c["id"] for c in await _buscar(cur_con, "zzsistema")]
+    assert not next(c for c in await _buscar(cur_con, "zzsistema", tipo="ayudas") if c["id"] == x)["editable"]
+    for intento in (
+        lambda: trazalog.retirar(cur_con, id=x, motivo="no va más", curador="T"),
+        lambda: trazalog.reemplazar(cur_con, LLMVectores(), id=x, texto="TEST un texto nuevo bien largo", curador="T"),
+        lambda: trazalog.restaurar(cur_con, id=x, curador="T"),
+    ):
+        with pytest.raises(trazalog.Invalido, match="no se edita acá"):
+            await intento()
+        await cur_con.rollback()
+    # El candado de la base (041): ni salteando el programa, ni mudándolo a otra fuente.
+    for sql in ("UPDATE agente.chunk SET contenido = 'TEST otro' WHERE chunk_id = %s",
+                "UPDATE agente.chunk SET vigente = false WHERE chunk_id = %s",
+                "UPDATE agente.chunk SET fuente_id = (SELECT fuente_id FROM agente.fuente "
+                "WHERE nombre = 'TEST saber experto') WHERE chunk_id = %s"):
+        with pytest.raises(psycopg.errors.CheckViolation, match="no se edita"):
+            async with cur_con.cursor() as cur:
+                await cur.execute(sql, (x,))
+        await cur_con.rollback()
+
+
+async def test_la_conexion_del_motor_no_puede_retirar(con, saber):  # noqa: F811
+    with pytest.raises(psycopg.errors.InsufficientPrivilege):
+        await trazalog.retirar(con, id=saber["frase"], motivo="no puede", curador="T")
+    await con.rollback()

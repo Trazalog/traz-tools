@@ -30,19 +30,25 @@ cualquier empresa.
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import json
 import logging
+import time
 import uuid
 
 import psycopg
-from fastapi import Depends, FastAPI, Header, HTTPException
+from contextlib import asynccontextmanager
+from datetime import datetime
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from . import agentes, aprendizajes, cargas, configuracion, entrevistador, mediciones, planes, planillas, rag, trazalog
+from . import (agentes, aprendizajes, cargas, configuracion, entrevistador, historial, mediciones, planes,
+               planillas, rag, sincronizar, trazalog)
 from .config import Config, cargar
 from .llm import OpenRouter
 from .orquestador import AGENTE_POR_DEFECTO, Consulta, Orquestador
@@ -52,7 +58,20 @@ from .prompt import pendientes as prompt_pendientes
 log = logging.getLogger("agente")
 
 cfg: Config = cargar()
-app = FastAPI(title="Agentes de IA de Trazalog", version="0.2.0")
+
+
+@asynccontextmanager
+async def _vida(_app: FastAPI):
+    """De fondo, mientras el motor está prendido: los casos de uso y las ayudas se
+    actualizan solos cuando cambian sus archivos (H-89)."""
+    tarea = (asyncio.create_task(sincronizar.siempre(cfg))
+             if cfg.dsn_curador and cfg.sincronizar_minutos > 0 else None)
+    yield
+    if tarea:
+        tarea.cancel()
+
+
+app = FastAPI(title="Agentes de IA de Trazalog", version="0.2.0", lifespan=_vida)
 orquestador = Orquestador(cfg)
 
 
@@ -141,6 +160,10 @@ class ConsultaIn(BaseModel):
     # La planilla que el administrador subio a Kuntur (POST /kuntur/planillas).
     # Solo cuenta para Kuntur; para los demas agentes se ignora.
     planilla_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+    # Lo elige el panel: con esto pide la respuesta si la espera se cortó antes (H-90).
+    pedido_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{32}$")
 
 
 class ConsultaOut(BaseModel):
@@ -246,6 +269,9 @@ async def salud() -> dict:
         # Que quede visible: salir a produccion con los textos de ejemplo del
         # prompt es un error facil de cometer y dificil de notar.
         "prompt_bloques_sin_definir": sin_definir,
+        # Casos de uso y ayudas: cuándo se compararon con sus archivos y qué cambió.
+        "conocimiento_del_sistema": sincronizar.ultimo or (
+            "apagado" if not (cfg.dsn_curador and cfg.sincronizar_minutos > 0) else "todavía no se revisó"),
     }
 
 
@@ -270,12 +296,45 @@ async def listar_agentes(
     ]}
 
 
+# Las respuestas de los últimos minutos, por si quien preguntó dejó de esperar: un plan
+# puede tardar más de 3 minutos y Tools corta a los 180 s. La respuesta, con su tarjeta, se
+# perdía (PM, 2026-12-16, H-90). En memoria: con varios procesos del motor, cae en otro y
+# el panel avisa.
+_pedidos: dict[tuple, tuple[float, ConsultaOut | None]] = {}
+PEDIDO_SEGUNDOS = 900
+
+
+@app.get("/consulta/{pedido_id}")
+async def consulta_pendiente(pedido_id: str, ident: Identidad = Depends(identidad)) -> dict:
+    """La respuesta de una consulta que seguía en curso. Solo la propia."""
+    p = _pedidos.get((ident.empr_id, ident.nick, pedido_id))
+    if p is None:
+        return {"estado": "desconocida"}
+    return {"estado": "lista", "respuesta": p[1].model_dump()} if p[1] else {"estado": "en_curso"}
+
+
 @app.post("/consulta", response_model=ConsultaOut)
 async def consulta(
     entrada: ConsultaIn,
     ident: Identidad = Depends(identidad),
     con: psycopg.AsyncConnection = Depends(conexion),
 ) -> ConsultaOut:
+    if not entrada.pedido_id:
+        return await _consultar(entrada, ident, con)
+    for k in [k for k, (t, _) in _pedidos.items() if time.monotonic() - t > PEDIDO_SEGUNDOS]:
+        del _pedidos[k]
+    clave = (ident.empr_id, ident.nick, entrada.pedido_id)
+    _pedidos[clave] = (time.monotonic(), None)
+    try:
+        salida = await _consultar(entrada, ident, con)
+    except BaseException:
+        _pedidos.pop(clave, None)
+        raise
+    _pedidos[clave] = (time.monotonic(), salida)
+    return salida
+
+
+async def _consultar(entrada: ConsultaIn, ident: Identidad, con: psycopg.AsyncConnection) -> ConsultaOut:
     # Se resuelve y se verifica el acceso ANTES de gastar un token. Un agente
     # inexistente y uno al que el usuario no accede responden lo mismo (404):
     # que un empleado no pueda ni confirmar que el Coach existe (R1).
@@ -300,6 +359,24 @@ async def consulta(
         propuestas_carga=res.propuestas_carga, propuestas_plan=res.propuestas_plan,
         aprendizajes=res.aprendizajes,
     )
+
+
+@app.get("/historial")
+async def ver_historial(
+    antes: datetime | None = None,
+    limite: int = Query(default=historial.POR_TANDA, ge=1, le=historial.MAX_TANDA),
+    ident: Identidad = Depends(identidad),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """Lo que ESTA persona habló en el panel, con los agentes que hoy puede usar.
+
+    Sin `antes`, las últimas vueltas; con `antes` (la fecha del mensaje más viejo
+    que ya se ve), la tanda anterior. Pedido del PM 2026-12-14.
+    """
+    permitidos = [a.clave for a in await agentes.listar(con)
+                  if a.activo and a.rol != "entrevistador" and a.puede_usarlo(ident.rol)]
+    return await historial.leer(con, empr_id=ident.empr_id, nick=ident.nick,
+                                agentes=permitidos, antes=antes, limite=limite)
 
 
 # ------------------------------------------------- Kuntur: configuracion y avisos
@@ -355,6 +432,19 @@ async def kuntur_configuracion_responder(
     try:
         return _con_obligatoria(ident, await configuracion.contestar(
             con, ident.empr_id, usuario, entrada.pregunta, entrada.valores, entrada.texto))
+    except configuracion.RespuestaInvalida as e:
+        raise HTTPException(400, str(e)) from e
+
+
+@app.post("/kuntur/configuracion/volver")
+async def kuntur_configuracion_volver(
+    ident: Identidad = Depends(identidad),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """A la pregunta anterior, con lo contestado ya marcado (pedido del PM 2026-12-14)."""
+    usuario = await _admin_de_kuntur(con, ident)
+    try:
+        return _con_obligatoria(ident, await configuracion.volver(con, ident.empr_id, usuario))
     except configuracion.RespuestaInvalida as e:
         raise HTTPException(400, str(e)) from e
 
@@ -983,6 +1073,27 @@ async def trazalog_responder(
         raise _invalido(e) from e
 
 
+class CorregirIn(BaseModel):
+    sesion_id: str
+    numero: int = Field(ge=1, le=200)
+    respuesta: str = Field(min_length=1, max_length=8000)
+
+
+@app.post("/trazalog/entrevista/corregir")
+async def trazalog_corregir(
+    entrada: CorregirIn,
+    ident: Identidad = Depends(solo_trazalog("experto")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+) -> dict:
+    """Corrige una respuesta ya dada, sin borrar lo que contó después (pedido del PM 2026-12-14)."""
+    yo = await _experto(con, ident)
+    try:
+        await trazalog.sesion_es_de(con, entrada.sesion_id, yo["experto_id"])
+        return await entrevistador.corregir(con, entrada.sesion_id, entrada.numero, entrada.respuesta)
+    except (ValueError, PermissionError) as e:
+        raise _invalido(e) from e
+
+
 @app.post("/trazalog/entrevista/estructurar")
 async def trazalog_estructurar(
     sesion_id: str,
@@ -1026,6 +1137,26 @@ async def trazalog_cerrar(
         await trazalog.sesion_es_de(con, sesion_id, yo["experto_id"])
         return await entrevistador.cerrar_sesion(con, sesion_id)
     except (ValueError, PermissionError) as e:
+        raise _invalido(e) from e
+
+
+@app.post("/trazalog/entrevista/cerrar-y-aprobar")
+async def trazalog_cerrar_y_aprobar(
+    sesion_id: uuid.UUID,
+    ident: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion),
+    con_curador: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    """Quien es experto y curador aprueba su propia entrevista al cerrarla, sin
+    pasar por Curaduría (pedido del PM 2026-12-16; decisión C: queda quién)."""
+    yo = await _experto(con, ident)
+    try:
+        await trazalog.sesion_es_de(con, str(sesion_id), yo["experto_id"])
+        async with OpenRouter(cfg) as llm:
+            return await trazalog.cerrar_y_aprobar(con, con_curador, cfg, llm,
+                                                   sesion_id=str(sesion_id), curador=yo["nombre"])
+    except (ValueError, PermissionError) as e:
+        await con_curador.rollback()
         raise _invalido(e) from e
 
 
@@ -1093,6 +1224,53 @@ async def trazalog_descartar(
         return await trazalog.descartar(con, tipo=entrada.tipo, id=entrada.id,
                                         curador=await _quien(con, ident), comentario=entrada.texto)
     except ValueError as e:
+        raise _invalido(e) from e
+
+
+# --- conocimiento: ver, retirar, reemplazar y restaurar (solo curador, H-87) ---
+class ConocimientoIn(BaseModel):
+    id: int
+    texto: str | None = Field(default=None, max_length=4000)
+    motivo: str | None = Field(default=None, max_length=500)
+
+
+@app.get("/trazalog/conocimiento")
+async def trazalog_conocimiento(
+    q: str | None = Query(default=None, max_length=300),
+    estado: str = Query(default="vigente"),
+    vertical: str | None = Query(default=None),
+    tipo: str | None = Query(default=None),
+    desde: int = Query(default=0, ge=0),
+    _: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    try:
+        async with OpenRouter(cfg) as llm:
+            return await trazalog.conocimiento(con, cfg, llm, q=q, estado=estado, vertical=vertical,
+                                               tipo=tipo, desde=desde)
+    except ValueError as e:
+        raise _invalido(e) from e
+
+
+@app.post("/trazalog/conocimiento/{accion}")
+async def trazalog_conocimiento_cambiar(
+    accion: Literal["retirar", "reemplazar", "restaurar"],
+    entrada: ConocimientoIn,
+    ident: Identidad = Depends(solo_trazalog("curador")),
+    con: psycopg.AsyncConnection = Depends(conexion_curador),
+) -> dict:
+    """Nada se borra: queda quién lo cambió, cuándo y por qué."""
+    curador = await _quien(con, ident)
+    try:
+        if accion == "retirar":
+            return await trazalog.retirar(con, id=entrada.id, motivo=entrada.motivo, curador=curador)
+        if accion == "restaurar":
+            return await trazalog.restaurar(con, id=entrada.id, curador=curador)
+        async with OpenRouter(cfg) as llm:
+            return await trazalog.reemplazar(con, llm, id=entrada.id, texto=entrada.texto,
+                                             motivo=entrada.motivo, curador=curador)
+    except ValueError as e:
+        await con.rollback()
         raise _invalido(e) from e
 
 

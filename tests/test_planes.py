@@ -247,7 +247,8 @@ async def test_si_el_plan_se_cae_la_respuesta_lo_dice_en_vez_de_hablar_de_una_ta
     meta en el plan; el reintento paso el texto pero el plan no, y la respuesta decia
     "te deje el plan en una tarjeta" sin tarjeta."""
     llm = llm_falso([
-        respuesta_tool(planes.NOMBRE, json.dumps(_plan(porque="El indicador tiene que bajar a 0."))),
+        respuesta_tool(planes.NOMBRE, json.dumps(_plan(
+            porque="Hay preventivos atrasados.", pedido={"nombre": "Que el indicador baje a 0"}))),
         respuesta_texto("Te dejé el plan para que baje a 0."),
         respuesta_texto("Te dejé el plan en una tarjeta: si te sirve, aceptalo."),
     ])
@@ -498,3 +499,158 @@ def test_la_justificacion_llega_a_la_tarjeta_y_la_revisa_el_guardian():
     t = planes.Propuesta("p-1", p).tarjeta()
     assert set(t["justificacion"]) == {"indicador", "meta", "plazo"}
     assert "Lo que tardan los preventivos atrasados más una semana para medir." in orquestador._textos_del_plan(p)
+
+
+async def test_la_repregunta_busca_junto_con_lo_que_venia_preguntando(con, monkeypatch, llm_falso):
+    """H-86 (PM, 2026-12-16): «¿no está en un documento?» sola no encontraba nada."""
+    from agente import orquestador
+
+    async def charla(_con, _consulta):
+        return [{"role": "user", "content": "¿Cuánto espero tras montar el manto?"},
+                {"role": "assistant", "content": "No tengo ese dato confirmado."}]
+    monkeypatch.setattr(orquestador, "charla_reciente", charla)
+    llm = llm_falso([respuesta_texto("Lo busco.")])
+    buscados, original = [], llm.embeddings
+
+    async def embeddings(textos):
+        buscados.extend(textos)
+        return await original(textos)
+    llm.embeddings = embeddings
+
+    async def vacio(*a, **k):
+        return []
+    monkeypatch.setattr("agente.orquestador.rag.buscar_conocimiento", vacio)
+    monkeypatch.setattr("agente.orquestador.rag.buscar_memoria", vacio)
+    await _consultar(con, monkeypatch, llm)
+    assert len(buscados) == 2 and "montar el manto" in buscados[1]
+    assert any(m["content"] == orquestador.AVISO_CHARLA for m in llm.llamadas_chat[-1]["mensajes"])
+
+
+# ------------------------------------------------ H-90: el «abrazo mortal» (PM, 2026-12-16)
+async def _estados(con) -> dict:
+    await rag.fijar_empresa(con, EMPRESA)
+    async with con.cursor() as cur:
+        await cur.execute("SELECT plan_id::text, estado, plan FROM agente.plan_propuesta WHERE empr_id = %s", (EMPRESA,))
+        return {f["plan_id"]: f for f in await cur.fetchall()}
+
+
+async def _limpiar(con):
+    await rag.fijar_empresa(con, EMPRESA)
+    await con.execute("UPDATE agente.plan_propuesta SET estado = 'vencida' WHERE empr_id = %s AND estado = 'propuesta'",
+                      (EMPRESA,))
+    await con.commit()
+    await rag.fijar_empresa(con, EMPRESA)
+
+
+async def test_un_numero_dudoso_en_la_explicacion_no_deja_sin_plan(con, monkeypatch, llm_falso):
+    await _limpiar(con)
+    llm = llm_falso([
+        respuesta_tool(planes.NOMBRE, json.dumps(_plan(
+            porque="Hay preventivos atrasados en las palas. La disponibilidad está en 72 %."))),
+        respuesta_texto("Te dejé el plan en una tarjeta: si te sirve, aceptalo."),
+    ])
+    res = await _consultar(con, monkeypatch, llm)
+    # Sale la frase inventada, el plan queda y no hubo que rehacerlo.
+    assert [p["porque"] for p in res.propuestas_plan] == ["Hay preventivos atrasados en las palas."]
+    assert len(llm.llamadas_chat) == 2 and res.incidentes[0]["tipo"] == "frase_sacada_del_plan"
+    # Lo guardado (lo que va a Tareas) es lo mismo que se ve.
+    f = (await _estados(con))[res.propuestas_plan[0]["plan_id"]]
+    assert f["estado"] == "propuesta" and "72 %" not in json.dumps(f["plan"])
+
+
+async def test_si_el_segundo_intento_tambien_falla_se_muestra_el_plan_sin_la_frase(con, monkeypatch, llm_falso):
+    await _limpiar(con)
+    malo = respuesta_tool(planes.NOMBRE, json.dumps(_plan(porque="La disponibilidad está en 72 %.")))
+    texto = respuesta_texto("Te propongo subirla desde el 72 % de hoy.")
+    res = await _consultar(con, monkeypatch, llm_falso([malo, texto, malo, texto]))
+    assert len(res.propuestas_plan) == 1 and "72 %" not in json.dumps(res.propuestas_plan)
+    assert res.respuesta == orquestador_mod().PLAN_EN_TARJETA
+    vivos = [i for i, f in (await _estados(con)).items() if f["estado"] == "propuesta"]
+    assert vivos == [res.propuestas_plan[0]["plan_id"]]
+
+
+async def test_un_plan_que_no_se_muestra_no_pisa_al_que_esperaba(con, monkeypatch, llm_falso):
+    await _limpiar(con)
+    bueno = await _propuesta(con)
+    malo = respuesta_tool(planes.NOMBRE, json.dumps(_plan(
+        porque="Hay atrasos.", pedido={"nombre": "Bajar las fallas a 37"})))
+    texto = respuesta_texto("Armé uno para bajar a 37.")
+    await _consultar(con, monkeypatch, llm_falso([malo, texto, texto, texto]))
+    await rag.fijar_empresa(con, EMPRESA)
+    assert [t["plan_id"] for t in await planes.pendientes(con)] == [bueno]
+
+
+async def test_si_pide_volver_a_ver_la_tarjeta_se_muestra_sin_rehacerla(con, monkeypatch, llm_falso):
+    await _limpiar(con)
+    esperaba = await _propuesta(con)
+    llm = llm_falso([])
+    _parchar(monkeypatch, llm, MCPFalso())
+    agente = await agentes.para_consulta(con, "kuntur", "1")
+    res = await Orquestador(Config()).responder(con, Consulta(
+        empr_id=EMPRESA, autorizacion="Bearer admin", usuario_nick="admin@empresa", agente=agente,
+        pregunta='no mostro la tarjeta, respondio "El agente no está disponible en este momento. '
+                 'Probá de nuevo en un rato.", puedes volver a mostrarla?'))
+    assert [p["plan_id"] for p in res.propuestas_plan] == [esperaba] and not llm.llamadas_chat
+    assert (await _estados(con))[esperaba]["estado"] == "propuesta"
+
+
+async def test_si_habla_de_la_tarjeta_que_espera_la_tarjeta_va_con_la_respuesta(con, monkeypatch, llm_falso):
+    await _limpiar(con)
+    esperaba = await _propuesta(con)
+    res = await _consultar(con, monkeypatch, llm_falso([
+        respuesta_texto("Ya tenés una propuesta de plan esperando. La tarjeta está lista para que la aceptes.")]))
+    assert [p["plan_id"] for p in res.propuestas_plan] == [esperaba]
+
+
+@pytest.mark.parametrize("pregunta, si", [
+    ("¿Dónde está la tarjeta?", True), ("no veo la propuesta", True), ("Mostrame de nuevo el plan de acción", True),
+    ("Quiero cambios en la tarjeta: no aparece el plazo, cambialo", False),
+    ("Mostrame el plan de mantenimiento de la chancadora", False),
+    ("Armame un plan de acción y mostrame la tarjeta", False), ("no veo la tarjeta de la meta", False),
+])
+def test_cuando_pide_ver_la_tarjeta(pregunta, si):
+    assert planes.pide_verla(pregunta) is si
+
+
+def test_el_periodo_consultado_respalda_los_dias():
+    o = orquestador_mod()
+    assert "últimos 90 días" in o._periodo('{"fec_inicio": "2026-09-17", "fec_fin": "2026-12-16"}')
+    assert o._periodo("{}") == o._periodo("no es json") == o._periodo('{"desde": "ayer"}') == ""
+
+
+def orquestador_mod():
+    from agente import orquestador
+    return orquestador
+
+
+async def test_la_respuesta_se_puede_pedir_despues_si_se_corto_la_espera(monkeypatch):
+    import agente.api as api
+    yo = api.Identidad(empr_id=1, nick="ana", autorizacion="x")
+    otra = api.Identidad(empr_id=1, nick="eva", autorizacion="x")
+    pid = "a" * 32
+    salida = api.ConsultaOut(interaccion_id="i", agente="kuntur", respuesta="Listo", fragmentos=[],
+                             tools_llamadas=[], modelo="m", latencia_ms=1, propuestas_plan=[{"plan_id": "p"}])
+
+    async def lenta(entrada, ident, con):
+        assert (await api.consulta_pendiente(pid, yo))["estado"] == "en_curso"
+        return salida
+    monkeypatch.setattr(api, "_consultar", lenta)
+    await api.consulta(api.ConsultaIn(pregunta="hola", pedido_id=pid), yo, None)
+    r = await api.consulta_pendiente(pid, yo)
+    assert r["estado"] == "lista" and r["respuesta"]["propuestas_plan"] == [{"plan_id": "p"}]
+    assert (await api.consulta_pendiente(pid, otra))["estado"] == "desconocida"
+
+    async def rota(*_):
+        raise RuntimeError
+    monkeypatch.setattr(api, "_consultar", rota)
+    with pytest.raises(RuntimeError):
+        await api.consulta(api.ConsultaIn(pregunta="hola", pedido_id="b" * 32), yo, None)
+    assert (await api.consulta_pendiente("b" * 32, yo))["estado"] == "desconocida"
+
+
+def test_al_sacar_una_frase_no_quedan_dos_puntos_colgados():
+    from agente import guardian
+    sano, sacado = orquestador_mod()._sanear_plan(
+        {"porque": "La primaria tuvo varias correctivas: atascamiento hace 37 días. La secundaria no registra fallas."},
+        lambda t: guardian.revisar(t, tools=[]))
+    assert sacado and "37" not in sano["porque"] and ": La" not in sano["porque"]

@@ -46,6 +46,7 @@
     </div>
     <button type="button" class="agp-btn agp-letra" data-paso="-1" title="Letra más chica">A−</button>
     <button type="button" class="agp-btn agp-letra" data-paso="1" title="Letra más grande">A+</button>
+    <button type="button" class="agp-btn agp-copiar-todo" title="Copiar la conversación (lo que se ve) como texto">📋</button>
     <button type="button" class="agp-btn agp-sonido" title="Sonidos">🔊</button>
     <button type="button" class="agp-btn agp-agrandar" title="Agrandar">⤢</button>
     <button type="button" class="agp-cerrar" title="Cerrar">&times;</button>
@@ -98,6 +99,13 @@
   <div id="agp-sug-estado" role="status" aria-live="polite" hidden></div>
 
   <div id="agp-conversacion">
+    <!-- Lo hablado antes se ve siempre, también al recargar o cambiar de pantalla
+         (pedido del PM 2026-12-14). Viene de /historial, de a tandas. -->
+    <div id="agp-hist-barra" hidden>
+      <a href="#" class="agp-hist-mas" role="button">⬆ Cargar mensajes anteriores</a>
+      <span class="agp-hist-estado" role="status" aria-live="polite"></span>
+    </div>
+    <div id="agp-historial"></div>
     <div class="agp-bienvenida" data-agente="asistente">
       Preguntame qué se hace en esta pantalla, o lo que necesites de mantenimiento y almacenes.
     </div>
@@ -132,19 +140,69 @@
              flex-direction: column; overflow: hidden; }
 #agp-panel.amplio { width: min(960px, 100%) !important; }
 /* Entrevista inicial obligatoria (D-107): una empresa nueva no usa Tools hasta
-   contestarla. Es un bloqueo de pantalla: el panel tapa todo y no se cierra. */
-#agp-bloqueo { position: fixed; inset: 0; z-index: 1060; background: rgba(20,30,40,.55); }
-body.agp-obligatoria #agp-panel { width: 100% !important; }
+   contestarla. Tools queda de fondo, en gris y borroso, y Kuntur aparece en una
+   ventana al centro que no se cierra (prueba del PM 2026-12-08: con el panel a
+   pantalla completa «se pierde que estamos en Tools»). */
+#agp-bloqueo { position: fixed; inset: 0; z-index: 1060; background: rgba(30,40,50,.35);
+               -webkit-backdrop-filter: blur(5px) grayscale(.7); backdrop-filter: blur(5px) grayscale(.7); }
+body.agp-obligatoria { overflow: hidden; }
+body.agp-obligatoria #agp-panel { top: 50%; left: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%);
+    width: min(720px, 94vw) !important; height: auto; max-height: 90vh; border-radius: 12px;
+    min-height: min(440px, 90vh); box-shadow: 0 24px 70px rgba(0,0,0,.4); }
+body.agp-obligatoria #agp-aviso, body.agp-obligatoria #agp-aviso-coach,
+body.agp-obligatoria #agp-conversacion, body.agp-obligatoria #agp-avisos { display: none !important; }
+body.agp-obligatoria #agp-kuntur-caja { flex: 1 1 auto; overflow-y: auto; border: 0; }
+body.agp-obligatoria #agp-kuntur { padding: 4px 22px 18px; }
+.agp-hola { display: flex; gap: 16px; align-items: flex-start; margin: 10px 0 14px; }
+.agp-hola .tzag { width: 84px; height: 84px; flex: 0 0 auto; }
+.agp-hola h3 { margin: 4px 0 8px; font-size: 1.35em; font-weight: 600; }
+.agp-hola p { margin: 0 0 8px; line-height: 1.45; }
+.agp-hola ul { margin: 0 0 8px; padding-left: 18px; line-height: 1.5; }
+.agp-hola-pie { color: #666; font-size: .92em; }
+.agp-hola-empezar { margin-top: 6px; padding: 8px 22px; border: 0; border-radius: 6px; background: #3c8dbc;
+                    color: #fff; font-size: 1.05em; font-weight: 600; cursor: pointer; }
+.agp-hola-empezar:hover { background: #357ca5; }
+.agp-hola-empezar[disabled] { opacity: .6; cursor: default; }
+body.agp-obligatoria.agp-presentando #agp-config, body.agp-presentando .agp-obligatoria-tit { display: none !important; }
+.agp-hola ~ .agp-obligatoria-tit { display: none !important; } /* el saludo ya lo dice */
 body.agp-obligatoria #agp-panel .agp-cerrar, body.agp-obligatoria #agp-panel .agp-agrandar,
 body.agp-obligatoria #agp-panel .agp-borde, body.agp-obligatoria #agp-pestanias,
 body.agp-obligatoria #agp-form, body.agp-obligatoria #agp-boton, body.agp-obligatoria #agp-globito,
 body.agp-obligatoria .agp-cfg-luego, body.agp-obligatoria #agp-sug,
 body.agp-obligatoria #agp-kuntur-caja .agp-pleg-tit,
-body.agp-obligatoria #agp-kuntur > :not(#agp-config):not(.agp-obligatoria-tit) { display: none !important; }
+body.agp-obligatoria #agp-kuntur > :not(#agp-config):not(.agp-obligatoria-tit):not(.agp-hola) { display: none !important; }
 body.agp-obligatoria #agp-kuntur-caja .agp-pleg-cuerpo { display: block !important; max-height: none !important; }
 .agp-obligatoria-tit { margin: 8px 0 12px; padding: 10px 12px; border-radius: 6px; background: #fff8e1;
                        border: 1px solid #f0d58a; font-size: 1.05em; }
 .agp-cfg-otras { margin: 4px 0 8px; }
+/* La entrevista obligatoria tiene diseño propio, no el del chat (pedido del PM 2026-12-14):
+   sin la cabecera ni los botones del chat, una banda «Conozcamos tu empresa» con avance,
+   la pregunta grande y las opciones como botones. */
+body.agp-obligatoria #agp-panel .agp-cabecera { display: none !important; }
+body.agp-obligatoria .agp-obligatoria-tit { display: flex; gap: 14px; align-items: center; margin: -4px -22px 22px;
+    padding: 16px 22px; border: 0; border-radius: 0; background: linear-gradient(135deg, #1f3b57, #3c8dbc);
+    color: #fff; font-size: 1em; }
+.agp-onb-av .tzag { width: 52px; height: 52px; }
+.agp-onb-txt { flex: 1; min-width: 0; }
+.agp-onb-txt strong { display: block; font-size: 1.25em; }
+.agp-onb-txt span { opacity: .88; font-size: .92em; }
+.agp-onb-barra { height: 6px; margin-top: 9px; border-radius: 3px; background: rgba(255,255,255,.25); overflow: hidden; }
+.agp-onb-barra i { display: block; height: 100%; width: 0; background: #ffd54f; transition: width .3s; }
+body.agp-obligatoria .agp-cfg { border: 0; background: none; padding: 0 2px; font-size: 14px; }
+body.agp-obligatoria .agp-cfg .agp-cfg-paso { font-size: 12px; font-weight: 600; letter-spacing: .05em;
+    text-transform: uppercase; color: #3c8dbc; }
+body.agp-obligatoria .agp-cfg > strong { font-size: 1.3em; line-height: 1.3; margin: 4px 0 6px; }
+body.agp-obligatoria .agp-cfg .agp-cfg-para { font-size: 13px; margin: 0 0 14px; }
+body.agp-obligatoria .agp-cfg .agp-opc { margin: 0 8px 8px 0; padding: 9px 16px; border-width: 2px; border-radius: 8px;
+    font-size: 14px; }
+body.agp-obligatoria .agp-cfg .agp-opc:hover { border-color: #3c8dbc; }
+body.agp-obligatoria .agp-cfg input[type=text] { padding: 8px 10px; font-size: 14px; border-radius: 6px; }
+body.agp-obligatoria .agp-cfg .agp-cfg-acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+body.agp-obligatoria .agp-cfg .agp-cfg-acciones a { margin: 0; padding: 9px 24px; border: 1px solid #3c8dbc; border-radius: 6px;
+    background: #3c8dbc; color: #fff; font-weight: 600; text-decoration: none; }
+body.agp-obligatoria .agp-cfg .agp-cfg-acciones a.agp-cfg-iniciar,
+body.agp-obligatoria .agp-cfg .agp-cfg-acciones a.agp-cfg-atras { background: #fff; color: #3c8dbc; }
+body.agp-obligatoria .agp-cfg .agp-cfg-acciones a.agp-cfg-atras { margin-right: auto; }
 .agp-borde { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2; }
 .agp-borde:hover { background: rgba(60,141,188,.25); }
 .agp-btn { border: 0; background: none; font-size: 16px; color: #888; cursor: pointer; padding: 0 4px; }
@@ -209,7 +267,13 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
 .agp-bienvenida { color: #888; }
 .agp-msg { margin: 8px 0; }
 .agp-usuario .agp-texto { background: #eaf3f9; padding: 7px 10px; border-radius: 4px; }
-.agp-quien { font-size: 11px; color: #999; margin-bottom: 2px; }
+.agp-quien { font-size: 11px; color: #999; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
+.agp-hora { color: #bbb; }
+.agp-copiar.copiado { color: #00a65a; }
+#agp-hist-barra { text-align: center; font-size: 12px; margin: 2px 0 8px; }
+#agp-hist-barra .agp-hist-estado { display: block; color: #aaa; font-size: 11px; }
+#agp-conversacion.agp-con-historial .agp-bienvenida { display: none; }
+.agp-hist-fin { text-align: center; color: #aaa; font-size: 11px; margin: 4px 0 10px; }
 .agp-error .agp-texto { color: #dd4b39; }
 .agp-pensando { color: #aaa; font-style: italic; }
 .agp-lista { margin: 4px 0 4px 18px; padding: 0; }
@@ -386,13 +450,23 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
     }
     // Lo de Kuntur: se cuenta solo. Si hay algo que espera una decisión (la
     // entrevista o un plan), queda abierto y fijo la primera vez.
-    var kunturFijado = false;
+    var kunturFijado = false, TRAS_ENTREVISTA = 'tzag-tras-entrevista';
     function contarKuntur() {
         var $k = $('#agp-kuntur'), n = $k.find('.agp-plan, .agp-cfg, .agp-seg, .agp-fun, .agp-med, .agp-apr:not(.agp-apr-baja)').length;
         $('#agp-kuntur-caja .agp-pleg-n').text(n ? '(' + n + ')' : '');
         if (!kunturFijado && $k.find('.agp-plan, .agp-cfg').length) {
             kunturFijado = true;
             $('#agp-kuntur-caja').addClass('fijada abierta');
+        }
+        // Recién terminada la entrevista obligatoria: una vez, el bloque abierto para que
+        // el administrador vea lo que Kuntur anotó de su empresa (prueba del PM 2026-12-14, F73).
+        var tras = false;
+        try { tras = !!sessionStorage.getItem(TRAS_ENTREVISTA); } catch (e) {}
+        if (tras && $k.find('.agp-apr:not(.agp-apr-baja)').length) {
+            try { sessionStorage.removeItem(TRAS_ENTREVISTA); } catch (e) {}
+            kunturFijado = true;
+            $('#agp-kuntur-caja').addClass('fijada abierta');
+            $('#agp-aprendizajes')[0].scrollIntoView({ block: 'nearest' });
         }
     }
     if (window.MutationObserver) {
@@ -626,6 +700,8 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         if ($panel.hasClass('amplio')) { menuChico(true); }
         $panel.addClass('abierto').attr('aria-hidden', 'false'); $('#agp-boton').hide(); $('#agp-pregunta').focus();
         estado('saludo'); SONIDO.abrir(); cargarPropuestas(); cargarAvisos();
+        // Con el panel cerrado no se puede bajar al final: se hace al abrirlo la primera vez.
+        if (!hist.vistoAlAbrir) { hist.vistoAlAbrir = true; alFinal(); }
     }
     function cerrar() {
         if ($('body').hasClass('agp-obligatoria')) { return; }
@@ -712,7 +788,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
                 '<button type="button" data-clave="' + escapar(k.clave) + '">' + escapar(k.nombre) + '</button>');
             kunturSolo(k);
         }
-    });
+    }).always(cargarHistorial);
     $('#agp-pestanias').on('click', 'button', function () { elegir(String($(this).data('clave'))); });
 
     // Mientras la empresa no esté configurada, Kuntur se abre solo una vez por
@@ -720,20 +796,56 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
     var KUNTUR_SOLO = 'tzag-kuntur-solo';
     // Empresa nueva sin la entrevista (D-107): no se usa Tools hasta contestarla.
     // A las que ya existían solo se les propone (lo de abajo, una vez por sesión).
+    // Es el primer contacto con el cliente: Kuntur se presenta antes de preguntar.
+    var NOMBRE_USUARIO = <?php echo json_encode((string) $this->session->userdata('first_name'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
     function bloquear(k, r) {
         $('body').addClass('agp-obligatoria');
         if (!$('#agp-bloqueo').length) { $('<div id="agp-bloqueo"></div>').insertBefore($panel); }
-        abrir({ amplio: true }); elegir(k.clave);
+        abrir(); elegir(k.clave);
         if (!$('#agp-kuntur .agp-obligatoria-tit').length) {
-            $('#agp-kuntur').prepend('<div class="agp-obligatoria-tit"><strong>Antes de empezar a usar Tools</strong>, ' +
-                'contame cómo trabaja tu empresa. Son unas preguntas con opciones, una sola vez para toda la empresa. ' +
-                'Con esto, Quirqui y yo te recomendamos cosas que encajan con cómo trabajan.</div>');
+            $('#agp-kuntur').prepend('<div class="agp-obligatoria-tit"><span class="agp-onb-av"></span>' +
+                '<div class="agp-onb-txt"><strong>Conozcamos tu empresa</strong>' +
+                '<span>Unas preguntas, una sola vez. Cuando terminemos, Tools queda libre.</span>' +
+                '<div class="agp-onb-barra"><i></i></div></div></div>');
+            $('#agp-kuntur .agp-onb-av').html(TZAgente.avatar(k, 'saludo'));
         }
-        if (!r.en_curso) { kunturPost('kuntur_iniciar').done(pintarConfig); }
+        if ($('#agp-kuntur .agp-hola').length) { return; }
+        var hola = NOMBRE_USUARIO ? '¡Hola, ' + escapar(NOMBRE_USUARIO) + '!' : '¡Hola!';
+        if (r && r.en_curso) {
+            // Volvió a entrar con la entrevista a medias: un saludo corto y sigue donde quedó.
+            $('#agp-kuntur').prepend('<div class="agp-hola"><span class="agp-hola-av"></span><div>' +
+                '<h3>' + hola + ' Sigamos donde quedamos</h3>' +
+                '<p>Te faltan unas preguntas para terminar de conocer tu empresa. Después de eso, Tools queda libre.</p></div></div>');
+            $('#agp-kuntur .agp-hola-av').html(TZAgente.avatar(k, 'saludo', true));
+            return;
+        }
+        $('body').addClass('agp-presentando');
+        $('#agp-kuntur').prepend('<div class="agp-hola"><span class="agp-hola-av"></span><div>' +
+            '<h3>' + hola + ' Soy Kuntur 🦅</h3>' +
+            '<p>Bienvenido a <strong>Trazalog Tools</strong>. Soy tu coach como administrador: solo me ves vos.</p>' +
+            '<ul><li>Miro cómo vienen los indicadores de tu empresa y te aviso si algo se desvía.</li>' +
+            '<li>Te propongo metas y planes de acción. Las decisiones son tuyas: nada se carga sin que lo confirmes.</li>' +
+            '<li>Y te presento a <strong>Quirqui</strong> 🐾, que ayuda a todos tus usuarios en el día a día.</li></ul>' +
+            '<p>Para recomendarte cosas que encajen con cómo trabajan, primero necesito conocerlos. ' +
+            'Son <strong>unas preguntas cortas</strong>, casi todas con opciones, y se hacen <strong>una sola vez</strong> para toda la empresa. ' +
+            'Cuando terminemos, Tools queda libre.</p>' +
+            '<button type="button" class="agp-hola-empezar">Empecemos</button>' +
+            '<p class="agp-hola-pie">Tarda unos 3 minutos.</p></div></div>');
+        $('#agp-kuntur .agp-hola-av').html(TZAgente.avatar(k, 'saludo', true));
     }
+    $(document).on('click', '.agp-hola-empezar', function () {
+        var $b = $(this).prop('disabled', true).text('Un momento…');
+        kunturPost('kuntur_iniciar').done(function (r) {
+            $('body').removeClass('agp-presentando');
+            $('#agp-kuntur .agp-hola').remove();
+            pintarConfig(r);
+        }).fail(function () { $b.prop('disabled', false).text('Empecemos'); });
+    });
     function kunturSolo(k) {
         $.getJSON(BASE + 'kuntur_configuracion').done(function (r) {
             if (r && r.obligatoria) { return bloquear(k, r); }
+            // Recién terminó la entrevista: se abre Kuntur para que vea lo que anotó (F73).
+            try { if (sessionStorage.getItem(TRAS_ENTREVISTA)) { abrir(); elegir(k.clave); return; } } catch (e) {}
             try { if (sessionStorage.getItem(KUNTUR_SOLO)) { return; } } catch (e) { return; }
             if (!r || r.confirmado) { return; }
             try { sessionStorage.setItem(KUNTUR_SOLO, '1'); } catch (e) {}
@@ -885,10 +997,14 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             html += '<input type="text" class="agp-cfg-texto" maxlength="300" placeholder="' + escapar(q.texto_libre) + '">';
         }
         var seguir = q.tipo !== 'una' || pre.valores;
-        html += '<div class="agp-cfg-acciones">' + (seguir ? '<a class="agp-cfg-seguir">Seguir</a>' : '') +
+        // Atrás y adelante si se equivocó (pedido del PM 2026-12-14): «Atrás» vuelve con lo
+        // contestado marcado y «Seguir» lo manda tal cual.
+        html += '<div class="agp-cfg-acciones">' + (Number(r.paso) > 1 ? '<a class="agp-cfg-atras">◀ Atrás</a>' : '') +
+                (seguir ? '<a class="agp-cfg-seguir">Seguir ▶</a>' : '') +
                 '<a class="agp-cfg-luego">Seguimos otro día</a></div><div class="agp-cfg-msg" hidden></div></div>';
         $('#agp-config').html(html);
         if (pre.texto) { $('#agp-config .agp-cfg-texto').val(pre.texto); }
+        $('.agp-onb-barra i').css('width', Math.round(100 * (Number(r.paso) - 1) / Math.max(1, Number(r.pasos))) + '%');
     }
     function responderPregunta() {
         var q = cfg.pregunta, $t = $('#agp-config .agp-cfg-texto');
@@ -916,9 +1032,11 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             }).join('') + '</ul>';
         }
         (c.observaciones || []).forEach(function (o) { html += '<div>' + escapar(o) + '</div>'; });
-        html += '<div class="agp-cfg-acciones"><a class="agp-cfg-confirmar">Confirmar</a><a class="agp-cfg-iniciar">Corregir</a></div>' +
+        html += '<div class="agp-cfg-acciones"><a class="agp-cfg-atras">◀ Atrás</a><a class="agp-cfg-confirmar">Confirmar</a>' +
+                '<a class="agp-cfg-iniciar">Empezar de nuevo</a></div>' +
                 '<div class="agp-cfg-msg" hidden></div></div>';
         $('#agp-config').html(html);
+        $('.agp-onb-barra i').css('width', '100%');
     }
     $('#agp-config').on('click', '.agp-opc', function () {
         var q = cfg.pregunta, o = q.opciones[$(this).data('i')], i = elegidas.indexOf(o.valor);
@@ -928,6 +1046,16 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
     });
     $('#agp-config').on('click', '.agp-cfg-seguir', responderPregunta);
     $('#agp-config').on('click', '.agp-cfg-iniciar', function () { kunturPost('kuntur_iniciar').done(pintarConfig); });
+    $('#agp-config').on('click', '.agp-cfg-atras', function () {
+        var $a = $(this);
+        if ($a.data('yendo')) { return; }
+        $a.data('yendo', 1).text('◀ …');
+        kunturPost('kuntur_volver').done(pintarConfig).fail(function (xhr) {
+            var r = xhr && xhr.responseJSON;
+            $a.data('yendo', 0).text('◀ Atrás');
+            $('#agp-config .agp-cfg-msg').prop('hidden', false).text((r && r.error) || 'No se pudo volver.');
+        });
+    });
     $('#agp-config').on('click', '.agp-cfg-luego', function () { $('#agp-config').empty(); });
     $('#agp-config').on('click', '.agp-cfg-confirmar', function () {
         // Puede tardar unos segundos (anota lo de «algo más»): que se vea que está guardando.
@@ -938,6 +1066,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             if ($('body').hasClass('agp-obligatoria')) {
                 // Listo: se recarga Tools, que ya entra libre.
                 $('#agp-config').html('<div class="agp-cfg"><strong>¡Listo, gracias!</strong> Ya podés usar Tools.</div>');
+                try { sessionStorage.setItem(TRAS_ENTREVISTA, '1'); } catch (e) {}
                 setTimeout(function () { window.location.reload(); }, 1500);
                 return;
             }
@@ -1022,8 +1151,20 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             .always(cargarMediciones);
     });
 
+    // Cada mensaje dice quién y a qué hora, y se puede copiar como texto (pedido del PM 2026-12-14).
+    function hora(d) {
+        d = d || new Date();
+        var hoy = new Date(), dos = function (n) { return (n < 10 ? '0' : '') + n; };
+        var hm = dos(d.getHours()) + ':' + dos(d.getMinutes());
+        return d.toDateString() === hoy.toDateString() ? hm : dos(d.getDate()) + '/' + dos(d.getMonth() + 1) + ' ' + hm;
+    }
+    function htmlMsg(quien, clase, html, fecha) {
+        return '<div class="agp-msg ' + clase + '"><div class="agp-quien"><span>' + escapar(quien) + '</span>' +
+               '<span class="agp-hora">' + hora(fecha) + '</span></div>' +
+               html + '</div>';
+    }
     function pintar(quien, clase, html) {
-        $conv.append('<div class="agp-msg ' + clase + '"><div class="agp-quien">' + quien + '</div>' + html + '</div>');
+        $conv.append(htmlMsg(quien, clase, html));
         alFinal();
     }
 
@@ -1169,6 +1310,10 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             (r.planes || []).forEach(function (p) { $p.append(tarjetaPlan(p)); });
         }).fail(function () { $('#agp-planes').empty(); });
     }
+    // El mismo plan puede estar en la charla y arriba: se responde una sola vez.
+    function otrasCopias($t) {
+        $('#agp-panel .agp-plan').filter(function () { return $(this).data('plan') === $t.data('plan'); }).not($t).remove();
+    }
     function mensajePlan($t, clase, texto) {
         $t.find('.agp-plan-msg').prop('hidden', false).attr('class', 'agp-plan-msg ' + clase).text(texto);
     }
@@ -1178,6 +1323,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         mensajePlan($t, 'text-muted', 'Creando el pedido...');
         $.post(BASE + 'kuntur_plan_aceptar', { plan_id: String($t.data('plan')) })
             .done(function (r) {
+                otrasCopias($t);
                 if (r.estado !== 'aceptada') {
                     mensajePlan($t, 'text-danger', 'No se creó nada: ' + (r.error || 'hubo un error.') +
                                 ' Contale a Kuntur qué pasó y lo arma de nuevo.');
@@ -1219,12 +1365,30 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         var $t = $(this).closest('.agp-plan');
         $.post(BASE + 'kuntur_plan_descartar', { plan_id: String($t.data('plan')), motivo: $(this).data('motivo'),
                                                  texto: $.trim($t.find('.agp-plan-motivos textarea').val()) })
-            .done(function () { $t.slideUp(150, function () { $t.remove(); }); })
+            .done(function () { otrasCopias($t); $t.slideUp(150, function () { $t.remove(); }); })
             .fail(function () { mensajePlan($t, 'text-danger', 'No se pudo. Probá de nuevo.'); });
     });
 
+    function htmlFeedback(id, util) {
+        var el = function (u) { return util === u ? ' class="elegido"' : ''; };
+        return '<div class="agp-feedback" data-interaccion="' + escapar(id) + '">' +
+               '<button type="button" data-util="1" title="Me sirvió"' + el(true) + '>👍</button> ' +
+               '<button type="button" data-util="0" title="No me sirvió"' + el(false) + '>👎</button> ' +
+               // Al lado de los pulgares, copia solo esta respuesta (pedido del PM 2026-12-14).
+               '<button type="button" class="agp-copiar" title="Copiar esta respuesta">📋</button>' +
+               '<div class="agp-motivos" hidden>¿Qué pasó? (opcional)<br>' +
+               '<button type="button" data-motivo="no_entendio">No era eso</button>' +
+               '<button type="button" data-motivo="incompleta">Incompleta</button>' +
+               '<button type="button" data-motivo="respuesta_incorrecta">Dato equivocado</button>' +
+               '<button type="button" data-motivo="otro" data-texto="No se entiende">No se entiende</button>' +
+               '<textarea maxlength="2000" placeholder="Contanos más, si querés"></textarea>' +
+               '<button type="button" class="agp-motivo-enviar">Enviar</button></div></div>';
+    }
+    function htmlTexto(r) {
+        return '<div class="agp-texto">' + conEnlaces(r.error ? escapar(r.respuesta) : formato(escapar(r.respuesta))) + '</div>';
+    }
     function pintarRespuesta(r) {
-        var html = '<div class="agp-texto">' + conEnlaces(r.error ? escapar(r.respuesta) : formato(escapar(r.respuesta))) + '</div>';
+        var html = htmlTexto(r);
         (r.propuestas_meta || []).forEach(function (m) { html += tarjetaMeta(m); });
         (r.propuestas_carga || []).forEach(function (c) { html += tarjetaCarga(c); });
         (r.propuestas_plan || []).forEach(function (p) { html += tarjetaPlan(p); });
@@ -1233,20 +1397,99 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             html += '<div class="agp-anotado">📝 Lo anoté para tu empresa.</div>';
             if (typeof cargarAprendizajes === 'function' && !$('#agp-kuntur-caja').prop('hidden')) { cargarAprendizajes(); }
         }
-        if (!r.error && r.interaccion_id) {
-            html += '<div class="agp-feedback" data-interaccion="' + escapar(r.interaccion_id) + '">' +
-                    '<button type="button" data-util="1" title="Me sirvió">👍</button> ' +
-                    '<button type="button" data-util="0" title="No me sirvió">👎</button>' +
-                    '<div class="agp-motivos" hidden>¿Qué pasó? (opcional)<br>' +
-                    '<button type="button" data-motivo="no_entendio">No era eso</button>' +
-                    '<button type="button" data-motivo="incompleta">Incompleta</button>' +
-                    '<button type="button" data-motivo="respuesta_incorrecta">Dato equivocado</button>' +
-                    '<button type="button" data-motivo="otro" data-texto="No se entiende">No se entiende</button>' +
-                    '<textarea maxlength="2000" placeholder="Contanos más, si querés"></textarea>' +
-                    '<button type="button" class="agp-motivo-enviar">Enviar</button></div></div>';
-        }
+        if (!r.error && r.interaccion_id) { html += htmlFeedback(r.interaccion_id); }
+        // Un plan nuevo reemplaza al que esperaba: la lista de arriba no puede quedar con el viejo.
+        if ((r.propuestas_plan || []).length && $('#agp-planes .agp-plan').length) { cargarPlanes(); }
         pintar(agente.nombre, r.error ? 'agp-agente agp-error' : 'agp-agente', html);
     }
+
+    // --- historial (pedido del PM 2026-12-14) -----------------------------------
+    // Al cargar la página se traen las últimas vueltas; «Cargar mensajes anteriores»
+    // trae la tanda anterior sin mover lo que se está leyendo. Las tarjetas no se
+    // repiten: las que esperan una decisión están en «Lo que te propone Kuntur».
+    var hist = { masViejo: null, cargando: false, vistoAlAbrir: false };
+    function nombreDe(clave) {
+        var a = disponibles.filter(function (x) { return x.clave === clave; })[0];
+        return a ? a.nombre : (clave ? clave.charAt(0).toUpperCase() + clave.slice(1) : 'Asistente');
+    }
+    function cargarHistorial() {
+        if (hist.cargando) { return; }
+        hist.cargando = true;
+        var primera = !hist.masViejo, $barra = $('#agp-hist-barra');
+        $barra.find('.agp-hist-estado').text(primera ? '' : 'Cargando…');
+        $.getJSON(BASE + 'historial', primera ? {} : { antes: hist.masViejo })
+            .done(function (r) {
+                var ya = {};
+                $conv.find('.agp-feedback[data-interaccion]').each(function () { ya[$(this).data('interaccion')] = 1; });
+                var html = '';
+                (r.mensajes || []).forEach(function (m) {
+                    if (ya[m.interaccion_id]) { return; }
+                    var f = new Date(m.fecha);
+                    html += htmlMsg('Vos', 'agp-usuario', '<div class="agp-texto">' + escapar(m.pregunta) + '</div>', f);
+                    html += htmlMsg(nombreDe(m.agente), m.error ? 'agp-agente agp-error' : 'agp-agente',
+                                    htmlTexto(m) + (m.error ? '' : htmlFeedback(m.interaccion_id, m.util)), f);
+                });
+                if ((r.mensajes || []).length) { hist.masViejo = r.mensajes[0].fecha; }
+                var c = $conv[0], alto = c.scrollHeight, arriba = c.scrollTop;
+                $('#agp-historial').prepend(html);
+                if (html) { $conv.addClass('agp-con-historial'); }
+                $barra.prop('hidden', !html && primera);
+                $barra.find('.agp-hist-mas').prop('hidden', !r.hay_mas);
+                $barra.find('.agp-hist-estado').text(r.hay_mas ? '' : (primera ? '' : 'No hay mensajes más viejos.'));
+                // La primera tanda deja ver lo último; las siguientes no mueven lo que se está leyendo.
+                if (primera) { alFinal(); } else { c.scrollTop = arriba + (c.scrollHeight - alto); }
+            })
+            .fail(function () {
+                $barra.prop('hidden', false).find('.agp-hist-estado')
+                      .html('No pude traer los mensajes anteriores. <a href="#" class="agp-hist-mas">Reintentar</a>');
+            })
+            .always(function () { hist.cargando = false; });
+    }
+    $conv.on('click', '.agp-hist-mas', function (e) { e.preventDefault(); cargarHistorial(); });
+
+    // --- copiar como texto (pedido del PM 2026-12-14) -----------------------------
+    // Tools corre por http en varios ambientes y ahí el navegador no deja usar el
+    // portapapeles moderno: se copia con un cuadro de texto oculto.
+    function copiar(texto, $b) {
+        function listo(ok) {
+            if (!$b) { return; }
+            var antes = $b.data('texto') || $b.html();
+            // En la cabecera el botón es chico: solo la marca (prueba en navegador 2026-12-14).
+            var chico = $b.hasClass('agp-copiar-todo');
+            $b.data('texto', antes).html(ok ? (chico ? '✔' : '✔ Copiado') : (chico ? '✖' : 'No se pudo copiar'))
+              .toggleClass('copiado', ok);
+            setTimeout(function () { $b.html(antes).removeClass('copiado'); }, 1800);
+        }
+        function aMano() {
+            var $t = $('<textarea readonly>').val(texto)
+                .css({ position: 'fixed', top: 0, left: 0, opacity: 0, width: '1px', height: '1px' }).appendTo($panel);
+            $t[0].select();
+            var ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+            $t.remove();
+            listo(ok);
+        }
+        if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(texto).then(function () { listo(true); }, aMano);
+        } else {
+            aMano();
+        }
+    }
+    function textoDe($m) {
+        var t = $m.find('.agp-texto').first()[0];
+        return t ? $.trim(t.innerText || t.textContent || '') : '';
+    }
+    $conv.on('click', '.agp-copiar', function () {
+        copiar(textoDe($(this).closest('.agp-msg')), $(this));
+    });
+    $panel.on('click', '.agp-copiar-todo', function () {
+        var partes = [];
+        $conv.find('.agp-msg').not('.agp-pensando-wrap').each(function () {
+            var $m = $(this), q = $m.find('.agp-quien');
+            partes.push(q.children('span').first().text() + ' (' + q.find('.agp-hora').text() + '):\n' + textoDe($m));
+        });
+        copiar(partes.length ? partes.join('\n\n') : '', $(this));
+    });
 
     /* Enter y el botón mandan sin pasar por el submit del formulario: algunas pantallas de Tools
        (Pedidos Trabajo) le aplican su validador a todos los formularios de la página y el envío
@@ -1295,11 +1538,28 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         $('#agp-planilla .agp-planilla-estado').prop('hidden', true).empty();
     });
 
+    // La consulta sigue en el motor aunque Tools haya dejado de esperar: se pregunta cada
+    // 4 s, hasta 5 minutos más, y se muestra con sus tarjetas (PM, 2026-12-16).
+    function seguirEsperando(id, envio, error, xhr) {
+        var hasta = Date.now() + 5 * 60000, fallos = 0;
+        function rendirse() { if (error) { envio.resolve(error); } else { envio.reject(xhr); } }
+        function otraVez() { if (Date.now() > hasta) { rendirse(); } else { setTimeout(preguntar, 4000); } }
+        function preguntar() {
+            $.getJSON(BASE + 'consulta_pendiente', { pedido_id: id }).done(function (r) {
+                fallos = 0;
+                if (r.estado === 'lista') { envio.resolve(r.respuesta); }
+                else if (r.estado === 'en_curso') { $('.agp-pensando').text('Está llevando más de lo normal, pero sigo trabajando en eso…'); otraVez(); }
+                else { rendirse(); }
+            }).fail(function () { if (++fallos >= 3) { rendirse(); } else { otraVez(); } });
+        }
+        preguntar();
+    }
     function enviar(texto) {
         $('#agp-enviar').prop('disabled', true);
         pintar('Vos', 'agp-usuario', '<div class="agp-texto">' + escapar(texto) + '</div>');
         pintar(agente.nombre, 'agp-agente agp-pensando-wrap', '<div class="agp-texto agp-pensando">Pensando...</div>');
         estado('pensando');
+        setTimeout(function () { $('.agp-pensando').text('Buscando y revisando los datos…'); }, 12000);
         SONIDO.pensar();
         var latido = setInterval(SONIDO.pensar, 3000);
 
@@ -1307,7 +1567,18 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         var ventana = ventanaActual();
         if (ventana && pedido.pantalla) { pedido.ventana = ventana; }
         if (planilla && agente.rol === 'coach') { pedido.planilla_id = planilla.planilla_id; }
+        // Con este número se pide la respuesta si tarda más que la espera de Tools (H-90).
+        pedido.pedido_id = '';
+        while (pedido.pedido_id.length < 32) { pedido.pedido_id += Math.floor(Math.random() * 16).toString(16); }
+        var envio = $.Deferred();
         $.post(BASE + 'consultar', pedido)
+            .done(function (r) { if (r && r.error === 'tarda') { seguirEsperando(pedido.pedido_id, envio, r); } else { envio.resolve(r); } })
+            .fail(function (xhr) {
+                // 502/503/504 o corte: puede haberse cansado un intermediario, no el agente.
+                if ([0, 502, 503, 504].indexOf(xhr.status) >= 0) { seguirEsperando(pedido.pedido_id, envio, null, xhr); }
+                else { envio.reject(xhr); }
+            });
+        envio
             .done(function (r) { $('.agp-pensando-wrap').remove(); pintarRespuesta(r); SONIDO.responder();
                                  estado('hablando'); setTimeout(function () { estado('saludo'); }, 2500); })
             .fail(function (xhr) {
@@ -1376,9 +1647,9 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
     });
 
     // Calificación: 👍/👎. Con 👎 se ofrecen motivos rápidos y un campo libre, opcionales (AGE-UC-007).
-    $conv.on('click', '.agp-feedback > button', function () {
+    $conv.on('click', '.agp-feedback > button[data-util]', function () {
         var $b = $(this), $caja = $b.closest('.agp-feedback');
-        $caja.children('button').removeClass('elegido');
+        $caja.children('button[data-util]').removeClass('elegido');
         $b.addClass('elegido');
         var util = $b.data('util') === 1;
         $caja.find('.agp-motivos').prop('hidden', util);

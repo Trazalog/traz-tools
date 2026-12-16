@@ -199,7 +199,7 @@ def sin_conocimiento(monkeypatch):
 
 
 async def test_el_usuario_recibe_no_tengo_datos_en_vez_del_numero_inventado(con, monkeypatch, llm_falso):
-    llm = llm_falso([respuesta_texto("Cada 500 horas de operación.")] * 2)  # insiste en el reintento
+    llm = llm_falso([respuesta_texto("Cada 500 horas de operación.")] * 3)  # insiste en el reintento
     _parchar(monkeypatch, llm, MCPFalso())
 
     res = await Orquestador(Config()).responder(con, Consulta(
@@ -230,7 +230,7 @@ async def test_una_respuesta_respaldada_por_la_tool_llega_entera(con, monkeypatc
 
 
 async def test_el_bloqueo_queda_registrado_en_la_corrida(con, monkeypatch, llm_falso):
-    llm = llm_falso([respuesta_texto("Tenés 7 órdenes vencidas.")] * 2)  # insiste en el reintento
+    llm = llm_falso([respuesta_texto("Tenés 7 órdenes vencidas.")] * 3)  # insiste en el reintento
     _parchar(monkeypatch, llm, MCPFalso())
 
     res = await Orquestador(Config()).responder(con, Consulta(
@@ -343,3 +343,88 @@ def test_las_fechas_no_cuentan_como_cifras(texto):
 ])
 def test_las_duraciones_y_cantidades_siguen_controladas(texto):
     assert revisar(texto, tools=[]).bloquear
+
+
+def test_citar_un_paso_que_existe_no_es_una_cifra():
+    """H-86 (PM, 2026-12-16): «(paso 1 del mismo procedimiento)» frenó una respuesta correcta."""
+    from agente import guardian
+    contexto = ("Procedimiento de cambio de mantos\n\n1. Bloquear y etiquetar la chancadora.\n\n"
+                "4. Al montar el manto nuevo, aplicar resina y esperar 8 horas de curado antes de arrancar.")
+    r = ("Hay que aplicar resina de respaldo y esperar 8 horas de curado antes de arrancar.\n\n"
+         "Verificá energía cero (paso {} del mismo procedimiento).")
+    assert not guardian.revisar(r.format(1), tools=[], contexto=contexto).bloquear
+    # Un paso que no existe, o una cifra inventada al lado, siguen bloqueados.
+    assert guardian.revisar(r.format(9), tools=[], contexto=contexto).bloquear
+    assert guardian.revisar("Paso 1: esperar 12 horas de curado.", tools=[], contexto=contexto).bloquear
+
+
+# ------------------------------------------- corregir frase por frase (H-88)
+PROC_88 = ("Procedimiento de cambio de mantos\n\n1. Bloquear y etiquetar la chancadora antes de intervenir.\n\n"
+           "2. Al montar el manto nuevo, esperar 8 horas de curado antes de arrancar.\n\n"
+           "3. Revisar el ajuste de los tornillos en cada inspección de la chancadora.")
+
+
+def _recortar(r, contexto=PROC_88):
+    from agente import guardian
+    return guardian.recortar(r, guardian.revisar(r, tools=[], contexto=contexto))
+
+
+def test_sale_solo_la_frase_sin_respaldo():
+    r = _recortar("Esperá 8 horas de curado antes de arrancar. Ajustá los tornillos a 450 Nm.")
+    assert r.startswith("Esperá 8 horas de curado antes de arrancar.") and "450" not in r and "no pude confirmar" in r
+
+
+def test_en_una_frase_de_seguridad_sale_el_numero_y_no_la_advertencia():
+    r = _recortar("Esperá 8 horas de curado.\n\nBloqueá y etiquetá la chancadora (paso 9 del procedimiento).\n"
+                  "Es peligroso acercarse a menos de 15 metros.")
+    assert "Bloqueá y etiquetá la chancadora." in r and "paso 9" not in r
+    assert "a menos de [dato sin confirmar] metros" in r
+
+
+def test_si_no_queda_nada_que_responda_no_se_recorta():
+    assert _recortar("Cambialas cada 500 horas.") is None
+    assert _recortar("**Frecuencia**:\n- Cada 500 horas.\n\n¿Querés que busque el plan preventivo?") is None
+
+
+def test_de_una_lista_y_una_tabla_sale_solo_lo_malo():
+    r = _recortar("Para el manto:\n- Esperá 8 horas de curado antes de arrancar.\n- Ajustá a 450 Nm.\n"
+                  "- Revisá los tornillos en cada inspección.")
+    assert "8 horas" in r and "tornillos" in r and "450" not in r and "- \n" not in r
+    r = _recortar("| Tarea | Valor |\n|---|---|\n| Curado antes de arrancar | 8 horas |\n| Torque | 450 Nm |")
+    assert "| Curado antes de arrancar | 8 horas |" in r and "Torque" not in r
+
+
+def test_el_pedido_de_correccion_dice_la_frase_y_la_fuente():
+    from agente import guardian
+    r = "Esperá 8 horas de curado. Ajustá los tornillos de la chancadora a 450 Nm."
+    t = guardian.pedido_de_correccion(r, guardian.revisar(r, tools=[], contexto=PROC_88), PROC_88)
+    assert "«Ajustá los tornillos de la chancadora a 450 Nm.»" in t and "450 no aparece" in t
+    assert "ajuste de los tornillos en cada inspección" in t
+    assert "8 horas de curado. " not in t.split("Lo más parecido")[0]
+
+
+async def _consultar_88(con, monkeypatch, llm):
+    async def fragmentos(*_a, **_k):
+        return [rag.Fragmento(origen="conocimiento", id=1, contenido=PROC_88, distancia=0.1, metadata={})]
+    monkeypatch.setattr("agente.orquestador.rag.buscar_conocimiento", fragmentos)
+    _parchar(monkeypatch, llm, MCPFalso())
+    return await Orquestador(Config()).responder(con, Consulta(
+        empr_id=900001, pregunta="¿Cuánto espero y con qué torque ajusto?", autorizacion="Bearer t"))
+
+
+async def test_la_ia_corrige_a_la_segunda_vuelta(con, monkeypatch, llm_falso):
+    mala = "Esperá 8 horas de curado antes de arrancar. Ajustá los tornillos a 450 Nm."
+    buena = "Esperá 8 horas de curado antes de arrancar. El torque no lo tengo: consultá el manual."
+    llm = llm_falso([respuesta_texto(mala), respuesta_texto(mala), respuesta_texto(buena)])
+    res = await _consultar_88(con, monkeypatch, llm)
+    assert res.respuesta == buena and len(llm.llamadas_chat) == 3
+    pedido = llm.llamadas_chat[1]["mensajes"][-1]["content"]
+    assert "«Ajustá los tornillos a 450 Nm.»" in pedido
+
+
+async def test_si_la_ia_insiste_queda_la_parte_buena(con, monkeypatch, llm_falso):
+    mala = "Esperá 8 horas de curado antes de arrancar. Ajustá los tornillos a 450 Nm."
+    llm = llm_falso([respuesta_texto(mala)] * 3)
+    res = await _consultar_88(con, monkeypatch, llm)
+    assert res.respuesta.startswith("Esperá 8 horas de curado antes de arrancar.") and "450" not in res.respuesta
+    assert {"control": "recorte", "cifras": 1} in res.controles

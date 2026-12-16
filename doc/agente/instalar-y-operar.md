@@ -162,7 +162,12 @@ Son el conocimiento **del producto**: con eso Quirqui explica qué se hace en ca
 - La ingesta las **reconoce sola**: `.html` son ayudas (un fragmento por sección, con su link `ayuda/manual_x.html#sNN`), y `XXX-UC-NNN.yaml` son casos de uso (un fragmento por caso, con su pantalla, sus controladores y el link de su ayuda).
 - **Solo entran los casos `validado`**: los borradores tienen dudas abiertas y los obsoletos ya no describen el sistema.
 - **De la carpeta del catálogo solo se toman los casos de uso.** Los relevamientos y el esquema que conviven ahí son internos (tienen hallazgos y bugs) y no tienen que llegarle a un cliente.
-- **Volver a correrlo reemplaza, no duplica.** Conviene correrlo cada vez que se regenera el sitio de ayudas o se valida un caso nuevo.
+- **Se actualiza solo (H-89).** El motor compara los archivos con lo guardado **al arrancar y cada 10 minutos** (`AGENTE_SINCRONIZAR_MINUTOS`; `0` lo apaga). Vectoriza solo lo que cambió, y saca lo que se borró o dejó de estar `validado`. El comando de arriba sirve para la primera carga.
+  - **Requisitos:** `AGENTE_DB_CURADOR_USER` y `AGENTE_DB_CURADOR_PASSWORD` en el entorno del motor, y las carpetas `doctest/catalogo/` y `ayuda/` al lado del código (si están en otro lado, `AGENTE_FUENTES_DIR`). **Un solo motor por base**: dos copias con archivos distintos se pisarían.
+  - **Para ver cómo quedó:** `conocimiento_del_sistema` en `GET /salud` del motor.
+  - **Para forzarlo**, en la terminal del servidor del motor, parado en la raíz del repo: `.venv-agente/bin/python -m agente.sincronizar`
+  - Si un archivo está roto o falla el servicio, queda lo anterior y se reintenta. Si falta más de la mitad de los archivos, no saca nada y avisa.
+- **No se edita a mano, nunca.** Lo rechaza el motor y, desde la migración `041`, también la base.
 - Con el material de hoy son unos 240 fragmentos. El costo de vectorizarlos es de centavos de dólar.
 
 #### Avisos proactivos: el monitoreo operativo (AGENTE-AS-03)
