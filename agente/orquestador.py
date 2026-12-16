@@ -705,6 +705,13 @@ class Orquestador:
             )
             res.error = "max_iteraciones alcanzado"
 
+        # Igual con una carga: si dice que la tarjeta está, va con la respuesta (H-92).
+        if (de_config and consulta.disparador == "consulta" and consulta.usuario_nick
+                and not (res.error or res.propuestas_plan or res.propuestas_meta or res.propuestas_carga)):
+            if tarjeta := await cargas.nombrada(con, respuesta=res.respuesta, usuario=consulta.usuario_nick,
+                                                minutos=CHARLA_MINUTOS):
+                res.propuestas_carga = [tarjeta]
+                res.controles.append({"control": "tarjeta_mostrada_de_nuevo", "carga_id": tarjeta["carga_id"]})
         # «Ya tenés la tarjeta del plan…» sin la tarjeta no sirve: va con ella (H-90).
         if esperan and not (res.error or res.propuestas_plan or res.propuestas_meta or res.propuestas_carga):
             if tarjeta := planes.nombrada(res.respuesta, esperan):

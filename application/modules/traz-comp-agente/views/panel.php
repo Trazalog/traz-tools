@@ -1698,7 +1698,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
         cerrarEdicion($m);
         if ($m.is($conv.find('.agp-usuario').last())) {
             var $sigue = $m.nextAll('.agp-msg');
-            reemplaza = String($sigue.find('.agp-feedback[data-interaccion]').last().data('interaccion') || '');
+            reemplaza = String($sigue.find('.agp-feedback[data-interaccion]').last().data('interaccion') || $m.data('reemplaza') || '');
             $sigue.remove(); $m.remove();
         }
         elegir(clave);
@@ -1708,7 +1708,7 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
     function enviar(texto, reemplaza) {
         $('#agp-enviar').prop('disabled', true);
         $conv.append(htmlUsuario(texto, agente.clave));
-        var $mio = $conv.children('.agp-usuario').last().addClass('agp-en-curso');
+        var $mio = $conv.children('.agp-usuario').last().addClass('agp-en-curso').data('reemplaza', reemplaza || '');
         pintar(agente.nombre, 'agp-agente agp-pensando-wrap', '<div class="agp-texto agp-pensando">Pensando...</div>');
         estado('pensando');
         setTimeout(function () { $('.agp-pensando').text('Buscando y revisando los datos…'); }, 12000);

@@ -21,6 +21,7 @@ varias filas van por una sola tool que lo garantiza).
 from __future__ import annotations
 
 import json
+import re
 import time
 import uuid
 from dataclasses import dataclass
@@ -142,6 +143,24 @@ async def proponer(con: psycopg.AsyncConnection, *, empr_id: int, interaccion_id
             """, (carga_id, empr_id, interaccion_id, agente, tool,
                   json.dumps(argumentos, ensure_ascii=False), usuario))
     return Propuesta(carga_id, tool, await descripcion(con, tool), argumentos)
+
+
+async def nombrada(con: psycopg.AsyncConnection, *, respuesta: str, usuario: str, minutos: int) -> dict | None:
+    """La última carga de esta charla que espera respuesta, si la respuesta habla de ella.
+
+    «La tarjeta con la carga ya está lista», sin tarjeta a la vista, dejaba sin salida (H-92)."""
+    if not re.search(r"tarjeta", respuesta, re.I) or not re.search(r"\bcarg", respuesta, re.I):
+        return None
+    async with con.cursor() as cur:
+        await cur.execute(
+            """SELECT carga_id::text, tool, argumentos FROM agente.carga_propuesta
+                WHERE estado = 'propuesta' AND usuario = %s
+                  AND fec_alta > now() - make_interval(mins => %s)
+                ORDER BY fec_alta DESC LIMIT 1""", (usuario, minutos))
+        f = await cur.fetchone()
+    if not f:
+        return None
+    return Propuesta(f["carga_id"], f["tool"], await descripcion(con, f["tool"]), f["argumentos"]).tarjeta()
 
 
 async def _pendiente(con: psycopg.AsyncConnection, carga_id: str) -> dict:

@@ -425,7 +425,7 @@ def nombrada(respuesta: str, tarjetas: list[dict]) -> dict | None:
     for t in tarjetas:
         if t["pedido"]["nombre"].lower() in r:
             return t
-    return tarjetas[0] if tarjetas and "tarjeta" in r and "plan" in r else None
+    return tarjetas[0] if tarjetas and "tarjeta" in r and re.search(r"\bplan\b", r) else None
 
 
 async def pendientes(con: psycopg.AsyncConnection) -> list[dict]:

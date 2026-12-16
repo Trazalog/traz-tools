@@ -289,6 +289,14 @@ async def test_un_numero_que_no_esta_en_la_planilla_se_frena_pero_la_carga_se_mu
     assert res.respuesta == CARGA_EN_TARJETA and len(res.propuestas_carga) == 1
 
 
+async def test_si_dice_que_la_tarjeta_esta_la_muestra(con, monkeypatch, llm_falso):
+    antes = (await _f41(con, monkeypatch, llm_falso, TABLA_F41)).propuestas_carga[0]["carga_id"]
+    await rag.fijar_empresa(con, EMPRESA)
+    res = await _consultar(con, monkeypatch, llm_falso([
+        respuesta_texto("La tarjeta con la carga de la planilla ya está lista: tocá «Cargar».")]))
+    assert [c["carga_id"] for c in res.propuestas_carga] == [antes] and res.propuestas_plan == []
+
+
 # ============================================================ la confirmacion
 async def _propuesta(con) -> str:
     p = await _subir(con)
