@@ -105,8 +105,9 @@ Closes #NNN
 - Cada tarea lleva su prueba, escrita contra un caso de uso **validado** del catálogo
   (`doctest/catalogo/`). Nada se escribe contra un caso en `borrador`.
 - **Un caso está terminado** cuando su prueba está escrita, declarada en `derivados.test_e2e`, **ejecutada
-  y en verde**, con su `.feature` generado y, si tiene pantalla, su ayuda. Detalle en la sección 2.6 de
+  en la máquina local y en verde**, con su `.feature` generado y, si tiene pantalla, su ayuda. Detalle en la sección 2.6 de
   `doc/metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md`.
+- **DEMO no es parte de la tarea:** no desplegar ni probar ahí. Se prueba aparte, después.
 - **Salteada no es verde.** No usar `test.skip` ni `test.fixme` para esquivar un dato o un servicio que
   falta: prepararlo, o informar el caso como **pendiente** con el motivo.
 - **Si da rojo**, corregir lo que esté mal (el código o la prueba) y volver a ejecutar. Nunca cambiar el

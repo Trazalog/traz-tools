@@ -3,14 +3,20 @@
 ## Objetivo
 
 Cómo viaja un requerimiento desde que Rodolfo lo define con Claude hasta que Pablo lo construye con
-DeepSeek, lo despliega en DEMO y queda verificado, incluido **qué pruebas automáticas (DocTest) se
+DeepSeek y queda probado en su máquina y unido a `develop`, incluido **qué pruebas automáticas (DocTest) se
 corren en cada paso**. Para Rodolfo, Pablo y Claude. La **Parte 1** es la ayuda memoria del día a día;
 la **Parte 2** tiene el detalle de cada paso y se consulta cuando hay dudas. **No** cubre el detalle
 técnico de DocTest (está en [`doctest/README.md`](../../doctest/README.md) y
 [`doctest/GUIA-PRUEBAS-Y-AYUDAS.md`](../../doctest/GUIA-PRUEBAS-Y-AYUDAS.md)) ni la metodología de ramas
-y PR (está en el `CLAUDE.md` del repo).
+y PR (está en el `CLAUDE.md` del repo), ni el despliegue a DEMO y su prueba completa, que van aparte
+(sección 2.12).
 
-> Versión 1.7 · diciembre 2026 · Trazalog v2.5 / v3
+> Versión 1.8 · diciembre 2026 · Trazalog v2.5 / v3
+> **Cambios en 1.8:** por decisión de Rodolfo, **DEMO sale del recorrido de cada requerimiento**. Pablo
+> cierra cada caso con su prueba escrita y **ejecutada en su máquina**; el requerimiento termina al unirse
+> a `develop`. DEMO se prueba después, aparte, con una corrida completa (sección 2.12). Reemplaza lo que
+> dicen las versiones 1.3 y 1.4 sobre desplegar y verificar en DEMO.
+>
 > **Cambios en 1.7:** queda explícito que **la prueba automática la escribe el agente** (ningún comando la
 > genera) y cuándo un caso está **terminado**: prueba escrita, declarada en el YAML, **ejecutada y en
 > verde** —una prueba salteada no cuenta—, `.feature` generado y ayuda escrita si tiene pantalla (sección
@@ -52,16 +58,16 @@ y PR (está en el `CLAUDE.md` del repo).
 
 ## 1.1 La idea
 
-**Rodolfo define QUÉ se construye, con Claude. Pablo construye CÓMO, con DeepSeek, y lo despliega.
-Nada entra al sistema sin DocTest en verde y sin la aprobación de Rodolfo.** Nadie escribe casos ni
-pruebas a mano: se le piden a un agente con los pedidos A, B y C (sección 2.8).
+**Rodolfo define QUÉ se construye, con Claude. Pablo construye CÓMO, con DeepSeek, y lo prueba en
+su máquina. Nada entra al sistema sin DocTest en verde y sin la aprobación de Rodolfo.** Nadie escribe casos ni
+pruebas a mano: se le piden a un agente con los pedidos A, B, C y D (sección 2.8).
 
 | Quién | Con qué | Qué hace |
 |---|---|---|
 | **Rodolfo** | Claude Code | Requerimiento y **casos de uso** (pedido A); valida los casos; revisa el plan; **aprueba el pull request** |
 | **Pablo** | DeepSeek Pro | Plan de tareas chicas; propone casos que faltan (pedido C) |
 | **Pablo** | DeepSeek Flash | Programa cada tarea **y su prueba** (pedido B) |
-| **Pablo** | Terminal | Corre DocTest, abre el pull request, **despliega a DEMO y verifica** |
+| **Pablo** | Terminal | **Corre DocTest en su máquina** por cada caso y abre el pull request |
 
 ## 1.2 El recorrido
 
@@ -80,18 +86,13 @@ flowchart TD
   I -->|no| J["8 Pablo pasa el PR a listo"]
   J --> K{"9 Rodolfo revisa el PR"}
   K -->|devuelve| F
-  K -->|aprueba| L["10 Pablo despliega"]
-  L --> M["11 DocTest en DEMO"]
-  M -->|rojo| N["Volver atrás y avisar"]
-  M -->|verde| O["Listo"]
+  K -->|aprueba| O["10 Unido a develop: listo"]
   classDef rodolfo fill:#e8d5f5,stroke:#7b4fa0,color:#1a1a1a
   classDef decision fill:#fff3c4,stroke:#a08a2a,color:#1a1a1a
   classDef prueba fill:#d4edda,stroke:#3c8a50,color:#1a1a1a
-  classDef error fill:#f8d7da,stroke:#a03c46,color:#1a1a1a
   class A,B rodolfo
   class D,K,I decision
-  class G,M,O prueba
-  class N error
+  class G,O prueba
 ```
 
 ## 1.3 DocTest: qué correr y cuándo
@@ -103,17 +104,14 @@ flowchart TD
 |---|---|---|
 | **Pablo** | **La PRIMERA VEZ que termina una tarea** (o si las empresas de prueba de su máquina quedaron inservibles) | `npm run doctest -- casi-full --entorno local` |
 | **Pablo** | **Cada vez que termina una tarea**, antes de commit y push | `npm run doctest -- --entorno local` |
-| **Pablo** | **La PRIMERA VEZ que verifica un despliegue en DEMO** | `npm run doctest -- casi-full --entorno demo` |
-| **Pablo** | **Cada vez que despliega en DEMO**, apenas termina | `npm run doctest -- regresion --entorno demo --base <versión anterior>` |
 | Cualquiera | Prueba completa, cuando se pide | `npm run doctest -- full --entorno <ambiente>` |
 
-- 🖥️ **`local` es la máquina de Pablo con su rama levantada.** Su código todavía no está en DEMO: probar
-  contra DEMO antes del despliegue prueba la versión vieja.
+- 🖥️ **`local` es la máquina de Pablo con su rama levantada.** Todas las pruebas de un
+  requerimiento se corren ahí, no en DEMO.
 - 🏢 **`casi-full` crea dos empresas de prueba** en ese ambiente y las deja anotadas en
   `doctest/entornos/<ambiente>.json`. Las corridas siguientes las usan solas. Se corre una vez por
   ambiente y por máquina.
-- 🟢 **Verde** = commit y push (o, después de desplegar, la versión queda). 🔴 **Rojo** = se corrige
-  (o, después de desplegar, se vuelve a la versión anterior y se avisa a Rodolfo).
+- 🟢 **Verde** = commit y push. 🔴 **Rojo** = se corrige y se vuelve a ejecutar.
 - 📋 **Después de cada corrida, el resultado se lee con `npm run doctest:consola`** (en `doctest/`; abre
   `http://127.0.0.1:9333`). Muestra qué pasó con cada prueba, qué cambió respecto de la corrida anterior,
   sus capturas y un botón **Copiar pedido** para pedir la corrección. Da rojo una prueba que **falla**
@@ -146,8 +144,6 @@ flowchart TD
       falta algo, pedido D (sección 2.8).
 - [ ] **Terminó todas las tareas:** completa la descripción del mismo pull request con los resultados
       reales de DocTest y lo pasa a "Ready for review" (sección 2.10).
-- [ ] **Rodolfo aprobó:** despliega a DEMO → DocTest contra DEMO → rojo: vuelve a la versión anterior
-      y avisa (sección 2.12).
 - [ ] **Algo falla dos veces:** escalar (sección 2.13).
 
 ## 1.6 Reglas que no se negocian
@@ -164,10 +160,12 @@ flowchart TD
 - 🧪 **Sin caso validado no hay prueba, y sin DocTest en verde no hay commit.**
 - ✍️ **La prueba la escribe el agente.** Ningún comando genera los `.spec.ts`. "DocTest no lo genera" no
   es motivo para dejar un caso sin prueba (sección 2.6).
+- 🏁 **Cada caso de uso terminado = prueba generada y ejecutada en la máquina de Pablo, en verde.** Si no
+  se ejecutó, el caso no está terminado.
 - ⏭️ **Salteada no es verde.** Un caso cuyas pruebas no se ejecutaron no está aprobado.
 - 🚫 **Nada se deriva desde un caso en `borrador`.** El validador lo rechaza.
 - 🗣️ **Si hay duda, se pregunta.** Pablo abre un aviso test-gap; Rodolfo lo aclara en el caso.
-- 👀 **Rodolfo aprueba todo** antes de que se despliegue.
+- 👀 **Rodolfo aprueba todo** antes de que se una a `develop`.
 - 🧾 **Vocabulario fijo.** Perfiles de la sección 2.1; pantallas y ayudas en español argentino con
   tuteo ("podés", "ingresá").
 - 🏭 **Las pruebas nunca apuntan a producción.** Solo a `local`, `demo` o, cuando exista, `staging-v3`.
@@ -374,7 +372,7 @@ si no se pone, `origin/develop`), `--plan` (muestra qué correría sin ejecutar 
 | Quién y cuándo | Ambiente | Por qué ahí |
 |---|---|---|
 | Pablo, antes de commit y push | `local`: el sistema levantado en **su** máquina, con su rama | Su código todavía no está desplegado. Si lo corre contra DEMO, prueba la versión vieja: lo nuevo falla siempre y la regresión no dice nada de su cambio |
-| Pablo, después de desplegar | `demo` (más adelante, `staging-v3`) | Ahí quedó la versión nueva |
+| La prueba completa, aparte de los requerimientos (sección 2.12) | `demo` | Se hace cuando `develop` ya está desplegado ahí |
 
 ### Dónde se configura
 
@@ -460,7 +458,7 @@ Un caso validado está terminado cuando se cumplen **las cinco** condiciones:
 
 1. **Tiene prueba escrita**, con un escenario por cada flujo del YAML y su id en el título (`@MAN-UC-001`).
 2. **El YAML la declara** en `derivados.test_e2e`. El validador no avisa si falta: hay que mirarlo.
-3. **Se ejecutó y dio verde.** Generar la prueba no alcanza. Una prueba **salteada** (`test.skip`,
+3. **Se ejecutó en la máquina de Pablo (`local`) y dio verde.** Generar la prueba no alcanza. Una prueba **salteada** (`test.skip`,
    `test.fixme`) no cuenta: si falta un dato, un usuario o un servicio, se prepara y se vuelve a ejecutar.
    Si no se puede, el caso queda **pendiente**, con el motivo en el pull request, y lo decide Rodolfo.
 4. **Tiene su `.feature`**, generado con `npm run features -- <modulo>` y declarado en `derivados.feature`.
@@ -802,31 +800,20 @@ seguridad y submódulos. Cuando existan, se suman a esta tabla.
       argentino, sin jerga, pantallas como las ve el usuario).
 - [ ] **El código es entendible** en una lectura.
 
-Que haga lo que dice el requerimiento en la práctica, Rodolfo lo recorre en DEMO **después** del
-despliegue (sección 2.12): antes, el código no está en DEMO.
+Con eso se aprueba: no hace falta esperar a DEMO.
 
-## 2.12 El despliegue a DEMO y la verificación
+## 2.12 DEMO: prueba completa, aparte
 
-Lo hace **Pablo**, con el pull request aprobado por Rodolfo y mergeado a `develop` (DEMO se despliega
-desde `develop`):
+**No es parte de ningún requerimiento** y Pablo no la espera para cerrar uno. Cuando Rodolfo lo decide, con
+`develop` ya desplegado en DEMO, se prueba todo junto. En una terminal, en `traz-tools/doctest/`, parado en
+la versión desplegada:
 
-1. Despliega la versión nueva en DEMO.
-2. **La primera vez**, corre `npm run doctest -- casi-full --entorno demo` (sección 1.3).
-3. En `traz-tools/doctest/`, parado en la versión que acaba de desplegar
-   (`git fetch --tags && git checkout <tag nuevo>`), corre:
-   `npm run doctest -- regresion --entorno demo --base <tag de la versión anterior>`.
-   "Lo nuevo" son las pruebas de lo que trajo esta versión; la regresión comprueba que lo de antes siga
-   andando.
-4. Lee el resultado con `npm run doctest:consola` (sección 2.5).
-5. **Si da verde:** la versión queda y le avisa a Rodolfo, que puede recorrer el flujo principal de cada
-   caso en DEMO. **Si da rojo:** vuelve a desplegar la versión anterior, avisa a Rodolfo y el error se
-   trata como un bug de la versión nueva. Si lo único en rojo es un `dejo-de-fallar`, no se vuelve atrás:
-   se le saca la marca a la prueba y se avisa a Rodolfo para cerrar el hallazgo.
-6. **Si la corrida fue `casi-full` o `full`,** su informe queda en `doctest/corridas/`: Pablo lo sube en
-   una rama aparte con pull request, como cualquier otro cambio.
+```bash
+npm run doctest -- full --entorno demo
+```
 
-> **Pendiente:** que esto corra solo al terminar cada despliegue, y que vuelva atrás sin intervención.
-> Hoy es manual.
+`full` crea dos empresas de prueba nuevas en DEMO y corre toda la suite. El resultado se lee con
+`npm run doctest:consola` y lo que dé rojo se trata como un bug nuevo.
 
 ## 2.13 Cuándo escalar (cambiar de modelo)
 
@@ -867,7 +854,7 @@ Al cierre de cada requerimiento, Pablo anota en el `.plan.md`:
 | Avisos test-gap abiertos durante la construcción | Si son muchos, el catálogo salió incompleto |
 | Devoluciones en la revisión de Rodolfo | Si son muchas, el problema está en el requerimiento, no en el código |
 | Corridas de DocTest en rojo por tarea | Si son muchas, las pruebas o las tareas están mal planteadas |
-| Despliegues que hubo que volver atrás | Si pasa, la prueba en la máquina de Pablo no está cubriendo lo que importa |
+| Errores que aparecen en la prueba completa de DEMO | Si son muchos, las pruebas en la máquina de Pablo no cubren lo que importa |
 
 Después de tres o cuatro requerimientos se revisa esta guía con esos números a la vista.
 
