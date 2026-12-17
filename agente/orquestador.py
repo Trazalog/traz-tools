@@ -30,7 +30,7 @@ import logging
 
 import psycopg
 
-from . import agentes, aprendizajes, cargas, configuracion, funciones, guardian, historial, mediciones, metas, pantalla, planes, planillas, rag, simulados, sugerencias, web
+from . import agentes, aprendizajes, cargas, configuracion, funciones, guardian, historial, mediciones, metas, modelos, pantalla, planes, planillas, rag, simulados, sugerencias, web
 from .agentes import Agente
 from .config import Config
 from .llm import LLMError, OpenRouter
@@ -550,6 +550,7 @@ class Orquestador:
             "publicadas": len(del_gateway), "ofrecidas": len(tools),
         })
 
+        tarea = modelos.tarea_de(consulta)
         correcciones = 0
         empezo = time.monotonic()
         cerrada = False
@@ -558,8 +559,15 @@ class Orquestador:
         for vuelta in range(self.cfg.max_iteraciones + MAX_CORRECCIONES):
             if vuelta >= self.cfg.max_iteraciones + correcciones:
                 break
-            respuesta = await llm.chat(mensajes, tools=tools)
+            respuesta = await llm.chat(mensajes, tools=tools, tarea=tarea)
             res.modelo = respuesta.modelo
+            # Qué modelo y proveedor contestó, y si hubo que pasar a un respaldo
+            # (AGENTE-MODELOS-01): queda en los controles de la corrida.
+            if vuelta == 0 or respuesta.fallas:
+                res.controles.append({
+                    "control": "modelo", "tarea": respuesta.tarea, "modelo": respuesta.modelo,
+                    "proveedor": respuesta.proveedor,
+                    **({"respaldo_por": respuesta.fallas} if respuesta.fallas else {})})
             res.tokens_prompt += respuesta.tokens_prompt
             res.tokens_respuesta += respuesta.tokens_respuesta
             if respuesta.costo_usd is not None:

@@ -20,6 +20,7 @@ Qué es: el mapa de la documentación de Tools: para cada pregunta, qué documen
 | Para qué sirven los agentes (Kuntur, Quirqui, Faustino) y para quién | [`v3/AGENTES_TRAZALOG_ARQUITECTURA_FUNCIONAL.md`](v3/AGENTES_TRAZALOG_ARQUITECTURA_FUNCIONAL.md) |
 | Cómo están construidos los agentes | [`v3/AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md`](v3/AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md) |
 | Cómo se instalan, prueban y operan los agentes | [`agente/instalar-y-operar.md`](agente/instalar-y-operar.md) |
+| Qué modelo de IA usa cada tarea de los agentes y cómo se revisa | [`agente/modelos-ia.md`](agente/modelos-ia.md) |
 | Qué decidió Claude Code solo y falta revisar | [`agente/decisiones.md`](agente/decisiones.md) |
 | Cómo son los personajes y sus imágenes | [`agente/identidad.md`](agente/identidad.md) |
 | Qué falta revisar en lo legal | [`agente/revision-legal.md`](agente/revision-legal.md) |

@@ -172,7 +172,7 @@ async def test_si_falla_el_modelo_el_usuario_recibe_un_mensaje_util(con, monkeyp
         async def embeddings(self, textos):
             return [[0.0] * 1023 + [1.0]]
 
-        async def chat(self, mensajes, tools=None):
+        async def chat(self, mensajes, tools=None, tarea=None):
             raise LLMError("OpenRouter respondio 503", 503)
 
     _parchar(monkeypatch, LLMQueFalla(), MCPFalso())
