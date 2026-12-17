@@ -191,6 +191,39 @@ async def test_el_agente_anota_en_la_charla_y_despues_lo_tiene_presente(con, con
     assert "ana@empresa" in sistema
 
 
+@pytest.mark.parametrize("dice", ["Anotado: los martes hay parada de planta.",
+                                  "Listo, quedó anotado lo de los martes.",
+                                  "Lo anoté para tu empresa."])
+async def test_si_dice_que_lo_anoto_sin_anotarlo_se_le_pide_que_lo_anote(con, con_admin, monkeypatch,
+                                                                       llm_falso, dice):
+    """H-94 (F65, 2026-12-17): Kimi contestó «Anotado: …» sin llamar a la herramienta."""
+    texto = "Los martes hay parada de planta y ese día no se programan tareas de mantenimiento."
+    llm = llm_falso([respuesta_texto(dice),
+                     respuesta_tool(aprendizajes.NOMBRE, json.dumps({"contenido": texto})),
+                     respuesta_texto("Anotado: los martes hay parada de planta.")])
+    res = await _consultar(con, monkeypatch, llm, agente="kuntur", pregunta="Un dato: los martes hay parada.")
+    assert res.aprendizajes and res.aprendizajes[0]["anotado"], res.error
+    assert {"control": "anotar_sin_herramienta"} in res.controles
+    reclamo = [m["content"] for m in llm.llamadas_chat[1]["mensajes"] if m["role"] == "system"][-1]
+    assert "NO quedó anotado" in reclamo
+
+
+async def test_si_ya_lo_anoto_no_se_le_reclama(con, monkeypatch, llm_falso):
+    llm = llm_falso([respuesta_tool(aprendizajes.NOMBRE, json.dumps({"contenido": "Los martes hay parada."})),
+                     respuesta_texto("Anotado: los martes hay parada de planta.")])
+    res = await _consultar(con, monkeypatch, llm, agente="kuntur")
+    assert len(llm.llamadas_chat) == 2
+    assert {"control": "anotar_sin_herramienta"} not in res.controles
+
+
+def test_que_cuenta_como_decir_que_lo_anoto():
+    from agente.orquestador import _dice_que_anoto
+    assert _dice_que_anoto("Anotado: los martes hay parada.")
+    assert _dice_que_anoto("Listo, quedó anotado.")
+    assert not _dice_que_anoto("Si querés, anotá la medición en la planilla.")
+    assert not _dice_que_anoto("Según lo que tengo registrado, a los 30 mm.")
+
+
 async def test_en_una_corrida_programada_no_se_ofrece_anotar(con, monkeypatch, llm_falso):
     llm = llm_falso([respuesta_texto("Nada para avisar.")])
     await _consultar(con, monkeypatch, llm, disparador="monitoreo")

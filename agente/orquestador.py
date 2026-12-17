@@ -232,6 +232,21 @@ AVISO_PLAN_CAIDO = ("\n\n_Armé un plan, pero tenía una cifra que no sale de tu
                     "muestro. Pedímelo de nuevo y lo rehago._")
 
 
+# H-94: la respuesta dice que anotó algo de la empresa.
+_ANOTO = re.compile(r"(?i)(\banot[ée]\b|\bqued[óo] anotad[oa]\b|^\W*anotad[oa]\b|"
+                    r"\b(?:lo|la|te lo|te la) dej[ée] anotad[oa]\b|\bya (?:lo|la) anot[ée]\b)")
+
+
+def _dice_que_anoto(texto: str) -> bool:
+    return bool(_ANOTO.search(texto))
+
+
+ANOTAR_SIN_HERRAMIENTA = (
+    "Dijiste que lo anotaste, pero no llamaste a agente_anotar_aprendizaje: NO quedó anotado. "
+    "Si lo que contó el usuario es de cómo opera su empresa, llamá a la herramienta ahora y "
+    "después respondé. Si no correspondía anotar nada nuevo, respondé sin decir que lo anotaste. "
+    "El usuario no vio tu respuesta anterior: escribila completa.")
+
 CARGA_EN_TARJETA = "Te dejé la carga lista en la tarjeta: revisá los datos y, si están bien, tocá «Cargar»."
 PLAN_EN_TARJETA = "Te dejé el plan en la tarjeta: revisalo y decidí."
 PORQUE_SACADO = ("Saqué la explicación que había escrito porque tenía un número que no pude confirmar con tus "
@@ -551,6 +566,7 @@ class Orquestador:
         })
 
         tarea = modelos.tarea_de(consulta)
+        anoto = reclamo_anotar = False
         correcciones = 0
         empezo = time.monotonic()
         cerrada = False
@@ -575,6 +591,16 @@ class Orquestador:
 
             if not respuesta.pide_tools:
                 texto = respuesta.texto.strip()
+                # H-94: dijo «lo anoté» sin llamar a la herramienta, y no quedó anotado
+                # (Kimi, F65, 2026-12-17). Una vuelta más para que lo anote de verdad.
+                if (texto and not anoto and not reclamo_anotar and _dice_que_anoto(texto)
+                        and any(t["function"]["name"] == aprendizajes.NOMBRE for t in tools)):
+                    reclamo_anotar = True
+                    correcciones += 1
+                    res.controles.append({"control": "anotar_sin_herramienta"})
+                    mensajes.append({"role": "assistant", "content": texto})
+                    mensajes.append({"role": "system", "content": ANOTAR_SIN_HERRAMIENTA})
+                    continue
                 res.respuesta = texto
                 veredicto = self._guardian(consulta, res, contexto) if texto else None
                 bloqueada = veredicto is not None
@@ -668,6 +694,7 @@ class Orquestador:
                     mensaje = await self._pedir_medicion(con, consulta, mcp, llamada)
                 elif pedida == aprendizajes.NOMBRE and any(
                         t["function"]["name"] == pedida for t in tools):
+                    anoto = True
                     mensaje = await self._anotar(con, consulta, llm, mcp, llamada, res)
                 elif pedida in de_config:
                     mensaje = await self._proponer_carga(con, consulta, mcp, llamada, res)
