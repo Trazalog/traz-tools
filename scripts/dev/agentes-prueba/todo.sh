@@ -135,5 +135,6 @@ cat <<FIN
    Tools:    $URL_TOOLS   (entrar antes por $URL_LOGIN)
    Consola:  $URL_CONSOLA
    Clave de los usuarios nuevos:  grep PRUEBA_CLAVE ~/.agentes-prueba.env
+   Clave de agente.minero.test:   grep AGENTE_TEST_PASSWORD ~/.agente-minero.env
    Si ya tenías Tools abierto: salí y volvé a entrar.
 FIN

@@ -88,7 +88,7 @@ class LLMFalso:
     async def __aexit__(self, *_):
         return None
 
-    async def chat(self, mensajes, tools=None):
+    async def chat(self, mensajes, tools=None, tarea=None):
         self.llamadas_chat.append({"mensajes": mensajes, "tools": tools})
         if not self._respuestas:
             raise AssertionError("El LLM falso se quedo sin respuestas cargadas")

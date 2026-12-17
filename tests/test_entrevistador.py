@@ -78,7 +78,7 @@ class LLMFalso:
     async def __aexit__(self, *_):
         return None
 
-    async def chat(self, mensajes, tools=None):
+    async def chat(self, mensajes, tools=None, tarea=None):
         self.pedidos.append(mensajes)
         return respuesta_texto(self._r.pop(0))
 

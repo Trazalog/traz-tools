@@ -246,6 +246,11 @@ async def obtener(con: psycopg.AsyncConnection, planilla_id: str) -> Planilla:
 
 
 # ===================================================== para el modelo
+def leido(p: Planilla) -> str:
+    """Lo que el modelo ve de la planilla, para el control de cifras (H-92)."""
+    return json.dumps({"total_filas": p.total, "filas": p.filas[:FILAS_PARA_EL_MODELO]}, ensure_ascii=False)
+
+
 def contexto(p: Planilla) -> str:
     """Encabezados y unas 20 filas (P-8), y las plantillas. Nada mas de la planilla."""
     muestra = [dict(zip(p.encabezados, f)) for f in p.filas[:FILAS_PARA_EL_MODELO]]
@@ -265,7 +270,14 @@ def contexto(p: Planilla) -> str:
         "valor para todas las filas, poné ese valor en valores_fijos. Si ese valor cambia según la fila (por "
         "ejemplo, un tipo para unas filas y otro para otras), usá valores_por_fila con el número de fila "
         "como lo ve el administrador (la primera fila de datos es la 2). No copies ni corrijas datos: "
-        "la transformación la hace el sistema con todas las filas."
+        "la transformación la hace el sistema con todas las filas.\n\n"
+        "Cómo contestar, cuando todavía falta un dato obligatorio. Usá este formato y nada más:\n"
+        "«Son N artículos. Entendí así tu planilla:» y una lista corta con palabras comunes («Cod. interno» → "
+        "código; «Stock mín.» → punto de pedido). Después «Me falta un solo dato:», la pregunta, y «Contestame, "
+        "por ejemplo: …» con una respuesta de muestra. No hables de plantillas, valores fijos, mapeo ni números "
+        "de fila, ni pidas confirmar unidades o tipos.\n"
+        "Cuando ya armaste la carga: una o dos líneas, que la revise en la tarjeta y toque «Cargar». Los datos "
+        "ya están en la tarjeta: no los repitas."
     )
 
 

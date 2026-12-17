@@ -138,7 +138,7 @@ class Agentes extends CI_Model
      * Devuelve el cuerpo del orquestador tal cual, que incluye el
      * interaccion_id necesario para calificar la respuesta despues.
      */
-    public function consultar($jwt, $pregunta, $pantalla = '', $agente = '', $planilla_id = '', $ventana = '', $pedido_id = '')
+    public function consultar($jwt, $pregunta, $pantalla = '', $agente = '', $planilla_id = '', $ventana = '', $pedido_id = '', $reemplaza = '')
     {
         $cuerpo = [
             'pregunta' => $pregunta,
@@ -158,6 +158,9 @@ class Agentes extends CI_Model
         }
         if ($pedido_id !== '') {
             $cuerpo['pedido_id'] = $pedido_id;
+        }
+        if ($reemplaza !== '') {
+            $cuerpo['reemplaza'] = $reemplaza;
         }
         $rsp = $this->_llamar('POST', '/consulta', $cuerpo, $jwt, self::TIMEOUT_CONSULTA);
 

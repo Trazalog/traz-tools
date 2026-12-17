@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from agente import rag
+from agente import historial, rag
 from agente.config import Config
 
 EMPRESA = 900611
@@ -104,3 +104,58 @@ async def test_cada_uno_ve_solo_su_charla_y_lo_que_puede_usar(con):
         assert (await api.get("/historial", headers={"Authorization": _jwt(empr_id=EMPRESA, role="4")})).json() \
             == {"mensajes": [], "hay_mas": False}
         assert (await api.get("/historial", params={"limite": 500}, headers=empleada)).status_code == 422
+
+
+# ------------------------------------------------- editar un mensaje (H-92)
+async def _ids(con):
+    await rag.fijar_empresa(con, EMPRESA)
+    async with con.cursor() as cur:
+        await cur.execute("SELECT interaccion_id::text AS id FROM agente.interaccion WHERE empr_id = %s "
+                          "ORDER BY fec_alta", (EMPRESA,))
+        return [f["id"] for f in await cur.fetchall()]
+
+
+async def test_editar_el_ultimo_mensaje_lo_saca_del_historial_sin_borrarlo(con):
+    for n in (1, 2):
+        await _vuelta(con, n)
+    ids = await _ids(con)
+    datos = dict(empr_id=EMPRESA, nick="ana", agente="quirqui")
+    assert not await historial.reemplazar(con, **datos, interaccion_id=ids[0]), "solo el último"
+    assert not await historial.reemplazar(con, **datos | {"nick": "beto"}, interaccion_id=ids[1]), "solo el propio"
+    assert await historial.reemplazar(con, **datos, interaccion_id=ids[1])
+    r = await historial.leer(con, empr_id=EMPRESA, nick="ana", agentes=["quirqui"])
+    assert [m["pregunta"] for m in r["mensajes"]] == ["pregunta 1"]
+    assert len(await _ids(con)) == 2
+
+
+# ------------------------------------------------------- parar una respuesta
+async def test_parar_corta_la_consulta_y_solo_la_propia(monkeypatch):
+    import asyncio
+    import agente.api as api
+    from fastapi import HTTPException
+    yo, otra = (api.Identidad(empr_id=EMPRESA, usr_id=1, nick=n, rol="1", rol_trazalog=None, autorizacion="")
+                for n in ("ana", "beto"))
+    corto = []
+
+    async def lenta(*_):
+        try:
+            await asyncio.sleep(30)
+        except asyncio.CancelledError:
+            corto.append(True)
+            raise
+    monkeypatch.setattr(api, "_consultar", lenta)
+    pid = "c" * 32
+    t = asyncio.create_task(api.consulta(api.ConsultaIn(pregunta="hola", pedido_id=pid), yo, None))
+    await asyncio.sleep(0.05)
+    await api.consulta_parar(pid, otra)
+    await asyncio.sleep(0.05)
+    assert not t.done(), "otra persona no la puede parar"
+    assert (await api.consulta_parar(pid, yo))["estado"] == "detenida"
+    with pytest.raises(HTTPException) as e:
+        await t
+    assert e.value.status_code == 409 and corto == [True]
+    assert (await api.consulta_pendiente(pid, yo))["estado"] == "desconocida"
+    # «Parar» llegó antes que la consulta: no arranca.
+    await api.consulta_parar("d" * 32, yo)
+    with pytest.raises(HTTPException):
+        await api.consulta(api.ConsultaIn(pregunta="hola", pedido_id="d" * 32), yo, None)

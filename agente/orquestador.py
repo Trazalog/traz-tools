@@ -30,7 +30,7 @@ import logging
 
 import psycopg
 
-from . import agentes, aprendizajes, cargas, configuracion, funciones, guardian, mediciones, metas, pantalla, planes, planillas, rag, simulados, sugerencias, web
+from . import agentes, aprendizajes, cargas, configuracion, funciones, guardian, historial, mediciones, metas, modelos, pantalla, planes, planillas, rag, simulados, sugerencias, web
 from .agentes import Agente
 from .config import Config
 from .llm import LLMError, OpenRouter
@@ -77,6 +77,8 @@ class Consulta:
     # La planilla que el administrador subio para que Kuntur la pase a la
     # Carga Masiva (agente/planillas.py). None = no hay planilla en juego.
     planilla_id: str | None = None
+    # El mensaje que la persona editó: este ocupa su lugar (H-92).
+    reemplaza: str | None = None
 
 
 @dataclass
@@ -212,9 +214,10 @@ async def charla_reciente(con: psycopg.AsyncConnection, consulta: "Consulta") ->
             """SELECT pregunta, respuesta FROM agente.interaccion
                 WHERE empr_id = %s AND usuario_nick = %s AND agente IS NOT DISTINCT FROM %s
                   AND disparador = 'consulta' AND error IS NULL AND respuesta IS NOT NULL
+                  AND NOT reemplazada AND interaccion_id::text IS DISTINCT FROM %s::text
                   AND fec_alta > now() - make_interval(mins => %s)
                 ORDER BY fec_alta DESC LIMIT %s""",
-            (consulta.empr_id, consulta.usuario_nick, agente, CHARLA_MINUTOS, CHARLA_VUELTAS))
+            (consulta.empr_id, consulta.usuario_nick, agente, consulta.reemplaza, CHARLA_MINUTOS, CHARLA_VUELTAS))
         filas = list(await cur.fetchall())
     mensajes: list[dict] = []
     for f in reversed(filas):
@@ -229,6 +232,7 @@ AVISO_PLAN_CAIDO = ("\n\n_Armé un plan, pero tenía una cifra que no sale de tu
                     "muestro. Pedímelo de nuevo y lo rehago._")
 
 
+CARGA_EN_TARJETA = "Te dejé la carga lista en la tarjeta: revisá los datos y, si están bien, tocá «Cargar»."
 PLAN_EN_TARJETA = "Te dejé el plan en la tarjeta: revisalo y decidí."
 PORQUE_SACADO = ("Saqué la explicación que había escrito porque tenía un número que no pude confirmar con tus "
                  "datos. Si la necesitás, preguntame.")
@@ -345,6 +349,9 @@ class Orquestador:
             res.propuestas_plan = await planes.cerrar(
                 con, empr_id=consulta.empr_id, interaccion_id=res.interaccion_id,
                 agente=consulta.agente.clave, tarjetas=res.propuestas_plan)
+        if consulta.reemplaza and not res.error:
+            await historial.reemplazar(con, empr_id=consulta.empr_id, nick=consulta.usuario_nick,
+                                       agente=consulta.agente.clave, interaccion_id=consulta.reemplaza)
         await self._registrar(con, consulta, res)
         return res
 
@@ -443,7 +450,9 @@ class Orquestador:
             # Cuenta como fuente para el guardian de cifras.
             if consulta.planilla_id:
                 try:
-                    texto_planilla = planillas.contexto(await planillas.obtener(con, consulta.planilla_id))
+                    subida = await planillas.obtener(con, consulta.planilla_id)
+                    texto_planilla = planillas.contexto(subida)
+                    res.charla_vista.append((guardian.PLANILLA, planillas.leido(subida)))
                     mensajes.append({"role": "system", "content": texto_planilla})
                     contexto += "\n\n" + texto_planilla
                     res.controles.append({"control": "planilla", "planilla_id": consulta.planilla_id})
@@ -484,7 +493,7 @@ class Orquestador:
             mensajes.extend(previos)
             # Lo que ya se dijo en la charla pasó por el guardián al mostrarse: vale como fuente.
             contexto += "".join("\n\n" + m["content"] for m in previos)
-            res.charla_vista = [("charla_reciente", m["content"]) for m in previos]
+            res.charla_vista += [("charla_reciente", m["content"]) for m in previos]
         mensajes.append({"role": "user", "content": consulta.pregunta})
         # Lista blanca (ADR-A8, AGENTE-M-02). Primera barrera: el modelo solo
         # VE las tools que este agente puede usar. Las de escritura no estan,
@@ -541,6 +550,7 @@ class Orquestador:
             "publicadas": len(del_gateway), "ofrecidas": len(tools),
         })
 
+        tarea = modelos.tarea_de(consulta)
         correcciones = 0
         empezo = time.monotonic()
         cerrada = False
@@ -549,8 +559,15 @@ class Orquestador:
         for vuelta in range(self.cfg.max_iteraciones + MAX_CORRECCIONES):
             if vuelta >= self.cfg.max_iteraciones + correcciones:
                 break
-            respuesta = await llm.chat(mensajes, tools=tools)
+            respuesta = await llm.chat(mensajes, tools=tools, tarea=tarea)
             res.modelo = respuesta.modelo
+            # Qué modelo y proveedor contestó, y si hubo que pasar a un respaldo
+            # (AGENTE-MODELOS-01): queda en los controles de la corrida.
+            if vuelta == 0 or respuesta.fallas:
+                res.controles.append({
+                    "control": "modelo", "tarea": respuesta.tarea, "modelo": respuesta.modelo,
+                    "proveedor": respuesta.proveedor,
+                    **({"respaldo_por": respuesta.fallas} if respuesta.fallas else {})})
             res.tokens_prompt += respuesta.tokens_prompt
             res.tokens_respuesta += respuesta.tokens_respuesta
             if respuesta.costo_usd is not None:
@@ -623,8 +640,11 @@ class Orquestador:
                         res.respuesta = recortada
                         res.controles.append({"control": "recorte", "cifras": len(veredicto.donde)})
                 self._rescatar_plan(res, texto, veredicto)
+                self._rescatar_carga(res)
                 if not texto and res.propuestas_plan:
                     res.respuesta = PLAN_EN_TARJETA
+                elif not texto and res.propuestas_carga:
+                    res.respuesta = CARGA_EN_TARJETA
                 elif not texto:
                     res.respuesta = ("No pude armar una respuesta esta vez. "
                                      "Probá de nuevo o reformulá la pregunta.")
@@ -684,6 +704,7 @@ class Orquestador:
             # Pasa por el control como cualquiera (hasta H-90 salía sin revisar).
             aviso = res.respuesta = "Te dejé la propuesta lista en la tarjeta: revisala y decidí."
             self._rescatar_plan(res, aviso, self._guardian(consulta, res, contexto))
+            self._rescatar_carga(res)
         elif not cerrada:
             # Se agotaron las iteraciones sin una respuesta final.
             res.respuesta = (
@@ -692,6 +713,13 @@ class Orquestador:
             )
             res.error = "max_iteraciones alcanzado"
 
+        # Igual con una carga: si dice que la tarjeta está, va con la respuesta (H-92).
+        if (de_config and consulta.disparador == "consulta" and consulta.usuario_nick
+                and not (res.error or res.propuestas_plan or res.propuestas_meta or res.propuestas_carga)):
+            if tarjeta := await cargas.nombrada(con, respuesta=res.respuesta, usuario=consulta.usuario_nick,
+                                                minutos=CHARLA_MINUTOS):
+                res.propuestas_carga = [tarjeta]
+                res.controles.append({"control": "tarjeta_mostrada_de_nuevo", "carga_id": tarjeta["carga_id"]})
         # «Ya tenés la tarjeta del plan…» sin la tarjeta no sirve: va con ella (H-90).
         if esperan and not (res.error or res.propuestas_plan or res.propuestas_meta or res.propuestas_carga):
             if tarjeta := planes.nombrada(res.respuesta, esperan):
@@ -717,6 +745,19 @@ class Orquestador:
         if veredicto is not None:
             res.respuesta = guardian.recortar(texto, veredicto) or PLAN_EN_TARJETA
         res.controles.append({"control": "plan_rescatado", "plan_id": res.propuestas_plan[0]["plan_id"]})
+
+    @staticmethod
+    def _rescatar_carga(res: Resultado) -> None:
+        """La explicación no pasó el control, pero la carga ya está armada: se muestra igual.
+
+        La tarjeta enseña los datos y se graba solo si el administrador toca «Cargar». Sin
+        esto leía «No tengo ese dato confirmado» y la carga quedaba escondida (F41, H-92)."""
+        if res.propuestas_carga or not res.cargas_guardadas:
+            return
+        res.propuestas_carga, res.cargas_guardadas = res.cargas_guardadas, []
+        if not res.propuestas_plan:
+            res.respuesta = CARGA_EN_TARJETA
+        res.controles.append({"control": "carga_rescatada", "cargas": len(res.propuestas_carga)})
 
     def _guardian(self, consulta: Consulta, res: Resultado, contexto: str) -> "guardian.Veredicto | None":
         """R4: toda cifra de la respuesta tiene que tener origen, o se bloquea.

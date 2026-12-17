@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 
 import psycopg
 
-from . import agentes
+from . import agentes, modelos
 from .config import Config
 from .llm import LLMError, OpenRouter
 from .rag import _a_vector
@@ -261,7 +261,7 @@ async def estructurar(con: psycopg.AsyncConnection, cfg: Config, llm: OpenRouter
               "Respondé SOLO un array JSON, sin texto alrededor y sin ```. "
               "Cada elemento: {\"contenido\": str, \"tipo_equipo\": str|null, "
               "\"situacion\": str|null, \"confianza\": float, \"revisar\": str|null}"},
-    ])
+    ], tarea=modelos.ENTREVISTA_ORDENAR)
 
     hechos = _parsear_hechos(crudo)
     if not hechos:
@@ -535,10 +535,10 @@ async def _guardar_transcripcion(con, sesion_id, transcripcion, estado=None) -> 
 
 
 async def _generar(con: psycopg.AsyncConnection, cfg: Config, llm: OpenRouter,
-                   mensajes: list[dict]) -> str:
+                   mensajes: list[dict], tarea: str = modelos.ENTREVISTA_PREGUNTAS) -> str:
     faustino = await agentes.obtener(con, CLAVE_AGENTE)
     sistema = faustino.sistema(cfg.prompts_dir)
-    rsp = await llm.chat([{"role": "system", "content": sistema}] + mensajes)
+    rsp = await llm.chat([{"role": "system", "content": sistema}] + mensajes, tarea=tarea)
     if not rsp.texto.strip():
         raise LLMError("El entrevistador no devolvió texto")
     return rsp.texto.strip()
