@@ -133,3 +133,34 @@ async def test_modelo_que_no_deja_apagar_el_razonamiento_se_reintenta_sin_pedirl
     async with modulo.OpenRouter(cfg, cliente) as ia:
         r = await ia.chat([{"role": "user", "content": "x"}], tarea=modelos.CONSULTA_DATOS)
     assert r.texto == "hola" and len(pedidos) == 2 and "reasoning" not in pedidos[1]
+
+
+@pytest.mark.asyncio
+async def test_modelo_que_no_acepta_temperatura_se_reintenta_sin_ella():
+    """Sonnet 5.5 no acepta temperature: con require_parameters OpenRouter da 404."""
+    def responder(c):
+        if "temperature" in c:
+            return httpx.Response(404, json={"error": {
+                "message": "No endpoints found that can handle the requested parameters.", "code": 404}})
+        return httpx.Response(200, json=OK)
+    cliente, pedidos = _cliente(responder)
+    cfg = dataclasses.replace(Config(), modelo="anthropic/claude-sonnet-5.5")
+    async with modulo.OpenRouter(cfg, cliente) as ia:
+        r = await ia.chat([{"role": "user", "content": "x"}], tarea=modelos.CONSULTA_DATOS)
+    assert r.texto == "hola" and "temperature" not in pedidos[-1]
+    assert pedidos[-1]["provider"]["require_parameters"]
+
+
+@pytest.mark.asyncio
+async def test_si_sigue_sin_proveedor_deja_de_exigir_todos_los_parametros():
+    def responder(c):
+        if c["provider"].get("require_parameters"):
+            return httpx.Response(404, json={"error": {
+                "message": "No endpoints found that can handle the requested parameters.", "code": 404}})
+        return httpx.Response(200, json=OK)
+    cliente, pedidos = _cliente(responder)
+    cfg = dataclasses.replace(Config(), modelo="vendor/raro")
+    async with modulo.OpenRouter(cfg, cliente) as ia:
+        r = await ia.chat([{"role": "user", "content": "x"}], tarea=modelos.CONSULTA_DATOS)
+    assert r.texto == "hola" and len(pedidos) == 3
+    assert pedidos[-1]["provider"]["data_collection"] == "deny"

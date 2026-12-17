@@ -99,11 +99,78 @@ Sigue con `AGENTE_MODELO_EMBEDDINGS` (hoy, el gratuito `nvidia/nemotron-3.5-embe
 
 ## La revisión periódica
 
-**Pendiente: Parte 2 de AGENTE-MODELOS-01.** La idea aprobada por el PM:
-- una tarea programada de Claude, una vez por mes;
-- consulta los precios del día y corre las mismas pruebas con los candidatos, a partir de **pruebas grabadas** (preguntas y datos fijos), para que se pueda correr en la nube y la comparación entre meses sea justa;
-- abre una propuesta de cambio con la lista nueva y el informe. **No cambia nada sola**: el PM aprueba.
+Los precios y los modelos cambian seguido, así que una vez por mes se repite la comparación y se propone una lista nueva. **Nunca cambia nada sola**: abre una propuesta de cambio y el PM la aprueba o la rechaza.
 
-Necesita una clave de OpenRouter aparte, con tope de gasto mensual. La crea el PM en la página de OpenRouter.
+```mermaid
+flowchart LR
+  G["🎙️ grabar<br/>(local, a veces)"] --> B["📦 casos grabados<br/>agente/revision-banco/"]
+  B --> R["🔄 revisar<br/>(tarea mensual de Claude)"]
+  P["💲 precios del día<br/>de OpenRouter"] --> R
+  R --> I["📄 informe<br/>doc/agente/revisiones/"]
+  R --> L["📋 lista propuesta<br/>agente/modelos-ia.toml"]
+  I & L --> PR["Propuesta de cambio<br/>→ el PM aprueba"]
+```
 
-Hasta que esté, la revisión se hace a mano: repetir la comparativa y editar `agente/modelos-ia.toml` por propuesta de cambio.
+### Los casos de prueba
+
+Son seis, con las mismas preguntas de la comparativa del 2026-12-17:
+
+| Caso | Tarea | Qué se controla solo, sin juez |
+|---|---|---|
+| `quirqui_stock` | consulta_datos | Consultó el stock y nombró los 3 artículos |
+| `planilla_preguntar` | carga_planilla | Pidió el tipo, no propuso la carga todavía y fue corto |
+| `planilla_cargar` | carga_planilla | Propuso la carga con EPP ×3 e Insumo ×2 |
+| `plan_chancadoras` | plan_y_metas | Contestó dentro de 8 vueltas |
+| `entrevista_pregunta` | entrevista_preguntas | Una sola pregunta, corta |
+| `entrevista_ordenar` | entrevista_ordenar | Al menos 3 frases, sin perder 250 / 40 / 8 ni agregar cifras |
+
+En todos los casos, además:
+- **El guardián de cifras**, el mismo control del motor: si la respuesta tiene un número que no sale de los datos, no aprueba.
+- **Un juez:** otro modelo de IA, configurado en `agente/revision-candidatos.toml`, le pone nota de 1 a 5 según lo que se espera de cada caso.
+- **Para aprobar** hace falta pasar los controles y sacar nota 4 o más, en **todas** las repeticiones.
+
+### Cómo arma la propuesta
+
+- **Candidatos:** los modelos de la lista actual, más los 2 más nuevos de cada empresa de `revision-candidatos.toml` que:
+  - aceptan herramientas;
+  - no superan el tope de precio;
+  - no son gratuitos ni variantes de imagen o de código.
+- **Por cada tarea:**
+  - el **principal** es el más barato que aprobó todos los casos de esa tarea sin pasar de 60 s;
+  - los **respaldos** son los siguientes que aprobaron, de **otra empresa**, para que una caída de un proveedor no tumbe a los tres;
+  - si ninguno aprueba, la tarea queda como estaba, con un aviso 🔴.
+- **Tope de gasto** (`--tope-usd`, 5 dólares por defecto): si se alcanza, no se prueban más candidatos.
+
+### Los comandos
+
+**Grabar los casos.** Se corre en la terminal local, en la carpeta del repositorio, con la base de pruebas automáticas `agente_minero` y el MI de prueba levantados. Solo hace falta cuando cambian los prompts o las herramientas:
+
+```
+set -a; . ~/.agente-minero.env; . ~/.agentes-prueba.env; set +a
+AGENTE_DB_NAME=agente_minero AGENTE_MODELO= .venv-agente/bin/python -m agente.revision grabar
+```
+
+Corre los casos de verdad con 3 modelos y junta lo que devolvió cada herramienta. Cada caso usa un usuario `revision.grabacion.*` y sus propuestas quedan vencidas. Después hay que revisar el diff de `agente/revision-banco/`: no puede tener claves ni datos de clientes reales, solo los de la empresa de prueba 191.
+
+**Revisar.** Corre en cualquier lado; solo necesita `OPENROUTER_API_KEY` y `pip install httpx`:
+
+```
+python -m agente.revision revisar --escribir
+```
+
+Deja el informe en `doc/agente/revisiones/AAAA-MM-DD.md` y, con `--escribir`, la lista nueva en `agente/modelos-ia.toml`. Sin `--escribir` solo arma el informe.
+
+### La tarea mensual de Claude
+
+Es una tarea programada de Claude Code en la nube, que corre el primer día hábil de cada mes. Lo que tiene que hacer:
+1. Partir de la rama de integración del motor (hoy `develop-v3.5`) y crear la rama `chore/AGENTE-MODELOS-revision-AAAA-MM`.
+2. `pip install httpx` y `python -m agente.revision revisar --escribir`.
+3. Guardar el informe y la lista (si cambió) en un solo commit.
+4. Abrir una propuesta de cambio contra esa rama, con la tabla «Propuesta» del informe en la descripción. **Nunca unirla**: la aprueba el PM.
+
+**La clave:** usa una clave de OpenRouter **aparte de la del motor y con tope de gasto mensual**, por ejemplo 5 dólares.
+- La crea el PM en la página de OpenRouter, sección de claves (Keys).
+- La carga como variable `OPENROUTER_API_KEY` en la configuración del entorno de la tarea en claude.ai/code.
+- Nunca se escribe en archivos del repositorio.
+
+⚠️ La tarea necesita que esta parte ya esté unida a la rama de integración. Hasta entonces, la revisión se corre a mano con los comandos de arriba.

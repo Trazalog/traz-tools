@@ -155,16 +155,7 @@ class OpenRouter:
             cuerpo["tools"] = tools
             cuerpo["tool_choice"] = "auto"
 
-        try:
-            data = await self._post("/chat/completions", cuerpo, eleccion.segundos_max)
-        except LLMError as e:
-            # Hay modelos que no dejan apagar el razonamiento (Sonnet, GLM): se
-            # reintenta sin pedirlo, en vez de pasar al respaldo por eso.
-            if e.status == 400 and "reasoning" in cuerpo and "easoning" in json.dumps(e.cuerpo or ""):
-                cuerpo.pop("reasoning")
-                data = await self._post("/chat/completions", cuerpo, eleccion.segundos_max)
-            else:
-                raise
+        data = await self._post_aflojando(cuerpo, eleccion.segundos_max)
         # OpenRouter a veces responde 200 con el error adentro (corte del proveedor).
         if data.get("error") and not data.get("choices"):
             err = data["error"]
@@ -187,6 +178,32 @@ class OpenRouter:
             proveedor=data.get("provider") or "",
             tokens_razonamiento=(uso.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0,
         )
+
+    async def _post_aflojando(self, cuerpo: dict, segundos: float) -> dict:
+        """Manda el pedido; si el modelo rechaza un parámetro opcional, lo saca y reintenta.
+
+        - 400 «reasoning is mandatory»: el modelo no deja apagar el razonamiento (Sonnet, GLM).
+        - 404 «no endpoints … requested parameters»: ningún proveedor acepta todo lo
+          pedido (ej. Sonnet 5.5 no acepta temperature). Se saca temperature y, si
+          sigue, se deja de exigir que el proveedor soporte todos los parámetros.
+        """
+        aflojes = ["temperature", "require_parameters"]
+        while True:
+            try:
+                return await self._post("/chat/completions", cuerpo, segundos)
+            except LLMError as e:
+                detalle = json.dumps(e.cuerpo or "", ensure_ascii=False).lower()
+                if e.status == 400 and "reasoning" in cuerpo and "reasoning" in detalle:
+                    cuerpo.pop("reasoning")
+                elif e.status == 404 and "parameters" in detalle and aflojes:
+                    paso = aflojes.pop(0)
+                    if paso == "temperature" and "temperature" in cuerpo:
+                        cuerpo.pop("temperature")
+                    else:
+                        cuerpo["provider"].pop("require_parameters", None)
+                        aflojes.clear()
+                else:
+                    raise
 
     async def embeddings(self, textos: list[str]) -> list[list[float]]:
         """Vectoriza una lista de textos. Devuelve un vector por texto, en orden."""
