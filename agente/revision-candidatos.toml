@@ -1,0 +1,35 @@
+# Qué modelos prueba la revisión periódica (python -m agente.revision revisar).
+# Ver doc/agente/modelos-ia.md.
+
+# Modelo que pone la nota a cada respuesta. Conviene uno fuerte y que no
+# compita (si es candidato, se juzga a sí mismo: tenerlo en cuenta al leer).
+juez = "anthropic/claude-sonnet-5.5"
+
+# Empresas cuyos modelos se prueban. Por empresa, los más nuevos.
+proveedores = ["anthropic", "openai", "google", "deepseek", "qwen", "moonshotai", "z-ai",
+               "mistralai", "minimax", "meta-llama", "nvidia", "x-ai"]
+por_proveedor = 2
+# Solo modelos publicados en los últimos N días, y con al menos N días en el
+# mercado (los recién salidos cambian o se caen las primeras semanas).
+dias_max = 300
+dias_min = 14
+# Tope de precio de salida (US$ por millón de palabras-token).
+precio_max_salida = 10.0
+# Variantes que no sirven acá (imagen, código, lotes, gratuitos inestables...).
+excluir = [":free", ":batch", ":tee", "image", "-vl", "vision", "omni", "codex", "coder", "cyber",
+           "legal", "preview", "-exp", "nano-banana", "flashx"]
+# Modelos a probar siempre, además de los de la lista actual.
+siempre = []
+
+# Ningún caso puede tardar más que esto para que el modelo quede elegido.
+segundos_max_caso = 60
+# Modelos que se prueban a la vez.
+en_paralelo = 4
+
+# Cómo se elige el principal de cada tarea entre los que aprobaron:
+# "precio" (el más barato, por defecto) o "calidad" (la mejor nota del juez y,
+# a igual nota, el más barato). Los planes van por calidad: un error ahí
+# termina en un pedido de trabajo real.
+[criterio]
+plan_y_metas = "calidad"
+entrevista_ordenar = "calidad"

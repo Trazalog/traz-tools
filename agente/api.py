@@ -48,7 +48,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from . import (agentes, aprendizajes, cargas, configuracion, entrevistador, historial, mediciones, planes,
+from . import (agentes, aprendizajes, cargas, configuracion, entrevistador, historial, mediciones, modelos, planes,
                planillas, rag, sincronizar, trazalog)
 from .config import Config, cargar
 from .llm import OpenRouter
@@ -265,7 +265,9 @@ async def salud() -> dict:
                 sin_definir[archivo.name] = pend
     return {
         "estado": "ok" if not problemas else "config_incompleta",
-        "modelo": cfg.modelo,
+        "modelo": cfg.modelo or "por tipo de tarea",
+        # Modelo principal y respaldos de cada tipo de tarea (AGENTE-MODELOS-01).
+        "modelos_ia": _modelos_resumen(),
         "modelo_embeddings": cfg.modelo_embeddings,
         "mcp_modo": cfg.mcp_modo,
         "problemas_config": problemas,
@@ -276,6 +278,13 @@ async def salud() -> dict:
         "conocimiento_del_sistema": sincronizar.ultimo or (
             "apagado" if not (cfg.dsn_curador and cfg.sincronizar_minutos > 0) else "todavía no se revisó"),
     }
+
+
+def _modelos_resumen() -> dict | str:
+    try:
+        return modelos.resumen(cfg)
+    except (OSError, modelos.ListaInvalida) as e:
+        return f"error: {e}"
 
 
 def _agente_publico(a: agentes.Agente) -> dict:

@@ -71,7 +71,7 @@ La lista completa con explicaciones está en `.env.example`. Estas son las que m
 
 | Variable | Para qué | Cuándo cambiarla |
 |---|---|---|
-| `AGENTE_MODELO` | El modelo que razona | Al cambiar de proveedor o buscar mejor relación costo/calidad. Tiene que soportar tool-calling |
+| `AGENTE_MODELO` | Vacía = cada tipo de tarea usa su modelo y respaldos de `agente/modelos-ia.toml` (ver [modelos-ia.md](modelos-ia.md)). Si se setea, ese modelo para todo y sin respaldos | Solo para probar un modelo puntual. **En demo y producción va vacía**: los modelos se cambian en la lista |
 | `AGENTE_MODELO_EMBEDDINGS` | El modelo que vectoriza | ⚠️ Cambiarlo **obliga a re-ingestar todo**. Ver abajo |
 | `AGENTE_RAG_DISTANCIA_MAX` | Cuán parecido tiene que ser un fragmento para usarse | Si el agente trae contexto que no viene al caso, bajala. Si dice "no sé" de más, subila |
 | `AGENTE_MAX_ITERACIONES` | Cuántas veces puede pedir datos antes de responder | Subila si ves respuestas cortadas por el tope; bajala si hay consultas que tardan mucho |
@@ -86,6 +86,8 @@ La lista completa con explicaciones está en `.env.example`. Estas son las que m
 | `AGENTE_SUGERENCIAS_MAX` · `AGENTE_SUGERENCIA_SILENCIO_DIAS` · `AGENTE_SUGERENCIA_DIAS_CERTIFICACION` | El siguiente paso de Quirqui: cuántas propuestas (3), cuántos días no repetir una descartada (7), con cuánta anticipación avisar una certificación (30) | Valores por defecto: ajustarlos con lo que digan los usuarios |
 
 #### Los modelos: cuáles funcionan y cuáles cuestan
+
+> ⚠️ Desde 2026-12-17 los modelos de chat salen de la lista por tipo de tarea: ver [modelos-ia.md](modelos-ia.md). Lo de abajo queda como historia.
 
 Verificado contra la API el 2026-09-03:
 

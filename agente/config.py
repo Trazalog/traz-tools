@@ -69,9 +69,12 @@ class Config:
         default_factory=lambda: _env("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
     )
     openrouter_api_key: str = field(default_factory=lambda: _env("OPENROUTER_API_KEY"))
-    # Modelo configurable, nunca hardcodeado. DeepSeek por defecto: barato para
-    # desarrollo y con tool-calling. Se cambia sin tocar codigo.
-    modelo: str = field(default_factory=lambda: _env("AGENTE_MODELO", "nvidia/nemotron-3-ultra-550b-a55b:free"))
+    # El modelo de cada tipo de tarea, con sus respaldos, sale de la lista
+    # agente/modelos-ia.toml (AGENTE-MODELOS-01, doc/agente/modelos-ia.md).
+    # AGENTE_MODELO, si se setea, la pisa: ese modelo para todo, sin respaldos.
+    modelo: str = field(default_factory=lambda: _env("AGENTE_MODELO", ""))
+    modelos_ia: Path = field(default_factory=lambda: Path(
+        _env("AGENTE_MODELOS_IA", str(Path(__file__).with_name("modelos-ia.toml")))))
     # OJO: OpenRouter NO lista sus modelos de embeddings en /models, pero sí los
     # sirve. Hoy solo están los de OpenAI: text-embedding-3-small y -large.
     # cohere/embed-multilingual-v3.0 NO existe ahí, aunque el nombre suene
@@ -189,6 +192,12 @@ class Config:
             problemas.append(f"AGENTE_MCP_MODO invalido: {self.mcp_modo} (apim | mi)")
         if not self.prompts_dir.is_dir():
             problemas.append(f"No existe la carpeta de prompts {self.prompts_dir}")
+        if not self.modelo:
+            from . import modelos
+            try:
+                modelos.leer(self.modelos_ia)
+            except (OSError, modelos.ListaInvalida) as e:
+                problemas.append(f"Lista de modelos de IA: {e}")
         return problemas
 
 
