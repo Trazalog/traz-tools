@@ -21,7 +21,7 @@
 
 | Qué | Dónde |
 |---|---|
-| 🌐 Ingreso a Tools | `http://traz-comp.local/traz-comp-dnato/main/login` |
+| 🌐 Ingreso a Tools | `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/main/login` (la copia de Dnato de la prueba; tu copia principal de Dnato daba «Error de inicio de sesión en BPM», H-74) |
 | 🌐 Tools de prueba | `http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/` |
 | 🌐 🆕 Consola de Trazalog | `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/consola` (la copia de Dnato con la consola, rama `feat/AGENTE-PRUEBAS-01-consola-trazalog`) |
 | 📝 Planilla de opiniones, **ronda 4** | **https://claude.ai/artifact/MnrnGVZMpAzGiskEeh8eP9** (hay que entrar con la cuenta de claude.ai que la publicó, o que te la compartan como Editor). El fuente está en [pruebas/planilla-opiniones.html](pruebas/planilla-opiniones.html). Las anteriores quedan como registro: [ronda 1](https://claude.ai/artifact/Ngo64wtGK3TB7jjUQoBKwA) · [ronda 2](https://claude.ai/artifact/XHB5dquPqkkhqvaxBeMU6v) · [ronda 3, vacía](https://claude.ai/artifact/C3Q4WCQw9fHqZHxJ1Ptboc) |
@@ -36,9 +36,9 @@
 2. 🌐 **En el navegador**: abrí la **planilla de opiniones** en una pestaña y dejala abierta. Lo que marques se guarda solo.
 3. 🌐 Usá **Google Chrome o Microsoft Edge** en la computadora.
 4. 🌐 **Para entrar a Tools con un usuario**:
-   1. Abrí `http://traz-comp.local/traz-comp-dnato/main/login`.
+   1. Abrí `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/main/login`.
    2. Escribí el correo y la clave del usuario (§2).
-   3. Te va a llevar a una página con error (`traz-v3/traz-tools`): es esperable. **Escribí en la barra de direcciones** `http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/` y Enter.
+   3. Te va a llevar a una página con error («Access forbidden», en `localhost/traz-tools`): es esperable. **Escribí en la barra de direcciones** `http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/` y Enter.
    4. Para cambiar de usuario: arriba a la derecha → **Salir**, o usá una **ventana privada** (Ctrl + Shift + N) para tener dos usuarios a la vez.
 5. ✅ **Revisá que esté listo**: entrá con el operario (`operario.minero@trazalog.local`). Abajo a la derecha tiene que estar el **botón redondo de Quirqui**. Si no está, lo más probable es que los agentes estén apagados: volvé al paso 1 (`todo.sh prender`) y recargá la página.
 6. 🔁 **Si ya estabas adentro desde antes de preparar la prueba, salí y volvé a entrar**: el menú y la empresa de AssetPlanner se cargan al ingresar.
