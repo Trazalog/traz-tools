@@ -164,11 +164,11 @@ Deja el informe en `doc/agente/revisiones/AAAA-MM-DD.md` y, con `--escribir`, la
 
 Es una tarea programada de Claude Code en la nube, que corre el primer día hábil de cada mes. Lo que tiene que hacer:
 1. Partir de la rama de integración del motor (hoy `develop-v3.5`) y crear la rama `chore/AGENTE-MODELOS-revision-AAAA-MM`.
-2. `pip install httpx` y `python -m agente.revision revisar --escribir`.
+2. `pip install httpx` y `python -m agente.revision revisar --escribir --tope-usd 4.5`. El tope queda por debajo del límite de la clave (5 dólares por mes): si la revisión llegara al límite de OpenRouter, las últimas pruebas fallarían por falta de saldo en vez de cortar prolijo.
 3. Guardar el informe y la lista (si cambió) en un solo commit.
 4. Abrir una propuesta de cambio contra esa rama, con la tabla «Propuesta» del informe en la descripción. **Nunca unirla**: la aprueba el PM.
 
-**La clave:** usa una clave de OpenRouter **aparte de la del motor y con tope de gasto mensual**, por ejemplo 5 dólares.
+**La clave:** usa una clave de OpenRouter **aparte de la del motor y con tope de gasto mensual**. El PM ya la creó, con un tope de 5 dólares.
 - La crea el PM en la página de OpenRouter, sección de claves (Keys).
 - La carga como variable `OPENROUTER_API_KEY` en la configuración del entorno de la tarea en claude.ai/code.
 - Nunca se escribe en archivos del repositorio.
