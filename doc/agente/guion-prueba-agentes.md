@@ -61,6 +61,8 @@
 
 La clave de los usuarios nuevos es la misma para todos. **No va en este documento**: para verla, en la terminal local corré `grep PRUEBA_CLAVE ~/.agentes-prueba.env`. El administrador de la 191 mantiene su clave de siempre: `grep AGENTE_TEST_PASSWORD ~/.agente-minero.env`.
 
+⚠️ **Excepción: `agente.minero.test@trazalog.local` (el administrador de la 191) NO usa esa clave**: conserva la suya, que es anterior a esta prueba. Para verla, en la terminal local corré `grep AGENTE_TEST_PASSWORD ~/.agente-minero.env`.
+
 | | Usuario | Persona | Empresa | Qué puede hacer |
 |---|---|---|---|---|
 | 👑 | `agente.minero.test@trazalog.local` | Agente Prueba | **AGENTE MINERO TEST** (191, minería) | Administrador: Quirqui y **Kuntur** |
