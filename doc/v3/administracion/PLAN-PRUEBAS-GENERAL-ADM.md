@@ -367,7 +367,8 @@ Para que la afirmación pase a ser correcta hay que cerrar estas cinco cosas, en
    - **✅ Hecho (2026-12-18):** el trabajo local quedó commiteado y pusheado en los PRs abiertos
      traz-tools #739 y traz-comp-adm #23 (sin `application/config/constants.php` ni
      `config/constants.php` del módulo, marcados `NO COMMITEAR`, ni los logos temporales).
-     Falta únicamente la aprobación y el merge de Rodolfo (primero el módulo y después Tools).
+     Con el OK de Pablo se unieron **traz-comp-adm #23** (merge `e02c520`) y **traz-tools #739**
+     (merge `b9517a19`), actualizando antes el puntero del submódulo al `develop` del módulo.
 2. **Dejar cero saltos condicionales de datos** en los specs ADM: o se prepara el dato para que
    la prueba corra siempre, o se documenta como pendiente aprobado. Una prueba salteada no cuenta
    como verde (hoy quedan `test.skip` en varios specs, por ejemplo 133, 150-151, 172-175,
@@ -397,15 +398,20 @@ Para que la afirmación pase a ser correcta hay que cerrar estas cinco cosas, en
 4. **Resolver la carga masiva REQ-014 (ADM-UC-230 a 234):** probarla en un entorno donde PHP y
    PostgreSQL vean la misma carpeta, o dejar por escrito la aceptación del PM de que se prueba
    en DEMO después del pasaje.
-   - **⏳ Pendiente aceptado:** Pablo decidió que se prueba en DEMO después del pasaje (2026-12-17).
-     Sigue pendiente la corrida real; no es un salto de datos.
+   - **✅ Cerrado por aceptación del PM (2026-12-17):** Pablo decidió que se prueba en DEMO después
+     del pasaje. Queda registrada la aceptación por escrito; la corrida real se hace en DEMO y no es
+     un salto de datos.
 5. **Verificar REQ-016 y REQ-017 en el entorno de desarrollo** con sus runbooks (migración,
    verificación y vuelta atrás en copia descartable; disparador v2.8.1.8 y formularios globales),
    y guardar la evidencia fechada. DEMO se prueba aparte; producción solo con autorización.
-   - **⏳ Pendiente:** la copia descartable y su orden completo ya se corrieron en local y la
-     suite de la rama tiene los 94 tests de datos/contrato y 7 de UI en verde; falta repetir la
-     verificación en el entorno de desarrollo con evidencia fechada.
+   - **✅ Hecho (2026-12-18):** verificado en la base de desarrollo (`tools_prod_t`) y su copia
+     descartable (`tools_copia_adm`): REQ-016 con 23/23 pasos en `ok`, "Ambiente listo", vuelta
+     atrás y repetición probadas, 74/74 de contrato y 20/20 de datos (7 salteadas solo de UI de la
+     copia); REQ-017 con disparador v2.8.1.8, pase mínimo y vuelta atrás probados, 14/14 funcionales
+     y de contrato en verde. Evidencia fechada en
+     [`VERIFICACION-REQ-016-017-DEV-2026-12-18.md`](VERIFICACION-REQ-016-017-DEV-2026-12-18.md).
 
-Cuando esos cinco puntos estén cerrados, sí puedo emitir el `.md` con el detalle por caso de uso,
-resultado y fecha de prueba de cada uno. Hoy ese archivo no se puede generar con honestidad
-porque no existe una corrida final única y verde de todos los casos.
+Los cinco puntos quedaron cerrados (el 4 por aceptación escrita del PM para DEMO). El detalle por
+caso de uso, con resultado y fecha de prueba de cada uno de los 86 casos ADM, quedó emitido en
+[`DETALLE-POR-CASO-ADM-2026-12-18.md`](DETALLE-POR-CASO-ADM-2026-12-18.md): **81 casos en verde
+(2026-12-18)** y **5 pendientes aceptados para DEMO** (ADM-UC-230 a 234).
