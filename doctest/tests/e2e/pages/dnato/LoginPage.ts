@@ -104,6 +104,13 @@ export class LoginPage {
    */
   async enviar(): Promise<void> {
     await this.ingresar_.first().click({ noWaitAfter: true });
+    // El click no espera la navegación: hay que esperar a que la URL deje el
+    // login (pasa a selección de empresa o directo a Tools) antes de mirar si
+    // hay tarjetas del paso 2. Si no, el check corre sobre la página vieja y
+    // cree que no hay empresas que elegir.
+    await this.page
+      .waitForURL((u) => !/\/main\/login\/?$/i.test(u.pathname), { timeout: 120_000 })
+      .catch(() => {});
     await this.page.waitForLoadState('networkidle', { timeout: 120_000 }).catch(() => {});
   }
 
@@ -122,6 +129,9 @@ export class LoginPage {
       );
     }
     await tarjeta.click({ noWaitAfter: true });
+    await this.page
+      .waitForURL((u) => !/\/main\/seleccionar_empresa/i.test(u.pathname), { timeout: 120_000 })
+      .catch(() => {});
     await this.page.waitForLoadState('networkidle', { timeout: 120_000 }).catch(() => {});
   }
 

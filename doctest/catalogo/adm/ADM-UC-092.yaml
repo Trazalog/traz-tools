@@ -65,6 +65,7 @@ datos_prueba:
   vencimiento: "para el enlace vencido se cambia a mano la fecha de vencimiento en la base de prueba"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-092.aceptar-la-invitacion-con-el-enlace-del-correo.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-092.invitacion.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s05
 notas:

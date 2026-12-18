@@ -20,6 +20,11 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from '../../fixtures/auth.ts';
 import { sesionDeRol } from '../../fixtures/roles-alm.ts';
 import { TableroToolsPage } from '../../pages/adm/TableroToolsPage.ts';
+import {
+  asegurarActividadDeUsuarios,
+  conPlanAsignado,
+  empresa1,
+} from '../../helpers/adm-fixtures.ts';
 import { HAY_MODULO_ADM, leerModulo } from './modulo-adm.ts';
 
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url));
@@ -232,21 +237,24 @@ test.describe('@adm @ADM-UC-217 @ADM-UC-218 Tablero de Tools (pantalla)', () => 
   });
 
   test('"Últimos movimientos" muestra hasta cinco acciones y lleva a Actividad', async ({ paginaEmpresa1 }) => {
-    const tablero = new TableroToolsPage(paginaEmpresa1);
-    await tablero.abrir();
+    const empresa = empresa1();
+    const restaurarPlan = conPlanAsignado(empresa.emprId);
+    asegurarActividadDeUsuarios(empresa.emprId);
+    try {
+      const tablero = new TableroToolsPage(paginaEmpresa1);
+      await tablero.abrir();
 
-    if ((await tablero.actividad.count()) === 0) {
-      // El Contexto no pudo traer la actividad: la sección no se dibuja (caída).
-      test.skip(true, 'El Contexto no devolvió actividad en este entorno.');
-      return;
-    }
+      await expect(tablero.actividad, 'el tablero tiene que mostrar los últimos movimientos').toBeVisible();
 
-    const filas = tablero.actividad.locator('li');
-    expect(await filas.count()).toBeLessThanOrEqual(5);
-    await expect(tablero.verActividad).toHaveAttribute('href', /\/traz-comp-adm\/portal\/actividad/);
+      const filas = tablero.actividad.locator('li');
+      expect(await filas.count()).toBeLessThanOrEqual(5);
+      await expect(tablero.verActividad).toHaveAttribute('href', /\/traz-comp-adm\/portal\/actividad/);
 
-    if ((await filas.count()) === 0) {
-      await expect(tablero.actividad).toContainText('Todavía no hay actividad registrada.');
+      if ((await filas.count()) === 0) {
+        await expect(tablero.actividad).toContainText('Todavía no hay actividad registrada.');
+      }
+    } finally {
+      restaurarPlan();
     }
   });
 

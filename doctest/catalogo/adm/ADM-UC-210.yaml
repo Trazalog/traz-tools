@@ -76,6 +76,7 @@ datos_prueba:
   filas_auditoria: "las de la maqueta consola-auditoria.html, cargadas en la base de prueba"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-210.consultar-la-auditoria-de-la-plataforma.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-210-211-214.auditoria-actividad.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s17
 notas:

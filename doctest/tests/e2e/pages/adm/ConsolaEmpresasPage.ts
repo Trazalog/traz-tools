@@ -1,5 +1,5 @@
-/**
- * Consola → Empresas (REQ-008) y alta de una empresa (REQ-017 / ADM-UC-291).
+﻿/**
+ * Consola â†’ Empresas (REQ-008) y alta de una empresa (REQ-017 / ADM-UC-291).
  *
  * Se usa desde las pruebas de alta de empresa para crear una empresa nueva por
  * el mismo camino que usa el superusuario y obtener su `empr_id` de la URL de
@@ -37,8 +37,8 @@ export class ConsolaEmpresasPage {
   }
 
   /**
-   * Completa y envía el alta. Devuelve el `empr_id` que aparece en la URL de la
-   * ficha cuando el alta terminó bien; si falló, lanza con el mensaje visible.
+   * Completa y envÃ­a el alta. Devuelve el `empr_id` que aparece en la URL de la
+   * ficha cuando el alta terminÃ³ bien; si fallÃ³, lanza con el mensaje visible.
    */
   async crearEmpresa(datos: DatosAltaEmpresa): Promise<number> {
     await this.abrir();
@@ -54,7 +54,7 @@ export class ConsolaEmpresasPage {
     await form.locator('input[name="administrador"]').fill(datos.administrador);
     await form.locator('input[name="dominio"]').fill(datos.dominio);
 
-    await form.locator('[data-testid="adm-empresa-crear"]').click();
+    await form.locator('[data-testid="adm-empresa-crear"]').click({ noWaitAfter: true });
     await this.page
       .waitForURL(/\/consola\/empresa\/\d+/, { timeout: 180_000 })
       .catch(() => undefined);
@@ -63,14 +63,15 @@ export class ConsolaEmpresasPage {
     if (await error.count()) {
       const texto = ((await error.first().innerText().catch(() => '')) ?? '').replace(/\s+/g, ' ').trim();
       if (texto && !/Creamos/i.test(texto)) {
-        throw new Error(`Falló el alta de empresa "${datos.nombre}": ${texto}`);
+        throw new Error(`FallÃ³ el alta de empresa "${datos.nombre}": ${texto}`);
       }
     }
 
     const emprId = Number((this.page.url().match(/\/consola\/empresa\/(\d+)/) || [])[1] || 0);
     if (!emprId) {
-      throw new Error(`El alta de "${datos.nombre}" no redirigió a la ficha de empresa: ${this.page.url()}`);
+      throw new Error(`El alta de "${datos.nombre}" no redirigiÃ³ a la ficha de empresa: ${this.page.url()}`);
     }
     return emprId;
   }
 }
+

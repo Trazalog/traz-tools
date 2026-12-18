@@ -79,6 +79,7 @@ datos_prueba:
   planilla: "artículos de prueba con prefijo ART-TEST-, en la base de prueba"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-231.cargar-una-planilla-y-ver-el-resultado-en-el-his.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s12
 notas:

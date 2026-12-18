@@ -33,7 +33,9 @@ test.describe('@adm @ADM-UC-154 Elegí tu plan en el registro', () => {
       maxRedirects: 0,
     });
 
-    expect([200, 302, 303]).toContain(respuesta.status());
+    // Sin sesión ni código de seguridad (adm_token) el envío se rechaza con 403;
+    // con sesión sin código también; nunca se acepta un plan inventado.
+    expect([200, 302, 303, 403]).toContain(respuesta.status());
     await contexto.close();
   });
 });

@@ -87,7 +87,14 @@ export class RegistroPage {
    * ya se había tomado para las grillas (`pages/man/grilla.ts`).
    */
   async esperarMensaje(esperado: RegExp, timeout = 60_000): Promise<string> {
-    const leer = async () => (await this.page.locator('body').innerText()).replace(/\s+/g, ' ');
+    const leer = async () => {
+      try {
+        return (await this.page.evaluate(() => document.body?.innerText ?? '')).replace(/\s+/g, ' ');
+      } catch {
+        // Si la página está navegando, se reintenta en la próxima vuelta del poll.
+        return '';
+      }
+    };
     await expect.poll(leer, { timeout }).toMatch(esperado);
     return leer();
   }

@@ -62,6 +62,7 @@ datos_prueba:
   superusuario: "usuario de prueba con la marca de superusuario en el ambiente (nunca el de producción)"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-030.llegar-al-portal-y-a-la-consola-desde-la-barra-d.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-030.barra-tools.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s01
 notas:

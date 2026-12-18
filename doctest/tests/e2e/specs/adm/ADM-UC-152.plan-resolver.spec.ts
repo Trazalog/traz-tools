@@ -6,7 +6,7 @@
  * aprueba ni rechaza nada para no ensuciar los datos de prueba.
  */
 
-import { expect, test } from '../../fixtures/auth.ts';
+import { credenciales, expect, test } from '../../fixtures/auth.ts';
 import { sesionSuperusuario } from '../../fixtures/auth-super.ts';
 import { ResolverPage, urlEmpresasConsola } from '../../pages/adm/PlanPage.ts';
 
@@ -22,13 +22,11 @@ test.describe('@adm @ADM-UC-152 Resolver un pedido de plan', () => {
   test('con un pedido pendiente se abre la ventana con los dos planes', async ({ browser }) => {
     const paginaSuper = await sesionSuperusuario(browser);
     const resolver = new ResolverPage(paginaSuper);
-    await resolver.abrir();
+    const empresa = encodeURIComponent(credenciales('empresa1').empresa);
+    await paginaSuper.goto(`${urlEmpresasConsola()}?buscar=${empresa}`);
 
     const boton = paginaSuper.locator('[data-testid="adm-empresa-resolver"]');
-    if (await boton.count() === 0) {
-      test.skip(true, 'No hay pedidos pendientes en el ambiente.');
-    }
-
+    await expect(boton.first(), 'el ambiente tiene un pedido pendiente para resolver').toBeVisible();
     await boton.first().click();
 
     await expect(resolver.modal).toBeVisible();

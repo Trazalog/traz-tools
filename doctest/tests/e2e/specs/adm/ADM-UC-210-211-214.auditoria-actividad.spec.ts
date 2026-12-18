@@ -28,6 +28,13 @@ import { credenciales, test } from '../../fixtures/auth.ts';
 import { sesionSuperusuario } from '../../fixtures/auth-super.ts';
 import { sesionDeRol } from '../../fixtures/roles-alm.ts';
 import { requerirUrlDeApp } from '../../config/apps.ts';
+import {
+  asegurarAccionesDeActividad,
+  asegurarActividadDeSuperusuario,
+  asegurarActividadDeUsuarios,
+  asegurarActividadSinEmpresa,
+  empresa1,
+} from '../../helpers/adm-fixtures.ts';
 import { ActividadPortalPage } from '../../pages/adm/ActividadPortalPage.ts';
 import { AuditoriaConsolaPage } from '../../pages/adm/AuditoriaConsolaPage.ts';
 import { HAY_MODULO_ADM, leerModulo } from './modulo-adm.ts';
@@ -329,6 +336,7 @@ test.describe('@adm @ADM-UC-210 Consola → Auditoría y uso', () => {
   });
 
   test('el filtro de acción se aplica en el servidor', async ({ browser }) => {
+    asegurarActividadDeUsuarios(empresa1().emprId);
     const pagina = await sesionSuperusuario(browser);
     const auditoria = new AuditoriaConsolaPage(pagina);
 
@@ -342,10 +350,7 @@ test.describe('@adm @ADM-UC-210 Consola → Auditoría y uso', () => {
 
     const filas = auditoria.filas;
     const total = await filas.count();
-    if (total === 0) {
-      test.skip(true, 'El fixture no tiene filas de miembro.* para comprobar el filtro.');
-      return;
-    }
+    expect(total, 'tiene que haber filas de miembro.* para comprobar el filtro').toBeGreaterThan(0);
 
     for (let i = 0; i < total; i++) {
       expect((await filas.nth(i).getAttribute('data-accion')) ?? '').toMatch(/^miembro\./);
@@ -387,17 +392,11 @@ test.describe('@adm @ADM-UC-210 Consola → Auditoría y uso', () => {
     // Se usa una empresa cualquiera del listado para no depender del fixture.
     await pagina.goto(requerirUrlDeApp('tools').replace(/\/$/, '') + '/traz-comp-adm/consola/empresas');
     const enlace = pagina.locator('a[href*="/traz-comp-adm/consola/empresa/"]').first();
-    if ((await enlace.count()) === 0) {
-      test.skip(true, 'El listado de empresas no tiene filas en el fixture.');
-      return;
-    }
+    await expect(enlace, 'el listado de empresas tiene que mostrar al menos una empresa').toHaveCount(1);
 
     const href = (await enlace.getAttribute('href')) ?? '';
     const emprId = /consola\/empresa\/(\d+)/.exec(href)?.[1] ?? '';
-    if (emprId === '') {
-      test.skip(true, 'No se pudo leer el empr_id de la ficha.');
-      return;
-    }
+    if (emprId === '') throw new Error('No se pudo leer el empr_id de la ficha de empresa');
 
     await pagina.goto(requerirUrlDeApp('tools').replace(/\/$/, '') + `/traz-comp-adm/consola/empresa/${emprId}`);
     const actividad = pagina.locator('[data-testid="adm-ficha-actividad"]');
@@ -461,16 +460,14 @@ test.describe('@adm @ADM-UC-210 Consola → Auditoría y uso', () => {
   });
 
   test('una acción que no es de una empresa muestra "—"', async ({ browser }) => {
+    asegurarActividadSinEmpresa();
     const pagina = await sesionSuperusuario(browser);
     const auditoria = new AuditoriaConsolaPage(pagina);
 
     await auditoria.abrir('?tab=auditoria&accion=plan.%2A');
 
     const fila = auditoria.filas.filter({ has: pagina.locator('td:nth-child(3)', { hasText: '—' }) }).first();
-    if ((await fila.count()) === 0) {
-      test.skip(true, 'El fixture no tiene acciones de plan sin empresa.');
-      return;
-    }
+    await expect(fila, 'tiene que haber una acción de plan sin empresa').toHaveCount(1);
     await expect(fila.locator('td:nth-child(3)')).toHaveText('—');
 
     await pagina.context().close();
@@ -522,6 +519,7 @@ test.describe('@adm @ADM-UC-214 Portal → Actividad', () => {
   });
 
   test('el filtro Usuarios se aplica en el servidor', async ({ paginaEmpresa1 }) => {
+    asegurarActividadDeUsuarios(empresa1().emprId);
     const actividad = new ActividadPortalPage(paginaEmpresa1);
 
     await actividad.abrir();
@@ -531,10 +529,7 @@ test.describe('@adm @ADM-UC-214 Portal → Actividad', () => {
 
     const filas = actividad.filas;
     const total = await filas.count();
-    if (total === 0) {
-      test.skip(true, 'El fixture no tiene actividad de usuarios en esta empresa.');
-      return;
-    }
+    expect(total, 'tiene que haber actividad de usuarios en esta empresa').toBeGreaterThan(0);
 
     for (let i = 0; i < total; i++) {
       expect((await filas.nth(i).getAttribute('data-accion')) ?? '').toMatch(/^(miembro|rol)\./);
@@ -542,6 +537,7 @@ test.describe('@adm @ADM-UC-214 Portal → Actividad', () => {
   });
 
   test('las acciones se leen en lenguaje de usuario', async ({ paginaEmpresa1 }) => {
+    asegurarAccionesDeActividad(empresa1().emprId);
     const actividad = new ActividadPortalPage(paginaEmpresa1);
 
     await actividad.abrir();
@@ -554,21 +550,17 @@ test.describe('@adm @ADM-UC-214 Portal → Actividad', () => {
       ['miembro.banear', /Baneó a /],
     ] as const;
 
-    let probadas = 0;
     for (const [accion, frase] of ejemplos) {
       const fila = paginaEmpresa1
         .locator(`[data-testid="adm-actividad-fila"][data-accion="${accion}"]`)
         .first();
-      if ((await fila.count()) === 0) continue;
-
-      probadas++;
+      await expect(fila, `falta la acción ${accion} en la actividad`).toHaveCount(1);
       expect(await actividad.textoDeFila(fila)).toMatch(frase);
     }
-
-    test.skip(probadas === 0, 'El fixture no tiene ninguna de las acciones de ejemplo.');
   });
 
   test('lo que hizo un superusuario figura como "Trazalog"', async ({ paginaEmpresa1 }) => {
+    asegurarActividadDeSuperusuario(empresa1().emprId);
     const actividad = new ActividadPortalPage(paginaEmpresa1);
 
     await actividad.abrir();
@@ -576,10 +568,7 @@ test.describe('@adm @ADM-UC-214 Portal → Actividad', () => {
     const fila = paginaEmpresa1
       .locator('[data-testid="adm-actividad-fila"][data-superusuario="true"]')
       .first();
-    if ((await fila.count()) === 0) {
-      test.skip(true, 'El fixture no tiene actividad de un superusuario en esta empresa.');
-      return;
-    }
+    await expect(fila, 'tiene que haber actividad de un superusuario en esta empresa').toHaveCount(1);
 
     await expect(fila.locator('td:nth-child(2)')).toHaveText('Trazalog');
   });

@@ -62,6 +62,7 @@ datos_prueba:
   direccion_ingreso_copia: "valor de la variable de identidad de DocTest del ambiente"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-010.entrar-sin-sesion-solo-a-las-paginas-publicas-de.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-010.lista-publica.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s02
 notas:

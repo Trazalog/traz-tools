@@ -12,7 +12,10 @@ import { expect, type Page } from '@playwright/test';
 import { FormulariosAdmPage } from '../pages/adm/FormulariosAdmPage.ts';
 import { EntregaDirectaPage } from '../pages/alm/EntregaDirectaPage.ts';
 
-export async function verificarEmpresaApuntaAlGlobal(page: Page): Promise<void> {
+export async function verificarEmpresaApuntaAlGlobal(
+  page: Page,
+  opciones: { entregaDirecta?: boolean } = {},
+): Promise<void> {
   const portal = new FormulariosAdmPage(page);
 
   const entrega = await portal.usoDeEmpresa('formulario_entrega_materiales');
@@ -29,6 +32,10 @@ export async function verificarEmpresaApuntaAlGlobal(page: Page): Promise<void> 
     page.locator('[data-testid="adm-formularios-propios"]'),
     'la empresa nueva no tiene que tener ningún formulario copiado',
   ).toHaveCount(0);
+
+  // El superusuario lee la configuración sin empresa (comportamiento de Tools), así
+  // que la entrega directa se comprueba con una persona de la empresa, no con él.
+  if (opciones.entregaDirecta === false) return;
 
   const directa = new EntregaDirectaPage(page);
   await directa.abrir();

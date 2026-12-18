@@ -76,6 +76,7 @@ datos_prueba:
   ambiente: "pedidos directos al recurso en una copia de DEMO, nunca producción"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-170.descontar-una-consulta-del-agente-de-ia.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-170-171-173.cuota-servicio.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s11
 notas:

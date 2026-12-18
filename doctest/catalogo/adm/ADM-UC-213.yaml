@@ -59,6 +59,7 @@ datos_prueba:
   personas: "fixture dnato_v3_base, con nombres inventados"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-213.registrar-los-accesos-a-cada-empresa-y-ver-el-ul.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-213.base-accesos.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s04
 notas:

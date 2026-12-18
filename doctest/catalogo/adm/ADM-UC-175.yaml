@@ -54,6 +54,7 @@ datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), con nombres inventados"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-175.ver-cuanta-ia-queda-desde-la-barra.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-172-174-175.cuota.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s11
 notas:

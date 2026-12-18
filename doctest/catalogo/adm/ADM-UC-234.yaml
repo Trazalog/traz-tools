@@ -44,6 +44,7 @@ validaciones:
 datos_prueba: {}
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-234.rechazar-una-carga-con-un-procedimiento-que-no-e.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s12
 notas:

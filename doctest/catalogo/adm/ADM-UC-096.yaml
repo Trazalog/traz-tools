@@ -62,6 +62,7 @@ datos_prueba:
   falla_bonita: "en el ambiente de prueba se simula la falla con un rol inexistente en Bonita"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-096.cambiar-el-rol-de-una-persona-en-linea.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-094-095-096.membresia.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s05
 notas:

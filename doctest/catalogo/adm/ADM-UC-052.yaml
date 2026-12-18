@@ -69,6 +69,7 @@ datos_prueba:
   administrador_no_super: "el administrador de la empresa DocTest del ambiente"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-052.publicar-funcionalidades-del-catalogo.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-052.catalogo-publicar.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s16
 notas:

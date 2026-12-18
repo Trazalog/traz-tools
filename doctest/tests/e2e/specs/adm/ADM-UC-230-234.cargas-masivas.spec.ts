@@ -487,10 +487,9 @@ test.describe('@adm @ADM-UC-232 Cargar una planilla en Mantenimiento', () => {
 
     const opciones = await cargas.entidad.locator('option').allTextContents();
     const equipos = opciones.map((o) => o.trim()).find((o) => /Mantenimiento.*Equipos/.test(o));
-    if (!equipos) {
-      test.skip(true, 'El catálogo de este ambiente no tiene Mantenimiento · Equipos');
-      return;
-    }
+
+    expect(equipos, 'el catálogo tiene que ofrecer Mantenimiento · Equipos').toBeTruthy();
+    if (!equipos) return;
 
     await cargas.elegirEntidad(equipos);
     await expect(cargas.plantilla).toContainText(/Mantenimiento.*Equipos\.xlsx/);

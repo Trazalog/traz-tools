@@ -88,20 +88,42 @@ test.describe('@dnato @alta-empresa @DNATO-UC-002 @DNATO-UC-003 @DNATO-UC-004 @D
     } else {
       await page.locator('input[type="submit"], button[type="submit"]').first().click({ noWaitAfter: true });
     }
-    await page.waitForLoadState('networkidle', { timeout: 180_000 }).catch(() => {});
+    // El botón Guardar hace un AJAX y recién después redirige con JS a
+    // register/crearEmpresa (o a register/elegirPlan). Hay que esperar esa
+    // navegación real: si se navega a mano antes, se pisa el POST en curso.
+    await page
+      .waitForURL(/register\/(?:crearEmpresa|elegirPlan)/i, { timeout: 120_000 })
+      .catch(() => {});
+    await page.waitForLoadState('domcontentloaded', { timeout: 120_000 }).catch(() => {});
 
     // DNATO-UC-004 — alta de la empresa
-    for (let intento = 0; intento < 3; intento++) {
-      try {
-        await page.goto(page.url().replace(/register\/.*$/, 'register/crearEmpresa'), { waitUntil: 'domcontentloaded' });
-        break;
-      } catch {
-        await page.waitForTimeout(2000);
+    if (!/register\/(?:crearEmpresa|elegirPlan)/i.test(page.url())) {
+      for (let intento = 0; intento < 3; intento++) {
+        try {
+          await page.goto(page.url().replace(/register\/.*$/, 'register/crearEmpresa'), {
+            waitUntil: 'domcontentloaded',
+          });
+          break;
+        } catch {
+          await page.waitForTimeout(2000);
+        }
       }
+    }
+    // REQ-010 (ADM-UC-154): desde la copia de identidad, antes de los datos de la
+    // empresa está el paso "Elegí tu plan". Si el controlador redirige allí, se
+    // elige el plan base (gratuito) y se sigue a crearEmpresa.
+    const cuit = page.locator('input[name="cuit"]');
+    if ((await cuit.count()) === 0) {
+      await expect(page.locator('[data-testid="adm-registro-plan"]')).toBeVisible({ timeout: 60_000 });
+      const planBase = page.locator('.reg-plan-card.base button[name="plan_id"]');
+      const botonPlan = (await planBase.count()) > 0 ? planBase.first() : page.locator('button[name="plan_id"]').first();
+      await botonPlan.click({ noWaitAfter: true });
+      await page.waitForURL(/register\/crearEmpresa/i, { timeout: 60_000 }).catch(() => {});
+      await expect(cuit).toBeVisible({ timeout: 60_000 });
     }
     const dominio = page.locator('input[name="company_domain"]');
     if (await dominio.count()) await dominio.fill(`doctest-${marca}.com`);
-    await page.locator('input[name="cuit"]').fill(`30-${marca.slice(-8)}-9`);
+    await cuit.fill(`30-${marca.slice(-8)}-9`);
     await page.locator('select[name="prov_id"]').selectOption({ label: 'San Juan' });
     await page.locator('select[name="loca_id"] option').nth(1).waitFor({ state: 'attached', timeout: 60_000 });
     await page.locator('select[name="loca_id"]').selectOption({ index: 1 });

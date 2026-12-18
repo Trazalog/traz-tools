@@ -14,6 +14,8 @@ import { urlDnato } from '../../config/apps.ts';
 
 const SELLO = new Date().toISOString().replace(/\D/g, '').slice(8, 14);
 const EMPRESA = `DOCTEST EMPRESA ${SELLO}`;
+// La tarjeta del paso 2 del ingreso muestra la descripción de la empresa.
+const DESCRIPCION = `Alta DNATO DocTest ${SELLO}`;
 const PNG_1X1 = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2n1cAAAAASUVORK5CYII=',
   'base64',
@@ -42,7 +44,7 @@ test.describe('@dnato @DNATO-UC-023 @ADM-UC-291 Dar de alta una empresa desde la
       await admin.goto(`${urlDnato('empresa/agregarEmpresa')}`, { waitUntil: 'domcontentloaded' });
       await admin.locator('#nombre').fill(EMPRESA);
       await admin.locator('#cuit').fill(`30-${SELLO.slice(0, 8)}-6`);
-      await admin.locator('#descripcion').fill(`Alta DNATO DocTest ${SELLO}`);
+      await admin.locator('#descripcion').fill(DESCRIPCION);
       await admin.locator('#telefono').fill('+54 9 2645 123456');
       await admin.locator('#email').fill(`admin-${SELLO}@doctest-empresa.com`);
       await admin.locator('#pais_id').selectOption({ label: 'Argentina' });
@@ -63,9 +65,13 @@ test.describe('@dnato @DNATO-UC-023 @ADM-UC-291 Dar de alta una empresa desde la
       await admin.context().close();
     }
 
-    const nueva = await sesionSuperusuarioEnEmpresa(browser, EMPRESA);
+    const nueva = await sesionSuperusuarioEnEmpresa(browser, DESCRIPCION);
     try {
-      await verificarEmpresaApuntaAlGlobal(nueva);
+      // La empresa recién creada no tiene usuarios propios todavía; la sesión es la
+      // del superusuario, que en Tools lee la configuración sin empresa. Se verifica
+      // la configuración de la empresa por el Portal; la pantalla de entrega directa
+      // se prueba en ADM-UC-291 con el responsable de almacén.
+      await verificarEmpresaApuntaAlGlobal(nueva, { entregaDirecta: false });
     } finally {
       await nueva.context().close();
     }

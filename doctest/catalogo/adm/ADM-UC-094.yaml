@@ -65,6 +65,7 @@ datos_prueba:
   texto: "variable texto_suspension_miembro con el texto de RF-03"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-094.banear-y-reactivar-a-una-persona-en-la-empresa.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-094-095-096.membresia.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s05
 notas:

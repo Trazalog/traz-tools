@@ -53,6 +53,7 @@ datos_prueba:
   listas: "obras de MinTest_SJ y obras global, en la copia de DEMO"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-252.ver-como-queda-un-formulario-sin-cargar-una-resp.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-250-255.formularios.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s13
 notas:

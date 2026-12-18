@@ -8,6 +8,7 @@
 
 import { expect, test } from '../../fixtures/auth.ts';
 import { requerirUrlDeApp } from '../../config/apps.ts';
+import { ejecutar } from '../../helpers/db-adm.ts';
 
 function urlPortal(ruta = ''): string {
   return requerirUrlDeApp('tools').replace(/\/$/, '') + '/traz-comp-adm/portal' + ruta;
@@ -15,6 +16,13 @@ function urlPortal(ruta = ''): string {
 
 test.describe('@adm @ADM-UC-071 Activar, apagar y ordenar funcionalidades', () => {
   test('@smoke encender una funcionalidad se guarda solo', async ({ paginaEmpresa1 }) => {
+    // Deja una funcionalidad del plan Free apagada para que el caso siempre tenga
+    // algo para encender; al hacer clic vuelve a quedar activa en la empresa.
+    ejecutar(
+      "insert into seg.empresas_funcionalidades (empr_id, modulo, opcion, activa, orden) " +
+        "values (223, 'ALM', 'stock simplificado', false, 1) " +
+        "on conflict (empr_id, modulo, opcion) do update set activa = false",
+    );
     await paginaEmpresa1.goto(urlPortal('/funcionalidades'));
 
     // Encender (las de "sin_activar") no pide confirmación; apagar una que está en
@@ -22,10 +30,6 @@ test.describe('@adm @ADM-UC-071 Activar, apagar y ordenar funcionalidades', () =
     const sw = paginaEmpresa1
       .locator('tbody[data-grupo="sin_activar"] [data-testid^="adm-func-interruptor-"]')
       .first();
-    if ((await sw.count()) === 0) {
-      test.skip(true, 'La empresa no tiene funcionalidades apagadas para encender.');
-      return;
-    }
     await expect(sw).toBeVisible();
     await sw.click();
 
