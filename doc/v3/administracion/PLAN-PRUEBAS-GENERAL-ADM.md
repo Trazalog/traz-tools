@@ -411,5 +411,7 @@ Para que la afirmación pase a ser correcta hay que cerrar estas cinco cosas, en
      y de contrato en verde. Evidencia fechada en
      [`VERIFICACION-REQ-016-017-DEV-2026-12-18.md`](VERIFICACION-REQ-016-017-DEV-2026-12-18.md).
 
-Los cinco puntos quedaron cerrados (el 4 por aceptación escrita del PM para DEMO). Queda pendiente
-emitir el `.md` con el detalle por caso de uso, resultado y fecha de prueba de cada uno.
+Los cinco puntos quedaron cerrados (el 4 por aceptación escrita del PM para DEMO). El detalle por
+caso de uso, con resultado y fecha de prueba de cada uno de los 86 casos ADM, quedó emitido en
+[`DETALLE-POR-CASO-ADM-2026-12-18.md`](DETALLE-POR-CASO-ADM-2026-12-18.md): **81 casos en verde
+(2026-12-18)** y **5 pendientes aceptados para DEMO** (ADM-UC-230 a 234).
