@@ -11,6 +11,7 @@ import { expect, test } from '../../fixtures/auth.ts';
 import { sesionSuperusuario } from '../../fixtures/auth-super.ts';
 import { requerirUrlDeApp } from '../../config/apps.ts';
 import { UsoIaPage } from '../../pages/adm/UsoIaPage.ts';
+import { conPeriodoCuotaAbierto, empresa1 } from '../../helpers/adm-fixtures.ts';
 
 function urlConsola(ruta = ''): string {
   return requerirUrlDeApp('tools').replace(/\/$/, '') + '/traz-comp-adm/consola' + ruta;
@@ -27,37 +28,45 @@ async function abrirFicha(browser: Parameters<typeof sesionSuperusuario>[0]) {
 
 test.describe('@adm @ADM-UC-172 Uso de IA', () => {
   test('el administrador abre la pantalla y ve la tarjeta del período', async ({ paginaEmpresa1 }) => {
-    const uso = new UsoIaPage(paginaEmpresa1);
-    await uso.abrir();
+    const empresa = empresa1();
+    const restaurar = conPeriodoCuotaAbierto(empresa.emprId);
+    try {
+      const uso = new UsoIaPage(paginaEmpresa1);
+      await uso.abrir();
 
-    await expect(uso.raiz).toBeVisible();
-    await expect(uso.menu).toHaveClass(/active/);
-    await expect(uso.exportar).toBeVisible();
+      await expect(uso.raiz).toBeVisible();
+      await expect(uso.menu).toHaveClass(/active/);
+      await expect(uso.exportar).toBeVisible();
 
-    const estado = await uso.tarjeta.getAttribute('data-estado');
-    if (!estado) {
-      test.skip(true, 'La empresa de prueba no tiene un período de cuota abierto (falta configurar las tools en el plan).');
+      const estado = await uso.tarjeta.getAttribute('data-estado');
+      expect(estado, 'la tarjeta tiene que traer el estado del período').toBeTruthy();
+      expect(['normal', 'aviso', 'bloqueado', 'sin_ia', 'ilimitado']).toContain(estado);
+    } finally {
+      restaurar();
     }
-    expect(['normal', 'aviso', 'bloqueado', 'sin_ia', 'ilimitado']).toContain(estado);
   });
 
   test('la tarjeta muestra un solo estado y las tres secciones', async ({ paginaEmpresa1 }) => {
-    const uso = new UsoIaPage(paginaEmpresa1);
-    await uso.abrir();
+    const empresa = empresa1();
+    const restaurar = conPeriodoCuotaAbierto(empresa.emprId);
+    try {
+      const uso = new UsoIaPage(paginaEmpresa1);
+      await uso.abrir();
 
-    const estado = await uso.tarjeta.getAttribute('data-estado');
-    if (!estado) {
-      test.skip(true, 'La empresa de prueba no tiene un período de cuota abierto.');
-    }
+      const estado = await uso.tarjeta.getAttribute('data-estado');
+      expect(estado, 'la tarjeta tiene que traer el estado del período').toBeTruthy();
 
-    await expect(uso.porDia).toBeVisible();
-    await expect(uso.porPersona).toBeVisible();
-    await expect(uso.porHerramienta).toBeVisible();
-    await expect(uso.periodos).toBeVisible();
+      await expect(uso.porDia).toBeVisible();
+      await expect(uso.porPersona).toBeVisible();
+      await expect(uso.porHerramienta).toBeVisible();
+      await expect(uso.periodos).toBeVisible();
 
-    if (estado === 'bloqueado') {
-      await expect(uso.mensajeAgente).toBeVisible();
-      await expect(uso.pedirPlan).toBeVisible();
+      if (estado === 'bloqueado') {
+        await expect(uso.mensajeAgente).toBeVisible();
+        await expect(uso.pedirPlan).toBeVisible();
+      }
+    } finally {
+      restaurar();
     }
   });
 });
@@ -85,13 +94,16 @@ test.describe('@adm @ADM-UC-174 Bonificación de IA', () => {
 
 test.describe('@adm @ADM-UC-175 Indicador de cuota', () => {
   test('el indicador aparece en la barra de Tools para el administrador', async ({ paginaEmpresa1 }) => {
-    await paginaEmpresa1.goto(requerirUrlDeApp('tools'));
+    const empresa = empresa1();
+    const restaurar = conPeriodoCuotaAbierto(empresa.emprId);
+    try {
+      await paginaEmpresa1.goto(requerirUrlDeApp('tools'));
 
-    const indicador = paginaEmpresa1.locator('[data-testid="adm-tools-cuota"]');
-    if (await indicador.count() === 0) {
-      test.skip(true, 'La empresa no tiene cuota/plan o el Contexto no respondió (la barra queda igual, regla 11).');
+      const indicador = paginaEmpresa1.locator('[data-testid="adm-tools-cuota"]');
+      await expect(indicador).toBeVisible();
+    } finally {
+      restaurar();
     }
-    await expect(indicador).toBeVisible();
   });
 
   test('Usuarios del Portal muestra la columna de IA del período', async ({ paginaEmpresa1 }) => {

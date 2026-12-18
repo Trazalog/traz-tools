@@ -175,7 +175,7 @@ derivados:
 | Migración REQ-016 | Orden completo (23 pasos) corrido en copia descartable; verificación “Ambiente listo”; 94 tests de datos/contrato verdes; 7 tests de UI verdes aparte |
 | Regresión DNATO / ALM | DNATO-UC-023 y DNATO-UC-002-005 verdes; ALM-UC-010 5/5 verde; ALM-UC-011 sin spec propio (deuda previa) |
 | Cambios locales | **Sin commit**; falta PR y re-ejecución final sobre los cambios versionados |
-| Saltos condicionales | Quedan `test.skip(true, ...)` en varios specs; hay que eliminarlos o justificarlos como pendientes |
+| Saltos condicionales de datos | **Resuelto (2026-12-18):** 0 saltos por datos; quedan solo guardas de entorno/configuración (submódulo, PHP CLI, copia/UI, credenciales, servicio) |
 | DEMO / producción | No tocados en esta etapa (por metodología, DEMO se prueba aparte) |
 
 ---
@@ -358,6 +358,15 @@ Para que la afirmación pase a ser correcta hay que cerrar estas cinco cosas, en
    la prueba corra siempre, o se documenta como pendiente aprobado. Una prueba salteada no cuenta
    como verde (hoy quedan `test.skip` en varios specs, por ejemplo 133, 150-151, 172-175,
    190-192, 210-218, 230-234 y 270-272).
+   - **✅ Hecho (2026-12-18):** se agregó `doctest/tests/e2e/helpers/adm-fixtures.ts` y se
+     quitaron los saltos condicionales de datos de 133, 150, 151, 172-175, 190-192, 210-218 y
+     230-234 (catálogo de Mantenimiento). Las pruebas preparan y restauran plan, pedido, período
+     de cuota, opciones/menús, intereses y filas de auditoría cuando el fixture no los trae.
+     Quedan solo guardas de entorno/configuración (submódulo privado ausente, PHP CLI, copia
+     descartable/UI, credenciales del superusuario, servicio desplegado o no), no de datos.
+     Verificado en local con MI arriba: `ADM-UC-133/150/151` 10/10, `172/174/175/190/191/192`
+     19/19, `210/211/212/214` 45/45 y `215/216/217/218` 38/38; `typecheck` y `validate:catalog`
+     (213 casos, 0 problemas) en verde.
 3. **Correr la suite ADM completa una sola vez, después de los commits**, con la pila local
    completa y `--retries=0`, y guardar la evidencia (`corrida.yaml` o `full`/`casi-full`). Debe
    quedar sin `falla`, `otro-punto` ni `dejo-de-fallar`. No alcanza con la suma de corridas

@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { credenciales, expect, test } from '../../fixtures/auth.ts';
 import { sesionDeRol } from '../../fixtures/roles-alm.ts';
 import { InicioPortalPage } from '../../pages/adm/InicioPortalPage.ts';
+import { conPlanAsignado, empresa1 } from '../../helpers/adm-fixtures.ts';
 import { HAY_MODULO_ADM, leerModulo } from './modulo-adm.ts';
 
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url));
@@ -351,27 +352,24 @@ test.describe('@adm @ADM-UC-215 @ADM-UC-216 Portal → Inicio y avisos (pantalla
   });
 
   test('la tarjeta Plan muestra el plan, el tope y "Ver planes"', async ({ paginaEmpresa1 }) => {
-    const inicio = new InicioPortalPage(paginaEmpresa1);
-    await inicio.abrir();
+    const restaurarPlan = conPlanAsignado(empresa1().emprId);
+    try {
+      const inicio = new InicioPortalPage(paginaEmpresa1);
+      await inicio.abrir();
 
-    if (await inicio.error.isVisible()) {
-      test.skip(true, 'El resumen no responde en este entorno: se prueba la caída, no las tarjetas.');
-      return;
-    }
+      await expect(inicio.error).not.toBeVisible();
 
-    const texto = await inicio.plan.innerText();
-    if (texto.includes('todavía no tiene un plan asignado')) {
-      test.skip(true, 'La empresa del fixture no tiene plan asignado.');
-      return;
-    }
+      const texto = await inicio.plan.innerText();
+      expect(texto).toContain('usuarios');
+      expect(texto).toContain('consultas de IA');
+      await expect(inicio.verPlanes).toHaveAttribute('href', /\/traz-comp-adm\/portal\/plan/);
 
-    expect(texto).toContain('usuarios');
-    expect(texto).toContain('consultas de IA');
-    await expect(inicio.verPlanes).toHaveAttribute('href', /\/traz-comp-adm\/portal\/plan/);
-
-    // El pedido pendiente, si existe, va debajo de la tarjeta Plan.
-    if ((await inicio.pedido.count()) > 0) {
-      await expect(inicio.pedido).toContainText('Pediste pasar al plan');
+      // El pedido pendiente, si existe, va debajo de la tarjeta Plan.
+      if ((await inicio.pedido.count()) > 0) {
+        await expect(inicio.pedido).toContainText('Pediste pasar al plan');
+      }
+    } finally {
+      restaurarPlan();
     }
   });
 
@@ -379,10 +377,7 @@ test.describe('@adm @ADM-UC-215 @ADM-UC-216 Portal → Inicio y avisos (pantalla
     const inicio = new InicioPortalPage(paginaEmpresa1);
     await inicio.abrir();
 
-    if (await inicio.error.isVisible()) {
-      test.skip(true, 'El resumen no responde en este entorno.');
-      return;
-    }
+    await expect(inicio.error).not.toBeVisible();
 
     await expect(inicio.lugares).toContainText(/\d+\s*(de\s*\d+|·\s*sin tope)/s);
     const texto = await inicio.lugares.innerText();
@@ -393,10 +388,7 @@ test.describe('@adm @ADM-UC-215 @ADM-UC-216 Portal → Inicio y avisos (pantalla
     const inicio = new InicioPortalPage(paginaEmpresa1);
     await inicio.abrir();
 
-    if (await inicio.error.isVisible()) {
-      test.skip(true, 'El resumen no responde en este entorno.');
-      return;
-    }
+    await expect(inicio.error).not.toBeVisible();
 
     const texto = await inicio.ia.innerText();
     expect(texto).toMatch(/de \d+|sin tope|no incluye IA|—/);
@@ -406,10 +398,7 @@ test.describe('@adm @ADM-UC-215 @ADM-UC-216 Portal → Inicio y avisos (pantalla
     const inicio = new InicioPortalPage(paginaEmpresa1);
     await inicio.abrir();
 
-    if (await inicio.error.isVisible()) {
-      test.skip(true, 'El resumen no responde en este entorno.');
-      return;
-    }
+    await expect(inicio.error).not.toBeVisible();
 
     const permitidos = [
       'funcionalidad_quitada',

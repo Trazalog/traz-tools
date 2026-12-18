@@ -25,6 +25,8 @@ import { expect } from '@playwright/test';
 import { test } from '../../fixtures/auth.ts';
 import { sesionSuperusuario } from '../../fixtures/auth-super.ts';
 import { AuditoriaConsolaPage } from '../../pages/adm/AuditoriaConsolaPage.ts';
+import { consultar, ejecutar } from '../../helpers/db-adm.ts';
+import { conPlanAsignado, empresa1 } from '../../helpers/adm-fixtures.ts';
 
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url));
 const DBS = `${RAIZ}/_backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/ADMDataService.dbs`;
@@ -175,10 +177,7 @@ test.describe('@adm @ADM-UC-212 Consola → Uso de la plataforma', () => {
     await expect(auditoria.usoTabla).toContainText('IA usadas / cuota');
     await expect(auditoria.usoTabla).toContainText('Más usado');
 
-    if (await auditoria.usoError.isVisible()) {
-      test.skip(true, 'El servicio de uso no respondió en este entorno; queda el mensaje de falla.');
-      return;
-    }
+    await expect(auditoria.usoError).not.toBeVisible();
 
     await pagina.context().close();
   });
@@ -201,16 +200,10 @@ test.describe('@adm @ADM-UC-212 Consola → Uso de la plataforma', () => {
 
     await auditoria.abrir('?tab=uso');
 
-    if (await auditoria.usoError.isVisible()) {
-      test.skip(true, 'El servicio de uso no respondió en este entorno.');
-      return;
-    }
+    await expect(auditoria.usoError).not.toBeVisible();
 
     const total = await auditoria.usoFilas.count();
-    if (total === 0) {
-      test.skip(true, 'No hay empresas vigentes en el fixture.');
-      return;
-    }
+    expect(total, 'tiene que haber empresas vigentes en el uso del mes').toBeGreaterThan(0);
 
     const primera = auditoria.usoFilas.first();
     await expect(primera.locator('td')).toHaveCount(6);
@@ -225,20 +218,39 @@ test.describe('@adm @ADM-UC-212 Consola → Uso de la plataforma', () => {
     const pagina = await sesionSuperusuario(browser);
     const auditoria = new AuditoriaConsolaPage(pagina);
 
-    await auditoria.abrir('?tab=uso');
+    const empresa = empresa1();
+    const filaPlan = consultar(
+      `select plan_id from core.empresas where empr_id = ${empresa.emprId}`,
+    )[0];
+    const original = filaPlan?.plan_id ?? null;
+    const restaurarPlan = conPlanAsignado(empresa.emprId);
+    try {
+      // El fixture puede tener la empresa de prueba en un plan pago: se la deja
+      // en el plan gratuito activo para que aparezca como "(prueba)" en el mes.
+      const gratis = consultar(
+        'select plan_id from seg.planes where activo = true and gratuito = true order by orden limit 1',
+      )[0];
+      const planParaMostrar = gratis?.plan_id;
+      if (planParaMostrar) {
+        ejecutar(
+          `update core.empresas set plan_id = ${Number(planParaMostrar)} where empr_id = ${empresa.emprId}`,
+        );
+      }
 
-    if (await auditoria.usoError.isVisible()) {
-      test.skip(true, 'El servicio de uso no respondió en este entorno.');
-      return;
+      await auditoria.abrir('?tab=uso');
+
+      await expect(auditoria.usoError).not.toBeVisible();
+
+      const prueba = auditoria.usoFilas.filter({ hasText: '(prueba)' }).first();
+      await expect(prueba, 'tiene que haber una empresa con plan gratuito en el mes').toBeVisible();
+    } finally {
+      if (original !== null) {
+        ejecutar(
+          `update core.empresas set plan_id = ${Number(original)} where empr_id = ${empresa.emprId}`,
+        );
+      }
+      restaurarPlan();
     }
-
-    const prueba = auditoria.usoFilas.filter({ hasText: '(prueba)' }).first();
-    if ((await prueba.count()) === 0) {
-      test.skip(true, 'El fixture no tiene una empresa con plan gratuito en el mes.');
-      return;
-    }
-
-    await expect(prueba).toBeVisible();
 
     await pagina.context().close();
   });
@@ -249,10 +261,7 @@ test.describe('@adm @ADM-UC-212 Consola → Uso de la plataforma', () => {
 
     await auditoria.abrir('?tab=uso&mes=2025-01');
 
-    if (await auditoria.usoError.isVisible()) {
-      test.skip(true, 'El servicio de uso no respondió en este entorno.');
-      return;
-    }
+    await expect(auditoria.usoError).not.toBeVisible();
 
     const [descarga] = await Promise.all([
       pagina.waitForEvent('download'),
