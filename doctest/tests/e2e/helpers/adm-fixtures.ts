@@ -448,18 +448,13 @@ export function asegurarActividadDeUsuarios(emprId: number): void {
   asegurarAuditoria(emprId, 'miembro.invitar', 'miembro', 'doctest@trazalog.com', {});
 }
 
-/** Asegura una acción de un superusuario real de la plataforma en esa empresa. */
+/** Asegura una acción de hoy de un superusuario real de la plataforma en esa empresa. */
 export function asegurarActividadDeSuperusuario(emprId: number): void {
   const sup = uno(
     'select email from seg.users where superusuario = true order by id limit 1',
   );
   const email = String(sup?.email ?? 'admin@gmail.com');
-  const ya = uno(
-    `select 1 as ok from seg.auditoria where empr_id = ${emprId} ` +
-      `and lower(quien) = lower('${esc(email)}') limit 1`,
-  );
-  if (ya) return;
-  asegurarAuditoria(emprId, 'miembro.invitar', 'miembro', 'doctest@trazalog.com', {}, email);
+  asegurarAuditoriaDeHoy(emprId, 'miembro.invitar', 'miembro', 'doctest@trazalog.com', {}, email);
 }
 
 /** Asegura una acción sin empresa (plan.*) para el filtro "—" de la Consola. */
@@ -478,17 +473,19 @@ function asegurarAuditoriaDeHoy(
   entidad: string,
   identificador: string,
   detalle: Record<string, unknown>,
+  quien = 'doctest@trazalog.com',
 ): void {
   const ya = uno(
     `select 1 as ok from seg.auditoria where empr_id = ${emprId} ` +
-      `and accion = '${esc(accion)}' and detalle->>'doc' = 'true' ` +
+      `and accion = '${esc(accion)}' and lower(quien) = lower('${esc(quien)}') ` +
+      `and detalle->>'doc' = 'true' ` +
       "and fecha >= (now() at time zone 'utc')::date limit 1",
   );
   if (ya) return;
   const conMarca = { ...detalle, doc: true };
   ejecutar(
     'insert into seg.auditoria (quien, empr_id, accion, entidad, identificador, detalle) values ' +
-      `('doctest@trazalog.com', ${emprId}, '${esc(accion)}', '${esc(entidad)}', ` +
+      `('${esc(quien)}', ${emprId}, '${esc(accion)}', '${esc(entidad)}', ` +
       `'${esc(identificador)}', '${esc(JSON.stringify(conMarca))}'::jsonb)`,
   );
 }
