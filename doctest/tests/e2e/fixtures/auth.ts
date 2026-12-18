@@ -33,7 +33,7 @@
  */
 
 import { test as base, type Browser, type Page } from '@playwright/test';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -117,6 +117,22 @@ async function sesion(browser: Browser, empresa: Empresa): Promise<string> {
   return existsSync(guardada) ? guardada : guardarSesion(browser, empresa);
 }
 
+/**
+ * Una sesión guardada deja de servir si nadie la usa durante el tiempo de vida de la
+ * sesión del servidor (en la suite completa una empresa puede quedar sin tocarse más
+ * de 20 minutos). Antes de abrir la página se renueva si tiene más de 10 minutos.
+ */
+const VIGENCIA_SESION_MS = 10 * 60 * 1000;
+
+async function asegurarSesionVigente(browser: Browser, empresa: Empresa, ruta: string): Promise<void> {
+  try {
+    if (existsSync(ruta) && Date.now() - statSync(ruta).mtimeMs < VIGENCIA_SESION_MS) return;
+  } catch {
+    // Si no se puede leer el archivo, se vuelve a iniciar sesión.
+  }
+  await guardarSesion(browser, empresa);
+}
+
 interface FixturesDeSesion {
   /** Página con la sesión de la empresa de test 1 ya iniciada. */
   paginaEmpresa1: Page;
@@ -143,12 +159,14 @@ export const test = base.extend<FixturesDeSesion, FixturesDeWorker>({
     { scope: 'worker' },
   ],
   paginaEmpresa1: async ({ browser, sesionEmpresa1 }, use) => {
+    await asegurarSesionVigente(browser, 'empresa1', sesionEmpresa1);
     const contexto = await browser.newContext({ storageState: sesionEmpresa1, ignoreHTTPSErrors: true });
     const page = await contexto.newPage();
     await use(page);
     await contexto.close();
   },
   paginaEmpresa2: async ({ browser, sesionEmpresa2 }, use) => {
+    await asegurarSesionVigente(browser, 'empresa2', sesionEmpresa2);
     const contexto = await browser.newContext({ storageState: sesionEmpresa2, ignoreHTTPSErrors: true });
     const page = await contexto.newPage();
     await use(page);
