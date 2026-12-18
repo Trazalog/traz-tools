@@ -1,145 +1,99 @@
-# Diagnóstico de DocTest y plan general de pruebas — Módulo Administración (ADM)
+# Diagnóstico DocTest y plan general de pruebas — Módulo Administración (ADM)
 
-> **Fecha:** 2026-12-16
+> **Fecha:** 2026-12-18 (revisión; base 2026-12-17)
 > **Alcance:** módulo Administración (`traz-comp-adm`), requerimientos REQ-002 a REQ-017 y sus
-> impactos en Tools/ núcleo (REQ-015, REQ-016 y REQ-017). Es el desarrollo al que se refiere la
-> afirmación sobre “cada caso de uso con su DocTest”.
-> **Nota de entorno (2026-12-16):** por indicación de Pablo, todo lo que antes decía «copia de DEMO» en este plan se realiza en el **entorno de desarrollo** (base de desarrollo, o una copia de desarrollo, con acceso por `psql`). DEMO y producción quedan aparte del cierre de cada requerimiento (guía 1.8).
-> **Supuesto mío, de sentido común:** “todo lo desarrollado” significa todo el catálogo ADM
-> (`doctest/catalogo/adm/`, 86 casos de uso). Si también hay que incluir REQ-019 (marca por
-> dominio), alcanza con agregar su verificación de humo al final del plan.
+> impactos en Tools / núcleo (REQ-015, REQ-016 y REQ-017).
+> **Supuesto mío, de sentido común:** “todo lo desarrollado” es todo el catálogo ADM
+> (`doctest/catalogo/adm/`, 86 casos de uso). Si hay que incluir REQ-019 (marca por dominio), se
+> suma su verificación de humo al final.
+> **Evidencia de este informe:** revisión directa de los archivos del catálogo, specs, features,
+> ayudas, corridas y logs locales del 16, 17 y 18 de diciembre de 2026. Se volvieron a correr las
+> validaciones estáticas el 2026-12-18: `validate:catalog` (213 casos, 0 problemas) y `typecheck`
+> (sin errores). La corrida local registrada el 2026-12-18 09:12 fue una ejecución sin pruebas
+> (`total: 0`), así que no aporta evidencia nueva.
 
 ---
 
-## 1. Respuesta corta
+## 1. Respuesta a la afirmación
 
-**La afirmación es incorrecta.** No es cierto que:
+**La afirmación “para cada caso de uso generaste su correspondiente DocTest, generando ayudas y
+casos de prueba automáticos; luego, al finalizar el desarrollo, ejecutaste esas pruebas y fueron
+exitosas” NO es correcta tal como está formulada.**
 
-1. **para cada caso de uso** se haya generado su DocTest completo (con ayuda y prueba automática);
-2. **al finalizar el desarrollo** se hayan ejecutado todas esas pruebas;
-3. **todas hayan sido exitosas**.
+Hay una parte cierta y tres diferencias importantes:
 
-Hay avances reales y muchas pruebas verdes parciales, pero el estado del repositorio no respalda la
-afirmación en su totalidad. Abajo está la evidencia y después el plan para cerrar la brecha.
+### Lo que sí es cierto
 
----
+- **Cobertura del catálogo ADM:** los **86 casos** de uso ADM están en estado `validado`.
+- Los **86** declaran y tienen archivo de `.feature`, `.spec.ts` y ayuda
+  (`doctest/ayudas/src/adm/manual_administracion.html`).
+- Las validaciones estáticas dan bien:
+  - `npm run validate:catalog`: **213 casos, 0 problemas**.
+  - `npm run typecheck`: **sin errores**.
+  - `npm run test:list`: **727 pruebas en 112 archivos** en total del repo.
+- Hay **mucha evidencia de pruebas en verde**, incluidas corridas locales del 16 y 17 de diciembre
+  de 2026 para casi todos los bloques de ADM, migración REQ-016, REQ-017, DNATO y ALM-UC-010.
 
-## 2. Evidencia de por qué la afirmación es incorrecta
+### Lo que no es cierto
 
-### 2.1 El catálogo tiene 86 casos de uso, pero falta cobertura derivada
+1. **DocTest no genera automáticamente los casos de prueba ejecutables.**
+   - El `.feature` (escenario para tester) **sí** lo genera `npm run features -- adm`.
+   - El sitio de ayudas **se arma** con `npm run ayudas`, pero el manual HTML se escribe a mano.
+   - La prueba automática `.spec.ts` **la escribe una persona o un agente**; ningún comando la
+     genera. Lo dicen la guía y el propio `package.json` de `doctest/`.
+   - Por eso, “generé ayudas y casos de prueba automáticos” es incorrecto como descripción del
+     mecanismo.
 
-Estado del catálogo `doctest/catalogo/adm/` al 2026-12-16:
+2. **No hubo una corrida final completa de todas las pruebas con resultado 100 % exitoso.**
+   - Las últimas corridas `full` / `casi-full` versionadas en `doctest/corridas/` son del
+     **2026-11-05** y **2026-11-11**, anteriores a la mayor parte del desarrollo de ADM.
+   - El **2026-12-16**, la suite `@adm` completa dio **454 pasan · 5 fallan · 47 salteadas ·
+     5 no corrieron** (511).
+   - El **2026-12-17**, la suite ADM sin carga masiva dio **388 pruebas: 372 verdes, 4 rojas y
+     12 salteadas**.
+     - Las 4 rojas y 5 salteadas de datos fueron colisiones de pruebas paralelas sobre variables,
+       permisos y fixtures. Se corrigieron y se re-ejecutaron en serie los 7 specs afectados:
+       **46 pasan y 1 falla** (`ADM-UC-152`); después se repitieron `ADM-UC-071` y `ADM-UC-152`:
+       **6/6 en verde**.
+     - Las 7 salteadas restantes eran las pruebas de interfaz de la migración REQ-016; se corrieron
+       aparte contra la copia descartable: **7/7 en verde**.
+     - **No se volvió a correr la suite completa después de esas correcciones**, así que la evidencia
+       quedó repartida en varias corridas, no en una corrida final única y verde.
+   - La **carga masiva REQ-014 (ADM-UC-230 a 234)** se omitió en la corrida local por decisión de
+     Pablo; queda pendiente probarla en DEMO después del pasaje. En la corrida del 16-12 tuvo
+     2 rojas por un límite de la pila local (ruta de Windows no visible desde PostgreSQL remoto).
+   - Quedan **saltos condicionales** (`test.skip(true, ...)`) en varios specs (por ejemplo
+     133, 150, 151, 172-175, 190-192 y 210-218). Si las condiciones de datos no se cumplen, esas
+     pruebas se saltean y **una prueba salteada no cuenta como verde** según la metodología.
 
-| Concepto | Cantidad | Detalle |
-|---|---:|---|
-| Casos de uso ADM | **86** | ADM-UC-001 a ADM-UC-292 (los números salteados son rangos reservados) |
-| Casos `validado` | **84** | pueden generar derivados |
-| Casos `borrador` | **2** | ADM-UC-134 y ADM-UC-135 (menús/M-4), todavía sin validar por el PM |
-| Casos con `derivados.test_e2e` declarado | **72** | de los 84 validados |
-| Casos validados **sin** `derivados.test_e2e` | **12** | ver tabla siguiente |
-| Casos con `derivados.feature` declarado | **0** | el generador crea `.feature` por estado `validado`, pero no se regeneró para ADM |
-| Archivos `.feature` de ADM existentes | **14** | solo REQ-002 a REQ-004 (ADM-UC-001 a 035); faltan los demás |
-| Casos con `derivados.ayuda` declarado | **0** | ningún caso ADM deriva a una ayuda |
-| Manuales de ayuda de ADM | **0** | `doctest/ayudas/src/` solo tiene `alm`, `dnato`, `man` y `pan`; `ayuda/` no tiene manual de ADM |
+3. **Los cambios están locales y sin commit.**
+   - Los verdes del 17-12 dependen de cambios sin commitear en `traz-comp-adm`, `application/`,
+     doctest (specs, fixtures, page objects, helpers) y de ajustes manuales en bases de
+     desarrollo/copia descartable.
+   - No hay PR abierto/mergeado con esa evidencia ni corrida final versionada posterior.
 
-**Casos validados sin prueba declarada (12):**
-
-| Requerimiento | Casos | Qué pasa hoy |
-|---|---|---|
-| REQ-009 (menús) | ADM-UC-130, 131, 132, 133 | existen los `.spec.ts` y tienen etiquetas `@adm`, pero los YAML **no declaran** `derivados.test_e2e` |
-| REQ-010 (plan y pedidos) | ADM-UC-150, 151, 152, 153, 154 | existen los `.spec.ts`, pero los YAML **no declaran** `derivados.test_e2e` |
-| REQ-011 (cuota del agente) | ADM-UC-170, 171, 173 | **no existe spec ni etiqueta** que los cubra; solo hay spec para 172, 174 y 175 |
-
-**Otros problemas de trazabilidad:**
-
-- El spec `ADM-UC-250-255.formularios.spec.ts` existe y prueba los seis casos, pero **no tiene la
-  etiqueta `@ADM-UC-250` a `@ADM-UC-255`** (solo menciona los IDs en los títulos). Buscar por
-  etiqueta de caso no encuentra esos casos.
-- El spec `ADM-UC-290-292.formularios-globales.spec.ts` tiene etiqueta `@ADM-UC-290`, pero **no
-  tiene `@ADM-UC-291` ni `@ADM-UC-292`**; 291 y 292 sí aparecen en algunos títulos, pero no como
-  etiqueta formal.
-- ADM-UC-134 y ADM-UC-135 están en `borrador` y sus specs son solo `test.fixme(...)` (marcados
-  para no ejecutarse). Mientras sigan en borrador, el método de DocTest dice que **no pueden
-  generar derivados**; por lo tanto, tampoco se puede afirmar que “cada caso de uso” esté cubierto.
-- `doctest/scripts/test-module.mjs` no incluye `adm` en la lista de módulos permitidos. Correr
-  `npm run test:module -- adm` hoy es rechazado; hay que usar `--grep @adm` o agregar `adm` al
-  helper.
-- Los specs de prueba automática **no se generan solos** a partir del YAML: se escriben a mano
-  (con sus page objects y fixtures). Los generadores de `doctest/generators/` producen
-  `.feature` (`catalog-to-feature.ts`) y el sitio de ayudas (`build-ayudas.ts`), no los specs.
-  Por lo tanto, “generar automáticamente los casos de prueba” tampoco es correcto como
-  descripción del proceso.
-
-### 2.2 No hubo una ejecución final completa en verde
-
-No existe en el repositorio una corrida `full` o `casi-full` posterior al desarrollo de ADM que
-demuestre que todo quedó en verde. Las últimas corridas completas versionadas son del
-**2026-11-05** (`full` local) y **2026-11-11** (`casi-full` local), anteriores a la mayor parte de
-ADM. Las corridas de ADM fueron parciales o filtradas por caso/requerimiento.
-
-Resumen de las ejecuciones documentadas:
-
-| Fecha | Requerimiento / alcance | Resultado real | Qué quedó pendiente |
-|---|---|---|---|
-| 2026-12-09 | REQ-013, prueba completa `--entorno local` | **Roja antes de ejecutar**: no inició sesión en BPM (MI/BPM locales caídos); 0 pruebas ejecutadas | Toda la prueba funcional E2E de REQ-013 |
-| 2026-12-09 | REQ-013, pruebas de contrato ADM-UC-210 a 218 | **60/60 en verde** | No cubre la UI/pantallas; la suite completa sigue sin correr |
-| 2026-12-09 | REQ-013, corrida local filtrada (más tarde) | 93 pasan, 2 salteadas, 0 fallan (95) | Corrida parcial, no suite completa |
-| 2026-12-10 | REQ-014, ADM-UC-230 a 234 en local | **127 pasan, 2 en rojo, 1 salteada**; las 2 rojas eran por la carpeta compartida entre máquinas, no por el producto | Las 2 cargas reales de Artículos; el entorno de prueba no estaba completo |
-| 2026-12-12 | REQ-014, cierre T11 ADM-230 a 234 | **115 pasan, 15 salteadas, 0 fallan** | Las 15 salteadas necesitan `ADMDataService` desplegado y MI local arriba |
-| 2026-12-12 | REQ-015, ADM-UC-250 a 255 | **4/4 en verde** (con `DOCTEST_SALTAR_SESIONES=1`) | No se corrió `npm run doctest` completo; DEMO/producción no se probaron; regresión PAN no existe automatizada |
-| 2026-12-12 | REQ-015, regresión ALM-UC-010 | **5/5 en verde** | No se corrió ALM-UC-011 ni la regresión completa |
-| 2026-12-12 | REQ-016, ADM-UC-270, 271 y 272 | **78 pasan, 23 salteadas, 0 fallan** | Las 23 salteadas necesitan `psql` y base de desarrollo; el orden de migración no se corrió dos veces; no se corrió suite completa/regresión; en copia local quedaron 3 pruebas rojas por datos sin migrar (M-4 y menús) |
-| 2026-12-15 | REQ-017, pruebas de contrato estáticas | **7/7 en verde** | — |
-| 2026-12-15 | REQ-017, funcional local (`preparación` + ADM-UC-290 combos) | **2/2 en verde** | ADM-UC-291 y 292 funcionales y DNATO de alta no se corrieron (dependen del disparador v2.8.1.8 y del pase mínimo, no aplicados en TEST/DEV); regresión ALM-UC-010/011 y PAN no se corrió; no se desplegó nada |
-| 2026-12-15 12:41 y 12:42 | Últimas corridas locales registradas | **0 pruebas ejecutadas** en ambas | No hay evidencia nueva en verde posterior |
-
-**Datos clave que impiden decir “todas exitosas”:**
-
-- **38 pruebas salteadas** en los cierres documentados de REQ-014 (15) y REQ-016 (23) no cuentan
-  como verificadas: una prueba salteada no probó nada.
-- **2 pruebas en rojo** en la corrida local de REQ-014 (aunque la causa fuera de entorno, no hay
-  un resultado verde registrado para esos dos flujos).
-- **3 pruebas en rojo** en la copia local de REQ-016 por datos sin migrar.
-- **15 pruebas** de REQ-014 quedaron salteadas por falta de `ADMDataService` desplegado, y
-  **23 pruebas** de REQ-016 por falta de `psql` y base de desarrollo.
-- **REQ-013** no tiene una corrida funcional completa documentada en verde.
-- **REQ-015, REQ-016 y REQ-017** no se probaron en el entorno de desarrollo; para REQ-017 ni siquiera
-  se aplicaron sus cambios en desarrollo.
-- **Los dos casos en borrador** (ADM-UC-134 y 135) no tienen prueba ejecutable real.
-- **No hay manuales de ayuda** de ADM ni `.feature` de la mayoría de los casos.
-
-> **Nota de verificación de este informe:** se intentó reejecutar `npm run validate:catalog` y
-> `npm run typecheck` en esta máquina, pero el entorno de ejecución bloqueó la herramienta
-> (`spawn EPERM` de esbuild/tsx). Los números de catálogo y cobertura de este informe salen de
-> leer directamente los archivos `.yaml`, `.spec.ts`, `.feature` y de las corridas/documentos
-> fechados anteriores (última validación documentada: **213 casos, 0 problemas**, 2026-12-15).
+> **Conclusión:** hay una cobertura amplia y muchas pruebas ejecutadas con éxito, pero **no es
+> cierto** que cada caso tuviera un DocTest generado automáticamente ni que al finalizar el
+> desarrollo se haya ejecutado todo junto con resultado 100 % exitoso.
 
 ---
 
-## 3. Repaso de cómo funciona DocTest (para generar casos y ejecutar pruebas)
+## 2. Cómo funciona DocTest (repaso para generar casos y ejecutar)
 
-### 3.1 Idea central
+### 2.1 Fuente de verdad
 
-El **caso de uso** es la única fuente de verdad. Vive en:
+Cada caso de uso vive en `doctest/catalogo/<modulo>/<ID>.yaml`. Un caso `validado` puede tener
+derivados; un caso `borrador` u `obsoleto` no genera derivados ni se prueba.
 
-```
-doctest/catalogo/<modulo>/<ID>.yaml
-```
-
-Un caso **validado** por el PM puede tener derivados. Un caso en **borrador** o **obsoleto** no
-genera nada (ni test, ni `.feature`, ni ayuda). El validador verifica reglas duras: esquema,
-prefijo/módulo, que un borrador no tenga derivados, que los derivados declarados existan, y que
-los ids no se repitan, entre otras.
-
-De cada caso validado salen tres cosas:
+De cada caso validado salen tres derivados:
 
 | Derivado | Dónde vive | Cómo se obtiene | Quién lo escribe |
 |---|---|---|---|
-| Prueba automática | `doctest/tests/e2e/specs/<modulo>/<ID>.<nombre>.spec.ts` | **a mano**, siguiendo el caso y con la etiqueta `@<ID>` | el programador |
-| Escenario para tester | `doctest/features/<modulo>/<ID>.<titulo>.feature` | **generado**: `npm run features -- <modulo>` | el generador |
-| Ayuda de usuario | `doctest/ayudas/src/<modulo>/<manual>.html` + ancla | el HTML se escribe a mano; el sitio se arma con `npm run ayudas`; el YAML declara `derivados.ayuda` | el programador / generador |
+| Escenario Gherkin | `doctest/features/<modulo>/<ID>.*.feature` | `npm run features -- <modulo>` | Generador |
+| Prueba automática | `doctest/tests/e2e/specs/<modulo>/<ID>.*.spec.ts` | A mano, con etiqueta `@<ID>` | Programador / agente |
+| Ayuda de usuario | `doctest/ayudas/src/<modulo>/<manual>.html` + ancla en el YAML | HTML a mano; sitio con `npm run ayudas` | Programador / generador |
 
-Para declarar los derivados en el YAML:
+En el YAML se declaran los derivados:
 
 ```yaml
 derivados:
@@ -148,126 +102,81 @@ derivados:
   ayuda: ayudas/src/adm/manual_administracion.html#s01
 ```
 
-> Ojo: el generador de `.feature` crea el archivo para todo caso validado, pero el YAML igual
-> debe declarar los derivados que se quieran verificar y enlazar. El validador exige que todo
-> derivado declarado exista.
+### 2.2 Pasos para dar de alta o actualizar un caso
 
-### 3.2 Pasos para dar de alta o actualizar un caso
-
-1. **Escribir/actualizar el YAML** en `doctest/catalogo/adm/` con:
-
-   - `id`, `modulo`, `titulo`, `perfil`, `estado`, `version`, `origen`;
-   - `fecha_validacion` si está validado;
-   - `referencias_codigo`, `pantallas`, `precondiciones`, `flujo_principal`, flujos
-     alternativos, validaciones, datos de prueba;
-   - `dudas: []` si está validado (si hay dudas queda en `borrador` y **no** se programa ni se
-     prueba todavía);
-   - `derivados` cuando corresponda.
-
-2. **Escribir el spec** (prueba automática) en `doctest/tests/e2e/specs/adm/` con:
-
-   - la etiqueta `@adm` y la etiqueta `@ADM-UC-XXX` en el `test`/`describe`;
-   - page objects en `doctest/tests/e2e/pages/adm/` (sin selectores sueltos dentro del spec);
-   - datos de prueba con prefijo único (por ejemplo `DOC-REQ015-` + sello de tiempo) para no
-     pisar datos reales y poder limpiar.
-
-3. **Regenerar derivados:**
-
+1. **YAML del caso** en `doctest/catalogo/adm/` con `estado: validado`, `fecha_validacion`,
+   `dudas: []`, flujos, validaciones, datos de prueba y `derivados`.
+2. **Escribir el `.spec.ts`** en `doctest/tests/e2e/specs/adm/`, con las etiquetas `@adm` y
+   `@ADM-UC-XXX`. Usar page objects y datos de prueba con prefijo único (`DOC-...`).
+3. **Regenerar derivados** (desde `doctest/`):
    ```bash
-   cd doctest
    npm run features -- adm
    npm run ayudas
    ```
-
-   `npm run features` vuelve a generar todos los `.feature` de casos validados del módulo
-   (borra los de casos que ya no estén validados). `npm run ayudas` arma el sitio `ayuda/` en la
-   raíz del repo; si se crea un manual nuevo en `ayudas/src/adm/` hay que declarar su ancla en
-   los casos.
-
-4. **Validar estáticamente:**
-
+4. **Validar estáticamente** (desde `doctest/`):
    ```bash
-   cd doctest
    npm run validate:catalog
-   npm run validate:catalog -- --diff-base origin/develop   # incluye la regla de versión
    npm run typecheck
-   npm run test:list                                        # verifica que el spec carga y sus etiquetas
+   npm run test:list
    ```
+5. **Ejecutar pruebas** contra un entorno permitido (nunca producción):
+   ```bash
+   # Un caso puntual
+   node scripts/pw.mjs --grep "@ADM-UC-250" --retries=0
 
-5. **Correr las pruebas** contra un entorno permitido (nunca producción):
+   # Un archivo puntual
+   node scripts/pw.mjs tests/e2e/specs/adm/ADM-UC-250-255.formularios.spec.ts --retries=0
 
-   - una prueba puntual por etiqueta de caso:
+   # Todo ADM (sin cuarentena, ciclo ni preparación de entorno)
+   node scripts/pw.mjs --grep "@adm" --grep-invert "@quarantine|@ciclo|@preparar-entorno"
 
-     ```bash
-     node scripts/pw.mjs --grep "@ADM-UC-250" --retries=0
-     ```
+   # Corrida de regresión local
+   npm run doctest -- --entorno local
 
-   - un archivo puntual:
+   # Corrida casi completa / completa (cuando el entorno lo soporta)
+   npm run doctest -- casi-full --entorno local
+   npm run doctest -- full --entorno local
+   ```
+6. **Leer el resultado y guardar evidencia:**
+   ```bash
+   npm run doctest:consola
+   ```
+   - Verde = sin `falla`, `otro-punto` ni `dejo-de-fallar`.
+   - Salteada **no** es verde. Si falta un dato/servicio, se prepara o se documenta como pendiente.
+   - Un fallo nuevo no se “arregla” cambiando el spec para que pase: se corrige el producto o el
+     caso, y se registra el hallazgo (`H-NNN`).
+   - Las corridas `full` / `casi-full` dejan `doctest/corridas/<id>/corrida.yaml`; las locales
+     sueltas quedan en `doctest/corridas/.locales/`.
 
-     ```bash
-     node scripts/pw.mjs tests/e2e/specs/adm/ADM-UC-250-255.formularios.spec.ts
-     ```
+### 2.3 Entorno mínimo
 
-   - todo ADM (el helper de módulos todavía no lista `adm`; usar el grep o agregarlo):
+- Apache/PHP con Tools apuntando al entorno local.
+- WSO2 Micro Integrator local con el `.car` que tenga los DataServices vigentes.
+- PostgreSQL de prueba (desarrollo o copia descartable), con los scripts aplicados.
+- `doctest/.env` y/o `doctest/entornos/local.json` con credenciales de prueba (nunca commitear).
+- Para REQ-016: `psql` y variables `DOCTEST_MIGRACION_*` apuntando a la copia descartable.
+- Para REQ-017: entorno de desarrollo con REQ-015 aplicado y la versión v2.8.1.8 del disparador.
 
-     ```bash
-     node scripts/pw.mjs --grep "@adm" --grep-invert "@quarantine|@ciclo|@preparar-entorno"
-     ```
+---
 
-   - la corrida de “lo nuevo + regresión”:
+## 3. Estado actual y brechas
 
-     ```bash
-     npm run doctest -- --entorno local
-     ```
-
-   - la corrida completa / con empresas nuevas (necesita la configuración de correo y datos de
-     prueba):
-
-     ```bash
-     npm run doctest -- casi-full --entorno local
-     npm run doctest -- full --entorno local
-     ```
-
-   - para ver el resultado de una corrida:
-
-     ```bash
-     npm run doctest:consola
-     ```
-
-6. **Leer el resultado y triagear:**
-
-   - Estados que **no** son verdes: `falla`, `otro-punto`, `dejo-de-fallar`.
-   - Un `error-conocido` solo se acepta si está anotado en `doc/hallazgos/REGISTRO.md` con su
-     `H-NNN` y `debeFallarCon(/.../)` + `test.fail(true, 'H-NNN: ...')`.
-   - Una prueba **salteada** no cuenta como cubierta: hay que eliminar la causa (falta de
-     entorno, servicio, datos o `psql`) o dejarla documentada como test-gap.
-   - Un fallo nuevo no se parchea editando el spec para que pase: se revisa si es un bug del
-     sistema o si el caso quedó viejo, se corrige el caso/YAML o el código, y se registra el
-     hallazgo.
-
-7. **Guardar evidencia:**
-
-   - Las corridas `full` y `casi-full` dejan `doctest/corridas/<id>/corrida.yaml` y capturas
-     (versionables, sin secretos).
-   - Las corridas locales sueltas quedan en `doctest/corridas/.locales/<id>/`.
-   - En el PR/cierre va la salida real, la fecha y el resultado.
-
-### 3.3 Entorno mínimo para correr pruebas funcionales
-
-- Apache/PHP con el frontend de Tools apuntando al entorno local.
-- WSO2 Micro Integrator local con el `.car` que tenga los DataServices vigentes
-  (`ADMDataService.dbs`, `FRMDataService.dbs`, etc.) y las piezas de BPM/DNATO que use cada caso
-  (para ingreso y regresión).
-- Base PostgreSQL de prueba (local o TEST/DEV) con los scripts de base correspondientes
-  aplicados.
-- `doctest/.env` y/o `doctest/entornos/local.json` con credenciales de empresa 1, empresa 2,
-  superusuario y, para Mantenimiento, usuario de AssetPlanner. **Nunca** commitear `.env`,
-  contraseñas ni `entornos/*.json` reales.
-- Para REQ-016 (migración) además: `psql` y la base del entorno de desarrollo (o una copia de desarrollo), con variables
-  `DOCTEST_MIGRACION_COPIA=1`, `DOCTEST_MIGRACION_HOST`, `_USER`, `_PASSWORD`, `_DATABASE`
-  (opcional `_PORT`, `_PSQL`) y `DOCTEST_MIGRACION_UI=1` si la interfaz apunta a la copia.
-- Para REQ-017: entorno de desarrollo con REQ-015 aplicado y la versión v2.8.1.8 del disparador y del
-  pase mínimo, además del DataService `FRMDataService` nuevo.
+| Concepto | Estado al 2026-12-17 |
+|---|---|
+| Casos de uso ADM | **86**, todos `validado` |
+| Casos con `derivados.test_e2e`, `feature` y `ayuda` declarados | **86 / 86** |
+| Specs ADM | **64 archivos**, cubren los 86 casos con etiqueta `@ADM-UC-XXX` |
+| Features ADM | **86 archivos** |
+| Manual de ayuda ADM | **1** (`manual_administracion.html`, 18 secciones), publicado en `ayuda/` |
+| Validación estática | `validate:catalog` 213/0, `typecheck` sin errores, `test:list` 727 pruebas |
+| Corrida final única con todo verde | **No existe** |
+| Corrida ADM sin carga masiva (17-12) | 388 pruebas: 372 verdes, 4 rojas, 12 salteadas; correcciones re-ejecutadas aparte en verde |
+| Carga masiva REQ-014 (230-234) | **Omitida** por decisión de Pablo; probar en DEMO |
+| Migración REQ-016 | Orden completo (23 pasos) corrido en copia descartable; verificación “Ambiente listo”; 94 tests de datos/contrato verdes; 7 tests de UI verdes aparte |
+| Regresión DNATO / ALM | DNATO-UC-023 y DNATO-UC-002-005 verdes; ALM-UC-010 5/5 verde; ALM-UC-011 sin spec propio (deuda previa) |
+| Cambios locales | **Sin commit**; falta PR y re-ejecución final sobre los cambios versionados |
+| Saltos condicionales | Quedan `test.skip(true, ...)` en varios specs; hay que eliminarlos o justificarlos como pendientes |
+| DEMO / producción | No tocados en esta etapa (por metodología, DEMO se prueba aparte) |
 
 ---
 
@@ -275,56 +184,43 @@ derivados:
 
 ### 4.1 Objetivo y criterio de cierre
 
-**Objetivo:** llegar a una evidencia real, fechada y reproducible de que los 86 casos de uso ADM
-están cubiertos según DocTest, las pruebas corren sin fallas nuevas y los bloqueos de entorno
-están resueltos o explicitados.
+**Objetivo:** tener evidencia real, fechada y reproducible de que los 86 casos ADM están cubiertos,
+las pruebas pasan sin fallas nuevas y cada pendiente está resuelto o aceptado explícitamente.
 
 **Criterio de “listo” (verde real):**
 
-- Catálogo ADM validado: 86 casos sin problemas de esquema; los 2 borradores resueltos
-  (validados u obsoletos) y con derivados coherentes.
-- Los 84 casos validados (o 86 si se validan los dos pendientes) tienen `derivados.test_e2e`
-  declarado y spec con etiqueta `@ADM-UC-XXX`.
-- Todos los `.feature` de ADM regenerados y versionados (`npm run features -- adm`).
-- Ayuda de ADM definida: manual(es) en `doctest/ayudas/src/adm/`, declarados en el catálogo y
-  sitio `ayuda/` regenerado; o decisión del PM documentada de que ADM no lleva ayuda (hoy no hay
-  ninguna).
-- `validate:catalog`, `typecheck`, `test:list`, builds y controles estáticos en verde.
-- Corrida funcional local de cada bloque de requerimiento: 0 fallas, 0 `otro-punto`, 0
-  `dejo-de-fallar`; salteadas solo las que tengan motivo externo aprobado y documentado.
-- Corrida `full`/`casi-full` en el entorno de desarrollo (local/DEV) en verde, con `corrida.yaml` guardado.
-- Pruebas de REQ-016 y REQ-017 ejecutadas en el entorno de desarrollo con `psql` y
-  evidencia real (no simulada).
-- Verificación en el entorno de desarrollo; DEMO y producción quedan aparte (metodología 1.8) y la suite nunca apunta a producción.
-- Hallazgos/test-gaps registrados en `doc/hallazgos/REGISTRO.md` con `H-NNN`; nada de rojo
-  “tapado” con `test.fail` sin hallazgo.
+- 86 casos ADM validados, sin problemas de esquema, con `test_e2e`, `feature` y `ayuda` declarados
+  y con archivos existentes.
+- Todos los `.feature` regenerados y versionados; sitio `ayuda/` regenerado.
+- Cero pruebas en `falla`, `otro-punto` o `dejo-de-fallar` en la corrida final.
+- Salteadas solo con motivo externo aprobado y documentado; idealmente, cero.
+- Corrida final `full` o `casi-full` en desarrollo/local con `corrida.yaml` guardado, posterior a
+  los cambios commiteados.
+- Carga masiva REQ-014 (230-234) probada o pendiente aceptado explícitamente para DEMO.
+- REQ-016 y REQ-017 verificados en el entorno de desarrollo; producción aparte y solo con
+  aprobación del PM.
+- Hallazgos y test-gaps registrados en `doc/hallazgos/REGISTRO.md`; sin rojo tapado.
 
-### 4.2 Fase 0 — Saneamiento del catálogo y de los derivados (sin servidor)
+### 4.2 Fase 0 — Ordenar y versionar (sin servidor)
 
-| # | Tarea | Casos / archivos | Cómo se verifica |
-|---|---|---|---|
-| 0.1 | Resolver los dos borradores: validar o pasar a obsoleto ADM-UC-134 y 135; si se validan, sacar `test.fixme` y escribir la prueba real | `catalogo/adm/ADM-UC-134.yaml`, `135.yaml`, specs 134/135 | `validate:catalog`; decisión del PM registrada |
-| 0.2 | Declarar `derivados.test_e2e` faltante en los YAML de menús y planes | ADM-UC-130 a 133, 150 a 154 | `validate:catalog`; los archivos apuntados existen |
-| 0.3 | Crear pruebas para los tres casos de cuota sin spec | ADM-UC-170, 171, 173 | specs nuevos con etiquetas; `test:list` los muestra; pasan en local |
-| 0.4 | Agregar etiquetas `@ADM-UC-XXX` faltantes en los specs combinados | `ADM-UC-250-255...` (las 6), `ADM-UC-290-292...` (291 y 292) y revisar los demás specs combinados | `test:list`/grep por cada etiqueta |
-| 0.5 | Regenerar todos los `.feature` de ADM y revisar los que faltan | `npm run features -- adm` | 84 `.feature` de ADM (o los que correspondan tras 0.1) |
-| 0.6 | ✅ **Hecho (2026-12-16)** — manual `manual_administracion.html` con 18 secciones; los 84 casos validados declaran `derivados.ayuda`; sitio regenerado | `doctest/ayudas/src/adm/` + `derivados.ayuda` + `npm run ayudas` | `ayuda/` contiene el manual de ADM y los casos validados lo declaran |
-| 0.7 | Arreglar el helper de módulos para incluir `adm` (o dejar documentado el grep `@adm`) | `doctest/scripts/test-module.mjs` | `npm run test:module -- adm` corre o el reemplazo está documentado |
-| 0.8 | Correr validaciones estáticas y build de APIs si hay cambios | `validate:catalog`, `typecheck`, `php -l`, PHPCompatibility, control de parámetros de `.dbs`, `./mvnw clean install` | Todo en verde; salida guardada |
+| # | Tarea | Cómo se verifica |
+|---|---|---|
+| 0.1 | Revisar, commitear y abrir PR de los cambios locales en `traz-comp-adm`, `application/` y `doctest/` (rama propia, sin commitear secretos ni `NO COMMITEAR`) | `git status`, diff revisado, PR abierto |
+| 0.2 | Confirmar que `constants.php` y configuración local no entran al commit | Revisión del diff |
+| 0.3 | Correr validaciones estáticas | `validate:catalog`, `typecheck`, `test:list`, `php -l`, `./mvnw clean install` |
+| 0.4 | Revisar saltos condicionales y dejarlos solo si son un test-gap documentado | Búsqueda de `test.skip` / `test.fixme` y revisión de cada motivo |
 
-**Salida de la fase:** catálogo ADM coherente y trazable, features regenerados, ayuda definida,
-herramientas de ejecución listas.
-
-### 4.3 Fase 1 — Pruebas estáticas y de contrato (rápidas, sin navegador ni servidor)
+### 4.3 Fase 1 — Pruebas estáticas y de contrato (rápidas)
 
 | Grupo | Casos / alcance | Qué prueba | Evidencia esperada |
 |---|---|---|---|
-| Contrato de cargas masivas | ADM-UC-230 a 234 (`ADM-UC-230-231.dataservice-cargas.spec.ts`, `ADM-UC-231-234.funcion-carga.spec.ts`, `ADM-UC-231-234.carga-escritura.spec.ts`, `ADM-UC-232.carga-asset.spec.ts`, `ADM-UC-233.carga-usuarios.spec.ts`, `ADM-UC-231.conversion-planilla.spec.ts`, `ADM-UC-230-234.permisos-rechazos.spec.ts`) | DataService, SQL, conversión, validaciones de permisos | 0 fallas |
-| Contrato de REQ-016 | ADM-UC-270, 271, 272 (`ADM-UC-270.plan-completo.spec.ts`, `ADM-UC-271.control-migracion.spec.ts`, `ADM-UC-272.verificacion.spec.ts`) | scripts SQL, orden, guarda de producción, verificación | 0 fallas; guardas de producción en verde |
-| Contrato de REQ-017 | ADM-UC-290 a 292 (`ADM-UC-290-292.formularios-globales.spec.ts`, 7 pruebas de contrato) | consulta `FRMDataService`, disparador v2.8.1.8, pase mínimo y rollback | 7/7 en verde |
-| Controles de código | módulo ADM + DataServices + SQL | PHP 5.6/PHPCompatibility, `php -l`, parámetros repetidos en `.dbs`, XML, build `./mvnw clean install` | 0 errores / BUILD SUCCESS |
+| Catálogo y derivados | 86 casos ADM | `validate:catalog`, `typecheck`, `test:list` | 0 problemas |
+| Contrato de cargas masivas | 230-234 | DataService, SQL, conversión, permisos | 0 fallas |
+| Contrato de migración REQ-016 | 270-272 | scripts SQL, orden, guarda de producción, verificación | 0 fallas |
+| Contrato de REQ-017 | 290-292 | consulta `FRMDataService`, disparador v2.8.1.8, pase mínimo, rollback | 7/7 |
+| Controles de código | módulo ADM + DataServices + SQL | PHP 5.6, `php -l`, parámetros `.dbs`, XML, build Maven | 0 errores |
 
-**Comandos base (en `doctest/`):**
+Comandos base (en `doctest/`):
 
 ```bash
 npm run validate:catalog
@@ -334,169 +230,145 @@ node scripts/pw.mjs --grep "@ADM-UC-270|@ADM-UC-271|@ADM-UC-272" --retries=0
 node scripts/pw.mjs --grep "@ADM-UC-290|@ADM-UC-291|@ADM-UC-292" --retries=0
 ```
 
-### 4.4 Fase 2 — Pruebas funcionales locales por requerimiento
+### 4.4 Fase 2 — Pruebas funcionales locales por bloque
 
-Correr con la pila local completa (Apache + MI + base de prueba + `.env`/perfil) y con
-`--retries=0` para ver fallas reales. Cada bloque debe terminar con 0 fallas y revisar las
-salteadas una por una.
+Con la pila local completa (Apache + MI + BPM + base de prueba), `--retries=0` y sacando evidencia
+de cada bloque. Si hay colisiones por pruebas paralelas, correr el bloque o el spec en serie, pero
+no dar por cerrado el bloque hasta tenerlo completo en verde.
 
-| Bloque | REQ | Casos | Specs / acción | Condición especial |
-|---|---|---|---|---|
-| A | REQ-002 a REQ-004 | 001-003, 010-014, 030-035 | specs existentes | pila local completa |
-| B | REQ-005 a REQ-008 | 050-053, 070-072, 090-098, 110-119 | specs existentes | empresas/roles/permisos de prueba |
-| C | REQ-009 | 130-135 | 130-133: agregar derivados y correr; 134-135: resolver borrador y correr en desarrollo con M-4 y la variable de menú | entorno de desarrollo con M-4 aplicado |
-| D | REQ-010 | 150-154 | agregar derivados y correr | pila local + plan de prueba |
-| E | REQ-011 | 170-175 | crear/probar 170, 171, 173; correr 172, 174, 175 | servicio de cuota disponible y base con períodos/consumos |
-| F | REQ-012 | 190-192 | specs existentes | pila local |
-| G | REQ-013 | 210-218 | specs existentes; cerrar el test-gap de ADM-UC-211 (recorrido real de acciones) | pila local; la corrida completa de esta tanda nunca se ejecutó |
-| H | REQ-014 | 230-234 | correr todos los specs; desplegar `ADMDataService` local; resolver los 15 flujos salteados y las 2 cargas reales de Artículos | carpeta compartida accesible por la base / CSV del lado de la base; limpiar datos de prueba |
-| I | REQ-015 | 250-255 | agregar etiquetas y correr los 4 tests; limpiar datos `DOC-REQ015-` | pila local con MI y base |
-| J | REQ-016 | 270-272 | en el entorno de desarrollo: ejecutar el orden único (paso 0 + 22) **dos veces**, probar vuelta atrás; setear `DOCTEST_MIGRACION_*`; correr los 101 tests y las 23 salteadas | base de desarrollo con `psql`; aprobaciones 🔴 vigentes; nunca producción |
-| K | REQ-017 | 290-292 | en el entorno de desarrollo con REQ-015 y v2.8.1.8 aplicados: correr el spec completo (14 tests: 7 contrato + 7 funcionales); correr DNATO-UC-002-005 y DNATO-UC-023 | entorno de desarrollo; requiere Tarea 0 confirmada en desarrollo/producción y pase mínimo aplicado |
+| Bloque | REQ | Casos | Condición especial |
+|---|---|---|---|
+| A | REQ-002 a 004 | 001-003, 010-014, 030-035 | Pila local completa; usuarios reales de prueba |
+| B | REQ-005 a 008 | 050-053, 070-072, 090-098, 110-119 | Empresas, roles y permisos de prueba |
+| C | REQ-009 | 130-135 | Entorno con M-4 y variables de menú |
+| D | REQ-010 | 150-154 | Pila local + plan de prueba preparado/limpiado |
+| E | REQ-011 | 170-175 | Servicio de cuota disponible y períodos/consumos preparados |
+| F | REQ-012 | 190-192 | Pila local + funcionalidades de otros planes en el fixture |
+| G | REQ-013 | 210-218 | Pila local + actividad de auditoría preparada |
+| H | REQ-014 | 230-234 | DataService desplegado; **carpeta compartida PHP↔PostgreSQL** para las cargas reales; limpiar datos |
+| I | REQ-015 | 250-255 | Pila local con MI y base; limpiar datos `DOC-REQ015-` |
+| J | REQ-016 | 270-272 | Copia descartable con `psql` + `DOCTEST_MIGRACION_*`; correr orden completo y verificación; probar vuelta atrás |
+| K | REQ-017 | 290-292 | Desarrollo con REQ-015 y v2.8.1.8 aplicados; 7 contrato + funcionales |
 
-**Orden sugerido de ejecución en el entorno de desarrollo:**
+Comandos sugeridos:
 
 ```bash
 cd doctest
-# 1. Lo que no necesita servicios caídos:
-node scripts/pw.mjs --grep "@adm" --grep-invert "@quarantine|@ciclo|@preparar-entorno"
 
-# 2. Por bloques, para aislar fallas:
-node scripts/pw.mjs --grep "@ADM-UC-0" --retries=0          # REQ-002 a 008 (revisar patrón exacto)
-node scripts/pw.mjs --grep "@ADM-UC-1[0-9]{2}" --retries=0  # REQ-009 a 011 (incluye rangos nuevos)
-node scripts/pw.mjs --grep "@ADM-UC-2" --retries=0          # REQ-012 a 017
+# Suite ADM sin cuarentena ni preparación de entorno
+node scripts/pw.mjs --grep "@adm" --grep-invert "@quarantine|@ciclo|@preparar-entorno" --retries=0
+
+# Por bloques/archivos, para aislar fallas
+node scripts/pw.mjs tests/e2e/specs/adm/ADM-UC-030.barra-tools.spec.ts --retries=0
+node scripts/pw.mjs tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts --retries=0
+node scripts/pw.mjs --grep "@ADM-UC-270|@ADM-UC-271|@ADM-UC-272" --retries=0
+node scripts/pw.mjs --grep "@ADM-UC-290|@ADM-UC-291|@ADM-UC-292" --retries=0
 ```
-
-> Los `--grep` anteriores son orientativos: la forma segura es usar los IDs completos o los
-> archivos de spec de cada bloque, sobre todo después de corregir las etiquetas.
 
 ### 4.5 Fase 3 — Regresión completa y cruce entre módulos
 
-| Prueba | Casos / alcance | Cuándo | Evidencia |
-|---|---|---|---|
-| Regresión de ADM y módulos | suite completa local (`npm run doctest -- --entorno local`, o `casi-full`/`full` según datos) | después de Fase 2 y antes de cerrar | `corrida.yaml` versionado + resumen sin fallas |
-| DNATO afectado por REQ-017 | alta de empresa `DNATO-UC-002-005`, alta desde administración `DNATO-UC-023`, registro/ingreso general | en desarrollo con v2.8.1.8 | 0 fallas nuevas |
-| ALM afectado por formularios | `ALM-UC-010` (entrega contra pedido), `ALM-UC-011` (entrega directa) | en desarrollo con formularios globales | 0 fallas |
-| PAN (sin specs automáticos hoy) | verificación manual de la pantalla de pañol + formulario de salida/checklist, o crear primer spec mínimo si el PM lo pide | junto con REQ-017 | checklist manual firmado / test-gap documentado |
-| Tareas estándar/subtareas/etapas | ADM-UC-290 más combinaciones de tarea/subtarea/etapa | Fase 2/3 | 0 fallas |
-| Otras regresiones (TAR/MAN) | suite `regresion` completa | antes de cerrar | 0 fallas nuevas |
+| Prueba | Alcance | Evidencia |
+|---|---|---|
+| Suite ADM completa | 86 casos, incluida carga masiva si el entorno ya lo permite | `corrida.yaml` + resumen sin fallas |
+| Regresión DNATO | `DNATO-UC-023`, `DNATO-UC-002-005`, registro/ingreso | 0 fallas nuevas |
+| Regresión ALM | `ALM-UC-010`; `ALM-UC-011` si se crea/habilita su spec | 0 fallas nuevas |
+| PAN | Verificación manual de la pantalla de pañol + salida/checklist, o primer spec mínimo si el PM lo pide | Checklist firmado o test-gap documentado |
+| Otras regresiones (TAR/MAN) | Suite `regresion` completa | 0 fallas nuevas |
 
-Criterio de verde de la suite completa (según reglas del repo): no debe haber pruebas en
-`falla`, `otro-punto` ni `dejo-de-fallar`; los `error-conocido` solo valen si están anotados con
-`H-NNN`; cada `salteada` debe tener motivo y, si es por falta de entorno, queda como pendiente
-del plan.
+Corrida completa:
+
+```bash
+cd doctest
+npm run doctest -- --entorno local
+# o, si el entorno soporta preparación de empresas:
+npm run doctest -- casi-full --entorno local
+npm run doctest:consola
+```
+
+Guardar el `corrida.yaml` resultante y no cerrar con `falla`, `otro-punto` o `dejo-de-fallar`.
 
 ### 4.6 Fase 4 — Validación en el entorno de desarrollo y cierre
 
-1. **Puerta previa (Tarea 0 de REQ-017):** confirmar en desarrollo (y en producción, en solo lectura, como referencia) que
-   el disparador desplegado es la versión esperada (v2.8.1.7 con el bloque de clonado). TEST/DEV
-   no sirve como referencia porque su disparador difiere y no tiene “Entrega Materiales” de la
-   9000.
-2. **Entorno de desarrollo:** aplicar REQ-015 y luego REQ-017 en el orden acordado:
-   - scripts de base de REQ-015;
-   - (vii) + (viii) juntos en una transacción (disparador v2.8.1.8 + pase mínimo);
-   - (vi) DataService.
-3. **Pruebas en desarrollo:** las de Fase 2 (REQ-016 101 tests y REQ-017 291/292 +
-   DNATO de alta) y la regresión ALM/PAN pendiente.
-4. **Vuelta atrás:** probar rollback de REQ-016 (M-3) y REQ-017 (pase mínimo) en una base de desarrollo
-   descartable, con aprobación 🔴.
-5. **Cierre en desarrollo:** aplicar en desarrollo los pasos del runbook de REQ-015 y el orden de REQ-017;
-   correr smoke/regresión contra desarrollo (nunca contra producción) y guardar evidencia fechada.
-6. **Producción:** solo cuando el PM lo autorice, con el mismo runbook y verificación de solo
-   lectura; la suite automática no apunta a producción.
+1. Confirmar el estado del entorno de desarrollo (disparador, formularios globales, base accesible
+   por `psql`). No usar producción para pruebas automáticas.
+2. Aplicar los runbooks de REQ-015, REQ-016 y REQ-017 en el orden acordado.
+3. Correr en desarrollo las pruebas de REQ-016 (orden de migración, verificación y vuelta atrás en
+   copia descartable) y REQ-017 (290-292 + DNATO/ALM afectados).
+4. Correr la regresión/smoke final contra desarrollo y guardar evidencia fechada.
+5. Actualizar `doc/v3/STATE.md`, `requerimientos/README.md`, este plan y los documentos de cierre.
+6. Probar DEMO **aparte**, después del pasaje (metodología 1.8), con una corrida `full` y evidencia
+   versionada.
+7. Producción: solo cuando el PM lo autorice; la suite automática nunca apunta a producción.
 
-### 4.7 Fase 5 — Cierre documental y de ayudas
+### 4.7 Matriz resumida de pendientes
 
-- Actualizar `doc/v3/STATE.md`, el `requerimientos/README.md` y los documentos de cierre con las
-  fechas y resultados reales de las corridas.
-- Guardar en el repo la evidencia de las corridas `full`/`casi-full` (sin secretos).
-- Registrar hallazgos/test-gaps en `doc/hallazgos/REGISTRO.md`; no abrir issues por cuenta
-  propia.
-- Revisar que el manual de ayuda de ADM (si se define) esté publicado en `ayuda/` y que los
-  casos lo declaren.
-- Hacer una lista final de pendientes aceptados por el PM (por ejemplo, PAN sin specs, los dos
-  casos de menú si se deciden obsoletos, etc.).
+| Pendiente | Acción | Fase |
+|---|---|---|
+| Cambios locales sin commit / sin PR | Revisar, commitear en rama propia y abrir PR | 0 |
+| Suite final única sin evidencia `full`/`casi-full` | Correr con pila completa y guardar `corrida.yaml` | 3 |
+| Carga masiva REQ-014 (230-234) | Probar en local con carpeta compartida o dejar pendiente aceptado para DEMO | 2 / 4 |
+| Saltos condicionales en specs | Eliminar causa o documentar como test-gap aprobado | 0 / 2 |
+| Migración REQ-016 y REQ-017 solo en local/copia | Verificar en desarrollo con runbook y rollback | 4 |
+| ALM-UC-011 sin spec propio | Crear spec o documentar deuda previa | 3 |
+| PAN sin specs automáticos | Checklist manual o spec mínimo | 3 |
+| Evidencia de DEMO/producción | Fuera de esta etapa; DEMO aparte y producción con aprobación | 4 |
 
 ---
 
-## 5. Matriz resumida de brechas y acción
+## 5. Riesgos y bloqueos conocidos
 
-| Brecha detectada | Casos / alcance | Acción en el plan | Fase |
-|---|---|---|---|
-| 12 casos validados sin `derivados.test_e2e` | 130-133, 150-154, 170-171, 173 | declarar derivados; crear specs faltantes (170, 171, 173) | 0 / 2 |
-| 2 casos en borrador | ADM-UC-134, 135 | validar u obsoletar con el PM; sacar `test.fixme` si se validan | 0 / 2 |
-| Etiquetas faltantes en specs | 250-255; 291-292 | agregar `@ADM-UC-XXX` a los tests | 0 |
-| `.feature` incompletos | 70 casos validados sin feature | `npm run features -- adm` y versionar | 0 |
-| Sin ayudas de ADM | 86 casos | ✅ Hecho (2026-12-16): manual de 18 secciones en `ayuda/`, declarado por los 84 casos validados | 0 |
-| Helper de módulos sin `adm` | `test-module.mjs` | agregar `adm` o usar grep `@adm` documentado | 0 |
-| 15 pruebas salteadas REQ-014 | 230-234 | desplegar DataService local y resolver carpeta compartida | 2 |
-| 2 pruebas rojas REQ-014 | 230-234 (cargas reales) | correr con entorno/base que lea el CSV; verificar carga real | 2 |
-| 23 pruebas salteadas REQ-016 | 270-272 | base de desarrollo con `psql` + variables `DOCTEST_MIGRACION_*` | 2 / 4 |
-| Orden de migración no corrido dos veces | REQ-016 (23 pasos) | ejecutar en desarrollo con rollback y registrar | 4 |
-| 3 pruebas rojas en copia local REQ-016 | 270/272 | migrar datos M-4/menús en base de desarrollo limpia o corregir caso si corresponde | 4 |
-| Pruebas funcionales REQ-017 sin correr | 291, 292, DNATO alta | en desarrollo con REQ-015 + v2.8.1.8; correr spec completo | 4 |
-| Regresión ALM/PAN pendiente | ALM-UC-010/011, PAN | correr ALM en desarrollo; PAN manual o primer spec mínimo | 3 / 4 |
-| Suite completa final sin evidencia | todo | `npm run doctest` / `full` en desarrollo; guardar `corrida.yaml` | 3 / 4 |
-| Verificación de REQ-015/016/017 en desarrollo | todo lo desarrollado | runbook aplicado en desarrollo; producción aparte con aprobación | 4 |
+- **Prohibido apuntar la suite a producción**; las pruebas de copia tienen guarda propia.
+- **Las pruebas escriben datos:** usar prefijos `DOC-...` y limpiar, o base descartable.
+- **Pila local frágil:** Apache, MI, BPM y el `.car` tienen que estar arriba antes de cada corrida.
+- **Carga masiva:** el PHP local escribe CSV en una ruta de Windows que PostgreSQL remoto no ve;
+  resolver carpeta compartida o correr en un entorno donde ambos vean el mismo archivo.
+- **Dependencia de base de desarrollo:** su estado puede diferir de producción; REQ-016/REQ-017
+  requieren confirmar disparador y formularios antes de probar.
+- **Entorno del agente:** puede bloquear navegador o tuberías (`spawn EPERM`); en ese caso correr
+  desde una terminal habilitada o CI.
+- **No mezclar arreglos ajenos:** cada hallazgo va al registro y a su rama/PR.
 
 ---
 
-## 6. Riesgos y bloqueos conocidos
+## 6. Evidencia consultada
 
-- **Prohibido apuntar la suite a producción:** `config/apps.ts` lo rechaza; las pruebas de copia
-  además tienen guarda propia. Respetarlo en todas las fases.
-- **Las pruebas escriben datos:** las funcionales crean usuarios, formularios, empresas y cargas
-  con prefijos `DOC-...`; limpiar o usar copia descartable. No correr `@alta-empresa` contra desarrollo
-  sin necesidad.
-- **El entorno de desarrollo puede no ser alcanzable desde la máquina del agente** (`10.142.0.11` no respondía en
-  pasadas anteriores). Planear las pruebas que usan `psql` con una máquina que tenga acceso a la base de desarrollo.
-- **La base de desarrollo tiene que tener el mismo estado que producción** para REQ-016/REQ-017: su disparador puede diferir y no tiene el formulario de la 9000. Verificarlo y actualizarlo en desarrollo antes de correr esas pruebas.
-- **La pila local (Apache + MI + BPM) puede caerse** y hacer que la suite falle antes de
-  ejecutar; verificar salud de la pila y del CAR desplegado antes de cada corrida.
-- **Bloqueo del entorno de ejecución del agente:** en esta máquina `validate:catalog`/`typecheck`
-  fallaron con `spawn EPERM` de esbuild; hay que correrlos en una terminal habilitada o en CI.
-- **No mezclar arreglos ajenos:** cada hallazgo va al registro; los arreglos van en su PR/rama.
+- `doctest/catalogo/adm/*.yaml` (86 casos)
+- `doctest/tests/e2e/specs/adm/` (64 archivos, etiquetas `@ADM-UC-XXX`)
+- `doctest/features/adm/` (86 `.feature`)
+- `doctest/ayudas/src/adm/manual_administracion.html`
+- `doctest/GUIA-PRUEBAS-Y-AYUDAS.md`, `doctest/README.md`, `doctest/package.json`
+- `doc/v3/administracion/FASE-2-CORRIDA-LOCAL-2026-12-16.md`
+- Logs locales del 17-12 en `.dsh-local/`: `adm-final-par-20261217.log`,
+  `serial-rerun-final.log`, `serial-071-152.log`, `migracion-spec.log`, `migracion-ui*.log`,
+  `alm-regresion.log`
+- Corridas versionadas en `doctest/corridas/`: `2026-11-05_1757_full_local` y
+  `2026-11-11_1202_casi-full_local` (anteriores al desarrollo de ADM)
+- `doctest/corridas/.locales/2026-12-18_0912_suelta_local/corrida.yaml` (0 pruebas)
 
 ---
 
-## 7. Anexo — Cómo se ejecuta una corrida completa paso a paso
+## 7. Qué tengo que hacer para poder darte un «sí»
 
-```bash
-# 0. Parado en la raíz del repo, verificar rama y estado
-git checkout develop
-git pull origin develop
-git status
+Para que la afirmación pase a ser correcta hay que cerrar estas cinco cosas, en este orden:
 
-# 1. Validaciones estáticas (en doctest/)
-cd doctest
-npm run validate:catalog
-npm run typecheck
-npm run test:list
+1. **Commitear y abrir PR de todo el trabajo local** (código de `traz-comp-adm`, `application/`
+   y cambios de `doctest/`), sin secretos ni archivos `NO COMMITEAR`. Hasta hoy los verdes del
+   17-12 dependen de cambios sin commitear.
+2. **Dejar cero saltos condicionales de datos** en los specs ADM: o se prepara el dato para que
+   la prueba corra siempre, o se documenta como pendiente aprobado. Una prueba salteada no cuenta
+   como verde (hoy quedan `test.skip` en varios specs, por ejemplo 133, 150-151, 172-175,
+   190-192, 210-218, 230-234 y 270-272).
+3. **Correr la suite ADM completa una sola vez, después de los commits**, con la pila local
+   completa y `--retries=0`, y guardar la evidencia (`corrida.yaml` o `full`/`casi-full`). Debe
+   quedar sin `falla`, `otro-punto` ni `dejo-de-fallar`. No alcanza con la suma de corridas
+   parciales.
+4. **Resolver la carga masiva REQ-014 (ADM-UC-230 a 234):** probarla en un entorno donde PHP y
+   PostgreSQL vean la misma carpeta, o dejar por escrito la aceptación del PM de que se prueba
+   en DEMO después del pasaje.
+5. **Verificar REQ-016 y REQ-017 en el entorno de desarrollo** con sus runbooks (migración,
+   verificación y vuelta atrás en copia descartable; disparador v2.8.1.8 y formularios globales),
+   y guardar la evidencia fechada. DEMO se prueba aparte; producción solo con autorización.
 
-# 2. Pruebas de contrato rápidas (sin navegador/servidor)
-node scripts/pw.mjs --grep "@ADM-UC-271|@ADM-UC-272" --retries=0
-node scripts/pw.mjs --grep "@ADM-UC-290|@ADM-UC-291|@ADM-UC-292" --retries=0
-
-# 3. Pruebas funcionales locales por caso/archivo (con pila local arriba)
-node scripts/pw.mjs --grep "@ADM-UC-250" --retries=0
-node scripts/pw.mjs tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts --retries=0
-
-# 4. Suite de regresión local (lo nuevo + set de regresión)
-npm run doctest -- --entorno local
-
-# 5. Corrida completa con empresas nuevas (si el entorno lo soporta)
-npm run doctest -- casi-full --entorno local
-# o full, cuando haga falta cargar datos de mantenimiento/almacén
-
-# 6. Revisar el informe y guardar evidencia
-npm run doctest:consola
-# El informe queda en doctest/corridas/<id>/corrida.yaml (versionar full/casi-full)
-
-# 7. Pruebas de REQ-016 / REQ-017 en el entorno de desarrollo
-# En .env (no commitear): DOCTEST_MIGRACION_COPIA=1, HOST, USER, PASSWORD, DATABASE, etc.
-node scripts/pw.mjs --grep "@ADM-UC-270|@ADM-UC-271|@ADM-UC-272" --retries=0
-```
-
-**Recordatorio:** una corrida verde no es “todo probado”; es “todo lo que corrió y no se salteó
-pasó”. Este plan apunta a que, al cerrar, no queden pruebas salteadas sin motivo, casos validados
-sin derivados ni requerimientos marcados como hechos sin evidencia fechada de la corrida final.
+Cuando esos cinco puntos estén cerrados, sí puedo emitir el `.md` con el detalle por caso de uso,
+resultado y fecha de prueba de cada uno. Hoy ese archivo no se puede generar con honestidad
+porque no existe una corrida final única y verde de todos los casos.
