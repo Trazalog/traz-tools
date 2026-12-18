@@ -64,6 +64,7 @@ datos_prueba:
   infra: "en el ambiente de prueba, un servicio de notificaciones simulado"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-117.revisar-registros-y-aprobar-o-rechazar-planes-pe.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-117-119.consola-registros-usuarios.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s15
 notas:

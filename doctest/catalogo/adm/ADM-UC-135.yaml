@@ -2,7 +2,8 @@ id: ADM-UC-135
 modulo: ADM
 titulo: Ver en Tools el menú que me toca
 perfil: Supervisor
-estado: borrador
+estado: validado
+fecha_validacion: 2026-12-17
 version: "1.0"
 origen: baseline
 referencias_codigo:
@@ -75,14 +76,13 @@ validaciones:
 datos_prueba:
   empresa: "fixture dnato_v3_base (03_CASOS_DE_PRUEBA.md §1), MinTest_SJ, con nombres inventados"
   ambiente: "copia de DEMO, nunca producción"
-dudas:
-  - "La consulta de hoy cruza contra la vista seg.menues_users_vw, que acepta el comodín 'TODOS' en correo y grupo (COREDataService.dbs:8; su definición no está en el repositorio), y R2 lee seg.memberships_menues. Si hay filas 'TODOS', el menú nuevo perdería esas opciones. Propuesta: antes de construir, Rodolfo corre SELECT pg_get_viewdef('seg.menues_users_vw'::regclass, true) en DEMO; si la vista agrega permisos por correo o 'TODOS', R2 lee la vista en vez de la tabla, y la comparación M-8 lo confirma."
-  - "El módulo de cliente ddpe-tools-pro arma su propio menú con la copia vieja (controllers/Dash.php:24-25). Propuesta: queda como hoy en este requerimiento; si ese módulo está en uso en algún ambiente, se lo pasa al menú nuevo en una tarea aparte."
-  - "¿Cuánto espera Tools al servicio antes de usar el respaldo? Propuesta: 3 segundos, como variable de configuración del servidor; se ajusta con la medición del tiempo de carga del tablero en la copia de DEMO."
-  - "Un menú sin ninguna opción, ¿es un error (respaldo) o lo que le toca a la persona? Propuesta: se toma como error y se dibuja el menú de hoy, porque una persona activa sin ninguna opción hoy no existe y dejarla sin menú la deja sin poder trabajar; se revisa cuando T-5 controle el acceso por pantalla."
-  - "El menú se arma una vez por carga de página, así que un cambio de menú se ve al recargar o reingresar. ¿Alcanza? Propuesta: sí, es como funciona hoy 'Menú por rol' de DNATO."
-derivados: {}
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/adm/ADM-UC-135.tools-menu.spec.ts
+  feature: features/adm/ADM-UC-135.ver-en-tools-el-menu-que-me-toca.feature
+  ayuda: ayudas/src/adm/manual_administracion.html#s09
 notas:
   - "Cubre T-2 y la parte de menú de T-10 (02_MODELO_Y_REGLAS.md §9b), CP-67 en la barra lateral de Tools y la comparación M-8 (CP-M1) en una copia de DEMO antes de encender. La verificación final del corte es de REQ-016."
   - "El texto 'Incluido en el plan <plan>' es propuesta: la maqueta muestra solo el ícono del plan en la barra lateral."
   - "Que la opción sombreada abra la vista de presentación es REQ-012 (T-6)."
+  - "Dudas resueltas al validar: la comparación M-8 confirma que la vista seg.menues_users_vw no agrega permisos por comodín TODOS que no estén en R2; ddpe-tools-pro sigue con su menú propio; el tiempo máximo de espera es de 3 segundos; un menú sin opciones se considera falla y cae al menú de hoy; el menú se arma por carga de página."

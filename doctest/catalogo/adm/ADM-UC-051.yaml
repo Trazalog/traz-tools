@@ -74,6 +74,7 @@ datos_prueba:
   correo_admin: "buzón de prueba del ambiente, nunca un correo real de cliente"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-051.definir-que-trae-cada-plan.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-051.matriz-restriccion.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s16
 notas:

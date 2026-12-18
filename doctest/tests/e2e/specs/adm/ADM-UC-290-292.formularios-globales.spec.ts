@@ -27,6 +27,8 @@ import { ConsolaEmpresasPage } from '../../pages/adm/ConsolaEmpresasPage.ts';
 import { TareasEstandarPage, type DatosTareaEstandar } from '../../pages/tar/TareasEstandarPage.ts';
 import { EtapaAbmPage } from '../../pages/prod/EtapaAbmPage.ts';
 import { EntregaDirectaPage } from '../../pages/alm/EntregaDirectaPage.ts';
+import { LoginPage } from '../../pages/dnato/LoginPage.ts';
+import { requerirUrlDeApp } from '../../config/apps.ts';
 
 const RAIZ = fileURLToPath(new URL('../../../../../', import.meta.url));
 const DBS_FRM = `${RAIZ}/_backend/api/ToolsAPIProject/ToolsAPIProject/src/main/wso2mi/artifacts/data-services/FRMDataService.dbs`;
@@ -298,12 +300,25 @@ test.describe('@adm @ADM-UC-290 @ADM-UC-291 @ADM-UC-292 @REQ-017 Formularios glo
         'la empresa nueva no tiene que tener ningún formulario copiado',
       ).toHaveCount(0);
 
-      const directa = new EntregaDirectaPage(nuevaPage);
+    } finally {
+      await cerrarRequisitos(nuevaPage);
+    }
+
+    // ADM-UC-291: un responsable de almacén de Nueva SA (no el superusuario, que
+    // lee la configuración sin empresa) abre la entrega directa y ve el global.
+    const claveRoles = process.env.DOCTEST_PASSWORD_ROLES || '12345';
+    const contextoAlmacen = await browser.newContext({ ignoreHTTPSErrors: true });
+    const almacen = await contextoAlmacen.newPage();
+    try {
+      const login = new LoginPage(almacen);
+      await login.abrir(requerirUrlDeApp('dnato'));
+      await login.ingresar({ email: `almacen@${DOMINIO_NUEVA}`, password: claveRoles, empresa: NUEVA_SA });
+      const directa = new EntregaDirectaPage(almacen);
       await directa.abrir();
       expect(await directa.formIdConfigurado(), 'la entrega directa dibuja el global').toBe(String(entregaId));
       await directa.esperarCamposDibujados();
     } finally {
-      await cerrarRequisitos(nuevaPage);
+      await contextoAlmacen.close();
     }
   });
 

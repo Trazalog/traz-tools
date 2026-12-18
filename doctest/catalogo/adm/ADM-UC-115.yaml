@@ -51,6 +51,7 @@ datos_prueba:
   empresa: "Baja SA, empresa de prueba con nombre inventado creada para el caso"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-115.dar-de-baja-una-empresa-y-recuperarla.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-113-116.consola-plan-estado.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s15
 notas:

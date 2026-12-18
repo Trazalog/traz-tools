@@ -28,6 +28,7 @@ import { credenciales, test } from '../../fixtures/auth.ts';
 import { sesionSuperusuario } from '../../fixtures/auth-super.ts';
 import { sesionDeRol } from '../../fixtures/roles-alm.ts';
 import { requerirUrlDeApp } from '../../config/apps.ts';
+import { ejecutar } from '../../helpers/db-adm.ts';
 import { ActividadPortalPage } from '../../pages/adm/ActividadPortalPage.ts';
 import { AuditoriaConsolaPage } from '../../pages/adm/AuditoriaConsolaPage.ts';
 import { HAY_MODULO_ADM, leerModulo } from './modulo-adm.ts';
@@ -76,6 +77,15 @@ function veces(texto: string, aguja: string): number {
 }
 
 test.skip(!HAY_MODULO_ADM, 'Falta el submódulo privado traz-comp-adm; esta prueba lee sus pantallas.');
+
+/** Deja al menos una fila de acción de usuarios (miembro.*) para probar los filtros. */
+function asegurarActividadDeUsuarios(): void {
+  ejecutar(
+    "insert into seg.auditoria (quien, empr_id, accion, entidad, identificador, detalle) " +
+      "select 'doctest@trazalog.com', 223, 'miembro.invitar', 'miembro', 'doctest@trazalog.com', '{}'::jsonb " +
+      "where not exists (select 1 from seg.auditoria where accion = 'miembro.invitar')",
+  );
+}
 
 test.describe('@adm @ADM-UC-210 @ADM-UC-211 @ADM-UC-214 Auditoría y actividad (DataService)', () => {
   test('publica los dos recursos nuevos con sus filtros', () => {
@@ -329,6 +339,7 @@ test.describe('@adm @ADM-UC-210 Consola → Auditoría y uso', () => {
   });
 
   test('el filtro de acción se aplica en el servidor', async ({ browser }) => {
+    asegurarActividadDeUsuarios();
     const pagina = await sesionSuperusuario(browser);
     const auditoria = new AuditoriaConsolaPage(pagina);
 
@@ -522,6 +533,7 @@ test.describe('@adm @ADM-UC-214 Portal → Actividad', () => {
   });
 
   test('el filtro Usuarios se aplica en el servidor', async ({ paginaEmpresa1 }) => {
+    asegurarActividadDeUsuarios();
     const actividad = new ActividadPortalPage(paginaEmpresa1);
 
     await actividad.abrir();
@@ -542,6 +554,7 @@ test.describe('@adm @ADM-UC-214 Portal → Actividad', () => {
   });
 
   test('las acciones se leen en lenguaje de usuario', async ({ paginaEmpresa1 }) => {
+    asegurarActividadDeUsuarios();
     const actividad = new ActividadPortalPage(paginaEmpresa1);
 
     await actividad.abrir();

@@ -64,6 +64,7 @@ datos_prueba:
   empresa: "fixture dnato_v3_base con funcionalidades activadas en seg.empresas_funcionalidades (REQ-006 / M-4)"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-218.ver-datos-reales-de-mi-cuenta-en-el-tablero-de-t.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-217-218.tablero-tools.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s04
 notas:

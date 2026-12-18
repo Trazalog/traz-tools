@@ -64,6 +64,7 @@ datos_prueba:
   ambiente: "copia de DEMO, nunca producción: los cambios de estructura se ven en todas las empresas"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-053.administrar-la-estructura-del-menu-global.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-053.estructura-menu.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s16
 notas:

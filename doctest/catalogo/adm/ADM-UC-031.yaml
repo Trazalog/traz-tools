@@ -55,6 +55,7 @@ datos_prueba:
   segundo_superusuario: "otro usuario de prueba al que se le pone la marca solo para este caso"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-031.ser-superusuario-por-la-marca-en-el-usuario.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-031.superusuario-marca.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s01
 notas:

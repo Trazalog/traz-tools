@@ -57,6 +57,7 @@ datos_prueba:
   empresas: "MinTest_SJ con empr_id_mysql y una empresa de prueba sin empr_id_mysql, en la copia de DEMO"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-232.cargar-una-planilla-en-mantenimiento.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-230-234.cargas-masivas.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s12
 notas:

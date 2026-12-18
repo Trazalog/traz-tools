@@ -63,6 +63,7 @@ datos_prueba:
   empresa: "empresa de prueba con plan_id de Free cargado a mano (el cambio de plan de una empresa es REQ-008)"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-071.activar-apagar-y-ordenar-funcionalidades.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-071.funcionalidades-activar.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s07
 notas:

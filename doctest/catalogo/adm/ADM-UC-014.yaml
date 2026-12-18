@@ -54,6 +54,7 @@ datos_prueba:
   administrador_varias_empresas: "usuario de prueba administrador en una empresa y con otro rol en otra"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-014.volver-a-la-pantalla-del-modulo-que-pidio-despue.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-014.volver-a-pantalla.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s02
 notas:

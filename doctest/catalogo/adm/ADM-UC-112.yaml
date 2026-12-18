@@ -64,6 +64,7 @@ datos_prueba:
   logo: "imagen de prueba sin marcas reales"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-112.ver-y-editar-la-ficha-de-una-empresa.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-110-112.consola-empresas.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s15
 notas:

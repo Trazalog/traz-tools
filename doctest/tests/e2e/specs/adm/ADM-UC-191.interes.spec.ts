@@ -15,21 +15,28 @@
  * comprueba el comportamiento visible después de avisar.
  */
 
-import { expect, test } from '../../fixtures/auth.ts';
+import { credenciales, expect, test } from '../../fixtures/auth.ts';
 import { urlPortal } from '../../pages/adm/PortalPage.ts';
 import {
   PresentacionPage,
   buscarVistaDeOtroPlan,
   urlInteres,
 } from '../../pages/adm/PresentacionPage.ts';
+import { ejecutar } from '../../helpers/db-adm.ts';
 
 test.describe('@adm @ADM-UC-191 Avisar que me interesa una funcionalidad', () => {
   test('tocar "Me interesa" guarda el aviso y apaga el botón', async ({ paginaEmpresa1 }) => {
+    const email = credenciales('empresa1').email.replace(/'/g, "''");
+    // La prueba de alta deja su propio aviso: se limpia el de esta persona y
+    // funcionalidad para que la corrida siguiente también tenga una opción libre.
+    ejecutar(
+      `delete from seg.intereses where empr_id = 223 and lower(usuario) = lower('${email}') ` +
+        "and modulo = 'ALM' and opcion = 'entrega_abm'",
+    );
+
     const vista = await buscarVistaDeOtroPlan(paginaEmpresa1, 'libre');
-    if (!vista) {
-      test.skip(true, 'No quedan funcionalidades de otro plan sin aviso para probar el alta.');
-      return;
-    }
+    expect(vista, 'tiene que haber una funcionalidad de otro plan sin aviso').not.toBeNull();
+    if (!vista) return;
 
     await vista.pagina.interes.click();
 

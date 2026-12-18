@@ -73,6 +73,7 @@ datos_prueba:
   falla: "en el ambiente de prueba se simula la falla apagando el recurso de establecimiento"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-111.dar-de-alta-una-empresa-desde-la-consola.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-110-112.consola-empresas.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s15
 notas:

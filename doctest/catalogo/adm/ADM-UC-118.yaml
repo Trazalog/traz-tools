@@ -61,6 +61,7 @@ datos_prueba:
   personas: "membresías de prueba del fixture dnato_v3_base y 20 personas de prueba en Yudica"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-118.ver-filtrar-y-exportar-las-personas-de-la-plataf.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-117-119.consola-registros-usuarios.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s15
 notas:

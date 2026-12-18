@@ -61,6 +61,7 @@ datos_prueba:
   personas: "Ana Pérez y Bruno Díaz del fixture dnato_v3_base"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-119.marcar-superusuarios-y-aplicar-el-ban-global.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-117-119.consola-registros-usuarios.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s15
 notas:

@@ -59,6 +59,7 @@ datos_prueba:
   globales: "G-1, G-2, G-3 del fixture de 03_CASOS_DE_PRUEBA.md, en la copia de DEMO"
 dudas: []
 derivados:
+  feature: features/adm/ADM-UC-255.mantener-los-formularios-globales-y-los-puntos-d.feature
   test_e2e: tests/e2e/specs/adm/ADM-UC-250-255.formularios.spec.ts
   ayuda: ayudas/src/adm/manual_administracion.html#s14
 notas:
