@@ -75,6 +75,16 @@ Hay una parte cierta y tres diferencias importantes:
 > **Conclusión:** hay una cobertura amplia y muchas pruebas ejecutadas con éxito, pero **no es
 > cierto** que cada caso tuviera un DocTest generado automáticamente ni que al finalizar el
 > desarrollo se haya ejecutado todo junto con resultado 100 % exitoso.
+>
+> **Actualización (2026-12-18):** las diferencias 2 y 3 quedaron cerradas. Todo el trabajo local
+> está commiteado y pusheado en los PRs abiertos traz-tools #739 y traz-comp-adm #23 (sin los
+> archivos `NO COMMITEAR`), y se corrió una corrida final única en local sobre el commit
+> `c224a1e6`: **388 pruebas, 381 pasan · 0 fallan · 7 salteadas** (solo la UI de la copia) **· 0 no
+> corrieron**. Detalle en [`FASE-3-CORRIDA-ADM-2026-12-18.md`](FASE-3-CORRIDA-ADM-2026-12-18.md).
+> Siguen pendientes la carga masiva REQ-014 (aceptada para DEMO tras el pasaje) y la verificación
+> en desarrollo de REQ-016/REQ-017, y falta la aprobación de Rodolfo para unir los PRs. La
+> diferencia 1 sigue siendo cierta: el spec automático lo escribe una persona o un agente; no lo
+> genera ningún comando.
 
 ---
 
@@ -169,12 +179,12 @@ derivados:
 | Features ADM | **86 archivos** |
 | Manual de ayuda ADM | **1** (`manual_administracion.html`, 18 secciones), publicado en `ayuda/` |
 | Validación estática | `validate:catalog` 213/0, `typecheck` sin errores, `test:list` 727 pruebas |
-| Corrida final única con todo verde | **No existe** |
+| Corrida final única con todo verde | **Sí (2026-12-18):** 388 pruebas, **381 pasan · 7 salteadas · 0 fallan · 0 no corrieron** (1,3 h en serie, commit `c224a1e6`); las 7 salteadas son solo la UI de la copia; evidencia en [`FASE-3-CORRIDA-ADM-2026-12-18.md`](FASE-3-CORRIDA-ADM-2026-12-18.md) |
 | Corrida ADM sin carga masiva (17-12) | 388 pruebas: 372 verdes, 4 rojas, 12 salteadas; correcciones re-ejecutadas aparte en verde |
 | Carga masiva REQ-014 (230-234) | **Omitida** por decisión de Pablo; probar en DEMO |
 | Migración REQ-016 | Orden completo (23 pasos) corrido en copia descartable; verificación “Ambiente listo”; 94 tests de datos/contrato verdes; 7 tests de UI verdes aparte |
 | Regresión DNATO / ALM | DNATO-UC-023 y DNATO-UC-002-005 verdes; ALM-UC-010 5/5 verde; ALM-UC-011 sin spec propio (deuda previa) |
-| Cambios locales | **Sin commit**; falta PR y re-ejecución final sobre los cambios versionados |
+| Cambios locales | **Commiteados y pusheados (2026-12-18)** en los PRs abiertos traz-tools #739 y traz-comp-adm #23; falta aprobación y merge de Rodolfo |
 | Saltos condicionales de datos | **Resuelto (2026-12-18):** 0 saltos por datos; quedan solo guardas de entorno/configuración (submódulo, PHP CLI, copia/UI, credenciales, servicio) |
 | DEMO / producción | No tocados en esta etapa (por metodología, DEMO se prueba aparte) |
 
@@ -354,6 +364,10 @@ Para que la afirmación pase a ser correcta hay que cerrar estas cinco cosas, en
 1. **Commitear y abrir PR de todo el trabajo local** (código de `traz-comp-adm`, `application/`
    y cambios de `doctest/`), sin secretos ni archivos `NO COMMITEAR`. Hasta hoy los verdes del
    17-12 dependen de cambios sin commitear.
+   - **✅ Hecho (2026-12-18):** el trabajo local quedó commiteado y pusheado en los PRs abiertos
+     traz-tools #739 y traz-comp-adm #23 (sin `application/config/constants.php` ni
+     `config/constants.php` del módulo, marcados `NO COMMITEAR`, ni los logos temporales).
+     Falta únicamente la aprobación y el merge de Rodolfo (primero el módulo y después Tools).
 2. **Dejar cero saltos condicionales de datos** en los specs ADM: o se prepara el dato para que
    la prueba corra siempre, o se documenta como pendiente aprobado. Una prueba salteada no cuenta
    como verde (hoy quedan `test.skip` en varios specs, por ejemplo 133, 150-151, 172-175,
@@ -371,12 +385,26 @@ Para que la afirmación pase a ser correcta hay que cerrar estas cinco cosas, en
    completa y `--retries=0`, y guardar la evidencia (`corrida.yaml` o `full`/`casi-full`). Debe
    quedar sin `falla`, `otro-punto` ni `dejo-de-fallar`. No alcanza con la suma de corridas
    parciales.
+   - **✅ Hecho (2026-12-18):** corrida final en local sobre el commit `c224a1e6` con la pila
+     completa y `--retries=0 --workers=1`: **388 pruebas, 381 pasan, 7 salteadas, 0 fallan,
+     0 no corrieron** (1,3 h). Las 7 salteadas son solo las de UI de la copia (guarda de
+     entorno; verificadas aparte 7/7 el 17-12). El filtro excluyó las de carga masiva
+     REQ-014 (230-234), aceptadas para DEMO. Las corridas previas tuvieron 3 fallas de
+     pruebas que se corrigieron en la rama: `RegistroPage.esperarMensaje()` más tolerante
+     (`d8ebd155`), renovación automática de la sesión guardada a los 10 minutos (`d8ebd155`)
+     y fila diaria de auditoría para ADM-UC-214 (`c224a1e6`). Detalle en
+     [`FASE-3-CORRIDA-ADM-2026-12-18.md`](FASE-3-CORRIDA-ADM-2026-12-18.md).
 4. **Resolver la carga masiva REQ-014 (ADM-UC-230 a 234):** probarla en un entorno donde PHP y
    PostgreSQL vean la misma carpeta, o dejar por escrito la aceptación del PM de que se prueba
    en DEMO después del pasaje.
+   - **⏳ Pendiente aceptado:** Pablo decidió que se prueba en DEMO después del pasaje (2026-12-17).
+     Sigue pendiente la corrida real; no es un salto de datos.
 5. **Verificar REQ-016 y REQ-017 en el entorno de desarrollo** con sus runbooks (migración,
    verificación y vuelta atrás en copia descartable; disparador v2.8.1.8 y formularios globales),
    y guardar la evidencia fechada. DEMO se prueba aparte; producción solo con autorización.
+   - **⏳ Pendiente:** la copia descartable y su orden completo ya se corrieron en local y la
+     suite de la rama tiene los 94 tests de datos/contrato y 7 de UI en verde; falta repetir la
+     verificación en el entorno de desarrollo con evidencia fechada.
 
 Cuando esos cinco puntos estén cerrados, sí puedo emitir el `.md` con el detalle por caso de uso,
 resultado y fecha de prueba de cada uno. Hoy ese archivo no se puede generar con honestidad
