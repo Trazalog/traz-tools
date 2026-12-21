@@ -240,7 +240,16 @@ class Dash extends CI_Controller {
 		}
 
 		// --- Sector KPI ---
-		$data['kpis'] = $cfg['dashboard_kpis'];
+		// KPI-DISP-01: los indicadores salen de la galería y de lo que eligió la empresa (o del conjunto
+		// por defecto de sus módulos). Si el servicio no responde, la lista fija de siempre.
+		$codigos = array();
+		foreach ((array) $data['modulos'] as $m) {
+			if (isset($m['cod'])) { $codigos[] = (string) $m['cod']; }
+		}
+		$tablero = $this->Dashs->obtenerTablero($codigos);
+		$data['kpis'] = ($tablero !== null) ? $tablero : $cfg['dashboard_kpis'];
+		$data['tablero_dinamico'] = ($tablero !== null);
+		$data['puede_elegir_kpis'] = ($tablero !== null) && (!empty($ctx['es_admin']) || !empty($ctx['es_super']));
 		$data['empr_id_dash'] = empresa(); // para persistir el orden de las cajas por empresa (localStorage)
 
 		$this->load->view('dashboard/admin_dashboard', $data);
@@ -434,6 +443,104 @@ class Dash extends CI_Controller {
 		$this->output
 			->set_content_type('application/json')
 			->set_output(json_encode($kpi));
+	}
+
+	// ============== Tablero igual a AssetPlanner (KPI-DISP-01, partes D y E) ==============
+
+	private function salidaJson($dato, $codigo = 200){
+		$this->output->set_status_header($codigo)
+			->set_content_type('application/json')
+			->set_output(json_encode($dato, JSON_UNESCAPED_UNICODE));
+	}
+
+	private function haySesion(){
+		if(!$this->session->userdata('empr_id')){
+			$this->salidaJson(array('error' => 'sin_sesion'), 401);
+			return false;
+		}
+		return true;
+	}
+
+	/** Filtro de AssetPlanner: un id numérico o 'all'. */
+	private function filtroId($v){
+		$v = trim((string) $v);
+		return preg_match('/^-?\d{1,10}$/', $v) ? $v : 'all';
+	}
+
+	private function filtroFecha($v){
+		$v = trim((string) $v);
+		return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : '';
+	}
+
+	/**
+	 * Serie mes a mes de los gráficos de AssetPlanner. Ruta: Dash/kpiManSerie
+	 * GET sector, grupo, equipo (id o 'all'), desde y hasta (AAAA-MM-DD; vacíos = últimos 12 meses).
+	 */
+	function kpiManSerie(){
+		if(!$this->haySesion()){ return; }
+		$desde = $this->filtroFecha($this->input->get('desde'));
+		$hasta = $this->filtroFecha($this->input->get('hasta'));
+		if($desde === '' || $hasta === ''){
+			$desde = ''; $hasta = '';
+		}elseif($hasta > date('Y-m-d')){
+			$hasta = date('Y-m-d'); // como el escritorio: no deja elegir un "hasta" posterior a hoy
+		}
+		$r = $this->Dashs->serieMan($this->filtroId($this->input->get('sector')), $this->filtroId($this->input->get('grupo')),
+			$this->filtroId($this->input->get('equipo')), $desde, $hasta);
+		if($r === null){
+			$this->salidaJson(array('error' => 'sin_assetplanner'));
+			return;
+		}
+		$this->salidaJson($r);
+	}
+
+	/** Cajas de Mantenimiento que no son serie. Ruta: Dash/kpiManDato/<man_ot_tipo|man_equipos_operativos> */
+	function kpiManDato($nombre = null){
+		if(!$this->haySesion()){ return; }
+		if(!in_array($nombre, array('man_ot_tipo', 'man_equipos_operativos'), true)){
+			$this->salidaJson(array('error' => 'desconocido'), 404);
+			return;
+		}
+		$r = $this->Dashs->datoMan($nombre);
+		$this->salidaJson($r === null ? array('error' => 'sin_assetplanner') : $r);
+	}
+
+	/** Grupos, sectores y equipos para los filtros. Ruta: Dash/kpiManFiltros */
+	function kpiManFiltros(){
+		if(!$this->haySesion()){ return; }
+		$r = $this->Dashs->filtrosMan();
+		$this->salidaJson($r === null ? array('error' => 'sin_assetplanner') : $r);
+	}
+
+	/** La galería, con lo que ve hoy la empresa marcado. Ruta: Dash/tableroCatalogo */
+	function tableroCatalogo(){
+		if(!$this->haySesion()){ return; }
+		$this->salidaJson(array('catalogo' => $this->Dashs->obtenerCatalogo()));
+	}
+
+	/**
+	 * El administrador guarda qué indicadores ve y en qué orden. Ruta: Dash/tableroGuardar (POST kpis[]).
+	 * Solo administradores de la empresa o súper usuarios (lo decide el Contexto de Administración).
+	 */
+	function tableroGuardar(){
+		if(!$this->haySesion()){ return; }
+		$ctx = $this->adm_contexto('liviano');
+		if(empty($ctx['es_admin']) && empty($ctx['es_super'])){
+			$this->salidaJson(array('error' => 'solo_administrador'), 403);
+			return;
+		}
+		$kpis = $this->input->post('kpis');
+		$kpis = is_array($kpis) ? array_values($kpis) : array();
+		if(count($kpis) > 40){
+			$this->salidaJson(array('error' => 'demasiados'), 400);
+			return;
+		}
+		$n = $this->Dashs->guardarTablero($kpis);
+		if($n === null){
+			$this->salidaJson(array('error' => 'No se pudo guardar. Probá de nuevo en un momento.'), 502);
+			return;
+		}
+		$this->salidaJson(array('ok' => true, 'guardados' => $n));
 	}
 
 	/** Fecha larga en español (server-side). */

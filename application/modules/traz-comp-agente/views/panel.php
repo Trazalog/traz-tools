@@ -1116,7 +1116,11 @@ body.agp-obligatoria #agp-sug-estado { display: none; }
             }
             pintarConfig(r);
             var prio = ((r.configuracion || {}).prioridades || [])[0];
-            pintar(agente.nombre, 'agp-agente', '<div class="agp-texto">Listo, ya sé cómo es tu empresa.' +
+            // KPI-DISP-01: la entrevista arma los indicadores del Tablero (o los propone, si ya los elegiste a mano).
+            var tab = (r.tablero || {}).aplicados, txtTab = '';
+            if (tab > 0) { txtTab = ' Armé tu Tablero con ' + tab + ' indicador' + (tab === 1 ? '' : 'es') + ' de las partes que usás; podés cambiarlos con «Elegir indicadores».'; }
+            else if (tab === -1) { txtTab = ' No toqué tu Tablero porque elegiste los indicadores a mano. Si querés, en «Elegir indicadores» te marco los recomendados.'; }
+            pintar(agente.nombre, 'agp-agente', '<div class="agp-texto">Listo, ya sé cómo es tu empresa.' + escapar(txtTab) +
                    (prio ? ' ¿Querés que miremos cómo viene «' + escapar(prio.titulo) + '» y pongamos una meta? Preguntame.' : '') +
                    '</div>');
         }).fail(function (xhr) {
