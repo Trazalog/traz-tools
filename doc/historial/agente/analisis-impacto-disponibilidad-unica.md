@@ -6,6 +6,7 @@ Qué es: el análisis de impacto **obligatorio** antes de corregir el indicador 
 
 **Estado:** 🔴 para aprobar. No se cambió código ni datos. **Fecha:** 2026-12-21.
 **Decisión del PM (2026-12-21):** la cuenta oficial es la de AssetPlanner (`Kpi.php::disponibilidadKpi`). Tiene que ser la misma en todos lados, con las mismas fuentes y reglas; lo que cambia es el período. Responde a H27 de [`HALLAZGOS-POST-MIGRACION.md`](../../migracion/HALLAZGOS-POST-MIGRACION.md).
+**Segunda decisión del PM (2026-12-21):** al pasar a producción, Tierra Capayán va a entrar por Tools y tiene que ver **lo mismo que en AssetPlanner**: el mismo número y **el mismo gráfico**, dentro de una caja del Tablero. Vale para **todos** los indicadores del escritorio de AssetPlanner. Además, el administrador de la empresa elige qué indicadores ve; hay un conjunto por defecto, y la entrevista de Kuntur lo ajusta según los módulos que la empresa dice usar: si usa Mantenimiento, ve los de AssetPlanner. Eso suma las partes D y E (sección 4).
 
 ---
 
@@ -31,6 +32,30 @@ Los indicadores de Almacenes y Pañol usan un mecanismo parecido, pero aparte: `
 - El equipo para cuando una lectura queda en `RE`, `IN` o `A`, y vuelve con la lectura siguiente en `AC`, `RE`, `AN` o `IN`. Si no hay siguiente, sigue parado hasta ahora.
 - Horas laborales: lunes a sábado, de 6 a 14, sin feriados (`count_labourdays`).
 - Equipos: los no anulados cuya primera lectura es anterior al fin del período. Un equipo cuya primera lectura tiene fecha vacía (`0000-00-00`) no se cuenta.
+
+### 2.1 Qué muestra el escritorio de AssetPlanner y qué muestra el Tablero de Tools
+
+Escritorio de AssetPlanner: `application/views/otrabajos/dashOriginal.php` (lo abre `Otrabajo::index`). Arriba tiene un formulario de filtros que se aplica a los gráficos 1, 4, 5, 6 y 7: **grupo, sector, equipo, desde y hasta** (no deja elegir un «hasta» posterior a hoy). Sin fechas, muestra los últimos 12 meses, con el mes en curso cortado en hoy.
+
+| # | Gráfico en AssetPlanner | Forma | De dónde sale | En el Tablero de Tools hoy |
+|---|---|---|---|---|
+| 1 | Disponibilidad [%] | Barras por mes, con línea horizontal de meta (promedio de las metas de los equipos) | `Kpi::disponibilidadKpi` | Una rosca con el promedio de 12 meses, con otra fórmula ❌ |
+| 2 | Mantenimiento [%] | Rosca: cantidad de órdenes de trabajo por tipo (correctivo, preventivo, predictivo, backlog…) | `Otrabajos::kpiCantTipoOrdenTrabajo`, de la empresa, **sin filtro de fechas** | No existe ❌ |
+| 3 | Equipos operativos [%] | Rosca: activos contra en reparación | `$kpi['eqActivos']` / `$kpi['eqReparacion']` | No existe ❌ |
+| 4 | MTBF | Barras por mes | `Kpi::disponibilidadKpi` | Un número: promedio de 12 meses ❌ |
+| 5 | MTTR | Barras por mes | ídem | Un número: promedio de 12 meses ❌ |
+| 6 | MTTF | Barras por mes | ídem | Un número: promedio de 12 meses ❌ |
+| 7 | Índice de confiabilidad | Línea por mes | ídem | Una rosca con el promedio ❌ |
+
+**Para verificar en pantalla antes de implementar:** en el gráfico 3, `Otrabajo::index` tiene comentada la línea que carga `$kpi`; puede que en producción salga vacío o con error. Hay que mirarlo en el escritorio de Tierra Capayán y copiar lo que efectivamente se ve.
+
+Tablero de Tools hoy (`config/dashboard.php`, `lib/props/dashboard_kpis.js`):
+
+- La lista de cajas es **fija en el código** («todavía no hay pantalla de administración», dice el propio archivo). Muestra las de los módulos activos de la empresa.
+- Cada caja dibuja **un solo valor** (rosca, número o barras de depósitos), con su propio dibujante en `dashboard_kpis.js`. No sabe dibujar una serie por mes ni una línea de meta, y no tiene filtros.
+- Las cajas de Mantenimiento leen el promedio de los meses guardados en `kpi_cache`.
+
+La entrevista de Kuntur ya pregunta **«¿Qué partes del sistema usan hoy, o usarían?»** (almacenes, mantenimiento, herramientas, tareas) y lo guarda en `agente.perfil_empresa.modulos`. Hoy eso solo orienta las recomendaciones; el Tablero no lo lee.
 
 ## 3. Lo que se comprobó
 
@@ -67,7 +92,7 @@ Diferencia entre las cuentas (empresa 6):
 
 1. Procedimiento nuevo `kpi_valor_periodo(nombre, empresa, desde, hasta)` en la base de AssetPlanner: toma la consulta **de la misma tabla** y la ejecuta con esas fechas. Así la fórmula queda escrita una sola vez. Solo acepta filas habilitadas, y no modifica el procedimiento actual.
 2. `ToolsKPIDataService`: recurso nuevo con desde y hasta. El actual no cambia.
-3. Tablero: selector con «Últimos 30 días», «Este mes», «Últimos 12 meses» y fechas a elección. La empresa sale siempre de la sesión.
+3. Tablero: los mismos filtros que AssetPlanner (grupo, sector, equipo, desde, hasta; por defecto los últimos 12 meses), más el atajo «Últimos 30 días», que es lo que mira Kuntur. La empresa sale siempre de la sesión. El período se escribe siempre junto al número.
 4. El período se calcula **entero**, no como promedio de porcentajes mensuales. Eso resuelve H29: hoy los meses vacíos entran como 0 y bajan el valor.
 5. Los otros cuatro indicadores hoy se arman con resultados mensuales ya guardados. Para aceptar cualquier período hay que reescribir sus consultas y compararlas igual que esta.
 
@@ -76,6 +101,21 @@ Diferencia entre las cuentas (empresa 6):
 1. `man_get_kpi_disponibilidad` pasa a la cuenta oficial. Mantiene nombre, parámetros y formato de respuesta. La variante por equipo usa las consultas por equipo que AssetPlanner ya tiene.
 2. Cada meta guarda su período: columna nueva `periodo_dias` en `kpi.objetivos`, con 30 por defecto, que es lo que Kuntur mide hoy.
 3. Kuntur vigila los cinco indicadores de Mantenimiento cuando tienen meta (H-96). Un indicador nuevo entra solo si figura en la lista de indicadores con meta posible.
+
+### Parte D — Los gráficos de AssetPlanner en el Tablero
+
+1. Cada caja de Mantenimiento dibuja **lo mismo que su gráfico en AssetPlanner** (sección 2.1): barras por mes con línea de meta, roscas y línea. Se usa la misma librería de gráficos que ya carga Tools o la de AssetPlanner; lo que importa es que se vea igual, no la tecnología.
+2. Se agregan las dos cajas que faltan: «Mantenimiento [%]» y «Equipos operativos [%]».
+3. **Los datos por mes salen de la cuenta oficial, no de un promedio.** Para la serie de 12 meses se usa `kpi_cache` (un valor por mes, que es exactamente lo que dibuja AssetPlanner); para filtros por grupo, sector, equipo o fechas sueltas, el procedimiento de la parte B. MTBF, MTTR, MTTF y confiabilidad se reescriben como consultas de la tabla y se comparan contra `Kpi::disponibilidadKpi` igual que la disponibilidad.
+4. **Criterio de aceptación:** misma empresa, mismos filtros → mismo número en cada barra y misma forma de gráfico que el escritorio de AssetPlanner. Se compara con captura de los dos lados.
+
+### Parte E — Qué indicadores ve cada empresa
+
+1. **Catálogo de indicadores:** la lista de cajas deja de ser fija en el código. Cada indicador declara su módulo, su gráfico y si entra en el conjunto por defecto.
+2. **Elección por empresa:** tabla nueva con los indicadores elegidos y su orden por empresa. Sin fila, la empresa ve el conjunto por defecto.
+3. **Pantalla para el administrador de la empresa:** tildar y ordenar sus indicadores (en Mi empresa o en el propio Tablero, a definir con Pablo).
+4. **Conjunto por defecto deducido de la entrevista de Kuntur:** al terminar la entrevista, por cada módulo que la empresa dijo usar se agregan sus indicadores por defecto. Si dijo Mantenimiento, los siete de AssetPlanner. Sin entrevista, los de los módulos activos, como hoy.
+5. **Regla propuesta para no pisar al administrador:** la entrevista arma el conjunto solo mientras el administrador no lo haya tocado. Si ya eligió a mano y una entrevista nueva sugiere otro, Kuntur se lo propone y él acepta o no.
 
 ## 5. Qué se toca y qué riesgo tiene
 
@@ -87,6 +127,10 @@ Diferencia entre las cuentas (empresa 6):
 | `MANDataService.dbs` | Cambia la consulta detrás de `man_get_kpi_disponibilidad` | 🔴 Lo comparten AssetPlanner y el conector. El relevamiento previo no encontró pantallas que usen esa consulta; se vuelve a verificar antes de tocarla |
 | `Dash.php`, `Dashs.php`, `dashboard.php`, `dashboard_kpis.js` | Período y nombre del indicador | 🟡 Núcleo: lo revisa Pablo |
 | `kpi.objetivos` (PostgreSQL) | Columna con valor por defecto | 🟢 Las metas actuales siguen igual |
+| `dashboard_kpis.js` y vista del Tablero | Gráficos por mes, línea de meta, filtros, dos cajas nuevas | 🟡 Núcleo: lo revisa Pablo. Lo comparten todas las empresas |
+| Catálogo y elección de indicadores (PostgreSQL + servicio nuevo) | Tablas nuevas y su servicio | 🟡 Una empresa sin fila tiene que ver lo mismo que hoy |
+| Pantalla de elección del administrador | Nueva | 🟢 |
+| `agente/configuracion.py` (entrevista de Kuntur) | Al cerrar, arma el conjunto por defecto | 🟢 Respeta lo que el administrador eligió a mano |
 | `agente/metas.py`, `agente/coach.py` | Período e indicadores nuevos | 🟢 |
 
 **Lo que va a notar el cliente:**
@@ -114,8 +158,9 @@ Diferencia entre las cuentas (empresa 6):
 
 | # | Pregunta | Recomendación |
 |---|---|---|
-| 1 | ¿Se aprueban las partes A, B y C? | Sí, las tres juntas: si se corrige solo el Tablero, Kuntur seguiría dando otro número |
-| 2 | ¿Qué período muestra el Tablero al abrir? | Últimos 30 días, el mismo que mira Kuntur |
+| 1 | ¿Se aprueban las partes A a E? | Sí. A, B, C y D juntas, porque son «el mismo número y el mismo gráfico»; E puede ir en una segunda entrega |
+| 2 | ¿Qué período muestra el Tablero al abrir? | **Últimos 12 meses, como AssetPlanner** (cambia la recomendación anterior de 30 días: ese número no coincide con ninguna barra de AssetPlanner). «Últimos 30 días» queda como atajo |
+| 2b | Si el administrador ya eligió sus indicadores, ¿una entrevista nueva de Kuntur los cambia? | No: se los propone y él decide |
 | 3 | ¿«Rep Equipo» pasa también a la cuenta oficial? | Ahora no; verlo con Pablo |
 
 ---
