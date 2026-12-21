@@ -278,9 +278,24 @@ class Agente extends CI_Controller
         $this->_proxyKuntur('POST', '/kuntur/configuracion/volver', array());
     }
 
+    /**
+     * Confirma la entrevista. Si salió bien, arma los indicadores del Tablero con los módulos que
+     * la empresa dijo usar (KPI-DISP-01, parte E). Si el administrador ya los eligió a mano no se
+     * tocan: la respuesta lleva tablero.aplicados = -1 y el panel se lo propone.
+     */
     public function kuntur_confirmar()
     {
-        $this->_proxyKuntur('POST', '/kuntur/configuracion/confirmar', array());
+        if (!$this->_asegurarToken()) {
+            $this->_json(array('error' => 'sin_autorizacion'), 401);
+            return;
+        }
+        $rsp = $this->Agentes->kuntur($this->_token(), 'POST', '/kuntur/configuracion/confirmar', array());
+        if ($rsp['status'] === 200 && is_array($rsp['data']) && isset($rsp['data']['configuracion']['modulos'])) {
+            $this->load->model('Dashs');
+            $aplicados = $this->Dashs->aplicarEntrevistaTablero((array) $rsp['data']['configuracion']['modulos']);
+            $rsp['data']['tablero'] = array('aplicados' => $aplicados);
+        }
+        $this->_json($rsp['data'], $rsp['status']);
     }
 
     public function kuntur_avisos()

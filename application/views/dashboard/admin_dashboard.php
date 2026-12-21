@@ -76,6 +76,34 @@
 .tzdash .tz-kpi-col.tz-dragging{opacity:.45;}
 .tzdash .tz-kpi-col.tz-over-before .tz-kpi{box-shadow:inset 4px 0 0 var(--tz-brand);}
 .tzdash .tz-kpi-col.tz-over-after .tz-kpi{box-shadow:inset -4px 0 0 var(--tz-brand);}
+/* KPI-DISP-01: filtros de Mantenimiento (como el escritorio de AssetPlanner) y galería de indicadores */
+.tzdash .tz-kpis-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.tzdash .tz-elegir{margin-left:auto;font-size:12px;font-weight:700;color:var(--tz-brand);background:var(--tz-brand-soft);
+  border:0;border-radius:8px;padding:6px 12px;cursor:pointer;}
+.tzdash .tz-man-filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:12px 16px;margin:0 0 16px;}
+.tzdash .tz-man-filtros label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:600;color:var(--tz-muted);
+  text-transform:uppercase;letter-spacing:.04em;min-width:0;}
+.tzdash .tz-man-filtros select,.tzdash .tz-man-filtros input{font-size:13px;padding:5px 8px;border:1px solid var(--tz-border);
+  border-radius:8px;background:#fff;color:var(--tz-ink);min-width:130px;max-width:100%;}
+.tzdash .tz-man-filtros .tz-man-acc{display:flex;gap:8px;flex-wrap:wrap;}
+.tzdash .tz-man-filtros button{font-size:12px;font-weight:700;border-radius:8px;padding:7px 12px;cursor:pointer;
+  border:1px solid var(--tz-border);background:#fff;color:var(--tz-slate);}
+.tzdash .tz-man-filtros .tz-man-buscar{background:var(--tz-brand);border-color:var(--tz-brand);color:#fff;}
+.tzdash .tz-man-msg{flex-basis:100%;font-size:12px;color:#c53030;}
+.tz-galeria-fondo{position:fixed;inset:0;background:rgba(20,28,45,.45);z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;}
+.tz-galeria{background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:18px 20px;
+  box-shadow:0 12px 40px rgba(0,0,0,.25);font-family:inherit;}
+.tz-galeria h3{margin:0 0 4px;font-size:17px;}
+.tz-galeria p.tz-gal-sub{margin:0 0 12px;font-size:12px;color:#5a6478;}
+.tz-galeria h4{margin:14px 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#718096;}
+.tz-galeria label.tz-gal-item{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;margin-bottom:6px;cursor:pointer;}
+.tz-galeria label.tz-gal-item b{display:block;font-size:13px;}
+.tz-galeria label.tz-gal-item span{font-size:12px;color:#5a6478;}
+.tz-galeria .tz-gal-rec{font-size:10px;font-weight:700;color:#2f855a;background:#e6fffa;border-radius:6px;padding:1px 6px;margin-left:6px;}
+.tz-galeria .tz-gal-acc{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;}
+.tz-galeria .tz-gal-acc button{font-size:13px;font-weight:700;border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid #cbd5e0;background:#fff;}
+.tz-galeria .tz-gal-acc .tz-gal-guardar{background:#E63327;border-color:#E63327;color:#fff;}
+.tz-galeria .tz-gal-msg{font-size:12px;color:#c53030;margin-top:8px;}
 .tzdash .tz-reorder-hint{font-size:11px;color:var(--tz-muted);font-weight:500;text-transform:none;letter-spacing:0;margin-left:8px;}
 .tzdash .tz-kpi .tz-kpi-body{padding:0 16px 8px;position:relative;}
 .tzdash .tz-kpi .tz-kpi-body canvas{width:100%;height:100%;display:block;}
@@ -325,11 +353,40 @@
   <!-- ===== SECTOR B: KPIs ===== -->
   <div id="tz-kpis-wrap">
   <?php $this->load->view('dashboard/objetivos'); ?>
-  <div class="tz-section-title">Indicadores de tu operación <span class="tz-reorder-hint">— arrastrá las cajas para reordenarlas</span></div>
+  <?php
+    $hay_man_serie = false;
+    foreach($kpis as $k){ if(isset($k['fuente']) && $k['fuente'] === 'man_serie'){ $hay_man_serie = true; } }
+  ?>
+  <div class="tz-kpis-bar">
+    <div class="tz-section-title">Indicadores de tu operación <span class="tz-reorder-hint">— arrastrá las cajas para reordenarlas</span></div>
+    <?php if(!empty($puede_elegir_kpis)): ?>
+      <button type="button" class="tz-elegir" data-testid="tablero-elegir-kpis">Elegir indicadores</button>
+    <?php endif; ?>
+  </div>
+  <?php if($hay_man_serie): ?>
+  <!-- Filtros del escritorio de AssetPlanner: grupo, sector, equipo y fechas (vacías = últimos 12 meses). -->
+  <div class="tz-card tz-man-filtros" data-testid="tablero-man-filtros">
+    <label>Grupo <select data-man-filtro="grupo"><option value="">Todos</option></select></label>
+    <label>Sector <select data-man-filtro="sector"><option value="">Todos</option></select></label>
+    <label>Equipo <select data-man-filtro="equipo"><option value="all">Todos</option></select></label>
+    <label>Desde <input type="date" data-man-filtro="desde"></label>
+    <label>Hasta <input type="date" data-man-filtro="hasta"></label>
+    <div class="tz-man-acc">
+      <button type="button" class="tz-man-30">Últimos 30 días</button>
+      <button type="button" class="tz-man-buscar" data-testid="tablero-man-buscar">Buscar</button>
+      <button type="button" class="tz-man-limpiar">Últimos 12 meses</button>
+    </div>
+    <div class="tz-man-msg" hidden></div>
+  </div>
+  <?php endif; ?>
   <div class="tz-kpis">
     <?php foreach($kpis as $k): $fuente = isset($k['fuente']) ? $k['fuente'] : 'tools'; ?>
       <div class="tz-kpi-col" style="grid-column:span <?php echo (int) $k['ancho']; ?>;">
-        <div class="tz-card tz-kpi" data-kpi="<?php echo htmlspecialchars($k['kpi_nombre'], ENT_QUOTES, 'UTF-8'); ?>"
+        <?php $kpi_clave = isset($k['kpi_id']) ? $k['kpi_id'] : $k['kpi_nombre']; ?>
+        <div class="tz-card tz-kpi" data-kpi="<?php echo htmlspecialchars($kpi_clave, ENT_QUOTES, 'UTF-8'); ?>"
+             data-kpi-id="<?php echo htmlspecialchars($kpi_clave, ENT_QUOTES, 'UTF-8'); ?>"
+             data-serie="<?php echo htmlspecialchars(isset($k['serie']) ? $k['serie'] : '', ENT_QUOTES, 'UTF-8'); ?>"
+             data-testid="tablero-kpi-<?php echo htmlspecialchars($kpi_clave, ENT_QUOTES, 'UTF-8'); ?>"
              data-fuente="<?php echo htmlspecialchars($fuente, ENT_QUOTES, 'UTF-8'); ?>"
              data-refresh="<?php echo (int) $k['refresh_seg']; ?>"
              data-chart="<?php echo htmlspecialchars($k['chart'], ENT_QUOTES, 'UTF-8'); ?>"
@@ -341,7 +398,7 @@
             <div class="tz-kpi-tag" style="background:<?php echo $k['color']; ?>"><?php echo htmlspecialchars($k['modulo'], ENT_QUOTES, 'UTF-8'); ?></div>
           </div>
           <div class="tz-kpi-body" style="height:<?php echo (int) $k['alto']; ?>px;">
-            <?php if($fuente === 'tools' || $fuente === 'man'): ?>
+            <?php if($fuente === 'tools' || $fuente === 'man' || $fuente === 'man_serie'): ?>
               <canvas></canvas>
             <?php else: ?>
               <div class="tz-kpi-na">
@@ -350,7 +407,7 @@
               </div>
             <?php endif; ?>
           </div>
-          <?php if($fuente === 'tools' || $fuente === 'man'): ?>
+          <?php if($fuente === 'tools' || $fuente === 'man' || $fuente === 'man_serie'): ?>
           <div class="tz-kpi-foot">
             <span class="tz-foot-info">&mdash;</span>
             <span>
@@ -375,7 +432,73 @@
   var empr = '<?php echo isset($empr_id_dash) ? $empr_id_dash : ""; ?>';
   var hoy  = '<?php echo date('Y-m-d'); ?>';
   function go(){ if(window.TZDash){ TZDash.init(base, empr, hoy); } }
-  if(window.TZDash){ go(); }
-  else{ $.getScript(base + 'lib/props/dashboard_kpis.js').done(go); }
+  // KPI-DISP-01: dashboard_man.js dibuja los gráficos de Mantenimiento iguales a AssetPlanner.
+  function cargarKpis(){
+    if(window.TZDash){ go(); }
+    else{ $.getScript(base + 'lib/props/dashboard_kpis.js').done(go); }
+  }
+  if(window.TZMan){ cargarKpis(); }
+  else{ $.getScript(base + 'lib/props/dashboard_man.js').always(cargarKpis); }
+
+  // Galería de indicadores: el administrador elige cuáles ve su empresa y en qué orden.
+  var boton = document.querySelector('.tzdash .tz-elegir');
+  if(!boton){ return; }
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  var MODULOS = {MAN: 'Mantenimiento', ALM: 'Almacenes', HER: 'Herramientas', TAR: 'Tareas'};
+  boton.addEventListener('click', function(){
+    var actuales = [];
+    document.querySelectorAll('.tzdash .tz-kpi[data-kpi-id]').forEach(function(b){ actuales.push(b.getAttribute('data-kpi-id')); });
+    $.getJSON(base + 'Dash/tableroCatalogo').done(function(r){
+      var cat = (r && r.catalogo) || [];
+      var html = '<div class="tz-galeria" role="dialog" aria-modal="true" data-testid="tablero-galeria">' +
+        '<h3>Elegí los indicadores de tu Tablero</h3>' +
+        '<p class="tz-gal-sub">Los marcados como «recomendado» son los que arma Kuntur para cada parte del sistema. ' +
+        'Los de Mantenimiento son los mismos gráficos que el escritorio de AssetPlanner.</p>';
+      var porModulo = {};
+      cat.forEach(function(k){ (porModulo[k.modulo] = porModulo[k.modulo] || []).push(k); });
+      Object.keys(porModulo).forEach(function(m){
+        html += '<h4>' + esc(MODULOS[m] || m) + '</h4>';
+        porModulo[m].forEach(function(k){
+          html += '<label class="tz-gal-item"><input type="checkbox" value="' + esc(k.kpi_id) + '"' +
+            (actuales.indexOf(k.kpi_id) >= 0 ? ' checked' : '') + '>' +
+            '<div><b>' + esc(k.titulo) + (k.por_defecto ? '<span class="tz-gal-rec">recomendado</span>' : '') + '</b>' +
+            '<span>' + esc(k.descripcion) + '</span></div></label>';
+        });
+      });
+      html += '<div class="tz-gal-msg" hidden></div><div class="tz-gal-acc">' +
+        '<button type="button" class="tz-gal-rec-btn">Marcar los recomendados</button>' +
+        '<button type="button" class="tz-gal-cancelar">Cancelar</button>' +
+        '<button type="button" class="tz-gal-guardar" data-testid="tablero-galeria-guardar">Guardar</button></div></div>';
+      var fondo = document.createElement('div');
+      fondo.className = 'tz-galeria-fondo';
+      fondo.innerHTML = html;
+      document.body.appendChild(fondo);
+      function cerrar(){ fondo.parentNode && fondo.parentNode.removeChild(fondo); }
+      fondo.addEventListener('click', function(e){ if(e.target === fondo){ cerrar(); } });
+      fondo.querySelector('.tz-gal-cancelar').addEventListener('click', cerrar);
+      fondo.querySelector('.tz-gal-rec-btn').addEventListener('click', function(){
+        var rec = {}; cat.forEach(function(k){ rec[k.kpi_id] = k.por_defecto; });
+        fondo.querySelectorAll('input[type=checkbox]').forEach(function(c){ c.checked = !!rec[c.value]; });
+      });
+      fondo.querySelector('.tz-gal-guardar').addEventListener('click', function(){
+        var elegidos = [];
+        // Primero los que ya estaban, en su orden; después los nuevos, en el orden de la galería.
+        actuales.forEach(function(id){ var c = fondo.querySelector('input[value="' + id + '"]'); if(c && c.checked){ elegidos.push(id); } });
+        fondo.querySelectorAll('input[type=checkbox]').forEach(function(c){ if(c.checked && elegidos.indexOf(c.value) < 0){ elegidos.push(c.value); } });
+        var msg = fondo.querySelector('.tz-gal-msg');
+        if(!elegidos.length){ msg.hidden = false; msg.textContent = 'Elegí al menos un indicador.'; return; }
+        $.post(base + 'Dash/tableroGuardar', {kpis: elegidos}).done(function(){
+          try { localStorage.removeItem('tzdash_kpi_order_' + (empr || 'x')); } catch(e) {}
+          cerrar();
+          if(typeof linkTo === 'function'){ linkTo('Dash/dashboard'); } else { window.location.reload(); }
+        }).fail(function(x){
+          msg.hidden = false;
+          msg.textContent = (x.responseJSON && x.responseJSON.error === 'solo_administrador')
+            ? 'Solo un administrador de la empresa puede elegir los indicadores.'
+            : ((x.responseJSON && x.responseJSON.error) || 'No se pudo guardar. Probá de nuevo en un momento.');
+        });
+      });
+    }).fail(function(){ boton.textContent = 'No se pudo abrir la galería: probá de nuevo'; });
+  });
 })();
 </script>

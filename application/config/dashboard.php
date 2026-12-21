@@ -45,6 +45,8 @@ $config['dashboard_actividad'] = array(
 /* Cajas de KPI (Sector B). En Fase 1 se muestran como scaffolding; el dato llega en Fase 2. */
 // fuente: 'tools' => caché Postgres via ToolsKPIDataService (Dash/kpi). 'man' => caché de
 // AssetPlanner via MANKPIDataService (pendiente de wiring — supuesto A10).
+// KPI-DISP-01: desde la galería (kpi.tablero_catalogo) esta lista queda solo como RESPALDO, si el servicio
+// del tablero no responde. Ver doc/historial/agente/kpi-disp-01-implementacion.md
 $config['dashboard_kpis'] = array(
     array(
         'id' => 'alm_reorder', 'sector' => 'kpi', 'modulo' => 'ALM', 'fuente' => 'tools',
