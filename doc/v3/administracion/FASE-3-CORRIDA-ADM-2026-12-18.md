@@ -102,3 +102,6 @@ en la rama de los PRs (`d8ebd155` y `c224a1e6`), junto con los cambios del punto
   quedaron cerrados el 2026-12-18; ver
   [`VERIFICACION-REQ-016-017-DEV-2026-12-18.md`](VERIFICACION-REQ-016-017-DEV-2026-12-18.md) y
   [`PLAN-PRUEBAS-GENERAL-ADM.md`](PLAN-PRUEBAS-GENERAL-ADM.md).
+- Los PRs #23, #739 y #740 quedaron aprobados por Rodolfo y Pablo y mergeados en `develop`
+  (el #740 el 2026-12-21). No queda ningún pendiente de aprobación; solo la carga masiva REQ-014
+  aceptada para DEMO.

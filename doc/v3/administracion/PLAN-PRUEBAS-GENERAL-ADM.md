@@ -187,7 +187,7 @@ derivados:
 | Carga masiva REQ-014 (230-234) | **Omitida** por decisión de Pablo; probar en DEMO |
 | Migración REQ-016 | Orden completo (23 pasos) corrido en copia descartable; verificación “Ambiente listo”; 94 tests de datos/contrato verdes; 7 tests de UI verdes aparte |
 | Regresión DNATO / ALM | DNATO-UC-023 y DNATO-UC-002-005 verdes; ALM-UC-010 5/5 verde; ALM-UC-011 sin spec propio (deuda previa) |
-| Cambios locales | **Commiteados y pusheados (2026-12-18)** en los PRs abiertos traz-tools #739 y traz-comp-adm #23; falta aprobación y merge de Rodolfo |
+| Cambios locales | **Commiteados, pusheados, aprobados por Rodolfo y Pablo y mergeados en `develop`:** traz-comp-adm #23, traz-tools #739 (2026-12-18) y traz-tools #740 (2026-12-21) |
 | Saltos condicionales de datos | **Resuelto (2026-12-18):** 0 saltos por datos; quedan solo guardas de entorno/configuración (submódulo, PHP CLI, copia/UI, credenciales, servicio) |
 | DEMO / producción | No tocados en esta etapa (por metodología, DEMO se prueba aparte) |
 
