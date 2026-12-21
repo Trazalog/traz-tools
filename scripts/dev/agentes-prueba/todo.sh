@@ -38,7 +38,7 @@ DATOS=${PRUEBA_DATOS_DIR:-$HOME/.local/share/agentes-prueba}
 LOG_MOTOR=$DATOS/motor.log
 URL_TOOLS=http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/
 URL_CONSOLA=http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/consola
-URL_LOGIN=http://traz-comp.local/traz-comp-dnato/main/login
+URL_LOGIN=http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/main/login  # la copia de Dnato de la prueba (H-74)
 
 ok()   { echo "✅ $*"; }
 mal()  { echo "❌ $*" >&2; exit 1; }
