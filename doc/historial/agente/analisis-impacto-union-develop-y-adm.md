@@ -4,8 +4,8 @@
 
 Qué es: qué se rompe, qué choca y qué hay que decidir para (1) unir `develop-v3.5` (los agentes de IA) en `develop` y (2) mudar las pantallas de Conocimiento de la consola de Dnato al módulo Administración (`traz-comp-adm`). Para quién: el PM y Pablo Marrelli, que lo aprueban antes de que se toque código. Cuándo leerlo: antes de empezar la unión y antes de escribir el REQ-020. Qué NO cubre: el pasaje a DEMO y PRODUCCIÓN ([despliegue-v3.5-agentes-demo-prod.md](../../despliegue/despliegue-v3.5-agentes-demo-prod.md)) ni el apagado de Dnato (REQ-018).
 
-- **Estado:** 🟡 para aprobar. Relevado el 2026-12-18.
-- **Comparado:** `origin/develop` en `b9517a19` (#739), `origin/develop-v3.5` en `d36d0453` más el arreglo de #738 (`f263be8c`), `traz-comp-adm` en su `develop`.
+- **Estado:** 🟡 para aprobar. Relevado el 2026-12-18 y vuelto a revisar el 2026-12-21.
+- **Comparado:** `origin/develop` en `17a6aa77` (#740, solo documentación sobre #739), `origin/develop-v3.5` en `d36d0453` más el arreglo de #738 (`f263be8c`), `traz-comp-adm` en su `develop`.
 - **Cómo:** unión simulada con `git merge-tree` (no modifica nada), lectura de los dos lados y consultas de solo lectura a la base de desarrollo.
 
 ## 1. Decisiones ya tomadas por el PM (2026-12-18)
@@ -27,7 +27,7 @@ flowchart LR
 ## 2. Qué hay en cada lado
 
 - Se separaron el 2026-10-26 (`3e71e0f6`). `develop-v3.5` tiene unos 410 commits propios; `develop`, unos 560.
-- **`develop` trae:** Administración completa (REQ-001 a REQ-017) y la marca por dominio (REQ-019). Última corrida de Pablo: 388 pruebas, **381 bien, 0 mal, 7 salteadas** (`doc/v3/administracion/FASE-3-CORRIDA-ADM-2026-12-18.md`). Excluye las cargas masivas (`ADM-UC-230` a `234`), que se prueban en DEMO.
+- **`develop` trae:** Administración completa (REQ-001 a REQ-017) y la marca por dominio (REQ-019). Última corrida de Pablo: 388 pruebas, **381 bien, 0 mal, 7 salteadas** (`doc/v3/administracion/FASE-3-CORRIDA-ADM-2026-12-18.md`). Las 7 salteadas son de interfaz (REQ-016) y se corrieron aparte sobre una copia de la base: 7 de 7 bien el 2026-12-17. De los 86 casos, **81 tienen prueba en verde** y 5 quedan pendientes: las cargas masivas (`ADM-UC-230` a `234`), que se prueban en DEMO ([detalle por caso](https://github.com/Trazalog/traz-tools/blob/develop/doc/v3/administracion/DETALLE-POR-CASO-ADM-2026-12-18.md)).
 - **`develop-v3.5` trae:** motor `agente/`, su base `db/agente/` (001 a 042), el módulo `traz-comp-agente`, avisos (`ntf`), metas (`kpi`) y la fachada MCP ampliada.
 - REQ-018 (apagar Dnato) está en pausa **hasta esta unión**.
 
@@ -51,7 +51,7 @@ Estos archivos se unen «sin choque», pero el resultado está mal o hay que mir
 |---|---|---|---|
 | S-1 | 🔴 | **`ALMDataService.dbs` queda con piezas repetidas.** Los dos lados agregaron lo mismo en lugares distintos: las consultas `getTransportistasMovimientoInterno` y `setTransportistaMovimientoInterno`, y sus dos recursos (`GET /movimientoInterno/transportistas/moin/{moin_id}`, `POST /movimientoInterno/transportista`). Cada rama tiene una copia; la unión deja dos. El paquete de WSO2 se despliega todo o nada | Dejar una sola copia: las cuatro piezas son **idénticas** en los dos lados (comparadas). Control automático de repetidos en la etapa 2. **No verificado:** si WSO2 rechaza el servicio o se queda con una; los dos lados ya tienen otras repeticiones viejas (`extraerCantidadLote`, `POST /articulo`) y no se tocan |
 | S-2 | 🟡 | **Dos decisiones con el número ADR-015:** `ADR-015-marca-por-dominio.md` (propuesta, 13 archivos la citan) y `ADR-015-avisos-tools.md` (37 archivos la citan) | Renumerar la de marca, que tiene menos citas y todavía está propuesta, al primer número libre (ADR-019). **Lo decide Pablo con el PM** |
-| S-3 | 🟡 | **Versión de base `v2.8.1.8` usada por los dos** para cosas distintas: formularios globales (Pablo) y metas por pedido e hito (agentes). No se pisan, pero el orden de ejecución queda ambiguo | Mover la nuestra a `v2.8.1.9`, con su vuelta atrás y las citas |
+| S-3 | 🟡 | **Versión de base `v2.8.1.8` usada por los dos** para cosas distintas: formularios globales (Pablo) y metas por pedido e hito (agentes). No se pisan, pero el orden de ejecución queda ambiguo | Mover la nuestra a `v2.8.1.9`, con su vuelta atrás y las citas. La de Pablo **ya está aplicada en la base de desarrollo**, así que conserva su número |
 | S-4 | 🟡 | **`BPM.php`:** nuestro `getUser()` busca un solo usuario en Bonita en vez de traer los ~600. `setPasswordUsuario()` de Pablo lo usa en el alta de empresa | Compatible al leerlo: devuelve la misma forma. **Hay que probar un alta de empresa** en Administración |
 | S-5 | 🟢 | **`constants.php`:** se suman `AGE`, `REST_AGENTE` y otras con `ADM` y la marca. `AGENTE_DNATO_OAUTH` toma solo la ruta de `DNATO`, así que la marca no la rompe | Sin cambios. Verificado: sin errores de sintaxis |
 | S-6 | 🟢 | **`admin_dashboard.php`:** la tarjeta «Tu plan y uso» de Pablo y el bloque de objetivos nuestro quedan en la misma pantalla | Mirarla en computadora y celular |
@@ -93,7 +93,7 @@ Ocho pantallas: Entrevistas, Documentos, Temas, Validación cruzada, Curaduría,
 1. Ramas `feature/req-020-…` en `traz-comp-adm` y en `traz-tools`, creadas desde `develop` ya unido. El puntero del submódulo apunta a **su rama**, no a su `develop`.
 2. Nada intermedio entra a `develop`. Si `develop` avanza, se trae hacia la rama y se repite la corrida.
 3. Pruebas nuevas en verde y bloques D y E del [guion](../../agente/guion-prueba-agentes.md) completos.
-4. **La corrida de Administración sobre la rama da lo mismo que en `develop`** (hoy 381 / 0 / 7). Un caso que pase a rojo frena la vuelta. La corrida tarda alrededor de 1,3 horas.
+4. **La corrida de Administración sobre la rama da lo mismo que en `develop`** (hoy 381 bien, 0 mal, 7 salteadas), **más las 7 de interfaz corridas aparte** sobre la copia de la base (`DOCTEST_MIGRACION_UI=1`). Un caso que pase a rojo frena la vuelta. La corrida tarda alrededor de 1,3 horas.
 5. Recién ahí se proponen juntas las dos: submódulo, puntero y traz-tools.
 
 ## 6. Orden de ejecución y vuelta atrás
@@ -117,4 +117,5 @@ La unión en `develop` es solo de código: no ejecuta scripts en ninguna base ni
 - [ ] **PM:** mover nuestro script a `v2.8.1.9` (S-3).
 - [ ] **PM:** cuota de IA como tarea aparte (S-8).
 - [ ] **Pablo:** permiso `trazalog` en su controlador base y grupo nuevo en su barra (C-1, C-2).
+- [ ] **PM y Pablo:** la carga masiva real de Kuntur (H-93, hoy simulada) espera a que `ADM-UC-230` a `234` se prueben en DEMO. No frena la unión.
 - [ ] **PM, en taller:** quién firma el permiso hacia el motor (C-3). **No frena la unión; sí frena el REQ-020.**
