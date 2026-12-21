@@ -53,6 +53,7 @@ Quedan para otro momento, por decisión del PM (2026-11-26).
 | Códigos | [`traz-comp-codigos.md`](traz-comp-codigos.md) |
 | Tablero del administrador y KPI | [`analisis/dashboard-administrador-landing.md`](analisis/dashboard-administrador-landing.md), [`despliegue/dashboard-administrador-despliegue.md`](despliegue/dashboard-administrador-despliegue.md), [`infra/kpi-cron-refresh.md`](infra/kpi-cron-refresh.md) |
 | Agentes de IA: despliegue y unión con `develop` | [`despliegue/despliegue-v3.5-agentes-demo-prod.md`](despliegue/despliegue-v3.5-agentes-demo-prod.md), [`historial/agente/analisis-impacto-union-develop-y-adm.md`](historial/agente/analisis-impacto-union-develop-y-adm.md) |
+| Indicador de disponibilidad: una sola cuenta (análisis de impacto) | [`historial/agente/analisis-impacto-disponibilidad-unica.md`](historial/agente/analisis-impacto-disponibilidad-unica.md) |
 | Avisos (campanita) | [`notificaciones/diseno-avisos-tools.md`](notificaciones/diseno-avisos-tools.md), [`notificaciones/instalacion-avisos.md`](notificaciones/instalacion-avisos.md) |
 | Bandeja de tareas | [`v3/bandeja-paginado-real.md`](v3/bandeja-paginado-real.md), [`v3/bandeja-paginado-real-referencia.md`](v3/bandeja-paginado-real-referencia.md) |
 | Pañol | [`migracion/archivo/integracion-assetplanner-panol.md`](migracion/archivo/integracion-assetplanner-panol.md) |
