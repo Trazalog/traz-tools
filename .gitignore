@@ -52,6 +52,13 @@ doc/v3/files.zip
 .claude/settings.local.json
 .claude/worktrees/
 
+# Agente Minero
+.env
+.venv-agente/
+agente/__pycache__/
+tests/__pycache__/
+.pytest_cache/
+
 # Antigravity agents / skills locales
 .agents/
 

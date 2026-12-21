@@ -6,7 +6,7 @@ Primera guía del dominio Pirkai ([REQ-019](../../requerimientos/REQ-019-marca-p
 datos del servidor que hoy **no están documentados** y que las guías 01 a 04 necesitan (dirección IP
 pública, cómo está armado Apache, quién emite el certificado, qué valores tiene la configuración). Para
 quien vaya a habilitar `demo.pirkai.net` o `app.pirkai.net`. Se hace **antes de todo**, una vez por
-servidor. **No modifica nada**. No cubre el diseño del cambio ([ADR-015](../adr/ADR-015-marca-por-dominio.md)).
+servidor. **No modifica nada**. No cubre el diseño del cambio ([ADR-019](../adr/ADR-019-marca-por-dominio.md)).
 
 | Ítem | DEMO | Producción |
 |---|---|---|

@@ -13,7 +13,7 @@ de agentes (MCP), que siguen con Trazalog. Las tareas de servidor y dominio est�
 |---|---|
 | Estado | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | Origen | Backlog v3: "Acceso al sistema via Pirkai y logo" (CORE, v3.2). Pedido de Rodolfo del 2026-11-26 |
-| Decisión de arquitectura | [ADR-015](../doc/adr/ADR-015-marca-por-dominio.md) |
+| Decisión de arquitectura | [ADR-019](../doc/adr/ADR-019-marca-por-dominio.md) |
 | Análisis de impacto | [`doc/analisis/impacto-marca-por-dominio.md`](../doc/analisis/impacto-marca-por-dominio.md) |
 | Repos | `traz-tools` (núcleo, sin submódulos) y `traz-comp-dnato` |
 | Riesgo | 🔴 toca el ingreso y archivos de configuración del núcleo. Con el dominio de Trazalog el resultado es idéntico al de hoy (verificado comparando la página generada contra `develop`) |

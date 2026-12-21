@@ -1,0 +1,31 @@
+id: AGE-UC-007
+modulo: AGE
+titulo: Calificar una respuesta de Quirqui
+perfil: Usuario
+estado: validado
+version: "1.0"
+origen: baseline
+fecha_validacion: 2026-11-22
+referencias_codigo:
+  - repo: traz-tools
+    path: application/modules/traz-comp-agente/views/panel.php
+  - repo: traz-tools
+    path: agente/api.py
+    detalle: "POST /feedback"
+pantallas:
+  - "Cualquier pantalla de Tools → botón Q"
+precondiciones:
+  - "Sesión iniciada en Tools, con el agente habilitado en el menú"
+  - "Quirqui respondió una pregunta"
+flujo_principal:
+  - paso: "Marca con el pulgar arriba o abajo una respuesta"
+    resultado: "La calificación queda registrada"
+validaciones:
+  - "Un usuario no puede calificar la respuesta de otra empresa"
+  - "Decisión del PM (2026-11-22): en el panel, una calificación negativa ofrece tres motivos rápidos ('no era eso', 'dato equivocado', 'no se entiende') y un campo libre, opcionales"
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/age/AGE-UC-001-009.panel-de-los-agentes.spec.ts
+  test_hurl: tests/api-mcp/hurl/agentes/feedback.hurl
+  feature: features/age/AGE-UC-007.calificar-una-respuesta-de-quirqui.feature
+  ayuda: ayudas/src/age/manual_agentes.html#s06

@@ -535,6 +535,9 @@ function wc() {
 
 <script src='<?php  echo base_url();?>assets/fullcalendar/lib/main.js'></script>
 <script src='<?php  echo base_url();?>assets/fullcalendar/lib/locales-all.js'></script>
+<!-- Avisos (ADR-015): la campanita y el push web del navegador. -->
+<script>window.TZ_BASE_URL = <?php echo json_encode(base_url()); ?>;</script>
+<script src="<?php echo base_url();?>lib/props/avisos.js"></script>
 <script type="module" src="<?php echo base_url();?>lib/props/firebase_config.js"></script>
 <?php if (!marca_es_defecto()): /* Marca por dominio (REQ-019) */ ?>
 <script>
@@ -547,6 +550,13 @@ window.MARCA = <?php echo json_encode(array(
 </script>
 <script src="<?php echo base_url() . marca('js', 'lib/marcas/marca.js') . marca_version(marca('js', 'lib/marcas/marca.js')) ?>"></script>
 <?php endif; ?>
+<?php
+// Panel de Quirqui (AGENTE-AS-01): solo si el usuario tiene el agente en su
+// menú. Mostrarlo a todos es una decisión comercial, no de este layout.
+if (defined('AGE') && isset($menu) && strpos((string) $menu, AGE . 'agente') !== false) {
+    $this->load->view(AGE . 'panel');
+}
+?>
 </body>
 
 </html>

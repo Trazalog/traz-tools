@@ -1,0 +1,56 @@
+# Modelos de IA por tipo de tarea (AGENTE-MODELOS-01).
+#
+# Qué modelo usa el motor para cada tipo de tarea, y a cuáles pasa si ese se cae
+# o tarda. Se edita a mano o con la revisión mensual (doc/agente/modelos-ia.md),
+# siempre por propuesta de cambio: así queda la historia de quién cambió qué.
+#
+# Nombres de modelo: los de OpenRouter (https://openrouter.ai/models).
+# razonamiento: "apagado" | "bajo" | "medio" | "alto". Lo que el modelo "piensa"
+#   antes de contestar se cobra: apagado en lo simple, prendido en lo difícil.
+#   Si un modelo no deja apagarlo (Sonnet, GLM), el motor reintenta sin pedirlo.
+#
+# AGENTE_MODELO, si está seteada, pisa esta lista y manda ese modelo para todo
+# (para pruebas puntuales). Vacía = se usa esta lista.
+
+revisado = "2026-12-17"   # Comparativa: doc/agente/modelos-ia.md
+
+[comun]
+# Si el modelo no contesta en este tiempo, se pasa al siguiente de la lista.
+segundos_max = 60
+# Solo proveedores que no guardan ni usan los datos de las preguntas.
+proveedores_sin_guardar_datos = true
+
+[tareas.consulta_datos]
+descripcion = "Quirqui y los avisos automáticos: preguntas sobre los datos de la empresa (stock, órdenes, tareas)"
+modelo = "deepseek/deepseek-v4-flash"
+respaldos = ["anthropic/claude-haiku-5.5", "qwen/qwen3.7-flash"]
+razonamiento = "apagado"
+max_tokens = 3000
+
+[tareas.carga_planilla]
+descripcion = "Kuntur con una planilla subida: entender las columnas y proponer la carga"
+modelo = "deepseek/deepseek-v4-flash"
+respaldos = ["anthropic/claude-haiku-5.5", "qwen/qwen3.7-flash"]
+razonamiento = "apagado"
+max_tokens = 4000
+
+[tareas.plan_y_metas]
+descripcion = "Kuntur: planes de acción, metas, configuración de la empresa, desvíos de indicadores"
+modelo = "moonshotai/kimi-k3.1-pro"
+respaldos = ["anthropic/claude-sonnet-5.5", "anthropic/claude-haiku-5.5"]
+razonamiento = "medio"
+max_tokens = 6000
+
+[tareas.entrevista_preguntas]
+descripcion = "Faustino: abrir la entrevista y hacer la pregunta siguiente"
+modelo = "deepseek/deepseek-v4-flash"
+respaldos = ["anthropic/claude-haiku-5.5", "qwen/qwen3.7-flash"]
+razonamiento = "apagado"
+max_tokens = 1500
+
+[tareas.entrevista_ordenar]
+descripcion = "Faustino: pasar la entrevista a frases cortas (JSON) sin inventar ni perder datos"
+modelo = "anthropic/claude-haiku-5.5"
+respaldos = ["deepseek/deepseek-v4-flash", "moonshotai/kimi-k3.1-pro"]
+razonamiento = "apagado"   # 2026-12-17: pensar más no ordenó mejor (ver doc)
+max_tokens = 4000

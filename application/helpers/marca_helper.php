@@ -2,7 +2,7 @@
 defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Marca por dominio (REQ-019, ADR-015).
+ * Marca por dominio (REQ-019, ADR-019).
  *
  * Decide qué marca se muestra según el dominio por el que entró el usuario
  * (HTTP_HOST), contra la lista cerrada de application/config/marcas.php.

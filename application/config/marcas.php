@@ -3,7 +3,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 
 /*
 |--------------------------------------------------------------------------
-| Marcas por dominio (REQ-019, ADR-015)
+| Marcas por dominio (REQ-019, ADR-019)
 |--------------------------------------------------------------------------
 |
 | Lista CERRADA de dominios que muestran una marca distinta de Trazalog.
