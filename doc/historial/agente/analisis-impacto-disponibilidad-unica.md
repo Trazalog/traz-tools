@@ -40,14 +40,14 @@ Escritorio de AssetPlanner: `application/views/otrabajos/dashOriginal.php` (lo a
 | # | Gráfico en AssetPlanner | Forma | De dónde sale | En el Tablero de Tools hoy |
 |---|---|---|---|---|
 | 1 | Disponibilidad [%] | Barras por mes, con línea horizontal de meta (promedio de las metas de los equipos) | `Kpi::disponibilidadKpi` | Una rosca con el promedio de 12 meses, con otra fórmula ❌ |
-| 2 | Mantenimiento [%] | Rosca: cantidad de órdenes de trabajo por tipo (correctivo, preventivo, predictivo, backlog…) | `Otrabajos::kpiCantTipoOrdenTrabajo`, de la empresa, **sin filtro de fechas** | No existe ❌ |
+| 2 | Mantenimiento [%] | Rosca: cantidad de órdenes de trabajo **cerradas** (`CE` o `CN`) por tipo (correctivo, preventivo, predictivo, backlog…) | `Otrabajos::kpiCantTipoOrdenTrabajo`, de la empresa, **sin filtro de fechas** | No existe ❌ |
 | 3 | Equipos operativos [%] | Rosca: activos contra en reparación | `$kpi['eqActivos']` / `$kpi['eqReparacion']` | No existe ❌ |
 | 4 | MTBF | Barras por mes | `Kpi::disponibilidadKpi` | Un número: promedio de 12 meses ❌ |
 | 5 | MTTR | Barras por mes | ídem | Un número: promedio de 12 meses ❌ |
 | 6 | MTTF | Barras por mes | ídem | Un número: promedio de 12 meses ❌ |
 | 7 | Índice de confiabilidad | Línea por mes | ídem | Una rosca con el promedio ❌ |
 
-**Para verificar en pantalla antes de implementar:** en el gráfico 3, `Otrabajo::index` tiene comentada la línea que carga `$kpi`; puede que en producción salga vacío o con error. Hay que mirarlo en el escritorio de Tierra Capayán y copiar lo que efectivamente se ve.
+**Gráfico 3 en producción (verificado en `origin/master` de `traz-prod-assetplanner`, v2.9.9):** `Otrabajo::index` tiene comentada la línea que carga `$kpi` (`Equipos::informe_equipos`), así que el gráfico **sale vacío**. Cuando funcionaba contaba los equipos de la empresa en estado `AC` y en estado `RE`. En Tools se ofrece con esa cuenta, en la galería (parte E), y no entra en el conjunto por defecto.
 
 Tablero de Tools hoy (`config/dashboard.php`, `lib/props/dashboard_kpis.js`):
 
@@ -111,11 +111,20 @@ Diferencia entre las cuentas (empresa 6):
 
 ### Parte E — Qué indicadores ve cada empresa
 
-1. **Catálogo de indicadores:** la lista de cajas deja de ser fija en el código. Cada indicador declara su módulo, su gráfico y si entra en el conjunto por defecto.
+1. **Catálogo de indicadores (la «galería»):** la lista de cajas deja de ser fija en el código. Cada indicador declara su módulo, su gráfico y si entra en el conjunto por defecto de su módulo. Todos los del catálogo quedan disponibles para que el administrador los agregue.
 2. **Elección por empresa:** tabla nueva con los indicadores elegidos y su orden por empresa. Sin fila, la empresa ve el conjunto por defecto.
 3. **Pantalla para el administrador de la empresa:** tildar y ordenar sus indicadores (en Mi empresa o en el propio Tablero, a definir con Pablo).
-4. **Conjunto por defecto deducido de la entrevista de Kuntur:** al terminar la entrevista, por cada módulo que la empresa dijo usar se agregan sus indicadores por defecto. Si dijo Mantenimiento, los siete de AssetPlanner. Sin entrevista, los de los módulos activos, como hoy.
-5. **Regla propuesta para no pisar al administrador:** la entrevista arma el conjunto solo mientras el administrador no lo haya tocado. Si ya eligió a mano y una entrevista nueva sugiere otro, Kuntur se lo propone y él acepta o no.
+4. **Conjunto por defecto por módulo, deducido de la entrevista de Kuntur:** al terminar la entrevista, por cada módulo que la empresa dijo usar se agregan **los indicadores por defecto de ese módulo**; el resto queda en la galería. Sin entrevista, los de los módulos activos.
+
+   | Módulo | Por defecto | En la galería |
+   |---|---|---|
+   | Mantenimiento | Disponibilidad · Tiempo medio de reparación (MTTR) · Mantenimiento por tipo de orden | MTBF · MTTF · Confiabilidad · Equipos operativos |
+   | Almacenes | Los dos de hoy (reposición y movimientos sin entregar) | — |
+   | Herramientas | El de hoy (en tránsito) | — |
+   | Tareas | Ninguno todavía | — |
+
+   La elección de los tres de Mantenimiento es una propuesta propia (supuesto, no sale de una fuente): disponibilidad, porque es el indicador que el cliente valida y el que vigila Kuntur; MTTR, porque mide qué tan rápido se repara; y la proporción de órdenes por tipo, porque muestra cuánto es preventivo y cuánto correctivo. MTBF, MTTF y confiabilidad se derivan de los mismos tiempos, y Equipos operativos hoy sale vacío en AssetPlanner.
+5. **Regla para no pisar al administrador (aprobada por el PM, 2026-12-21):** la entrevista arma el conjunto solo mientras el administrador no lo haya tocado. Si ya eligió a mano y una entrevista nueva sugiere otro, Kuntur se lo propone y él acepta o no.
 
 ## 5. Qué se toca y qué riesgo tiene
 
@@ -146,7 +155,7 @@ Diferencia entre las cuentas (empresa 6):
 
 ## 7. Orden, pruebas y vuelta atrás
 
-1. Rama aparte desde `develop`, **después de unir la #742**. Un cambio por parte, una sola propuesta.
+1. Rama aparte que sale de la rama de la #742 (`chore/sync-develop-con-develop-v3.5`), porque el PM pidió todo ahora y la #742 todavía no está unida; la propuesta apunta a esa rama y pasa a `develop` con ella. Un commit por parte, una sola propuesta.
 2. Pruebas: comparación contra las consultas originales (los 60 casos, el mes en curso y los otros cuatro indicadores); motor de agentes completo; `MAN-UC-042` y las pruebas del conector; Tablero en pantalla con y sin datos; aislamiento entre dos empresas.
 3. DEMO: guardar una copia de la tabla, instalar, medir el tiempo de respuesta y comparar el número con el escritorio de AssetPlanner.
 4. Producción: solo si en DEMO coinciden. Comparar el número de Tierra Capayán en las dos pantallas.
@@ -158,9 +167,10 @@ Diferencia entre las cuentas (empresa 6):
 
 | # | Pregunta | Recomendación |
 |---|---|---|
-| 1 | ¿Se aprueban las partes A a E? | Sí. A, B, C y D juntas, porque son «el mismo número y el mismo gráfico»; E puede ir en una segunda entrega |
+| 1 | ¿Se aprueban las partes A a E? | ✅ **Decidido (2026-12-21): todas, en una sola entrega** |
 | 2 | ¿Qué período muestra el Tablero al abrir? | **Últimos 12 meses, como AssetPlanner** (cambia la recomendación anterior de 30 días: ese número no coincide con ninguna barra de AssetPlanner). «Últimos 30 días» queda como atajo |
-| 2b | Si el administrador ya eligió sus indicadores, ¿una entrevista nueva de Kuntur los cambia? | No: se los propone y él decide |
+| 2b | Si el administrador ya eligió sus indicadores, ¿una entrevista nueva de Kuntur los cambia? | ✅ **Decidido (2026-12-21): no; se los propone y él decide** |
+| 2c | ¿Qué indicadores de Mantenimiento van por defecto? | ✅ **El PM pidió 2 o 3, con disponibilidad, y el resto en la galería.** Propuesta: disponibilidad, MTTR y mantenimiento por tipo (parte E) |
 | 3 | ¿«Rep Equipo» pasa también a la cuenta oficial? | Ahora no; verlo con Pablo |
 
 ---
