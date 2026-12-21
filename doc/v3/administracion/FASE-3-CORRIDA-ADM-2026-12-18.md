@@ -89,3 +89,19 @@ en la rama de los PRs (`d8ebd155` y `c224a1e6`), junto con los cambios del punto
 - **Merge de los PRs:** traz-comp-adm #23 se une primero y después traz-tools #739; espera
   la aprobación explícita de Rodolfo (botón Approve). No se mergeó nada en esta etapa.
 - **DEMO y producción:** no se tocaron (metodología 1.8: DEMO se prueba aparte).
+
+## Actualización (2026-12-21)
+
+- **Único pendiente: carga masiva REQ-014 (ADM-UC-230 a 234)**, aceptada por el PM para probar en
+  DEMO después del pasaje.
+- Las **7 pruebas de interfaz de REQ-016 no son un salto ni un caso sin probar**: se corrieron
+  aparte apuntando la interfaz a la copia descartable y dieron **7/7 en verde el 2026-12-17**
+  (5/5 + 2/2 de repetición; logs `migracion-ui.log` y `migracion-ui2.log`). Los otros **81 casos
+  ADM tienen prueba en verde**; fuera de carga masiva no queda ningún caso sin probar.
+- El punto 5 (verificación en desarrollo de REQ-016/REQ-017) y la unión de los PRs #23 y #739
+  quedaron cerrados el 2026-12-18; ver
+  [`VERIFICACION-REQ-016-017-DEV-2026-12-18.md`](VERIFICACION-REQ-016-017-DEV-2026-12-18.md) y
+  [`PLAN-PRUEBAS-GENERAL-ADM.md`](PLAN-PRUEBAS-GENERAL-ADM.md).
+- Los PRs #23, #739 y #740 quedaron aprobados por Rodolfo y Pablo y mergeados en `develop`
+  (el #740 el 2026-12-21). No queda ningún pendiente de aprobación; solo la carga masiva REQ-014
+  aceptada para DEMO.
