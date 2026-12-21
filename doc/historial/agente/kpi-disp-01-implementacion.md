@@ -53,7 +53,12 @@ flowchart LR
 | Galería: por defecto, entrevista, elección del administrador, entrevista posterior (-1), lista vacía | correctos |
 | Pantalla en un banco de prueba con el controlador y el modelo reales (sesión simulada): los 7 gráficos, filtros, galería, guardar, no administrador (403), sin sesión (401), empresa sin AssetPlanner | correctos |
 
-**No probado todavía:** la pantalla dentro de Tools con el servidor web local (estaba apagado), los números de Tierra Capayán y la velocidad con sus datos, y la instalación en DEMO y PRODUCCIÓN.
+| Velocidad de la serie de 12 meses (empresa 8, la de más equipos en desarrollo: 107; empresa 6: 956 órdenes) | 1,2 a 1,3 segundos, incluida la conexión |
+
+**No probado todavía, y por qué:**
+- **La pantalla dentro de Tools:** prender el servidor web local pide la clave de administrador de la máquina. La copia quedó lista: ver la sección 5.
+- **Los números de Tierra Capayán:** la empresa no está en la base de desarrollo, solo en producción, y no se entra a producción sin aprobación del PM. Se hace en el paso 5 de la sección 4.
+- **DEMO y PRODUCCIÓN:** es un cambio del núcleo. Lo instala el PM después de aprobar la propuesta (sección 4).
 
 ## 4. Para pasar a DEMO o PRODUCCIÓN
 
@@ -62,3 +67,28 @@ flowchart LR
 3. Integrador: desplegar el `.car` con `ToolsKPIDataService` y `MANDataService` nuevos.
 4. Tools: desplegar la rama.
 5. Comparar a mano, con un usuario de Tierra Capayán, el tablero de Tools contra el escritorio de AssetPlanner con los mismos filtros.
+
+## 5. Ver el tablero dentro de Tools en la máquina local (para el PM)
+
+La copia `traz-tools-agente` (rama `feat/KPI-DISP-01-tablero`) ya tiene los submódulos bajados y, **solo en esta máquina**, una línea en su `.htaccess` que apunta el tablero al integrador de prueba (puerto 8301), que es el que tiene los servicios nuevos. Esa línea no se sube al repositorio (está marcada para que git no la vea). El integrador compartido de desarrollo (8280) no tiene los servicios nuevos hasta que se apruebe desplegarlos.
+
+1. **Terminal local:** prender el servidor web (pide tu clave):
+   ```
+   sudo /opt/lampp/lampp start
+   ```
+2. **Terminal local, con la VPN prendida:** prender el integrador de prueba con los servicios de esta rama y el motor de los agentes (queda en primer plano; se corta con Ctrl + C):
+   ```
+   cd /mnt/win/dev/git/traz-v35/traz-tools-agente && \
+     scripts/dev/agentes-prueba/levantar.sh
+   ```
+   Tiene que decir **✅ Integrador de prueba en el puerto 8301**. La primera vez tarda hasta 4 minutos.
+3. **Navegador:** entrar a Tools como siempre (con un usuario administrador de una empresa vinculada a AssetPlanner, por ejemplo la de prueba de los agentes) y, ya adentro, escribir en la barra de direcciones `http://traz-comp.local/traz-v35/traz-tools-agente/` y Enter.
+4. **En el Tablero, mirar:**
+   - Las cajas de Mantenimiento (Disponibilidad, MTTR, Mantenimiento por tipo) con la barra de filtros arriba.
+   - El botón **«Elegir indicadores»**: agregar MTBF, MTTF, confiabilidad y equipos operativos, y Guardar.
+   - Abrir el escritorio de AssetPlanner con la misma empresa y los mismos filtros, y comparar número por número («Ver detalle» en cada caja muestra la tabla mes a mes).
+5. **Al terminar, en la terminal local:** Ctrl + C en la del paso 2, y después:
+   ```
+   cd /mnt/win/dev/git/traz-v35/traz-tools-agente && \
+     scripts/dev/agentes-prueba/levantar.sh parar
+   ```
