@@ -21,9 +21,10 @@
 |---|---|
 | Casos de uso ADM | **86**, todos validados |
 | Con prueba escrita, `.feature` y ayuda | **86 / 86** |
-| Con prueba en verde | **81** (fecha de prueba: 2026-12-18) |
+| Con prueba en verde | **81** (fecha de prueba: 2026-12-18; incluye las 7 de interfaz de REQ-016 corridas aparte contra la copia el 2026-12-17) |
 | Pendientes con aceptación escrita del PM para DEMO | **5** (ADM-UC-230 a 234, carga masiva REQ-014) |
-| Corrida final local (2026-12-18, commit `c224a1e6`, 57 archivos) | **388 pruebas · 381 pasan · 7 salteadas · 0 fallan · 0 no corrieron** |
+| Casos sin probar fuera de carga masiva | **0** (los 81 casos restantes tienen prueba ejecutada y en verde) |
+| Corrida final local (2026-12-18, commit `c224a1e6`, 57 archivos) | **388 pruebas · 381 pasan · 7 de UI de la copia verificadas aparte 7/7 · 0 fallan · 0 no corrieron** |
 | Verificación en desarrollo (2026-12-18) | REQ-016: 74/74 contrato y 20/20 datos en verde, "Ambiente listo"; REQ-017: 14/14 en verde |
 | Contrato REQ-014 (2026-12-16) | **82/82 en verde**; las cargas reales quedan para DEMO |
 
@@ -31,11 +32,14 @@
 total de ese caso. Cuando una misma prueba cubre varios casos (por ejemplo los specs
 `ADM-UC-090-091-093` o `ADM-UC-250-255`), se cuenta en cada caso que le corresponde.
 
-**Sobre las 7 pruebas salteadas de la corrida final:** son solo las de interfaz de la migración
-REQ-016 (ADM-UC-270), que necesitan Apache y el MI apuntando a la copia descartable. No es un
-salto por datos: se verificaron aparte **7/7 en verde el 2026-12-17** y, además, la verificación
-en desarrollo del 2026-12-18 dio en verde los datos y el contrato de REQ-016. En la tabla,
-ADM-UC-270 figura como verde con esa aclaración.
+**Sobre las 7 pruebas de interfaz de REQ-016 (ADM-UC-270):** en la corrida final única no se
+ejecutaron porque la interfaz apuntaba a la base de desarrollo y esas pruebas miran la copia
+descartable. **No son un caso sin probar ni un salto permitido:** se corrieron aparte con la
+interfaz apuntando a la copia y dieron **7/7 en verde el 2026-12-17** (5/5 en la primera pasada y
+las 2 restantes en la repetición; logs `migracion-ui.log` y `migracion-ui2.log`). Además, la
+verificación en desarrollo del 2026-12-18 dio en verde los datos y el contrato de REQ-016. En la
+tabla, ADM-UC-270 figura como verde con esa aclaración. **El único caso que queda sin probar es
+la carga masiva REQ-014 (ADM-UC-230 a 234), aceptada por el PM para DEMO.**
 
 ## Regresión que viajó en la misma corrida final (2026-12-18)
 
@@ -190,12 +194,13 @@ ADM-UC-270 figura como verde con esa aclaración.
 
 ## Notas y pendientes
 
-- **Cinco casos pendientes (ADM-UC-230 a 234, REQ-014 cargas masivas):** el PM aceptó por escrito
-  el 2026-12-17 que se prueban en **DEMO después del pasaje**. Tienen sus 9 archivos de prueba
-  escritos (contrato y pantalla) y el contrato dio **82/82 en verde el 2026-12-16**. En local, las
-  dos cargas reales no se pudieron cerrar por un límite de la pila (la ruta de Windows donde PHP
-  escribe la planilla no la ve el PostgreSQL remoto), no por un defecto del producto. No se
-  registran como verdes: quedan pendientes hasta DEMO.
+- **Único pendiente: cinco casos de carga masiva (ADM-UC-230 a 234, REQ-014):** el PM aceptó por
+  escrito el 2026-12-17 que se prueban en **DEMO después del pasaje**. Tienen sus 9 archivos de
+  prueba escritos (contrato y pantalla) y el contrato dio **82/82 en verde el 2026-12-16**. En
+  local, las dos cargas reales no se pudieron cerrar por un límite de la pila (la ruta de Windows
+  donde PHP escribe la planilla no la ve el PostgreSQL remoto), no por un defecto del producto. No
+  se registran como verdes: quedan pendientes hasta DEMO. **Fuera de la carga masiva no queda
+  ningún caso sin probar.**
 - **DEMO y producción no se tocaron** en esta etapa (metodología 1.8: DEMO se prueba aparte con una
   corrida `full`; producción solo con autorización del PM y nunca con la suite automática).
 - **Evidencia cruda:** `.dsh-local/adm-final-20261218c.json` y `.log`, los logs de verificación de

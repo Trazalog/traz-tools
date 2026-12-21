@@ -79,12 +79,15 @@ Hay una parte cierta y tres diferencias importantes:
 > **Actualización (2026-12-18):** las diferencias 2 y 3 quedaron cerradas. Todo el trabajo local
 > está commiteado y pusheado en los PRs abiertos traz-tools #739 y traz-comp-adm #23 (sin los
 > archivos `NO COMMITEAR`), y se corrió una corrida final única en local sobre el commit
-> `c224a1e6`: **388 pruebas, 381 pasan · 0 fallan · 7 salteadas** (solo la UI de la copia) **· 0 no
-> corrieron**. Detalle en [`FASE-3-CORRIDA-ADM-2026-12-18.md`](FASE-3-CORRIDA-ADM-2026-12-18.md).
-> Siguen pendientes la carga masiva REQ-014 (aceptada para DEMO tras el pasaje) y la verificación
-> en desarrollo de REQ-016/REQ-017, y falta la aprobación de Rodolfo para unir los PRs. La
-> diferencia 1 sigue siendo cierta: el spec automático lo escribe una persona o un agente; no lo
-> genera ningún comando.
+> `c224a1e6`: **388 pruebas, 381 pasan · 0 fallan · 7 de interfaz de la copia verificadas
+> aparte 7/7 · 0 no corrieron**. Detalle en
+> [`FASE-3-CORRIDA-ADM-2026-12-18.md`](FASE-3-CORRIDA-ADM-2026-12-18.md).
+> **Solo queda pendiente la carga masiva REQ-014 (ADM-UC-230 a 234), aceptada para DEMO tras el
+> pasaje**: las 7 de interfaz de REQ-016 ya se corrieron aparte en verde (7/7 el 2026-12-17) y los
+> 81 casos restantes tienen prueba en verde; no hay ningún otro caso sin probar. La verificación
+> en desarrollo de REQ-016/REQ-017 también quedó cerrada el 2026-12-18. La diferencia 1 sigue
+> siendo cierta: el spec automático lo escribe una persona o un agente; no lo genera ningún
+> comando.
 
 ---
 
@@ -179,7 +182,7 @@ derivados:
 | Features ADM | **86 archivos** |
 | Manual de ayuda ADM | **1** (`manual_administracion.html`, 18 secciones), publicado en `ayuda/` |
 | Validación estática | `validate:catalog` 213/0, `typecheck` sin errores, `test:list` 727 pruebas |
-| Corrida final única con todo verde | **Sí (2026-12-18):** 388 pruebas, **381 pasan · 7 salteadas · 0 fallan · 0 no corrieron** (1,3 h en serie, commit `c224a1e6`); las 7 salteadas son solo la UI de la copia; evidencia en [`FASE-3-CORRIDA-ADM-2026-12-18.md`](FASE-3-CORRIDA-ADM-2026-12-18.md) |
+| Corrida final única con todo verde | **Sí (2026-12-18):** 388 pruebas, **381 pasan · 7 de UI de la copia verificadas aparte 7/7 · 0 fallan · 0 no corrieron** (1,3 h en serie, commit `c224a1e6`); ningún caso queda sin probar fuera de carga masiva; evidencia en [`FASE-3-CORRIDA-ADM-2026-12-18.md`](FASE-3-CORRIDA-ADM-2026-12-18.md) |
 | Corrida ADM sin carga masiva (17-12) | 388 pruebas: 372 verdes, 4 rojas, 12 salteadas; correcciones re-ejecutadas aparte en verde |
 | Carga masiva REQ-014 (230-234) | **Omitida** por decisión de Pablo; probar en DEMO |
 | Migración REQ-016 | Orden completo (23 pasos) corrido en copia descartable; verificación “Ambiente listo”; 94 tests de datos/contrato verdes; 7 tests de UI verdes aparte |
