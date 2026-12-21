@@ -53,10 +53,11 @@ flowchart LR
 | Galería: por defecto, entrevista, elección del administrador, entrevista posterior (-1), lista vacía | correctos |
 | Pantalla en un banco de prueba con el controlador y el modelo reales (sesión simulada): los 7 gráficos, filtros, galería, guardar, no administrador (403), sin sesión (401), empresa sin AssetPlanner | correctos |
 
+| **Dentro de Tools** (servidor web propio en el puerto 8480, sin tocar el del PM; ingreso real por Dnato con el administrador de prueba de la empresa 191) | el Tablero muestra el conjunto por defecto según sus módulos (Mantenimiento y Almacenes), los filtros, «Elegir indicadores» y los gráficos |
+| Integrador de prueba apagado, dentro de Tools | **Se encontró un error y se corrigió:** la librería de llamadas (`REST.php`) corta la página cuando el integrador no responde, y el Tablero daba error 500. Ahora `Dashs.php` convierte ese corte en una excepción y el Tablero usa la lista fija de respaldo. No se tocó `REST.php` porque la usa todo Tools |
 | Velocidad de la serie de 12 meses (empresa 8, la de más equipos en desarrollo: 107; empresa 6: 956 órdenes) | 1,2 a 1,3 segundos, incluida la conexión |
 
 **No probado todavía, y por qué:**
-- **La pantalla dentro de Tools:** prender el servidor web local pide la clave de administrador de la máquina. La copia quedó lista: ver la sección 5.
 - **Los números de Tierra Capayán:** la empresa no está en la base de desarrollo, solo en producción, y no se entra a producción sin aprobación del PM. Se hace en el paso 5 de la sección 4.
 - **DEMO y PRODUCCIÓN:** es un cambio del núcleo. Lo instala el PM después de aprobar la propuesta (sección 4).
 

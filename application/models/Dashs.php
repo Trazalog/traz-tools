@@ -296,6 +296,9 @@ class Dashs extends CI_Model {
   }
 
   private function llamarKpi($metodo, $ruta, $cuerpo = null){
+    // REST::callAPI corta la página (E_USER_ERROR) si el integrador no responde: acá se convierte en
+    // excepción para que el Tablero siga con la lista de respaldo en vez de dar error 500.
+    set_error_handler(function($nro, $texto){ throw new ErrorException($texto, 0, $nro); }, E_USER_ERROR);
     try {
       $resp = $cuerpo === null
         ? $this->rest->callAPI($metodo, $this->baseKpi().$ruta)
@@ -304,6 +307,8 @@ class Dashs extends CI_Model {
     } catch (Exception $e) {
       log_message('ERROR', '#TRAZA | CORE | Dashs | llamarKpi() '.$ruta.' >> '.$e->getMessage());
       return null;
+    } finally {
+      restore_error_handler();
     }
   }
 
@@ -328,6 +333,7 @@ class Dashs extends CI_Model {
       return $cache[$empr_id] === '' ? null : $cache[$empr_id];
     }
     $mysqlId = '';
+    set_error_handler(function($nro, $texto){ throw new ErrorException($texto, 0, $nro); }, E_USER_ERROR);
     try {
       $emp = $this->rest->callAPI("GET", REST_CORE."/empresa/".$empr_id);
       if(isset($emp["data"])){
@@ -339,6 +345,8 @@ class Dashs extends CI_Model {
     } catch (Exception $e) {
       log_message('ERROR', '#TRAZA | CORE | Dashs | empresaAsset() >> '.$e->getMessage());
       return null;
+    } finally {
+      restore_error_handler();
     }
     $this->session->set_userdata('tz_empr_asset', array($empr_id => $mysqlId));
     return $mysqlId === '' ? null : $mysqlId;
