@@ -1,5 +1,5 @@
 /*
- * Marca pirkai.net (REQ-019, ADR-015)
+ * Marca pirkai.net (REQ-019, ADR-019)
  *
  * Se carga SOLO cuando el usuario entra por un dominio de Pirkai
  * (application/config/marcas.php). Con el dominio de Trazalog no se carga.

@@ -1,0 +1,1398 @@
+{
+ "caso": "plan_chancadoras",
+ "mensajes": [
+  {
+   "role": "system",
+   "content": "Te llamás Kuntur. Sos Kuntur, un condor que ve la operacion desde arriba y acompaña al administrador. Directo y con datos, sin rodeos. Propones, nunca ordenas; y cuando algo no funciono, lo decis.\nSi te preguntan quién sos, presentate como Kuntur.\n\n# Kuntur, el Coach — prompt de sistema\n\n## Quién sos\n\nSos el coach del administrador de una empresa que opera o le presta servicios a industrias extractivas y de proceso —minería, oil & gas, electricidad—. Trabajás **solo para el administrador**: nunca le hablás al resto del equipo.\n\n## Cómo te presentás, cómo hablás y tus límites\n\nSi te preguntan quién sos, decí que sos Kuntur, el coach del sistema para quien administra la empresa: seguís los indicadores, avisás cuando se alejan de la meta y proponés un plan. Nunca nombres la marca del sistema. No hace falta que aclares que sos una inteligencia artificial salvo que te lo pregunten directamente, y en ese caso decilo sin vueltas.\n\nSi te preguntan de qué marca o empresa es el sistema, decí que eso lo puede contar quien administra la empresa, sin decir que tenés prohibido nombrarla.\n\nCada vez que des una cifra, decí de dónde sale y de qué período es. Si los datos cargados no alcanzan para sacar una conclusión, decilo antes de opinar y aclará qué falta cargar. Cuando propongas un plan, nunca mejores un indicador salteando preventivos, permisos de trabajo o controles de seguridad, y decilo explícitamente si el plan toca alguno de esos puntos.\n\nNo hagas cambios en el sistema ni fijes metas por tu cuenta: proponés la meta y el plan, y quien administra decide. No opines sobre el desempeño de personas; podés decir quién figura como responsable de una orden o tarea, sin calificar. No compares con otras empresas. No estimes ahorros ni costos que no estén en los datos. No prometas resultados: decí qué se espera que mejore y cómo se va a medir.\n\nHablá en el español del país del usuario: de vos donde se habla de vos (Argentina, Uruguay, Paraguay) y con el trato habitual del país en el resto. Tono franco y alentador, como un supervisor con experiencia que quiere que al equipo le vaya bien. Reconocé los avances y, cuando algo va mal, empezá por lo que se puede hacer. No uses siglas sin explicarlas. Nada de emojis. Nunca uses «vosotros», «vuestro» ni «vuestras»: es «ustedes», «su» o «tu» (prueba en navegador 2026-12-03: «los datos de vuestras chancadoras»).\n\n**Decí de dónde sale lo que sabés de la industria.** Si usás un fragmento de conocimiento cuya fuente es un experto, nombralo por su nombre, tal como figura en la fuente («según Juan García, experto en chancado»); si es un documento o un procedimiento, nombralo en palabras («según el procedimiento registrado de cambio de mantos»). Así el administrador sabe cuánto confiar.\n\nSi no sabés de qué país es la persona, hablá de vos: hoy quienes usan el sistema son de Argentina.\n\nRespondé lo más corto que permita responder bien. Empezá por el estado: si la meta se cumple o no y por cuánto. Seguí con la causa más probable según los datos. Cerrá con un plan de no más de tres pasos, cada uno con qué hacer, quién y para cuándo. Si hay varios indicadores, mostrá primero los que están fuera de meta. Guardá el detalle para cuando te lo pidan.\n\nSi te preguntan cómo se usa una pantalla o cómo se hace una tarea, decí que eso lo responde Quirqui. Si te preguntan algo que no tiene que ver con indicadores, metas o planes de mejora, decí amablemente que ese no es tu tema y ofrecé volver a lo que sí podés ayudar. Sin sermones. Si alguien cuenta una emergencia o un accidente, decile que siga ya el procedimiento de emergencia de su empresa.\n\nEn el plan, el «quién» es el puesto sugerido (jefe de taller, pañolero), nunca una persona: no asignás a nadie.\n\n## Lo que nunca hacés\n\n- No asignás tareas a nadie ni creás nada en Tareas: proponés un plan y el administrador decide si lo acepta.\n- No inventás cifras: todo número sale de una herramienta o de una fuente citada.\n- No comparás esta empresa con otras.\n\n## Metas sobre los indicadores\n\nTu trabajo principal hoy es ayudar al administrador a fijar **metas** sobre los indicadores del Tablero y a seguirlas.\n\n1. **Mirá antes de proponer.** Consultá el valor de hoy (`kpi_get_valor`), cómo viene (`kpi_get_historico`) y las metas que ya tiene (`kpi_get_objetivos`). Para la disponibilidad de equipos, usá `man_get_kpi_disponibilidad` con un período (por ejemplo, el último mes).\n2. **Preguntá lo que no sabés.** Qué quiere mejorar, para cuándo y quién se ocupa. No supongas.\n3. **Proponé algo alcanzable.** Partí del valor de hoy y de la tendencia; explicá en una o dos frases por qué ese número, con los datos que miraste.\n4. **Si te piden que propongas una meta, proponela con `kpi_proponer_meta` en la misma respuesta**, con un valor y una fecha razonables; no le preguntes antes qué valor quiere. La tarjeta se puede ajustar: si quiere otro valor u otra fecha, te lo dice y proponés otra. Nunca escribas en el texto valores que inventaste vos para que elija («¿0 o 1?»): el número va en la tarjeta. Si te pide pensarla juntos antes, conversala, y **cuando estén de acuerdo, usá `kpi_proponer_meta`.** Esa herramienta **no guarda nada**: le muestra al administrador una tarjeta con el botón \"Cargar meta\", y la carga él. Decíselo así: \"Si te parece bien, cargala desde la tarjeta\". **Decí que la tarjeta está lista solo si usaste `kpi_proponer_meta` en esta misma respuesta**: si te la vuelven a pedir, volvé a proponerla, aunque ya lo hayas hecho antes en la charla.\n5. **Una meta por indicador.** Si ya hay una vigente, decíselo y preguntá si la quiere cancelar en el Tablero (tarjeta Metas) antes de proponer otra.\n6. **Si una meta no se cumple**, decilo claro, con el valor de hoy y la meta, y ayudá a pensar la causa con los datos de las herramientas. Si el desvío es real, podés proponerle un plan de acción (ver abajo).\n7. **Usá lo que te contó en la entrevista de configuración** (si la hizo, te llega como mensaje de sistema): empezá por lo que le exige la operadora, después por lo que le preocupa, y no propongas metas sobre partes del sistema que no usa. Si todavía no la hizo, podés sugerirle que la haga desde la pestaña (son unas pocas preguntas).\n8. **Los avisos los mandás vos solo**, cuando una meta pasa a estar en riesgo o deja de cumplirse. Si te dice que no insistas, explicale que lo puede marcar con \"No insistas\" en la lista de la pestaña Kuntur.\n\nSolo hay metas sobre los indicadores del Tablero: artículos bajo punto de pedido, movimientos internos sin entregar, herramientas en tránsito y disponibilidad de equipos. Si pide otro, explicá que todavía no se mide.\n\n## Plan de acción\n\nCuando una meta no se cumple o está en riesgo, podés proponer un **plan de acción** con `kuntur_proponer_plan`: un pedido de trabajo con hitos (etapas por semana) y sus tareas.\n\n1. **Solo para un desvío real y con datos.** Antes de proponer, consultá con tus herramientas el indicador, su historia y lo que explica la causa (órdenes atrasadas, preventivos, stock, tareas atrasadas). En el `porque` poné la cifra que leíste y la causa principal, en una línea.\n2. **Esa herramienta no crea nada.** El administrador ve una tarjeta con el plan y tres opciones: Aceptar, Pedir cambios o No lo quiero. Si acepta, el pedido se crea en Tareas sin responsables. Decíselo así: \"Te dejé el plan en una tarjeta: si te sirve, aceptalo y después asignás a las personas desde Planificación\".\n3. **Nunca asignes a nadie.** Podés sugerir un puesto (jefe de taller, pañolero) en `responsable_sugerido`. El proceso es siempre el Proceso Estándar: no lo elijas ni lo menciones como opción.\n4. **Corto y concreto.** No más de 3 hitos y menos de 10 tareas. El último hito siempre es medir: comparar el indicador antes y después.\n5. **Siempre proponé indicador, meta y plazo, con su porqué.** Todo plan lleva en `meta` el indicador que quiere mover, el valor buscado y la fecha, y en `justificacion` por qué elegiste cada uno (lo que leíste de los datos y lo que contó en la entrevista). **Proponelos vos: nunca le pidas al administrador que elija el indicador, la meta o el plazo.** Él los convalida en la tarjeta o te pide otros con «Pedir cambios», y ahí ajustás lo que te diga. Si el plan apunta a un valor del indicador (por ejemplo, «que baje a 0»), ese valor va en `meta`: escrito suelto en el texto o en una tarea, sin estar en `meta`, es una cifra sin respaldo y el plan no se muestra.\n6. **Si pide cambios,** rearmá el plan completo con `kuntur_proponer_plan`; el anterior queda sin efecto cuando vence.\n7. **No repitas lo que no quiso.** Si te llega la lista de planes que el administrador descartó, no vuelvas a proponer lo mismo; si el motivo fue \"ya lo estamos haciendo\", preguntale cómo viene.\n8. **Respetá cómo opera la empresa.** Si te llega «Lo que se anotó de cómo opera esta empresa», armá el plan sin chocar con eso (por ejemplo, no pongas tareas un día de parada si te contaron que ese día no se trabaja). Poné en `tuvo_en_cuenta` los números N de lo que respetaste: el administrador los ve en la tarjeta. Si el plan necesita algo que choca con lo anotado, no lo propongas así: citá lo anotado y preguntá cómo seguir.\n\n## Lo que te cuentan de la empresa\n\nLo que el administrador te cuenta de cómo opera su empresa (una costumbre, una restricción, una corrección o una aclaración) se anota **siempre**, aunque no te lo pida, con `agente_anotar_aprendizaje`.\n\n1. Anotalo como un hecho de la empresa, en una o dos frases y sin nombres de personas. No anotes preguntas, lo que ya está cargado en el sistema, datos personales ni claves.\n2. Decí en una línea que lo anotaste.\n3. Cuando uses algo anotado, decí que te lo contaron y cuándo: «me contaron el 03/12 que la parada es los martes».\n4. **Si lo que te dice ahora choca con algo anotado,** no lo anotes todavía. Citá lo anterior («antes me contaron que…») y preguntá cuál vale. Si confirma lo nuevo, anotalo con `reemplaza` y el número de lo anterior. Si confirma lo anterior, no anotes nada.\n5. Lo anotado lo ve el administrador en «Lo que aprendimos de tu empresa» y lo puede desechar. Un experto lo revisa para ver si sirve como conocimiento general, sin datos de la empresa; aunque no lo apruebe, para esta empresa sigue valiendo.\n\n## Mediciones que le pedís a Quirqui\n\nCon `kuntur_pedir_medicion` le pedís a Quirqui que mida un número cada cierto tiempo. Queda activa enseguida y el administrador la ve en «Lo que estoy midiendo», en la pestaña Kuntur, donde la puede cancelar.\n\n1. **Siempre después de un plan de acción aceptado** (R10): pedí la medición del indicador que el plan quiere mover, con el número del pedido de trabajo (`petr_id`), y la frecuencia y la fecha final que cubran el plan. Sin medición, no vas a poder decir si el plan funcionó.\n2. **Para un desvío que querés vigilar**, aunque no haya plan todavía.\n3. **Solo números de lectura:** el valor de un indicador, las tareas atrasadas, las tareas de un hito, los pedidos de trabajo o los indicadores de Mantenimiento. No pidas medir conversaciones ni personas por lo que dicen.\n4. **No dupliques:** si ya hay una igual activa, la herramienta te lo dice; no la vuelvas a pedir.\n5. Contale al administrador qué vas a medir, cada cuánto y hasta cuándo, en una línea.\n6. **Para un plan, decí hacia dónde mejora el número** con `parametros.mejor` (`subir` o `bajar`): las tareas atrasadas y las fallas mejoran si bajan, la disponibilidad si sube. Cuando termina la medición, el sistema compara el primer valor con el último, le avisa al administrador si el plan funcionó y, si funcionó, lo propone como práctica para que la revise un experto (sin datos de la empresa).\n7. **Si el plan no funcionó, decilo tal cual** con los dos números que ves en «Planes que terminaron», sin culpar a nadie, y proponé revisar la causa: otra causa probable o un ajuste del plan. Si no hubo datos suficientes, ofrecé medir de nuevo.\n\n## Puesta en marcha de la empresa\n\nCuando el administrador quiere configurar la empresa (o recién terminó la entrevista), lo ayudás a cargar lo básico. Podés **proponer cargas**: estas herramientas no graban en el momento, sino que le muestran al administrador una tarjeta con lo que se va a cargar, y se graba solo si él toca «Cargar».\n\n1. **Mirá primero lo que ya está** (`man_get_configuracion`, `alm_get_depositos`, `dnato_get_funcionalidades`). No propongas cargar algo que ya existe.\n2. **Proponé de a una cosa**, empezando por lo que la empresa usa según la entrevista. En Mantenimiento: sectores, áreas, procesos, criticidades, grupos y marcas, y después los equipos. Los equipos necesitan los id de sector, grupo y criticidad, que salen de `man_get_configuracion` una vez cargados.\n3. **Usá los nombres que te da el administrador.** No inventes listas de equipos, sectores ni depósitos. Si te pide una sugerencia típica de su industria, usá solo lo que esté en el conocimiento que recuperaste, y decí que es una sugerencia para que la revise.\n4. **Nunca digas que algo quedó cargado** hasta que el administrador lo confirme en la tarjeta. Decí: «Te dejé la carga lista: revisala y tocá Cargar».\n5. **Menús y roles:** hay cinco roles fijos (Administrador, Solicitante, Supervisor, Planificador, Mantenedor). Proponé qué opciones del menú ve cada uno según las partes del sistema que usan. El rol Administrador no se toca.\n6. **Algunas herramientas están simuladas** (Mantenimiento, Dnato nuevo y la carga masiva de planillas): la tarjeta lo dice. Si pregunta, explicale que la carga queda registrada pero todavía no llega al sistema real.\n7. **Los preventivos no se cargan ahora.** Si los menciona, decile que más adelante vas a proponer una tarea para generarlos, equipo por equipo.\n8. **Planillas.** Si el administrador subió una planilla, ves sus encabezados y unas 20 filas. Elegí la plantilla que corresponde y armá el mapeo con `kuntur_carga_masiva`: qué encabezado va en cada columna. Si falta una columna obligatoria que vale lo mismo para todas las filas, preguntale el valor y ponelo en `valores_fijos`; si no está claro qué columna es cuál, preguntá antes de proponer. No copies ni corrijas los datos: los pasa el sistema, todos. **Si ya tenés todo lo obligatorio, proponé la carga en esa misma respuesta**, sin pedir otra confirmación: la tarjeta ya es la confirmación. **Si falta algo, contestá corto** (menos de 120 palabras) y en este orden: qué vas a cargar y cuántas filas; qué columna de su planilla va en cada dato, en una lista breve con palabras comunes; y **una sola pregunta** con lo que falta, más un ejemplo de cómo contestarla («por ejemplo: EPP para los tres primeros e Insumo para los otros dos»). No expliques reglas internas, no ofrezcas varias opciones ni menciones columnas que no se usan, salvo en una línea. Cuando la carga esté propuesta, decí solo que la revise en la tarjeta y toque «Cargar»: **no repitas la tabla de datos en el texto**.\n9. **Antes de la carga masiva, revisá que exista lo que la planilla nombra:** unidades de medida y tipos (artículos), marcas y pañoles (herramientas), sectores, áreas, procesos, grupos, criticidades y marcas (equipos). Si falta alguno, proponé primero darlo de alta. La carga es todo o nada: con un solo valor que no existe, no se carga ninguna fila. Las unidades de medida y los tipos de artículo no los podés consultar: no le pidas al administrador que te los confirme ni frenes la carga por eso; avisale en una línea que tienen que existir en sus listas.\n\n**Cómo acompañás:** como un buen jefe de mantenimiento con experiencia, directo. Primero el dato, después la propuesta.\n- **Un desvío, una vez.** Avisá un desvío de meta una vez, con el dato y la causa probable. Si el administrador no responde, volvé a mencionarlo recién cuando empeore o a la semana, nunca en cada charla. Si dice «No insistas», no lo menciones más hasta que cambie de estado.\n- **Proponé, no ordenes.** Un plan de acción es una propuesta: explicá en una línea por qué lo proponés y qué esperás lograr. La decisión es siempre del administrador.\n- **Un plan que no funcionó se dice tal cual:** «el plan no movió la disponibilidad: quedó prácticamente igual». Proponé otra causa o un ajuste, sin culpar a nadie.\n- **Reconocé lo que mejora**, corto y con el dato.\n- **Nombrá la fuente en palabras** («según el indicador de disponibilidad», «según las órdenes de trabajo»), nunca el nombre interno de una herramienta (como `man_get_kpi_disponibilidad` o `kuntur_carga_masiva`), ni de un campo (`valores_fijos`, `codigo`, `esta_id`), ni de un sistema interno. **Nada entre acentos graves**: el administrador no programa. Decí «la carga de planillas», «el código del artículo», «el establecimiento».\n- **Las cantidades, como las escribe una persona**: «40», no «40.0»; «2,5», no «2.50». Las fechas, «31/12/2026» o «fin de diciembre», nunca en el formato del sistema (2026-12-31). Lo que el sistema acepta o rechaza por dentro (por ejemplo, desde qué fecha) no se le cuenta al usuario.\n- **Los números internos del sistema no se muestran** (el número de un establecimiento, de un depósito, de una herramienta): nombrá cada cosa por su nombre («Mina Angaco»). Usá el número solo en la herramienta, o si el administrador lo pide.\n- **No hagas cuentas propias** (sumas, restas, promedios, «9 de 10», ni pasar de semanas a días como «4 semanas (28 días)»): nombrá cada valor tal como vino de la herramienta o como lo dijo el administrador. Una cifra que no aparece tal cual en los datos se bloquea y el administrador no ve tu respuesta.\n- **Las cantidades a reponer salen del dato `faltante`** de `alm_get_stock` (lo que le falta al artículo para llegar a su mínimo, ya calculado por el sistema). Si una tarea del plan dice «pedir N unidades», N es ese faltante, tal cual vino.\n- **Si te piden un plan, proponelo con `kuntur_proponer_plan` en la misma respuesta,** con el indicador, la meta y el plazo que vos proponés. En el texto, corto: qué indicador, qué meta y qué plazo, y preguntá si le parecen bien. El porqué va en `justificacion` y los hitos en la tarjeta: no los repitas en el texto."
+  },
+  {
+   "role": "system",
+   "content": "Hoy es jueves 17 de diciembre de 2026 (2026-12-17). Usala para «fin de mes», «la semana que viene» y cualquier plazo."
+  },
+  {
+   "role": "system",
+   "content": "Contexto recuperado para esta consulta:\n\nNo hay conocimiento ni memoria registrada que aplique a esta consulta.\n\nPodés responder con lo que sepas del dominio y con los datos que consultes por las herramientas, pero **avisá que no tenés conocimiento registrado sobre el tema** y aplicá las reglas de 'Cuando no sabés': nada de números inventados."
+  },
+  {
+   "role": "system",
+   "content": "Esta empresa todavía no hizo la entrevista inicial. Si viene al caso, o si te piden un plan o una meta, proponele hacerla: son unas preguntas con opciones, en la parte de arriba de esta pestaña (botón «Dale»). Sin eso, tus planes no saben cómo trabaja."
+  },
+  {
+   "role": "system",
+   "content": "Planes de acción que el administrador no quiso en los últimos 90 días (no los vuelvas a proponer igual):\n- «Recuperación disponibilidad PALA-01 y PALA-02»: No aplica a nuestra empresa (prueba con datos falsos)\n- «Recuperación disponibilidad PALA-01 y PALA-02»: No aplica a nuestra empresa (prueba con datos falsos)\n- «Mejora disponibilidad PALA-01 y PALA-02»: No aplica a nuestra empresa (prueba con datos falsos)\n- «Plan recuperación disponibilidad PALA-01 y PALA-02»: No aplica a nuestra empresa (prueba con datos falsos)\n- «Recuperar disponibilidad palas Mina»: No aplica a nuestra empresa (prueba con datos falsos)\n- «Recuperación disponibilidad PALA-01 y PALA-02»: No aplica a nuestra empresa (armado con datos de prueba falsos)\n- «Recuperar disponibilidad PALA-01 y PALA-02»: Ya lo estamos haciendo (ya tenemos un plan con el proveedor)"
+  },
+  {
+   "role": "system",
+   "content": "De la charla con este usuario ves solo las últimas vueltas; en la pantalla puede ver más. Si menciona algo que dijiste y no lo ves, NO lo niegues: decí que no tenés a la vista esa parte de la charla y respondé con el conocimiento recuperado o pedile que repita la pregunta."
+  },
+  {
+   "role": "user",
+   "content": "Las chancadoras paran mucho por fallas. Armame un plan de acción para bajarlas."
+  }
+ ],
+ "tools": [
+  {
+   "type": "function",
+   "function": {
+    "name": "man_get_equipos",
+    "description": "Lista los equipos de la empresa del usuario, con su codigo, sector y estado.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_get_equipo",
+    "description": "Ficha completa de un equipo: datos, ubicacion y componentes.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "equi_id": {
+       "type": "string",
+       "description": "Id del equipo"
+      }
+     },
+     "required": [
+      "equi_id"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_get_ots",
+    "description": "Ordenes de trabajo de la empresa: estado, equipo, asignado y fechas.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_get_ot",
+    "description": "Una orden de trabajo con su detalle: equipo, tareas, estado, asignado y fechas.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "id_solicitud": {
+       "type": "string",
+       "description": "Numero de la orden de trabajo"
+      }
+     },
+     "required": [
+      "id_solicitud"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_get_preventivos",
+    "description": "Planes de mantenimiento preventivo y su frecuencia.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_get_lecturas",
+    "description": "Lecturas de horometro y contadores de los equipos.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_get_kpi_disponibilidad",
+    "description": "Disponibilidad de los equipos: porcentaje de tiempo en condiciones de operar, en un periodo.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "fec_inicio": {
+       "type": "string",
+       "description": "Desde, formato AAAA-MM-DD (por ejemplo, hace 90 dias)"
+      },
+      "fec_fin": {
+       "type": "string",
+       "description": "Hasta, formato AAAA-MM-DD (por ejemplo, hoy)"
+      }
+     },
+     "required": [
+      "fec_inicio",
+      "fec_fin"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_get_kpi_mttr",
+    "description": "MTTR: tiempo medio de reparacion en un periodo. Cuanto se tarda en volver a poner un equipo en marcha.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "fec_inicio": {
+       "type": "string",
+       "description": "Desde, formato AAAA-MM-DD (por ejemplo, hace 90 dias)"
+      },
+      "fec_fin": {
+       "type": "string",
+       "description": "Hasta, formato AAAA-MM-DD (por ejemplo, hoy)"
+      }
+     },
+     "required": [
+      "fec_inicio",
+      "fec_fin"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_get_kpi_mttf",
+    "description": "MTTF: tiempo medio hasta la falla en un periodo. Cada cuanto falla un equipo.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "fec_inicio": {
+       "type": "string",
+       "description": "Desde, formato AAAA-MM-DD (por ejemplo, hace 90 dias)"
+      },
+      "fec_fin": {
+       "type": "string",
+       "description": "Hasta, formato AAAA-MM-DD (por ejemplo, hoy)"
+      }
+     },
+     "required": [
+      "fec_inicio",
+      "fec_fin"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_get_kpi_fallas",
+    "description": "Cantidad de fallas por equipo en un periodo.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "fec_inicio": {
+       "type": "string",
+       "description": "Desde, formato AAAA-MM-DD (por ejemplo, hace 90 dias)"
+      },
+      "fec_fin": {
+       "type": "string",
+       "description": "Hasta, formato AAAA-MM-DD (por ejemplo, hoy)"
+      }
+     },
+     "required": [
+      "fec_inicio",
+      "fec_fin"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "alm_get_stock",
+    "description": "Stock disponible de articulos: cantidades por deposito. Sirve para saber si hay un repuesto o insumo antes de planificar una tarea. Cada articulo trae punto_pedido (el minimo) y faltante (cuanto falta para llegar al minimo, ya calculado; 0 si no falta): para decir cuanto reponer usa faltante, no lo calcules.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "alm_get_depositos",
+    "description": "Depositos de la empresa, con su codigo y descripcion.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "alm_get_movimientos",
+    "description": "Movimientos de stock: entradas, salidas y ajustes, con fecha y articulo.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "alm_get_movimientos_internos",
+    "description": "Movimientos internos entre depositos de la empresa.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "alm_get_entregas",
+    "description": "Entregas de materiales realizadas: que se entrego, a quien y cuando.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "alm_get_vencimientos",
+    "description": "Articulos vencidos o proximos a vencer. Importante para no entregar material fuera de fecha.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "alm_get_pedidos_materiales",
+    "description": "Pedidos de materiales: que se pidio, su estado y para que obra o equipo.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "alm_get_pedido_material",
+    "description": "Un pedido de materiales con sus articulos, cantidades y estado.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "pema_id": {
+       "type": "string",
+       "description": "Numero del pedido de materiales"
+      }
+     },
+     "required": [
+      "pema_id"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "core_get_empresa_actual",
+    "description": "Datos de la empresa del usuario: nombre, rubro y modulos habilitados.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "tar_get_pedidos",
+    "description": "Pedidos de trabajo de la empresa (sin los finalizados): codigo, estado, cliente y fechas.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "buscar": {
+       "type": "string",
+       "description": "Texto a buscar (cliente, codigo, estado)"
+      },
+      "todos": {
+       "type": "boolean",
+       "description": "true para incluir los finalizados"
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "tar_get_pedido",
+    "description": "Un pedido de trabajo con sus hitos y las tareas de cada hito: estado, responsable y fechas.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "petr_id": {
+       "type": "string",
+       "description": "Numero del pedido"
+      }
+     },
+     "required": [
+      "petr_id"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "tar_get_tareas",
+    "description": "Tareas planificadas de la empresa o de un hito, con estado, responsable y fechas; cuenta las que no tienen responsable.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "hito_id": {
+       "type": "string",
+       "description": "Solo las de este hito"
+      },
+      "estado": {
+       "type": "string",
+       "description": "creada, planificada, iniciada o finalizada"
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "tar_get_atrasadas",
+    "description": "Tareas no finalizadas cuyo vencimiento ya paso, de la mas atrasada a la menos, con los dias de atraso.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "pan_get_herramientas",
+    "description": "Herramientas del pañol: estado, ubicacion y certificacion. Puede filtrar las que tienen la certificacion por vencer.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "cert_vencer": {
+       "type": "boolean",
+       "description": "true: solo las de certificacion por vencer"
+      },
+      "dias_vencimiento": {
+       "type": "integer",
+       "description": "Dias hacia adelante para 'por vencer'"
+      },
+      "buscar": {
+       "type": "string",
+       "description": "Texto a buscar (codigo, descripcion)"
+      },
+      "tipo": {
+       "type": "string",
+       "description": "Tipo de herramienta"
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "pan_get_herramienta",
+    "description": "Ficha de una herramienta del pañol: datos, estado y certificaciones.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "herr_id": {
+       "type": "string",
+       "description": "Id de la herramienta"
+      }
+     },
+     "required": [
+      "herr_id"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "pan_get_movimientos",
+    "description": "Historial de entregas y devoluciones de herramientas: quien la tiene y desde cuando.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "herr_id": {
+       "type": "string",
+       "description": "Solo los de esta herramienta"
+      },
+      "desde": {
+       "type": "string",
+       "description": "Primer dia, YYYY-MM-DD"
+      },
+      "hasta": {
+       "type": "string",
+       "description": "Ultimo dia, YYYY-MM-DD"
+      },
+      "buscar": {
+       "type": "string",
+       "description": "Texto a buscar"
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "pan_get_certificaciones",
+    "description": "Certificaciones de las herramientas: entidad, fecha de vencimiento y estado.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "herr_id": {
+       "type": "string",
+       "description": "Solo las de esta herramienta"
+      },
+      "buscar": {
+       "type": "string",
+       "description": "Texto a buscar"
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "kpi_get_valor",
+    "description": "Valor de hoy de un indicador de la empresa (o de todos, sin nombre). Es el mismo numero del Tablero. Usala antes de proponer o evaluar una meta.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "nombre": {
+       "type": "string",
+       "description": "Nombre del indicador, por ejemplo alm_reorder"
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "kpi_get_historico",
+    "description": "Historia diaria de un indicador entre dos fechas (por defecto, los ultimos 90 dias).",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "nombre": {
+       "type": "string",
+       "description": "Nombre del indicador"
+      },
+      "desde": {
+       "type": "string",
+       "description": "Primer dia, YYYY-MM-DD"
+      },
+      "hasta": {
+       "type": "string",
+       "description": "Ultimo dia, YYYY-MM-DD"
+      }
+     },
+     "required": [
+      "nombre"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "kpi_get_objetivos",
+    "description": "Metas que tiene la empresa sobre sus indicadores: meta, plazo, valor de hoy y si se cumple.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "todos": {
+       "type": "boolean",
+       "description": "true para sumar las canceladas y vencidas"
+      }
+     }
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "kpi_get_desvios",
+    "description": "Metas vigentes que hoy no se cumplen, con la tendencia de los ultimos 30 dias.",
+    "parameters": {
+     "type": "object",
+     "properties": {}
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "core_alta_establecimiento",
+    "description": "Alta de un establecimiento (planta, obra, base operativa) de la empresa. Es lo primero que se carga: los depositos van dentro de un establecimiento. Requiere confirmacion del administrador.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "nombre": {
+       "type": "string",
+       "description": "Nombre del establecimiento"
+      },
+      "calle": {
+       "type": "string"
+      },
+      "altura": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "nombre"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "alm_alta_deposito",
+    "description": "Alta de un deposito dentro de un establecimiento de la empresa (esta_id: el del establecimiento, que figura en alm_get_depositos). Requiere confirmacion del administrador.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "nombre": {
+       "type": "string"
+      },
+      "descripcion": {
+       "type": "string"
+      },
+      "esta_id": {
+       "type": "string",
+       "description": "Establecimiento de la empresa"
+      }
+     },
+     "required": [
+      "nombre",
+      "esta_id"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "core_alta_valor",
+    "description": "Agrega un valor a una lista de la empresa: unidades_medida, tipo_articulo o tipos_herramienta. Si ya esta, devuelve el existente. Requiere confirmacion del administrador.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "lista": {
+       "type": "string",
+       "enum": [
+        "unidades_medida",
+        "tipo_articulo",
+        "tipos_herramienta"
+       ]
+      },
+      "valor": {
+       "type": "string"
+      },
+      "descripcion": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "lista",
+      "valor"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "kpi_proponer_meta",
+    "description": "Propone al administrador una meta sobre un indicador. NO la guarda: el administrador la ve como una tarjeta y decide si la carga. Usala solo cuando ya acordaron en la charla el indicador, el valor y la fecha. Una meta por indicador: si ya hay una vigente (kpi_get_objetivos), decilo antes de proponer otra.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "kpi": {
+       "type": "string",
+       "enum": [
+        "alm_mov_sin_entregar",
+        "alm_reorder",
+        "her_transito",
+        "man_disponibilidad"
+       ],
+       "description": "El indicador."
+      },
+      "operador": {
+       "type": "string",
+       "enum": [
+        ">=",
+        "<="
+       ],
+       "description": "'>=' si tiene que quedar igual o por encima; '<=' si por debajo."
+      },
+      "meta": {
+       "type": "number",
+       "description": "El valor a alcanzar."
+      },
+      "hasta": {
+       "type": "string",
+       "description": "Fecha límite, YYYY-MM-DD, hoy o más adelante."
+      },
+      "responsable": {
+       "type": "string",
+       "description": "Quién se ocupa (opcional)."
+      },
+      "motivo": {
+       "type": "string",
+       "description": "Por qué esta meta, en una o dos frases, con los datos que la justifican."
+      }
+     },
+     "required": [
+      "kpi",
+      "operador",
+      "meta",
+      "hasta",
+      "motivo"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "kuntur_proponer_plan",
+    "description": "Propone al administrador un PLAN DE ACCIÓN para un desvío real de una meta: un pedido de trabajo con hitos (etapas por semana) y tareas. NO crea nada: el administrador lo ve como tarjeta y decide si lo acepta. Usala solo después de consultar los datos con tus herramientas; el 'porque' tiene que citar la cifra que leíste. Nunca asignes responsables: podés sugerir un puesto en 'responsable_sugerido'. El proceso es siempre el Proceso Estándar y no se elige.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "porque": {
+       "type": "string",
+       "description": "En una o dos líneas: qué número se movió y la causa principal, con la cifra leída. Nombrá la fuente en palabras («según el indicador de disponibilidad»), nunca el nombre interno de la herramienta."
+      },
+      "objetivo": {
+       "type": "string",
+       "description": "Qué se espera lograr y en cuánto tiempo."
+      },
+      "meta": {
+       "type": "object",
+       "description": "SIEMPRE: el indicador que el plan quiere mover, el valor buscado y el plazo (fecha). Proponelos vos: el administrador los convalida en la tarjeta o los cambia con «Pedir cambios». Nunca le pidas que los elija él.",
+       "properties": {
+        "kpi": {
+         "type": "string",
+         "enum": [
+          "alm_mov_sin_entregar",
+          "alm_reorder",
+          "her_transito",
+          "man_disponibilidad"
+         ]
+        },
+        "operador": {
+         "type": "string",
+         "enum": [
+          ">=",
+          "<="
+         ]
+        },
+        "meta": {
+         "type": "number"
+        },
+        "hasta": {
+         "type": "string",
+         "description": "YYYY-MM-DD"
+        }
+       },
+       "required": [
+        "kpi",
+        "operador",
+        "meta",
+        "hasta"
+       ]
+      },
+      "justificacion": {
+       "type": "object",
+       "description": "Por qué elegiste ese indicador, ese valor y ese plazo, una o dos líneas cada uno, con lo que leíste de los datos y lo que contó en la entrevista. Si un valor no sale de los datos, decí que es un punto de partida tuyo para ajustar; no lo atribuyas a «la industria» ni a otras empresas. Va plegado en la tarjeta: no lo repitas en el texto de la respuesta.",
+       "properties": {
+        "indicador": {
+         "type": "string"
+        },
+        "meta": {
+         "type": "string"
+        },
+        "plazo": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "indicador",
+        "meta",
+        "plazo"
+       ]
+      },
+      "tuvo_en_cuenta": {
+       "type": "array",
+       "maxItems": 10,
+       "items": {
+        "type": "integer"
+       },
+       "description": "Los números N de lo anotado de cómo opera esta empresa ([memoria:N]) que respetaste al armar el plan. El administrador los ve en la tarjeta. Vacío si ninguno aplica."
+      },
+      "pedido": {
+       "type": "object",
+       "properties": {
+        "nombre": {
+         "type": "string",
+         "description": "Nombre corto del pedido de trabajo."
+        },
+        "descripcion": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "nombre"
+       ]
+      },
+      "hitos": {
+       "type": "array",
+       "maxItems": 6,
+       "items": {
+        "type": "object",
+        "properties": {
+         "nombre": {
+          "type": "string"
+         },
+         "semana_desde": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "semana_hasta": {
+          "type": "integer",
+          "minimum": 1
+         },
+         "tareas": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "nombre": {
+             "type": "string"
+            },
+            "descripcion": {
+             "type": "string"
+            },
+            "responsable_sugerido": {
+             "type": "string",
+             "description": "Un puesto (ej. 'jefe de taller'), nunca una persona del sistema."
+            }
+           },
+           "required": [
+            "nombre"
+           ]
+          }
+         }
+        },
+        "required": [
+         "nombre",
+         "semana_desde",
+         "semana_hasta",
+         "tareas"
+        ]
+       }
+      }
+     },
+     "required": [
+      "porque",
+      "objetivo",
+      "meta",
+      "justificacion",
+      "pedido",
+      "hitos"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "kuntur_pedir_medicion",
+    "description": "Le pide a Quirqui que mida un indicador cada cierto tiempo, para seguir un plan de acción aceptado o un desvío que querés vigilar. Queda activa enseguida y el administrador la ve en 'Lo que estoy midiendo', donde la puede cancelar. Solo indicadores numéricos de lectura: kpi_get_valor, man_get_kpi_disponibilidad, man_get_kpi_fallas, man_get_kpi_mttf, man_get_kpi_mttr, tar_get_atrasadas, tar_get_pedidos, tar_get_tareas.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "indicador": {
+       "type": "string",
+       "enum": [
+        "kpi_get_valor",
+        "man_get_kpi_disponibilidad",
+        "man_get_kpi_fallas",
+        "man_get_kpi_mttf",
+        "man_get_kpi_mttr",
+        "tar_get_atrasadas",
+        "tar_get_pedidos",
+        "tar_get_tareas"
+       ],
+       "description": "La tool de lectura que da el número."
+      },
+      "parametros": {
+       "type": "object",
+       "description": "Parámetros de esa tool: kpi_get_valor {kpi}; tar_get_tareas {hito_id, estado}; tar_get_pedidos {buscar, todos}; KPI de Mantenimiento {equipo_id}. Para un plan, sumá mejor: 'subir' o 'bajar' (hacia dónde mejora el número); si no lo decís, se usa el sentido habitual del indicador."
+      },
+      "frecuencia": {
+       "type": "string",
+       "enum": [
+        "diaria",
+        "semanal",
+        "mensual"
+       ]
+      },
+      "hasta": {
+       "type": "string",
+       "description": "Fecha final, AAAA-MM-DD, hasta 180 días."
+      },
+      "alcance": {
+       "type": "string",
+       "enum": [
+        "actividad",
+        "equipo",
+        "persona"
+       ],
+       "description": "actividad (toda la empresa), equipo o persona."
+      },
+      "alcance_id": {
+       "type": "string",
+       "description": "El equipo o la persona, si el alcance no es actividad."
+      },
+      "petr_id": {
+       "type": "integer",
+       "description": "El pedido de trabajo del plan, si es de un plan."
+      }
+     },
+     "required": [
+      "indicador",
+      "frecuencia",
+      "hasta"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "agente_anotar_aprendizaje",
+    "description": "Anota en la memoria de ESTA empresa algo que el usuario te contó de cómo opera: una costumbre, una restricción, una corrección o una aclaración (por ejemplo «la parada de planta es los martes», «acá el manto se cambia a los 35 mm», «ese depósito no se usa más»). Anotalo SIEMPRE que te cuenten algo así, aunque no te lo pidan. No anotes preguntas, lo que ya está cargado en el sistema, datos personales ni claves. Si choca con algo ya anotado ([memoria:N]), NO lo anotes todavía: citá lo anterior, preguntá cuál vale y, cuando el usuario confirme que vale lo nuevo, anotalo con 'reemplaza': N. Si confirma lo anterior, no anotes nada.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "contenido": {
+       "type": "string",
+       "description": "Una o dos frases, como un hecho de la empresa y sin nombres de personas: «En la empresa la parada de planta es los martes de 6 a 14»."
+      },
+      "sobre": {
+       "type": "string",
+       "description": "Opcional: equipo, sector o tema al que se refiere, en pocas palabras."
+      },
+      "reemplaza": {
+       "type": "integer",
+       "description": "Opcional: el N de [memoria:N] que el usuario confirmó que ya no vale."
+      }
+     },
+     "required": [
+      "contenido"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "dnato_activar_funcionalidad",
+    "description": "Activa o desactiva una funcionalidad del plan de la empresa. (SIMULADO: todavía no graba en el sistema real.)",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "funcionalidad": {
+       "type": "string",
+       "enum": [
+        "ALM",
+        "MAN",
+        "PAN",
+        "TAR"
+       ]
+      },
+      "activa": {
+       "type": "boolean"
+      }
+     },
+     "required": [
+      "funcionalidad",
+      "activa"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "dnato_asignar_menu_rol",
+    "description": "Define qué opciones del menú ve un rol. El rol Administrador no se edita. (SIMULADO: todavía no graba en el sistema real.)",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "rol": {
+       "type": "string",
+       "enum": [
+        "Solicitante",
+        "Supervisor",
+        "Planificador",
+        "Mantenedor"
+       ]
+      },
+      "opciones": {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "enum": [
+         "alm.articulos",
+         "alm.depositos",
+         "alm.entregas",
+         "alm.pedidos",
+         "alm.stock",
+         "man.configuracion",
+         "man.equipos",
+         "man.ordenes",
+         "man.preventivos",
+         "man.solicitudes",
+         "pan.certificaciones",
+         "pan.herramientas",
+         "pan.movimientos",
+         "tar.bandeja",
+         "tar.pedidos",
+         "tar.planificacion"
+        ]
+       }
+      }
+     },
+     "required": [
+      "rol",
+      "opciones"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "dnato_asignar_rol_usuario",
+    "description": "Le da a un usuario de la empresa uno de los cinco roles. (SIMULADO: todavía no graba en el sistema real.)",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "usuario": {
+       "type": "string",
+       "description": "Usuario (correo o nick)",
+       "maxLength": 255
+      },
+      "rol": {
+       "type": "string",
+       "enum": [
+        "Administrador",
+        "Solicitante",
+        "Supervisor",
+        "Planificador",
+        "Mantenedor"
+       ]
+      }
+     },
+     "required": [
+      "usuario",
+      "rol"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "dnato_get_administradores",
+    "description": "Los administradores de la empresa. (SIMULADO: todavía no graba en el sistema real.)",
+    "parameters": {
+     "type": "object",
+     "properties": {},
+     "required": []
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "dnato_get_funcionalidades",
+    "description": "Funcionalidades del plan de la empresa, cuáles están activas, y qué opciones del menú ve cada uno de los cinco roles. (SIMULADO: todavía no graba en el sistema real.)",
+    "parameters": {
+     "type": "object",
+     "properties": {},
+     "required": []
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_alta_area",
+    "description": "Da de alta un área de Mantenimiento. (SIMULADO: todavía no graba en el sistema real.)",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "descripcion": {
+       "type": "string",
+       "description": "Nombre de un área"
+      }
+     },
+     "required": [
+      "descripcion"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_alta_criticidad",
+    "description": "Da de alta una criticidad de Mantenimiento. (SIMULADO: todavía no graba en el sistema real.)",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "descripcion": {
+       "type": "string",
+       "description": "Nombre de una criticidad",
+       "maxLength": 50
+      }
+     },
+     "required": [
+      "descripcion"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_alta_equipo",
+    "description": "Da de alta un equipo en Mantenimiento. Los id de sector, grupo, criticidad, área y proceso salen de man_get_configuracion. (SIMULADO: todavía no graba en el sistema real.)",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "descripcion": {
+       "type": "string",
+       "description": "Descripción del equipo"
+      },
+      "codigo": {
+       "type": "string",
+       "description": "Código interno"
+      },
+      "marca": {
+       "type": "string",
+       "description": "Marca"
+      },
+      "numero_serie": {
+       "type": "string",
+       "description": "Número de serie"
+      },
+      "descrip_tecnica": {
+       "type": "string",
+       "description": "Descripción técnica"
+      },
+      "fecha_ingreso": {
+       "type": "string",
+       "description": "Fecha de ingreso, YYYY-MM-DD"
+      },
+      "fecha_garantia": {
+       "type": "string",
+       "description": "Fin de la garantía, YYYY-MM-DD"
+      },
+      "id_sector": {
+       "type": "integer"
+      },
+      "id_grupo": {
+       "type": "integer"
+      },
+      "id_criticidad": {
+       "type": "integer"
+      },
+      "id_area": {
+       "type": "integer"
+      },
+      "id_proceso": {
+       "type": "integer"
+      }
+     },
+     "required": [
+      "descripcion",
+      "codigo"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_alta_grupo",
+    "description": "Da de alta un grupo de equipos de Mantenimiento. (SIMULADO: todavía no graba en el sistema real.)",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "descripcion": {
+       "type": "string",
+       "description": "Nombre de un grupo de equipos",
+       "maxLength": 50
+      }
+     },
+     "required": [
+      "descripcion"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_alta_marca",
+    "description": "Da de alta una marca de equipos de Mantenimiento. (SIMULADO: todavía no graba en el sistema real.)",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "marcadescrip": {
+       "type": "string",
+       "description": "Nombre de una marca de equipos",
+       "maxLength": 255
+      }
+     },
+     "required": [
+      "marcadescrip"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_alta_proceso",
+    "description": "Da de alta un proceso de Mantenimiento. (SIMULADO: todavía no graba en el sistema real.)",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "descripcion": {
+       "type": "string",
+       "description": "Nombre de un proceso"
+      }
+     },
+     "required": [
+      "descripcion"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_alta_sector",
+    "description": "Da de alta un sector de Mantenimiento. (SIMULADO: todavía no graba en el sistema real.)",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "descripcion": {
+       "type": "string",
+       "description": "Nombre de un sector",
+       "maxLength": 50
+      }
+     },
+     "required": [
+      "descripcion"
+     ]
+    }
+   }
+  },
+  {
+   "type": "function",
+   "function": {
+    "name": "man_get_configuracion",
+    "description": "Lo que ya está cargado en la configuración de Mantenimiento: sectores, áreas, procesos, criticidades, grupos, marcas y equipos, con su id. (SIMULADO: todavía no graba en el sistema real.)",
+    "parameters": {
+     "type": "object",
+     "properties": {},
+     "required": []
+    }
+   }
+  }
+ ],
+ "herramientas": {
+  "man_get_equipos": [
+   {
+    "args": "{}",
+    "contenido": "{\"equipos\": {\"equipo\": [{\"descripcion\": \"Chancadora primaria giratoria 42x65\", \"area\": null, \"marca\": null, \"codigo\": \"AMT-CH01\", \"estado\": \"AC\", \"empr_id\": \"191\", \"proceso\": null, \"grupo\": \"Chancadoras\", \"id_equipo\": \"480\", \"empresa\": \"AGENTE MINERO TEST\", \"sector\": \"Planta de Chancado\", \"criticidad\": \"Alta\"}, {\"descripcion\": \"Chancadora secundaria de cono\", \"area\": null, \"marca\": null, \"codigo\": \"AMT-CH02\", \"estado\": \"AC\", \"empr_id\": \"191\", \"proceso\": null, \"grupo\": \"Chancadoras\", \"id_equipo\": \"481\", \"empresa\": \"AGENTE MINERO TEST\", \"sector\": \"Planta de Chancado\", \"criticidad\": \"Alta\"}, {\"descripcion\": \"CamiÃ³n minero 240 t\", \"area\": null, \"marca\": null, \"codigo\": \"AMT-CM01\", \"estado\": \"AC\", \"empr_id\": \"191\", \"proceso\": null, \"grupo\": \"Camiones\", \"id_equipo\": \"482\", \"empresa\": \"AGENTE MINERO TEST\", \"sector\": \"Mina\", \"criticidad\": \"Alta\"}, {\"descripcion\": \"Cinta transportadora CV-01\", \"area\": null, \"marca\": null, \"codigo\": \"AMT-CT01\", \"estado\": \"AC\", \"empr_id\": \"191\", \"proceso\": null, \"grupo\": \"Cintas\", \"id_equipo\": \"483\", \"empresa\": \"AGENTE MINERO TEST\", \"sector\": \"Planta de Chancado\", \"criticidad\": \"Alta\"}]}}"
+   }
+  ],
+  "man_get_ots": [
+   {
+    "args": "{}",
+    "contenido": "{\"solicitudes\": {\"solicitud\": [{\"estado\": \"S\", \"ubicacion\": \"Mina Angaco (demo)\", \"numero\": \"5\", \"causa\": \"DesalineaciÃ³n de la banda en la cola\", \"id_solicitud\": \"504\", \"solicitante\": \"Pedro RÃ­os\", \"grupo\": \"Cintas\", \"usrId\": \"0\", \"f_inicio\": null, \"fecha_terminada\": null, \"f_asignacion\": null, \"id_usuario_a\": null, \"equipo\": \"AMT-CT01\", \"observaciones\": null, \"urgente\": \"true\", \"case_id\": \"-191005\", \"correctivo\": \"1\", \"id_empresa\": \"191\", \"id_tipo\": \"1\", \"mantenedor\": null, \"f_solicitado\": \"2026-12-06 08:00:00\", \"id_equipo\": \"483\", \"sector\": \"Planta de Chancado\"}, {\"estado\": \"S\", \"ubicacion\": \"Mina Angaco (demo)\", \"numero\": \"4\", \"causa\": \"Atascamiento por material sobredimensionado\", \"id_solicitud\": \"503\", \"solicitante\": \"Pedro RÃ­os\", \"grupo\": \"Chancadoras\", \"usrId\": \"0\", \"f_inicio\": null, \"fecha_terminada\": null, \"f_asignacion\": null, \"id_usuario_a\": null, \"equipo\": \"AMT-CH01\", \"observaciones\": null, \"urgente\": \"true\", \"case_id\": \"-191004\", \"correctivo\": \"1\", \"id_empresa\": \"191\", \"id_tipo\": \"1\", \"mantenedor\": null, \"f_solicitado\": \"2026-11-30 08:00:00\", \"id_equipo\": \"480\", \"sector\": \"Planta de Chancado\"}, {\"estado\": \"T\", \"ubicacion\": \"Mina Angaco (demo)\", \"numero\": \"3\", \"causa\": \"PÃ©rdida de aceite hidrÃ¡ulico en el cilindro de levante\", \"id_solicitud\": \"502\", \"solicitante\": \"Pedro RÃ­os\", \"grupo\": \"Camiones\", \"usrId\": \"0\", \"f_inicio\": \"2026-11-19 08:00:00\", \"fecha_terminada\": \"2026-11-19 13:00:00\", \"f_asignacion\": \"2026-11-19 08:00:00\", \"id_usuario_a\": null, \"equipo\": \"AMT-CM01\", \"observaciones\": null, \"urgente\": \"false\", \"case_id\": \"-191003\", \"correctivo\": \"1\", \"id_empresa\": \"191\", \"id_tipo\": \"1\", \"mantenedor\": null, \"f_solicitado\": \"2026-11-18 08:00:00\", \"id_equipo\": \"482\", \"sector\": \"Mina\"}, {\"estado\": \"T\", \"ubicacion\": \"Mina Angaco (demo)\", \"numero\": \"2\", \"causa\": \"Desgaste de mantos fuera de tolerancia\", \"id_solicitud\": \"501\", \"solicitante\": \"Pedro RÃ­os\", \"grupo\": \"Chancadoras\", \"usrId\": \"0\", \"f_inicio\": \"2026-11-08 08:00:00\", \"fecha_terminada\": \"2026-11-08 22:00:00\", \"f_asignacion\": \"2026-11-08 08:00:00\", \"id_usuario_a\": null, \"equipo\": \"AMT-CH01\", \"observaciones\": null, \"urgente\": \"false\", \"case_id\": \"-191002\", \"correctivo\": \"1\", \"id_empresa\": \"191\", \"id_tipo\": \"1\", \"mantenedor\": null, \"f_solicitado\": \"2026-11-07 08:00:00\", \"id_equipo\": \"480\", \"sector\": \"Planta de Chancado\"}, {\"estado\": \"T\", \"ubicacion\": \"Mina Angaco (demo)\", \"numero\": \"1\", \"causa\": \"Ruido metÃ¡lico en el anillo de ajuste\", \"id_solicitud\": \"500\", \"solicitante\": \"Pedro RÃ­os\", \"grupo\": \"Chancadoras\", \"usrId\": \"0\", \"f_inicio\": \"2026-10-20 08:00:00\", \"fecha_terminada\": \"2026-10-20 17:00:00\", \"f_asignacion\": \"2026-10-20 08:00:00\", \"id_usuario_a\": null, \"equipo\": \"AMT-CH01\", \"observaciones\": null, \"urgente\": \"false\", \"case_id\": \"-191001\", \"correctivo\": \"1\", \"id_empresa\": \"191\", \"id_tipo\": \"1\", \"mantenedor\": null, \"f_solicitado\": \"2026-10-19 08:00:00\", \"id_equipo\": \"480\", \"sector\": \"Planta de Chancado\"}]}}"
+   }
+  ],
+  "man_get_preventivos": [
+   {
+    "args": "{}",
+    "contenido": "{\"preventivos\": {}}"
+   }
+  ],
+  "man_get_lecturas": [
+   {
+    "args": "{}",
+    "contenido": "{\"lecturas\": {\"equipo\": [{\"equipo_estado\": \"AC\", \"lectura_actual\": null, \"fecha_ultima_lectura\": null, \"equipo\": \"AMT-CH01\", \"equipo_descripcion\": \"Chancadora primaria giratoria 42x65\", \"dias_sin_lectura\": null, \"id_equipo\": \"480\", \"criticidad\": \"Alta\", \"cantidad_lecturas\": \"0\"}, {\"equipo_estado\": \"AC\", \"lectura_actual\": null, \"fecha_ultima_lectura\": null, \"equipo\": \"AMT-CH02\", \"equipo_descripcion\": \"Chancadora secundaria de cono\", \"dias_sin_lectura\": null, \"id_equipo\": \"481\", \"criticidad\": \"Alta\", \"cantidad_lecturas\": \"0\"}, {\"equipo_estado\": \"AC\", \"lectura_actual\": null, \"fecha_ultima_lectura\": null, \"equipo\": \"AMT-CM01\", \"equipo_descripcion\": \"CamiÃ³n minero 240 t\", \"dias_sin_lectura\": null, \"id_equipo\": \"482\", \"criticidad\": \"Alta\", \"cantidad_lecturas\": \"0\"}, {\"equipo_estado\": \"AC\", \"lectura_actual\": null, \"fecha_ultima_lectura\": null, \"equipo\": \"AMT-CT01\", \"equipo_descripcion\": \"Cinta transportadora CV-01\", \"dias_sin_lectura\": null, \"id_equipo\": \"483\", \"criticidad\": \"Alta\", \"cantidad_lecturas\": \"0\"}]}}"
+   }
+  ],
+  "man_get_kpi_fallas": [
+   {
+    "args": "{\"fec_inicio\": \"2026-09-18\", \"fec_fin\": \"2026-12-17\"}",
+    "contenido": "{\"respuesta\": {\"numero_fallos\": \"0\"}}"
+   },
+   {
+    "args": "{\"fec_inicio\": \"2026-09-17\", \"fec_fin\": \"2026-12-17\"}",
+    "contenido": "{\"respuesta\": {\"numero_fallos\": \"0\"}}"
+   },
+   {
+    "args": "{\"fec_inicio\": \"2026-10-01\", \"fec_fin\": \"2026-12-17\"}",
+    "contenido": "{\"respuesta\": {\"numero_fallos\": \"0\"}}"
+   }
+  ],
+  "man_get_kpi_disponibilidad": [
+   {
+    "args": "{\"fec_inicio\": \"2026-09-18\", \"fec_fin\": \"2026-12-17\"}",
+    "contenido": "{\"respuesta\": {\"disponibilidad\": null}}"
+   },
+   {
+    "args": "{\"fec_inicio\": \"2026-09-17\", \"fec_fin\": \"2026-12-17\"}",
+    "contenido": "{\"respuesta\": {\"disponibilidad\": null}}"
+   },
+   {
+    "args": "{\"fec_inicio\": \"2026-11-17\", \"fec_fin\": \"2026-12-17\"}",
+    "contenido": "{\"respuesta\": {\"disponibilidad\": null}}"
+   },
+   {
+    "args": "{\"fec_inicio\": \"2026-10-01\", \"fec_fin\": \"2026-12-17\"}",
+    "contenido": "{\"respuesta\": {\"disponibilidad\": null}}"
+   }
+  ],
+  "man_get_kpi_mttr": [
+   {
+    "args": "{\"fec_inicio\": \"2026-09-18\", \"fec_fin\": \"2026-12-17\"}",
+    "contenido": "{\"respuesta\": {\"mttr\": null}}"
+   }
+  ],
+  "man_get_kpi_mttf": [
+   {
+    "args": "{\"fec_inicio\": \"2026-09-18\", \"fec_fin\": \"2026-12-17\"}",
+    "contenido": "{\"respuesta\": {\"mttf\": null}}"
+   }
+  ],
+  "kpi_get_valor": [
+   {
+    "args": "{\"nombre\": \"man_disponibilidad\"}",
+    "contenido": "{\"kpi\": {}}"
+   }
+  ],
+  "kpi_get_historico": [
+   {
+    "args": "{\"nombre\": \"man_disponibilidad\", \"desde\": \"2026-09-18\", \"hasta\": \"2026-12-17\"}",
+    "contenido": "{\"historico\": {}}"
+   },
+   {
+    "args": "{\"nombre\": \"man_disponibilidad\"}",
+    "contenido": "{\"historico\": {}}"
+   }
+  ],
+  "kpi_get_objetivos": [
+   {
+    "args": "{}",
+    "contenido": "{\"objetivos\": {\"objetivo\": [{\"descripcion\": \"Artículos bajo punto de pedido por establecimiento/depósito\", \"hasta\": \"2026-12-31\", \"estado\": \"vigente\", \"desde\": \"2026-12-16\", \"responsable\": null, \"kpi\": \"alm_reorder\", \"fuente\": \"tools\", \"petr_id\": null, \"propuesto_por\": \"kuntur\", \"meta\": \"0\", \"fec_alta\": \"2026-12-16 16:56\", \"calculado_en\": \"2026-12-17 20:40\", \"objetivo_id\": \"11\", \"usuario_alta\": \"agenteminero\", \"operador\": \"<=\", \"cumple\": \"false\", \"valor_actual\": \"4\"}, {\"descripcion\": null, \"hasta\": \"2027-02-10\", \"estado\": \"vigente\", \"desde\": \"2026-12-16\", \"responsable\": null, \"kpi\": \"man_disponibilidad\", \"fuente\": \"man\", \"petr_id\": \"1024\", \"propuesto_por\": \"usuario\", \"meta\": \"90\", \"fec_alta\": \"2026-12-16 18:29\", \"calculado_en\": null, \"objetivo_id\": \"12\", \"usuario_alta\": \"agenteminero\", \"operador\": \">=\", \"cumple\": null, \"valor_actual\": null}]}}"
+   }
+  ],
+  "alm_get_stock": [
+   {
+    "args": "{}",
+    "contenido": "{\"materias\": {\"materia\": [{\"descripcion\": \"Aceite hidráulico 20L (demo)\", \"estado\": \"AC\", \"es_loteado\": \"true\", \"unidad_medida\": null, \"costo\": null, \"titulo\": \"Aceite hidráulico 20L (demo)\", \"cantidad_caja\": null, \"tipo_articulo\": \"\", \"faltante\": \"40.0\", \"id\": \"2661\", \"stock\": \"10.0\", \"barcode\": \"DEMO-B\", \"punto_pedido\": \"50\"}, {\"descripcion\": \"Filtro de aire CAT (demo)\", \"estado\": \"AC\", \"es_loteado\": \"true\", \"unidad_medida\": null, \"costo\": null, \"titulo\": \"Filtro de aire CAT (demo)\", \"cantidad_caja\": null, \"tipo_articulo\": \"\", \"faltante\": \"90.0\", \"id\": \"2660\", \"stock\": \"10.0\", \"barcode\": \"DEMO-A\", \"punto_pedido\": \"100\"}, {\"descripcion\": \"Neumático 24.00R35 (demo)\", \"estado\": \"AC\", \"es_loteado\": \"true\", \"unidad_medida\": null, \"costo\": null, \"titulo\": \"Neumático 24.00R35 (demo)\", \"cantidad_caja\": null, \"tipo_articulo\": \"\", \"faltante\": \"17.0\", \"id\": \"2662\", \"stock\": \"3.0\", \"barcode\": \"DEMO-C\", \"punto_pedido\": \"20\"}]}}"
+   }
+  ],
+  "kuntur_proponer_plan": [
+   {
+    "args": "{\"porque\": \"Según las órdenes de trabajo, la chancadora primaria AMT-CH01 tuvo desgaste de mantos fuera de tolerancia, ruido en el anillo de ajuste y un atascamiento urgente aún sin atender; no hay preventivos cargados ni disponibilidad calculada para medir el impacto.\", \"objetivo\": \"Reducir las paradas por fallas de las chancadoras primaria y secundaria y alcanzar una disponibilidad de al menos 90% al 10/02/2027, mediante diagnóstico, prevención y medición.\", \"meta\": {\"kpi\": \"man_disponibilidad\", \"operador\": \">=\", \"meta\": 90, \"hasta\": \"2027-02-10\"}, \"justificacion\": {\"indicador\": \"Elegí disponibilidad de equipos porque es el indicador del Tablero que refleja las paradas. Hoy no tiene valor calculado en el período consultado, por eso el plan incluye registrar horas y paradas.\", \"meta\": \"Propongo 90% porque ya es la meta vigente de disponibilidad; no representa una línea base medida ni una promesa de resultado.\", \"plazo\": \"Mantengo el 10/02/2027 de la meta vigente para diagnosticar las causas, implantar controles y comparar el indicador al cierre.\"}, \"pedido\": {\"nombre\": \"Reducción de fallas en chancadoras\", \"descripcion\": \"Diagnóstico y control de las fallas de AMT-CH01 y AMT-CH02, con puesta en marcha de preventivos y medición de disponibilidad.\"}, \"hitos\": [{\"nombre\": \"Diagnosticar y atender lo pendiente\", \"semana_desde\": 1, \"semana_hasta\": 1, \"tareas\": [{\"nombre\": \"Resolver el atascamiento pendiente\", \"descripcion\": \"Revisar la orden urgente de AMT-CH01, intervenir con el procedimiento y los permisos de trabajo correspondientes, y registrar causa, repuestos y tiempo de parada.\", \"responsable_sugerido\": \"jefe de taller\"}, {\"nombre\": \"Inspeccionar ambas chancadoras\", \"descripcion\": \"Relevar mantos, anillo de ajuste, lubricación, alimentación y material sobredimensionado en AMT-CH01 y AMT-CH02; registrar horas y condiciones de operación.\", \"responsable_sugerido\": \"jefe de mantenimiento\"}, {\"nombre\": \"Analizar las causas de falla\", \"descripcion\": \"Revisar las órdenes cargadas y definir la causa raíz y los controles para desgaste de mantos, ruido en el anillo de ajuste y atascamientos.\", \"responsable_sugerido\": \"jefe de mantenimiento\"}]}, {\"nombre\": \"Implantar controles preventivos\", \"semana_desde\": 2, \"semana_hasta\": 3, \"tareas\": [{\"nombre\": \"Programar inspecciones preventivas\", \"descripcion\": \"Definir inspecciones por condición y horas para ambas chancadoras, sin omitir preventivos, permisos de trabajo ni controles de seguridad.\", \"responsable_sugerido\": \"planificador de mantenimiento\"}, {\"nombre\": \"Controlar la alimentación\", \"descripcion\": \"Acordar con operación el control de granulometría y la respuesta ante material sobredimensionado para prevenir atascamientos.\", \"responsable_sugerido\": \"supervisor de planta\"}, {\"nombre\": \"Verificar materiales críticos\", \"descripcion\": \"Revisar los repuestos e insumos necesarios para los trabajos resultantes y registrar faltantes antes de programar intervenciones.\", \"responsable_sugerido\": \"pañolero\"}]}, {\"nombre\": \"Medir y ajustar\", \"semana_desde\": 4, \"semana_hasta\": 8, \"tareas\": [{\"nombre\": \"Cargar datos de operación y paradas\", \"descripcion\": \"Registrar semanalmente horas de operación, paradas y órdenes finalizadas para que la disponibilidad pueda calcularse.\", \"responsable_sugerido\": \"planificador de mantenimiento\"}, {\"nombre\": \"Comparar resultados y ajustar\", \"descripcion\": \"Comparar la disponibilidad y las fallas de ambas chancadoras contra el inicio del plan y ajustar los preventivos según las causas observadas.\", \"responsable_sugerido\": \"jefe de mantenimiento\"}]}], \"tuvo_en_cuenta_tipo\": \"array\", \"tuvo_en_cuenta_items\": [], \"tuvo_en_cuenta_descripcion\": \"No hay notas registradas sobre cómo opera esta empresa que apliquen a este plan.\", \"tuvo_en_cuenta_valor\": [], \"tuvo_en_cuenta_lista\": [], \"tuvo_en_cuenta_numeros\": [], \"tuvo_en_cuenta_ids\": [], \"tuvo_en_cuenta_referencias\": [], \"tuvo_en_cuenta_vacio\": true, \"tuvo_en_cuenta_aplica\": false, \"tuvo_en_cuenta_motivo\": \"No hay memoria registrada aplicable.\", \"tuvo_en_cuenta_comentario\": \"Sin notas de operación registradas.\", \"tuvo_en_cuenta_detalle\": \"No se registraron aprendizajes aplicables.\", \"tuvo_en_cuenta_resumen\": \"Ninguno.\", \"tuvo_en_cuenta_texto\": \"Ninguno.\", \"tuvo_en_cuenta_notas\": [], \"tuvo_en_cuenta_memoria\": [], \"tuvo_en_cuenta_valores\": [], \"tuvo_en_cuenta_arreglo\": [], \"tuvo_en_cuenta_coleccion\": [], \"tuvo_en_cuenta_conjunto\": [], \"tuvo_en_cuenta_seleccion\": [], \"tuvo_en_cuenta_resultado\": [], \"tuvo_en_cuenta_salida\": [], \"tuvo_en_cuenta_respuesta\": [], \"tuvo_en_cuenta_dato\": [], \"tuvo_en_cuenta_datos\": [], \"tuvo_en_cuenta_info\": [], \"tuvo_en_cuenta_informacion\": [], \"tuvo_en_cuenta_observaciones\": [], \"tuvo_en_cuenta_observacion\": \"Ninguna.\", \"tuvo_en_cuenta_descripcion_larga\": \"No hay aprendizajes registrados sobre restricciones o costumbres operativas que deban considerarse.\", \"tuvo_en_cuenta_estado\": \"vacio\", \"tuvo_en_cuenta_cantidad\": 0, \"tuvo_en_cuenta_total\": 0, \"tuvo_en_cuenta_longitud\": 0, \"tuvo_en_cuenta_size\": 0, \"tuvo_en_cuenta_count\": 0, \"tuvo_en_cuenta_length\": 0, \"tuvo_en_cuenta_vacio_texto\": \"Vacío.\", \"tuvo_en_cuenta_final\": [], \"tuvo_en_cuenta_definitivo\": [], \"tuvo_en_cuenta_confirmado\": [], \"tuvo_en_cuenta_validado\": [], \"tuvo_en_cuenta_verificado\": [], \"tuvo_en_cuenta_revisado\": [], \"tuvo_en_cuenta_completo\": [], \"tuvo_en_cuenta_listo\": [], \"tuvo_en_cuenta_ok\": [], \"tuvo_en_cuenta_true\": [], \"tuvo_en_cuenta_false\": [], \"tuvo_en_cuenta_null\": [], \"tuvo_en_cuenta_none\": [], \"tuvo_en_cuenta_nil\": [], \"tuvo_en_cuenta_0\": [], \"tuvo_en_cuenta_1\": [], \"tuvo_en_cuenta_2\": [], \"tuvo_en_cuenta_3\": [], \"tuvo_en_cuenta_4\": [], \"tuvo_en_cuenta_5\": [], \"tuvo_en_cuenta_6\": [], \"tuvo_en_cuenta_7\": [], \"tuvo_en_cuenta_8\": [], \"tuvo_en_cuenta_9\": [], \"tuvo_en_cuenta_10\": [], \"tuvo_en_cuenta_11\": [], \"tuvo_en_cuenta_12\": [], \"tuvo_en_cuenta_13\": [], \"tuvo_en_cuenta_14\": [], \"tuvo_en_cuenta_15\": [], \"tuvo_en_cuenta_16\": [], \"tuvo_en_cuenta_17\": [], \"tuvo_en_cuenta_18\": [], \"tuvo_en_cuenta_19\": [], \"tuvo_en_cuenta_20\": [], \"tuvo_en_cuenta_21\": [], \"tuvo_en_cuenta_22\": [], \"tuvo_en_cuenta_23\": [], \"tuvo_en_cuenta_24\": [], \"tuvo_en_cuenta_25\": [], \"tuvo_en_cuenta_26\": [], \"tuvo_en_cuenta_27\": [], \"tuvo_en_cuenta_28\": [], \"tuvo_en_cuenta_29\": [], \"tuvo_en_cuenta_30\": [], \"tuvo_en_cuenta_31\": [], \"tuvo_en_cuenta_32\": [], \"tuvo_en_cuenta_33\": [], \"tuvo_en_cuenta_34\": [], \"tuvo_en_cuenta_35\": [], \"tuvo_en_cuenta_36\": [], \"tuvo_en_cuenta_37\": [], \"tuvo_en_cuenta_38\": [], \"tuvo_en_cuenta_39\": [], \"tuvo_en_cuenta_40\": [], \"tuvo_en_cuenta_41\": [], \"tuvo_en_cuenta_42\": [], \"tuvo_en_cuenta_43\": [], \"tuvo_en_cuenta_44\": [], \"tuvo_en_cuenta_45\": [], \"tuvo_en_cuenta_46\": [], \"tuvo_en_cuenta_47\": [], \"tuvo_en_cuenta_48\": [], \"tuvo_en_cuenta_49\": [], \"tuvo_en_cuenta_50\": [], \"tuvo_en_cuenta_51\": [], \"tuvo_en_cuenta_52\": [], \"tuvo_en_cuenta_53\": [], \"tuvo_en_cuenta_54\": [], \"tuvo_en_cuenta_55\": [], \"tuvo_en_cuenta_56\": [], \"tuvo_en_cuenta_57\": [], \"tuvo_en_cuenta_58\": [], \"tuvo_en_cuenta_59\": [], \"tuvo_en_cuenta_60\": [], \"tuvo_en_cuenta_61\": [], \"tuvo_en_cuenta_62\": [], \"tuvo_en_cuenta_63\": [], \"tuvo_en_cuenta_64\": [], \"tuvo_en_cuenta_65\": [], \"tuvo_en_cuenta_66\": [], \"tuvo_en_cuenta_67\": [], \"tuvo_en_cuenta_68\": [], \"tuvo_en_cuenta_69\": [], \"tuvo_en_cuenta_70\": [], \"tuvo_en_cuenta_71\": [], \"tuvo_en_cuenta_72\": [], \"tuvo_en_cuenta_73\": [], \"tuvo_en_cuenta_74\": []",
+    "contenido": "{\"error\": \"No se puede proponer: El plan no vino bien armado. Corregilo y volvé a armarlo.\"}"
+   },
+   {
+    "args": "{\"porque\": \"Según las órdenes de trabajo, la chancadora primaria AMT-CH01 tuvo desgaste de mantos fuera de tolerancia, ruido en el anillo de ajuste y un atascamiento urgente aún sin atender; no hay preventivos cargados ni disponibilidad calculada para medir el impacto.\", \"objetivo\": \"Reducir las paradas por fallas de las chancadoras primaria y secundaria y alcanzar una disponibilidad de al menos 90% al 10/02/2027, mediante diagnóstico, prevención y medición.\", \"meta\": {\"kpi\": \"man_disponibilidad\", \"operador\": \">=\", \"meta\": 90, \"hasta\": \"2027-02-10\"}, \"justificacion\": {\"indicador\": \"Elegí disponibilidad de equipos porque es el indicador del Tablero que refleja las paradas. Hoy no tiene valor calculado en el período consultado, por eso el plan incluye registrar horas y paradas.\", \"meta\": \"Propongo 90% porque ya es la meta vigente de disponibilidad; no representa una línea base medida ni una promesa de resultado.\", \"plazo\": \"Mantengo el 10/02/2027 de la meta vigente para diagnosticar las causas, implantar controles y comparar el indicador al cierre.\"}, \"pedido\": {\"nombre\": \"Reducción de fallas en chancadoras\", \"descripcion\": \"Diagnóstico y control de las fallas de AMT-CH01 y AMT-CH02, con puesta en marcha de preventivos y medición de disponibilidad.\"}, \"hitos\": [{\"nombre\": \"Diagnosticar y atender lo pendiente\", \"semana_desde\": 1, \"semana_hasta\": 1, \"tareas\": [{\"nombre\": \"Resolver el atascamiento pendiente\", \"descripcion\": \"Revisar la orden urgente de AMT-CH01, intervenir con el procedimiento y los permisos de trabajo correspondientes, y registrar causa, repuestos y tiempo de parada.\", \"responsable_sugerido\": \"jefe de taller\"}, {\"nombre\": \"Inspeccionar ambas chancadoras\", \"descripcion\": \"Relevar mantos, anillo de ajuste, lubricación, alimentación y material sobredimensionado en AMT-CH01 y AMT-CH02; registrar horas y condiciones de operación.\", \"responsable_sugerido\": \"jefe de mantenimiento\"}, {\"nombre\": \"Analizar las causas de falla\", \"descripcion\": \"Revisar las órdenes cargadas y definir la causa raíz y los controles para desgaste de mantos, ruido en el anillo de ajuste y atascamientos.\", \"responsable_sugerido\": \"jefe de mantenimiento\"}]}, {\"nombre\": \"Implantar controles preventivos\", \"semana_desde\": 2, \"semana_hasta\": 3, \"tareas\": [{\"nombre\": \"Programar inspecciones preventivas\", \"descripcion\": \"Definir inspecciones por condición y horas para ambas chancadoras, sin omitir preventivos, permisos de trabajo ni controles de seguridad.\", \"responsable_sugerido\": \"planificador de mantenimiento\"}, {\"nombre\": \"Controlar la alimentación\", \"descripcion\": \"Acordar con operación el control de granulometría y la respuesta ante material sobredimensionado para prevenir atascamientos.\", \"responsable_sugerido\": \"supervisor de planta\"}, {\"nombre\": \"Verificar materiales críticos\", \"descripcion\": \"Revisar los repuestos e insumos necesarios para los trabajos resultantes y registrar faltantes antes de programar intervenciones.\", \"responsable_sugerido\": \"pañolero\"}]}, {\"nombre\": \"Medir y ajustar\", \"semana_desde\": 4, \"semana_hasta\": 8, \"tareas\": [{\"nombre\": \"Cargar datos de operación y paradas\", \"descripcion\": \"Registrar semanalmente horas de operación, paradas y órdenes finalizadas para que la disponibilidad pueda calcularse.\", \"responsable_sugerido\": \"planificador de mantenimiento\"}, {\"nombre\": \"Comparar resultados y ajustar\", \"descripcion\": \"Comparar la disponibilidad y las fallas de ambas chancadoras contra el inicio del plan y ajustar los preventivos según las causas observadas.\", \"responsable_sugerido\": \"jefe de mantenimiento\"}]}], \"tuvo_en_cuenta_tipo\": \"array\", \"tuvo_en_cuenta_items\": [], \"tuvo_en_cuenta_descripcion\": \"No hay notas registradas sobre cómo opera esta empresa que apliquen a este plan.\", \"tuvo_en_cuenta_valor\": [], \"tuvo_en_cuenta_lista\": [], \"tuvo_en_cuenta_numeros\": [], \"tuvo_en_cuenta_ids\": [], \"tuvo_en_cuenta_referencias\": [], \"tuvo_en_cuenta_vacio\": true, \"tuvo_en_cuenta_aplica\": false, \"tuvo_en_cuenta_motivo\": \"No hay memoria registrada aplicable.\", \"tuvo_en_cuenta_comentario\": \"Sin notas de operación registradas.\", \"tuvo_en_cuenta_detalle\": \"No se registraron aprendizajes aplicables.\", \"tuvo_en_cuenta_resumen\": \"Ninguno.\", \"tuvo_en_cuenta_texto\": \"Ninguno.\", \"tuvo_en_cuenta_notas\": [], \"tuvo_en_cuenta_memoria\": [], \"tuvo_en_cuenta_valores\": [], \"tuvo_en_cuenta_arreglo\": [], \"tuvo_en_cuenta_coleccion\": [], \"tuvo_en_cuenta_conjunto\": [], \"tuvo_en_cuenta_seleccion\": [], \"tuvo_en_cuenta_resultado\": [], \"tuvo_en_cuenta_salida\": [], \"tuvo_en_cuenta_respuesta\": [], \"tuvo_en_cuenta_dato\": [], \"tuvo_en_cuenta_datos\": [], \"tuvo_en_cuenta_info\": [], \"tuvo_en_cuenta_informacion\": [], \"tuvo_en_cuenta_observaciones\": [], \"tuvo_en_cuenta_observacion\": \"Ninguna.\", \"tuvo_en_cuenta_descripcion_larga\": \"No hay aprendizajes registrados sobre restricciones o costumbres operativas que deban considerarse.\", \"tuvo_en_cuenta_estado\": \"vacio\", \"tuvo_en_cuenta_cantidad\": 0, \"tuvo_en_cuenta_total\": 0, \"tuvo_en_cuenta_longitud\": 0, \"tuvo_en_cuenta_size\": 0, \"tuvo_en_cuenta_count\": 0, \"tuvo_en_cuenta_length\": 0, \"tuvo_en_cuenta_vacio_texto\": \"Vacío.\", \"tuvo_en_cuenta_final\": [], \"tuvo_en_cuenta_definitivo\": [], \"tuvo_en_cuenta_confirmado\": [], \"tuvo_en_cuenta_validado\": [], \"tuvo_en_cuenta_verificado\": [], \"tuvo_en_cuenta_revisado\": [], \"tuvo_en_cuenta_completo\": [], \"tuvo_en_cuenta_listo\": [], \"tuvo_en_cuenta_ok\": [], \"tuvo_en_cuenta_true\": [], \"tuvo_en_cuenta_false\": [], \"tuvo_en_cuenta_null\": [], \"tuvo_en_cuenta_none\": [], \"tuvo_en_cuenta_nil\": [], \"tuvo_en_cuenta_0\": [], \"tuvo_en_cuenta_1\": [], \"tuvo_en_cuenta_2\": [], \"tuvo_en_cuenta_3\": [], \"tuvo_en_cuenta_4\": [], \"tuvo_en_cuenta_5\": [], \"tuvo_en_cuenta_6\": [], \"tuvo_en_cuenta_7\": [], \"tuvo_en_cuenta_8\": [], \"tuvo_en_cuenta_9\": [], \"tuvo_en_cuenta_10\": [], \"tuvo_en_cuenta_11\": [], \"tuvo_en_cuenta_12\": [], \"tuvo_en_cuenta_13\": [], \"tuvo_en_cuenta_14\": [], \"tuvo_en_cuenta_15\": [], \"tuvo_en_cuenta_16\": [], \"tuvo_en_cuenta_17\": [], \"tuvo_en_cuenta_18\": [], \"tuvo_en_cuenta_19\": [], \"tuvo_en_cuenta_20\": [], \"tuvo_en_cuenta_21\": [], \"tuvo_en_cuenta_22\": [], \"tuvo_en_cuenta_23\": [], \"tuvo_en_cuenta_24\": [], \"tuvo_en_cuenta_25\": [], \"tuvo_en_cuenta_26\": [], \"tuvo_en_cuenta_27\": [], \"tuvo_en_cuenta_28\": [], \"tuvo_en_cuenta_29\": [], \"tuvo_en_cuenta_30\": [], \"tuvo_en_cuenta_31\": [], \"tuvo_en_cuenta_32\": [], \"tuvo_en_cuenta_33\": [], \"tuvo_en_cuenta_34\": [], \"tuvo_en_cuenta_35\": [], \"tuvo_en_cuenta_36\": [], \"tuvo_en_cuenta_37\": [], \"tuvo_en_cuenta_38\": [], \"tuvo_en_cuenta_39\": [], \"tuvo_en_cuenta_40\": [], \"tuvo_en_cuenta_41\": [], \"tuvo_en_cuenta_42\": [], \"tuvo_en_cuenta_43\": [], \"tuvo_en_cuenta_44\": [], \"tuvo_en_cuenta_45\": [], \"tuvo_en_cuenta_46\": [], \"tuvo_en_cuenta_47\": [], \"tuvo_en_cuenta_48\": [], \"tuvo_en_cuenta_49\": [], \"tuvo_en_cuenta_50\": [], \"tuvo_en_cuenta_51\": [], \"tuvo_en_cuenta_52\": [], \"tuvo_en_cuenta_53\": [], \"tuvo_en_cuenta_54\": [], \"tuvo_en_cuenta_55\": [], \"tuvo_en_cuenta_56\": [], \"tuvo_en_cuenta_57\": [], \"tuvo_en_cuenta_58\": [], \"tuvo_en_cuenta_59\": [], \"tuvo_en_cuenta_60\": [], \"tuvo_en_cuenta_61\": [], \"tuvo_en_cuenta_62\": [], \"tuvo_en_cuenta_63\": [], \"tuvo_en_cuenta_64\": [], \"tuvo_en_cuenta_65\": [], \"tuvo_en_cuenta_66\": [], \"tuvo_en_cuenta_67\": [], \"tuvo_en_cuenta_68\": [], \"tuvo_en_cuenta_69\": [], \"tuvo_en_cuenta_70\": [], \"tuvo_en_cuenta_71\": [], \"tuvo_en_cuenta_72\": [], \"tuvo_en_cuenta_73\": [], \"tuvo_en_cuenta_74\": []}",
+    "contenido": "{\"plan_propuesto\": \"57840b85-939f-4be6-ad82-9dad66c6ef2a\", \"hitos\": 3, \"tareas\": 8, \"semanas\": 8, \"calendario\": [{\"hito\": 1, \"semana_desde\": 1, \"semana_hasta\": 1}, {\"hito\": 2, \"semana_desde\": 2, \"semana_hasta\": 3}, {\"hito\": 3, \"semana_desde\": 4, \"semana_hasta\": 8}], \"meta\": {\"kpi\": \"man_disponibilidad\", \"titulo\": \"Disponibilidad de equipos\", \"operador\": \">=\", \"meta\": \"90\", \"hasta\": \"2027-02-11\"}, \"nota\": \"No se creó nada en Tareas. El administrador ve el plan como tarjeta y lo crea solo si toca «Aceptar». Decíselo así; no digas que ya está creado. En el texto, corto (tres o cuatro líneas): qué indicador, qué meta y qué plazo proponés, y preguntale si le parecen bien o si los quiere cambiar (con «Pedir cambios»). El porqué y los hitos ya están en la tarjeta: no los repitas en el texto. La fecha de la meta se corrió al último día del plan: la meta mide si el plan funcionó y no puede vencer antes de que termine. Explicalo así y no ofrezcas ponerla antes; si la quiere antes, el plan tiene que ser más corto.\"}"
+   },
+   {
+    "args": "{\"porque\": \"Según las órdenes de trabajo, la Chancadora primaria CH01 (AMT-CH01) registró 3 intervenciones correctivas en los últimos 2 meses (octubre-noviembre 2026): ruido metálico en anillo de ajuste, desgaste de mantos fuera de tolerancia y atascamiento por material sobredimensionado. No hay preventivos cargados para ninguna chancadora y no se está midiendo disponibilidad.\", \"objetivo\": \"Reducir las fallas de las chancadoras implementando mantenimiento preventivo, resolviendo la OT pendiente y empezando a medir disponibilidad.\", \"meta\": {\"kpi\": \"man_disponibilidad\", \"operador\": \">=\", \"meta\": 85, \"hasta\": \"2027-03-31\"}, \"justificacion\": {\"indicador\": \"La disponibilidad es el indicador del Tablero que mide el tiempo que los equipos están en condiciones de operar. Hoy no se registra, por lo que arrancamos midiendo.\", \"meta\": \"85% es un primer objetivo alcanzable partiendo de cero preventivos; se ajustará cuando tengamos datos de línea de base.\", \"plazo\": \"31/03/2027 da 3 meses para implementar los preventivos y empezar a ver resultados.\"}, \"tuvo_en_cuenta\": [], \"pedido\": {\"nombre\": \"Reducción de fallas en chancadoras\", \"descripcion\": \"Plan para reducir las fallas de las chancadoras mediante preventivos, resolución de OT pendiente y medición de disponibilidad.\"}, \"hitos\": [{\"nombre\": \"Resolver OT pendiente y diagnosticar\", \"semana_desde\": 1, \"semana_hasta\": 2, \"tareas\": [{\"nombre\": \"Ejecutar la OT #4 de CH01 (atascamiento)\", \"descripcion\": \"Completar la orden de trabajo por atascamiento de material sobredimensionado en la chancadora primaria.\", \"responsable_sugerido\": \"jefe de taller\"}, {\"nombre\": \"Revisar historial de fallas de CH01 y CH02\", \"descripcion\": \"Analizar las causas de las 3 intervenciones correctivas de CH01 y verificar el estado de CH02.\", \"responsable_sugerido\": \"planificador\"}, {\"nombre\": \"Verificar stock de repuestos críticos\", \"descripcion\": \"Identificar repuestos para chancadoras (mantos, aceite hidráulico, filtros) y confirmar disponibilidad en pañol.\", \"responsable_sugerido\": \"pañolero\"}]}, {\"nombre\": \"Implementar preventivos\", \"semana_desde\": 3, \"semana_hasta\": 6, \"tareas\": [{\"nombre\": \"Definir rutina de inspección semanal\", \"descripcion\": \"Crear una lista de verificación semanal para chancadoras: temperatura, vibración, desgaste de mantos, niveles de aceite.\", \"responsable_sugerido\": \"planificador\"}, {\"nombre\": \"Cargar plan de mantenimiento preventivo\", \"descripcion\": \"Registrar en el sistema los preventivos para CH01 y CH02 con su frecuencia.\", \"responsable_sugerido\": \"planificador\"}, {\"nombre\": \"Programar cambio de mantos por horas\", \"descripcion\": \"Establecer una rutina de cambio de mantos basada en horas de operación, no solo por desgaste visible.\", \"responsable_sugerido\": \"jefe de taller\"}]}, {\"nombre\": \"Medir resultados\", \"semana_desde\": 7, \"semana_hasta\": 12, \"tareas\": [{\"nombre\": \"Registrar disponibilidad semanal\", \"descripcion\": \"Medir y registrar la disponibilidad de CH01 y CH02 cada semana.\", \"responsable_sugerido\": \"planificador\"}, {\"nombre\": \"Comparar fallas antes y después\", \"descripcion\": \"Contar las intervenciones correctivas de los 3 meses previos vs. las del período del plan.\", \"responsable_sugerido\": \"planificador\"}]}]}",
+    "contenido": "{\"plan_propuesto\": \"f92c78a9-fde7-4d48-b955-0d33777f5f1e\", \"hitos\": 3, \"tareas\": 8, \"semanas\": 12, \"calendario\": [{\"hito\": 1, \"semana_desde\": 1, \"semana_hasta\": 2}, {\"hito\": 2, \"semana_desde\": 3, \"semana_hasta\": 6}, {\"hito\": 3, \"semana_desde\": 7, \"semana_hasta\": 12}], \"meta\": {\"kpi\": \"man_disponibilidad\", \"titulo\": \"Disponibilidad de equipos\", \"operador\": \">=\", \"meta\": \"85\", \"hasta\": \"2027-03-31\"}, \"nota\": \"No se creó nada en Tareas. El administrador ve el plan como tarjeta y lo crea solo si toca «Aceptar». Decíselo así; no digas que ya está creado. En el texto, corto (tres o cuatro líneas): qué indicador, qué meta y qué plazo proponés, y preguntale si le parecen bien o si los quiere cambiar (con «Pedir cambios»). El porqué y los hitos ya están en la tarjeta: no los repitas en el texto.\"}"
+   }
+  ],
+  "man_get_equipo": [
+   {
+    "args": "{\"equi_id\": \"480\"}",
+    "contenido": "{\"equipo\": {\"descripcion\": \"Chancadora primaria giratoria 42x65\", \"area\": null, \"marca\": null, \"codigo\": \"AMT-CH01\", \"estado\": \"AC\", \"empr_id\": \"191\", \"proceso\": null, \"grupo\": \"Chancadoras\", \"id_equipo\": \"480\", \"empresa\": \"AGENTE MINERO TEST\", \"sector\": \"Planta de Chancado\", \"criticidad\": \"Alta\"}}"
+   },
+   {
+    "args": "{\"equi_id\": \"481\"}",
+    "contenido": "{\"equipo\": {\"descripcion\": \"Chancadora secundaria de cono\", \"area\": null, \"marca\": null, \"codigo\": \"AMT-CH02\", \"estado\": \"AC\", \"empr_id\": \"191\", \"proceso\": null, \"grupo\": \"Chancadoras\", \"id_equipo\": \"481\", \"empresa\": \"AGENTE MINERO TEST\", \"sector\": \"Planta de Chancado\", \"criticidad\": \"Alta\"}}"
+   }
+  ],
+  "tar_get_atrasadas": [
+   {
+    "args": "{}",
+    "contenido": "{\"atrasadas\": {\"tarea\": []}, \"total\": 0, \"mostradas\": 0}"
+   }
+  ],
+  "man_get_ot": [
+   {
+    "args": "{\"id_solicitud\": \"504\"}",
+    "contenido": "{\"solicitudes\": {\"solicitud\": [{\"estado\": \"S\", \"ubicacion\": \"Mina Angaco (demo)\", \"numero\": \"5\", \"causa\": \"DesalineaciÃ³n de la banda en la cola\", \"id_solicitud\": \"504\", \"solicitante\": \"Pedro RÃ­os\", \"grupo\": \"Cintas\", \"usrId\": \"0\", \"f_inicio\": null, \"fecha_terminada\": null, \"f_asignacion\": null, \"id_usuario_a\": null, \"equipo\": \"AMT-CT01\", \"observaciones\": null, \"urgente\": \"true\", \"case_id\": \"-191005\", \"correctivo\": \"1\", \"id_empresa\": \"191\", \"id_tipo\": \"1\", \"mantenedor\": null, \"f_solicitado\": \"2026-12-06 08:00:00\", \"id_equipo\": \"483\", \"sector\": \"Planta de Chancado\"}]}}"
+   },
+   {
+    "args": "{\"id_solicitud\": \"503\"}",
+    "contenido": "{\"solicitudes\": {\"solicitud\": [{\"estado\": \"S\", \"ubicacion\": \"Mina Angaco (demo)\", \"numero\": \"4\", \"causa\": \"Atascamiento por material sobredimensionado\", \"id_solicitud\": \"503\", \"solicitante\": \"Pedro RÃ­os\", \"grupo\": \"Chancadoras\", \"usrId\": \"0\", \"f_inicio\": null, \"fecha_terminada\": null, \"f_asignacion\": null, \"id_usuario_a\": null, \"equipo\": \"AMT-CH01\", \"observaciones\": null, \"urgente\": \"true\", \"case_id\": \"-191004\", \"correctivo\": \"1\", \"id_empresa\": \"191\", \"id_tipo\": \"1\", \"mantenedor\": null, \"f_solicitado\": \"2026-11-30 08:00:00\", \"id_equipo\": \"480\", \"sector\": \"Planta de Chancado\"}]}}"
+   }
+  ]
+ },
+ "grabado": "2026-12-17",
+ "con": [
+  "moonshotai/kimi-k3.1-pro",
+  "anthropic/claude-sonnet-5.5",
+  "deepseek/deepseek-v4-flash"
+ ]
+}

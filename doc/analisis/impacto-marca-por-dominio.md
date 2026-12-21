@@ -5,7 +5,7 @@
 Análisis de impacto que pide `CLAUDE.md` antes de tocar el núcleo productivo, para el trabajo de
 [REQ-019](../../requerimientos/REQ-019-marca-por-dominio.md) (entrar por `app.pirkai.net` y ver Pirkai).
 Lo aprueba Rodolfo antes de unir el pedido de cambio. **No** explica el diseño completo
-([ADR-015](../adr/ADR-015-marca-por-dominio.md)) ni los pasos de servidor (`doc/infra/pirkai-0*.md`).
+([ADR-019](../adr/ADR-019-marca-por-dominio.md)) ni los pasos de servidor (`doc/infra/pirkai-0*.md`).
 
 | Campo | Valor |
 |---|---|

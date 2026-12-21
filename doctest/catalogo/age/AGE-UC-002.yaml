@@ -1,0 +1,39 @@
+id: AGE-UC-002
+modulo: AGE
+titulo: Consultar los datos de mi empresa y recibir una respuesta respaldada
+perfil: Responsable de Almacén
+estado: validado
+version: "1.0"
+origen: baseline
+fecha_validacion: 2026-11-22
+referencias_codigo:
+  - repo: traz-tools
+    path: agente/orquestador.py
+    detalle: "Loop: conocimiento + tools de lectura + guardián de cifras"
+  - repo: traz-tools
+    path: application/modules/traz-comp-agente/controllers/Agente.php
+pantallas:
+  - "Cualquier pantalla de Tools → botón Q"
+precondiciones:
+  - "Sesión iniciada en Tools, con el agente habilitado en el menú"
+  - "La empresa tiene artículos con stock cargado"
+flujo_principal:
+  - paso: "Abre el panel de Quirqui y pregunta si hay stock de un artículo"
+    resultado: "Quirqui consulta el stock de la empresa y responde con la cantidad que devolvió el sistema"
+  - paso: "Pregunta qué conviene hacer si el stock está bajo el punto de pedido"
+    resultado: "Quirqui explica cómo pedir la reposición y en qué pantalla se hace, sin hacerlo él"
+flujos_alternativos:
+  - nombre: "El sistema no responde"
+    pasos:
+      - paso: "Pregunta por el stock cuando la consulta de datos falla"
+        resultado: "Quirqui dice que no pudo consultar el dato en este momento, sin inventar una cantidad"
+validaciones:
+  - "Los datos son siempre de la empresa del usuario; nunca de otra"
+  - "Toda cantidad de la respuesta sale de lo que devolvió el sistema en esa consulta"
+  - "Decisión del PM (2026-11-22): cada dato de la empresa se acompaña, al final de la frase, de la consulta de la que salió (por ejemplo, 'según el stock de hoy del depósito Central')"
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/age/AGE-UC-001-009.panel-de-los-agentes.spec.ts
+  test_hurl: tests/api-mcp/hurl/agentes/consulta.hurl
+  feature: features/age/AGE-UC-002.consultar-los-datos-de-mi-empresa-y-recibir-una.feature
+  ayuda: ayudas/src/age/manual_agentes.html#s03

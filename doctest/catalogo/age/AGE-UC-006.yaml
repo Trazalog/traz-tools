@@ -1,0 +1,30 @@
+id: AGE-UC-006
+modulo: AGE
+titulo: Buscar información pública con la fuente citada
+perfil: Usuario
+estado: validado
+version: "1.0"
+origen: baseline
+fecha_validacion: 2026-11-22
+referencias_codigo:
+  - repo: traz-tools
+    path: agente/web.py
+    detalle: "Tool web_buscar sobre SearXNG"
+pantallas:
+  - "Cualquier pantalla de Tools → botón Q"
+precondiciones:
+  - "Sesión iniciada en Tools, con el agente habilitado en el menú"
+  - "La búsqueda en internet está habilitada en el ambiente"
+flujo_principal:
+  - paso: "Pregunta por un dato público que el conocimiento registrado no tiene, como una norma"
+    resultado: "Quirqui busca en internet y responde citando la dirección de la fuente"
+validaciones:
+  - "Si la respuesta usa un número de internet, lleva la dirección de la fuente"
+  - "La búsqueda nunca incluye datos de la empresa"
+  - "Decisión del PM (2026-11-22): una respuesta con información de internet lo avisa en una línea: 'Esto lo saqué de internet (fuente: …). No lo validó un experto de Trazalog.'"
+dudas: []
+derivados:
+  test_e2e: tests/e2e/specs/age/AGE-UC-001-009.panel-de-los-agentes.spec.ts
+  test_hurl: tests/api-mcp/hurl/agentes/consulta.hurl
+  feature: features/age/AGE-UC-006.buscar-informacion-publica-con-la-fuente-citada.feature
+  ayuda: ayudas/src/age/manual_agentes.html#s04
