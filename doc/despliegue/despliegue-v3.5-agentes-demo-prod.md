@@ -820,7 +820,7 @@ flowchart LR
 | Decisión | Qué se hace en DEMO |
 |---|---|
 | **Clave de Firebase** | Se instala la que está en el repo, sin rotar (decisión D-83 del PM). Rotarla, o sacarla del código, queda pendiente para antes de PRODUCCIÓN: sacarla del código es un cambio de núcleo y necesita análisis de impacto aprobado. ⚠️ Es del proyecto de Firebase **de producción** (`traz-prod-assetplanner`): DEMO manda desde ahí |
-| **Conector de Firebase** | En el **Enterprise Integrator 6.5 de DEMO**, el mismo tipo de servidor que PRODUCCIÓN. Nunca se probó ahí: es la prueba principal de este paso |
+| **Conector de Firebase** | En el **Enterprise Integrator 6.5 de DEMO**. 🔎 Lo más probable es que **ya esté instalado**, porque está en PRODUCCIÓN (lo usa AssetPlanner) y DEMO es copia de producción (PM, 2026-12-22): el control previo lo confirma. Si está, solo se cambia el archivo del API, sin reiniciar. Lo que nunca se probó en el EI 6.5 es ese archivo nuevo (responde 410 cuando el código del celular ya no sirve) |
 | **Streaming Integrator** | En **`mcp-demo`** (ya tiene Java 21 y el usuario `wso2`), con desplazamiento de puertos 10 |
 
 ##### Controles previos (solo leen)
@@ -835,7 +835,7 @@ ls <EI_HOME>/repository/carbonapps | grep -i firebase ; \
 ps -eo args | grep -i "wso2si\|streaming" | grep -v grep
 ```
 
-- Si ya aparecen `googlefirebase-connector-1.0.2.zip`, `FirebaseConnectorAPI.xml` y jars `firebase-admin`: DEMO ya tiene el conector y solo se reemplaza el archivo del API (paso B2, caso «ya está»).
+- **Lo esperado:** que aparezcan el conector (`googlefirebase-connector-*.zip`), `FirebaseConnectorAPI.xml` y jars `firebase-admin`. Entonces DEMO ya tiene el conector y solo se reemplaza el archivo del API (paso B2, caso «ya está»). Si falta alguno, es el caso «no está».
 - En DEMO no se usan paquetes, así que `repository/carbonapps` no debería mostrar nada de Firebase. Si muestra algo, **parar y consultar**: copiar el archivo suelto del API encima lo dejaría repetido («already exists»).
 - Si la última línea muestra un Streaming Integrator corriendo en DEMO: buscar en su carpeta `siddhi-files` un `NotificacionesAssetSynch.siddhi`. Si está, se saca en el paso B6, **en el mismo momento** que se ponen los nuevos.
 
@@ -868,7 +868,7 @@ timeout 3 bash -c "</dev/tcp/10.142.0.11/8280" && echo ei-ok
 **Dónde:** SSH a `vm-demo-trazalog`, con el repo ya actualizado por 5.6 en `/var/www/html/traz-tools`. Todo a mano, sin paquete: `deploytools.sh` no lo copia porque el conector no está en el proyecto de Tools. Los archivos salen de `_backend/api/FirebaseConnectorAPI/FirebaseConnectorAPICompositeExporter/src/main/wso2mi/`. Se copian con `sudo install -o wso2 -g wso2 -m 644 <archivo> <carpeta>` (como en DEV; 🔎 confirmar que el usuario del EI de DEMO se llama `wso2` con `ls -l <EI_HOME>`).
 
 1. Respaldo (si existe el archivo): `sudo mkdir -p /root/respaldo-v3.5 && sudo cp <EI_HOME>/repository/deployment/server/synapse-configs/default/api/FirebaseConnectorAPI.xml /root/respaldo-v3.5/`.
-2. **Caso «ya está»** (el control lo encontró): copiar solo `artifacts/apis/FirebaseConnectorAPI.xml` encima. Se toma en caliente, sin reiniciar. Ir al punto 6.
+2. **Caso «ya está»** (el esperado): copiar solo `artifacts/apis/FirebaseConnectorAPI.xml` encima. Se toma en caliente, sin reiniciar. Ir al punto 7. ⚠️ Desde ese momento, un código de celular vencido responde **410** en vez de 200 con el error adentro. Si en DEMO hay un envío viejo de AssetPlanner (`NotificacionesAssetSynch.siddhi`, ver el control previo), hacer este punto en el mismo momento que B5 y B6, que lo reemplazan.
 3. **Caso «no está»:** copiar `resources/connectors/googlefirebase-connector-1.0.2.zip` a `<EI_HOME>/repository/deployment/server/synapse-libs/`, `artifacts/sequences/MessageCreateSeq.xml` a `synapse-configs/default/sequences/` y `artifacts/apis/FirebaseConnectorAPI.xml` a `synapse-configs/default/api/`.
 4. Crear a mano (`sudo nano`) el archivo `<EI_HOME>/repository/deployment/server/synapse-configs/default/imports/{org.wso2.carbon.connector}googlefirebase.xml` con esta única línea:
    `<import xmlns="http://ws.apache.org/ns/synapse" name="googlefirebase" package="org.wso2.carbon.connector" status="enabled"/>`
