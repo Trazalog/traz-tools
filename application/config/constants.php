@@ -95,7 +95,12 @@ define('LOGIN', true);
  * Con el dominio de Trazalog la dirección queda tal cual. En cada servidor se
  * envuelve SU valor de siempre: ver doc/infra/pirkai-04-configuracion-post-despliegue.md */
 require_once APPPATH . 'helpers/marca_helper.php';
-define('DNATO', marca_url_host('http://localhost/traz-comp-dnato/'));
+/* REQ-018 (ADR-020): DNATO queda en desuso con la 3.5. La constante conserva su
+ * nombre (la usan el núcleo y 7 submódulos) pero apunta al módulo Administración,
+ * que atiende las mismas direcciones: main/login, main/setdir, main/logout,
+ * main/changeuser, main/users y oauth/*. Vuelta atrás: poner otra vez la
+ * dirección de DNATO del servidor (antes: 'http://localhost/traz-comp-dnato/'). */
+define('DNATO', marca_url_host('http://localhost/traz-tools/traz-comp-adm/'));
 
 # AYUDA DE USUARIO
 # Direccion del sitio de ayudas, la que abre el signo de pregunta de la barra superior.
