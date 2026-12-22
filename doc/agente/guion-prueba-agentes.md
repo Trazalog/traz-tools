@@ -23,7 +23,7 @@
 |---|---|
 | 🌐 Ingreso a Tools | `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/main/login` (la copia de Dnato de la prueba; tu copia principal de Dnato daba «Error de inicio de sesión en BPM», H-74) |
 | 🌐 Tools de prueba | `http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/` |
-| 🌐 🆕 Consola de Trazalog | `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/consola` (la copia de Dnato con la consola, rama `feat/AGENTE-PRUEBAS-01-consola-trazalog`) |
+| 🌐 🆕 Consola de Trazalog | `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/consola` (la copia de Dnato con la consola, rama `develop`) |
 | 📝 Planilla de opiniones, **ronda 4** | **https://claude.ai/artifact/MnrnGVZMpAzGiskEeh8eP9** (hay que entrar con la cuenta de claude.ai que la publicó, o que te la compartan como Editor). El fuente está en [pruebas/planilla-opiniones.html](pruebas/planilla-opiniones.html). Las anteriores quedan como registro: [ronda 1](https://claude.ai/artifact/Ngo64wtGK3TB7jjUQoBKwA) · [ronda 2](https://claude.ai/artifact/XHB5dquPqkkhqvaxBeMU6v) · [ronda 3, vacía](https://claude.ai/artifact/C3Q4WCQw9fHqZHxJ1Ptboc) |
 | 📦 Archivos para subir | `/mnt/win/dev/git/traz-v35/traz-tools-agentes-prueba/scripts/dev/agentes-prueba/archivos/` |
 | 🐞 Lo que ya se encontró | [hallazgos.md](hallazgos.md): los H-n que cita este guion |
@@ -335,22 +335,22 @@ No hace falta anotarlo de nuevo, pero sí decir si es importante. El detalle est
 
 Todo en la **terminal local**, con la **conexión segura (VPN) a desarrollo** levantada.
 
-💡 Los pasos 2, 4 y 5 los hace juntos `scripts/dev/agentes-prueba/todo.sh` (ver la [hoja rápida](pruebas/hoja-rapida.md)). Acá quedan sueltos para la primera vez en una máquina nueva o para hacer uno solo a mano.
+💡 La primera vez en una máquina nueva, seguí la [guía rápida para levantar Tools con los agentes](../infra/levantar-tools-y-agentes-en-local.md). Los pasos 2, 4 y 5 los hace juntos `scripts/dev/agentes-prueba/todo.sh` (ver la [hoja rápida](pruebas/hoja-rapida.md)). Acá quedan sueltos para la primera vez en una máquina nueva o para hacer uno solo a mano.
 
 1. **Apache prendido** (pide tu contraseña):
    ```
    sudo /opt/lampp/lampp startapache
    ```
-2. **La copia de prueba al día**, en la rama de la prueba:
+2. **La copia de prueba al día**, en `develop` (desde el 2026-12-21 los agentes están unidos ahí):
    ```
    cd /mnt/win/dev/git/traz-v35/traz-tools-agentes-prueba && \
      git fetch origin && \
-     git checkout -B prueba/agentes-2026-11-26 origin/feat/AGENTE-PRUEBAS-01
+     git checkout -B prueba/agentes origin/develop
    ```
 3. 🆕 **La copia de Dnato con la consola, al día**. La de siempre (`/mnt/win/dev/git/traz-comp-dnato`) **no se toca**. La primera vez, cloná la rama y tomá las claves y las dependencias de tu Dnato:
    ```
    cd /mnt/win/dev/git/traz-v35 && \
-     git clone -b feat/AGENTE-PRUEBAS-01-consola-trazalog https://github.com/Trazalog/traz-comp-dnato.git traz-comp-dnato-faustino && \
+     git clone -b develop https://github.com/Trazalog/traz-comp-dnato.git traz-comp-dnato-faustino && \
      cp -r /mnt/win/dev/git/traz-comp-dnato/application/config/keys traz-comp-dnato-faustino/application/config/ && \
      ln -s /mnt/win/dev/git/traz-comp-dnato/vendor traz-comp-dnato-faustino/vendor
    ```

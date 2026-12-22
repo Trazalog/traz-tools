@@ -48,10 +48,10 @@ recursos se volvieron a probar contra PostgreSQL y contra el MI local. Detalle e
 
 ## Tarea 6 · Modelo `Formularios` y vista previa
 
-- [`models/Formularios.php`](../../application/modules/traz-comp-adm/models/Formularios.php): único
+- [`models/Formularios.php`](../../../application/modules/traz-comp-adm/models/Formularios.php): único
   cliente de los recursos nuevos. No consulta la base, no usa `FRMDataService`. Devuelve mensajes
   claros cuando el servicio no responde y traduce los rechazos de las funciones de base.
-- [`libraries/Formulario_vista.php`](../../application/modules/traz-comp-adm/libraries/Formulario_vista.php):
+- [`libraries/Formulario_vista.php`](../../../application/modules/traz-comp-adm/libraries/Formulario_vista.php):
   carga el helper real de `traz-comp-formularios` y llama a `form($data, true)` con `info_id = 0`.
   Marca las listas globales con "(global · en Tools se ve vacía)" y las listas inexistentes con
   "(la lista no existe)".
@@ -61,12 +61,12 @@ recursos se volvieron a probar contra PostgreSQL y contra el MI local. Detalle e
 
 ## Tareas 7 a 11 · Portal
 
-- [`Portal::formularios()`](../../application/modules/traz-comp-adm/controllers/Portal.php) y
-  [`views/portal_formularios.php`](../../application/modules/traz-comp-adm/views/portal_formularios.php):
+- [`Portal::formularios()`](../../../application/modules/traz-comp-adm/controllers/Portal.php) y
+  [`views/portal_formularios.php`](../../../application/modules/traz-comp-adm/views/portal_formularios.php):
   listado de propios y globales, pestañas "Formularios"/"Dónde se usan", inactivar con ventana,
   duplicar / usar como base, vista previa y "Dónde se usan" (3 puntos reales).
-- [`Portal::formulario()`](../../application/modules/traz-comp-adm/controllers/Portal.php) y
-  [`views/portal_formulario_editor.php`](../../application/modules/traz-comp-adm/views/portal_formulario_editor.php):
+- [`Portal::formulario()`](../../../application/modules/traz-comp-adm/controllers/Portal.php) y
+  [`views/portal_formulario_editor.php`](../../../application/modules/traz-comp-adm/views/portal_formulario_editor.php):
   constructor con paleta, campos arrastrables, nombre interno sugerido, listas nuevas, ancho,
   obligatorio, valor por defecto, "Permite varias", guardar borrador y publicar. Con respuestas se
   bloquean nombre interno y tipo (`adm-constructor-aviso-respuestas`).
@@ -85,8 +85,8 @@ recursos se volvieron a probar contra PostgreSQL y contra el MI local. Detalle e
 
 ## Tarea 12 · Consola
 
-- [`Consola::formularios()`](../../application/modules/traz-comp-adm/controllers/Consola.php) y
-  [`views/consola_formularios.php`](../../application/modules/traz-comp-adm/views/consola_formularios.php):
+- [`Consola::formularios()`](../../../application/modules/traz-comp-adm/controllers/Consola.php) y
+  [`views/consola_formularios.php`](../../../application/modules/traz-comp-adm/views/consola_formularios.php):
   globales con empresas/copias/al alta, autorregistro en solo lectura, inactivar con aviso y correo
   a los administradores (si falla, la baja no se deshace), y catálogo de puntos de uso con alta y
   edición.

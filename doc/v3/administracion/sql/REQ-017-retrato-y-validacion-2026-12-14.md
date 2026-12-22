@@ -1,6 +1,6 @@
 # REQ-017 · Retrato del disparador y validación de scripts (2026-12-14)
 
-Continuación del plan [`REQ-017-administracion-formularios-globales.plan.md`](../../../requerimientos/REQ-017-administracion-formularios-globales.plan.md).
+Continuación del plan [`REQ-017-administracion-formularios-globales.plan.md`](../../../../requerimientos/REQ-017-administracion-formularios-globales.plan.md).
 Se ejecutaron las **Tareas 1 y 2** (solo escritura de los scripts en el repo) y se hizo la validación de
 sintaxis contra TEST/DEV. **No se desplegó nada** y **no se tocó la base** (todo en transacción con rollback).
 

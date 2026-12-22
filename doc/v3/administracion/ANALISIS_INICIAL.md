@@ -4,7 +4,7 @@
 |---|---|
 | Versión | 0.1 (borrador para aprobación de Rodolfo) |
 | Fecha | 2026-11-04 |
-| Origen | [REQ-001](<../../requerimientos/REQ-001-administracion-analisis.md>) |
+| Origen | [REQ-001](<../../../requerimientos/REQ-001-administracion-analisis.md>) |
 | Naturaleza | Análisis **sin código**. No se programa ni se crea el repositorio |
 | Fuentes | Especificación DNATO v3 0.5.2 (`doc/v3/dnato/`), relevamiento de solo lectura (`doc/v3/dnato/DNATO_v2_RELEVAMIENTO.md`), código de `traz-comp-dnato` (rama `feat/oauth-login-empresas-igual-que-el-web`), código de `traz-tools` |
 | Convención | Cada afirmación cita su fuente como `ruta:línea`. Los supuestos se marcan **[SUPUESTO]**. Las decisiones que se dejan para Rodolfo se marcan **[DECISIÓN]** |
