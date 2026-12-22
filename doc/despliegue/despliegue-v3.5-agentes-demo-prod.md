@@ -10,7 +10,7 @@ Qué es: el procedimiento, paso a paso y en orden, para pasar lo que hoy está e
 
 **Metadata**
 
-- **Estado:** listo para usar en DEMO, 2026-12-21. **Nada de esto se ejecutó todavía en DEMO ni en PRODUCCIÓN.**
+- **Estado:** listo para usar en DEMO, 2026-12-21, con las respuestas del PM a D1-D5 (sección 3.1). La sección 5.12 (avisos al celular) espera una consulta al equipo de los agentes. **Nada de esto se ejecutó todavía en DEMO ni en PRODUCCIÓN.**
 - **Base:** `origin/develop` en `7582efbf` (#745), que ya tiene unidos los agentes (`develop-v3.5`), Administración (REQ-004 a REQ-019) y el Tablero igual a AssetPlanner (KPI-DISP-01). En Dnato, `origin/develop` en `d9e815c` (#62).
 - **Supuestos:** lo marcado con 🔎 **es un supuesto o una recomendación propia**, no un dato verificado. Se confirma antes de ejecutar; la sección 4 dice cómo.
 - **Convenciones:** cada paso dice **dónde** se ejecuta. Lo que va entre `<` y `>` se reemplaza por el valor real. Las contraseñas y claves **nunca** se escriben en el repositorio ni en este documento.
@@ -28,7 +28,7 @@ Datos de [`doc/infra/kpi-cron-refresh.md`](../infra/kpi-cron-refresh.md), [`depl
 | `vm-demo-trazalog` | `10.142.0.11` | Tools y Dnato (PHP, en `/var/www/html`), WSO2 Enterprise Integrator 6.5, Bonita DEMO, PostgreSQL 11 en el puerto **5434**, base `trazalog_tools`. CentOS 7.9 | DEMO |
 | `vm-production-assetplanner-inst1` | `10.142.0.2` | Lo mismo, de PRODUCCIÓN | PRODUCCIÓN |
 | `mcp-trazalog` | `10.142.0.18` | **La puerta de entrada de los agentes**: API Manager + Micro Integrator, público en `https://mcp.cloudtrazalog.com`. Su ingreso está atado al Dnato de **DEMO** (`deployment-gcp.md` §6.2-bis) | DEMO (🔎 confirmar en 4.1) |
-| **`vm-agentes-demo`** | (nueva) | **El motor de los agentes y su base.** No existe: se crea en el paso 5.2 | DEMO |
+| **Servidor del motor** | `mcp-trazalog` u otro nuevo (D1) | **El motor de los agentes y su base.** No existe: se instala en el paso 5.2 | DEMO |
 
 ### 1.2 Qué cambia de `master` (lo que corre en PRODUCCIÓN) a `develop`
 
@@ -65,7 +65,7 @@ flowchart LR
 | Puerta de entrada (`mcp-trazalog`): la fachada pasa de **25 a 36 operaciones** | Cambia | 🟡 Medio: hay que republicar en el API Manager |
 | PHP de Tools: `constants.php`, `config.php`, `menu_helper.php`, `BPM.php`, `REST.php`, `Admin.php`, `perfil.php`, Tablero; submódulo nuevo `traz-comp-adm` | Cambian | 🟠 Alto: es núcleo |
 | Dnato: token de máquina, consola de Faustino, ingreso por Bonita, marca por dominio | Cambian | 🟡 Medio: el login tiene que seguir andando |
-| Conector de Firebase y avisos al celular | Cambian | ⏸️ **No va en este pase** (decisión D4) |
+| Conector de Firebase, Streaming Integrator y avisos al celular | Cambian / nuevo en DEMO | 🟡 Medio: el puente nuevo **reemplaza** al envío de avisos de AssetPlanner (sección 5.12, decisión D4) |
 
 ---
 
@@ -90,27 +90,28 @@ flowchart TD
   G -- no --> RB["Vuelta atrás (sección 8)"]
   G -- sí --> H["5.10 Prender agentes<br/>Trazalog → empresa de prueba"]
   H --> I["5.11 Permisos de máquina<br/>y tareas programadas"]
+  I --> J["5.12 Avisos al celular<br/>(ventana corta propia)"]
 ```
 
 ---
 
 ## 3. Decisiones que tiene que tomar el PM
 
-### 3.1 Antes de mañana (sin estas no se arranca)
+### 3.1 Antes de DEMO — respondidas por el PM el 2026-12-21
 
-| # | Pregunta | Por qué importa | Recomendación 🔎 |
+| # | Pregunta | Respuesta | Qué implica |
 |---|---|---|---|
-| **D1** | **¿Dónde corren el motor y su base en DEMO?** | La base del motor necesita PostgreSQL 13+ con pgvector, y el PostgreSQL de DEMO es 11. `vm-demo-trazalog` es CentOS 7.9, donde no hay Python 3.12. `mcp-trazalog` tiene 4 GB, casi todos ocupados por el API Manager y el Micro Integrator (`deployment-gcp.md` §1.5) | **Servidor nuevo y chico, `vm-agentes-demo`** (Rocky Linux 9, como `mcp-trazalog`), con motor y base adentro. Es lo que describe el paso 5.2 |
-| **D2** | **¿La puerta de entrada `mcp-trazalog` es la de DEMO?** | El motor entra a los datos por ahí (modo `apim`, siempre en DEMO y PRODUCCIÓN). Su paquete lleva adentro la dirección de **una** base. Si apunta a la base de desarrollo (`10.142.0.13`), los agentes de DEMO mostrarían datos de desarrollo | Sí: su ingreso ya está atado al Dnato de DEMO. **Confirmar en 4.1 a qué base apunta** y, si no es la de DEMO, cambiarla antes de la ventana |
-| **D3** | **¿La consola de Faustino (Dnato) llama al motor directo por la red interna?** | ADR-016 pide que pase por una ruta del API Manager que valide el permiso, y esa ruta **no existe**. El panel de Tools ya llama al motor directo por la red interna, con la misma confianza | **En DEMO, directo por red interna**, con el cortafuegos del paso 5.2 (solo `vm-demo-trazalog` llega al motor). En PRODUCCIÓN, esperar la ruta de ADR-016 |
-| **D4** | **¿Avisos al celular en este pase?** | Necesitan instalar el Streaming Integrator y desplegar el conector de Firebase, que **todavía tiene la clave privada en el repo** (Bloqueos de `STATE.md`) | **No.** La campanita de Tools anda sin eso. Va en un pase aparte, con la clave rotada |
-| **D5** | **REQ-016 paso 20 (plan «Completo» a todas las empresas)** | Cambia filas de `core.empresas` (núcleo). Lo pide el propio procedimiento de Pablo | Aprobarlo para DEMO antes de la ventana |
+| **D1** | **¿Dónde corren el motor y su base en DEMO?** | 🟡 **Probablemente en `mcp-trazalog`**, donde ya están las piezas de IA. El PM confirma que tenga lugar | El paso 5.2.1 empieza por medir memoria y disco de `mcp-trazalog`. Si no alcanza, el mismo paso dice cómo agrandarlo o crear un servidor aparte. La base del motor necesita PostgreSQL 13+ con pgvector (el de DEMO es 11) y el motor, Python 3.12 (`vm-demo-trazalog` es CentOS 7.9 y no lo tiene): por eso no va en `vm-demo-trazalog` |
+| **D2** | **¿`mcp-trazalog` lee los datos de la base de DEMO?** | Se verifica en el control 4.1 | El motor no lee la base de Tools directamente: pide los datos a `mcp-trazalog`, y `mcp-trazalog` los saca de la base que tiene configurada. Si esa base es la de desarrollo (`10.142.0.13`), los agentes de DEMO contestarían con datos de desarrollo. Hay que confirmar que apunta a DEMO |
+| **D3** | **¿La consola de Faustino (Dnato) llama al motor directo por la red interna?** | ✅ **Sí, en DEMO** | Igual que el panel de Tools, con el cortafuegos del paso 5.2.1: solo `vm-demo-trazalog` llega al motor. En PRODUCCIÓN, esperar la ruta del API Manager que pide ADR-016 |
+| **D4** | **¿Avisos al celular de los agentes en este pase?** | ✅ **Sí, el PM los quiere** | Suma el Streaming Integrator, el conector de Firebase con la clave **rotada** y la API de avisos en el API Manager (sección 5.12). Qué parte es instalación y qué parte necesita desarrollo: consultado al equipo de los agentes el 2026-12-21 |
+| **D5** | **REQ-016 paso 20 (plan «Completo» a todas las empresas)** | ✅ **Aprobado para DEMO** | Pablo lo corre en el paso 5.4 |
 
 ### 3.2 Antes de PRODUCCIÓN (no frenan DEMO)
 
 | # | Pregunta | Recomendación 🔎 |
 |---|---|---|
-| D6 | Servidor del motor de PRODUCCIÓN | Otro servidor igual al de DEMO, `vm-agentes-prod` |
+| D6 | Servidor del motor de PRODUCCIÓN | El mismo criterio que en DEMO: en la puerta de entrada de PRODUCCIÓN (D7) si tiene lugar, o en un servidor aparte |
 | D7 | Puerta de entrada de PRODUCCIÓN | Un clon de `mcp-trazalog` con su propio dominio y su paquete apuntando a la base de PRODUCCIÓN (ya previsto en ADR-011; receta en [`doc/mcp/publicar-y-operar.md`](../mcp/publicar-y-operar.md), «Clonar la VM para un ambiente nuevo») |
 | D8 | Revisión legal (`doc/agente/revision-legal.md`) | Mandarla antes de prender un cliente real |
 | D9 | `core.empresas.empr_id_mysql` sin migración en el repo | Escribir la migración idempotente («agregar si no existe») antes de PRODUCCIÓN. En DEMO la columna ya existe |
@@ -196,7 +197,7 @@ Anotar en cada paso la hora de inicio y de fin: sirve para estimar la ventana de
 
 ### 5.1 Antes de arrancar la ventana
 
-- [ ] D1 a D5 respondidas.
+- [ ] D1 confirmada (dónde va el motor) y control 4.1 en verde (D2).
 - [ ] Los controles de la sección 4 dieron lo esperado.
 - [ ] Hay saldo en OpenRouter y una clave para DEMO.
 - [ ] Pablo está disponible para los scripts de Administración (paso 5.4) y la corrida de sus pruebas (paso 5.9).
@@ -205,15 +206,53 @@ Anotar en cada paso la hora de inicio y de fin: sirve para estimar la ventana de
 
 **Todo este paso es nuevo y aislado: no toca nada que ya ande.**
 
-#### 5.2.1 Crear el servidor
+#### 5.2.1 Elegir el servidor y abrirle el puerto (D1)
 
-**Dónde:** Cloud Shell (consola web de Google Cloud). Primero, ver qué etiquetas de red usan los otros servidores, para copiar las de cortafuegos:
+En el resto del documento, **«servidor del motor»** es el que se elija acá. Las dos opciones son Rocky Linux 9, así que los pasos siguientes son iguales.
+
+**Opción A — en `mcp-trazalog` (la que prefiere el PM).** **Dónde:** SSH a `mcp-trazalog` (`gcloud compute ssh mcp-trazalog --zone=us-east1-b --tunnel-through-iap`). Medir si hay lugar:
+
+```
+free -h && df -h / && sudo ss -ltnp | grep -E ':5432|:8099' ; cat /etc/redhat-release
+```
+
+| Qué mirar | Alcanza si 🔎 | Si no alcanza |
+|---|---|---|
+| `free -h`, columna `available` de la fila `Mem` | 1,5 GB o más (el motor y su base usan cerca de 1 GB; el API Manager y el Micro Integrator ya tienen su parte reservada) | Agrandar el servidor (abajo) o ir a la opción B |
+| `df -h /`, columna `Avail` | 10 GB o más | Agrandar el disco desde la consola de Google Cloud, o la opción B |
+| `ss`: nada escuchando en `:5432` ni en `:8099` | Vacío | Si ya hay un PostgreSQL en `:5432`, **parar y consultar**: puede ser de otra pieza de IA. No instalar un segundo encima |
+
+Para agrandar `mcp-trazalog` a 8 GB 🔎 (`e2-standard-2`). **Corta el conector de Claude.ai y la puerta de entrada unos minutos**: el API Manager y el Micro Integrator vuelven solos porque son servicios. **Dónde:** Cloud Shell:
+
+```
+gcloud compute instances stop mcp-trazalog --zone=us-east1-b && \
+gcloud compute instances set-machine-type mcp-trazalog --zone=us-east1-b --machine-type=e2-standard-2 && \
+gcloud compute instances start mcp-trazalog --zone=us-east1-b
+```
+
+Abrir el puerto del motor **solo** para `vm-demo-trazalog` (Tools y Dnato). **Dónde:** Cloud Shell:
+
+```
+gcloud compute firewall-rules create allow-agente-desde-demo \
+  --network=default \
+  --direction=INGRESS \
+  --action=ALLOW \
+  --rules=tcp:8099 \
+  --source-tags=vm-demo \
+  --target-tags=mcp-gateway \
+  --priority=900 \
+  --description="Motor de agentes: solo Tools y Dnato de DEMO"
+```
+
+La dirección interna del motor es la de `mcp-trazalog`: `10.142.0.18`.
+
+**Opción B — un servidor aparte (`vm-agentes-demo`).** Si en `mcp-trazalog` no hay lugar. **Dónde:** Cloud Shell. Primero, ver las etiquetas de cortafuegos de los otros servidores, para copiarlas:
 
 ```
 gcloud compute instances describe vm-demo-trazalog --zone=us-east1-b --format="value(tags.items)"
 ```
 
-Crear el servidor 🔎 (tamaño `e2-medium`, igual que `mcp-trazalog`; agregar a `--tags` las etiquetas de cortafuegos que mostró el comando anterior, por ejemplo `deny-ingress`):
+Crear el servidor 🔎 (agregar a `--tags` las etiquetas que mostró el comando anterior, por ejemplo `deny-ingress`):
 
 ```
 gcloud compute instances create vm-agentes-demo \
@@ -225,33 +264,17 @@ gcloud compute instances create vm-agentes-demo \
   --tags=agentes,<etiquetas-de-cortafuegos>
 ```
 
-El servidor necesita salir a internet (para hablar con OpenRouter y bajar paquetes). Si se crea sin dirección pública, el proyecto tiene que tener salida por NAT. 🔎 Lo más simple es dejarle la dirección pública que asigna por defecto: la entrada la cierra el cortafuegos.
-
-Permitir que **solo** `vm-demo-trazalog` llegue al motor:
-
-```
-gcloud compute firewall-rules create allow-agente-desde-demo \
-  --network=default \
-  --direction=INGRESS \
-  --action=ALLOW \
-  --rules=tcp:8099 \
-  --source-tags=vm-demo \
-  --target-tags=agentes \
-  --priority=900 \
-  --description="Motor de agentes: solo Tools y Dnato de DEMO"
-```
-
-Anotar la dirección interna del servidor nuevo (se usa en los pasos 5.6 y 5.7):
+Necesita salir a internet (OpenRouter y paquetes): 🔎 lo más simple es dejarle la dirección pública que asigna por defecto; la entrada la cierra el cortafuegos. Abrir el puerto con el mismo comando de la opción A, cambiando `--target-tags=mcp-gateway` por `--target-tags=agentes`. Anotar su dirección interna:
 
 ```
 gcloud compute instances describe vm-agentes-demo --zone=us-east1-b --format="value(networkInterfaces[0].networkIP)"
 ```
 
-> ⚠️ **El motor no puede quedar abierto a internet.** Lee el permiso del usuario sin validar la firma (eso lo hace la puerta de entrada). Abierto, cualquiera podría leer datos de cualquier empresa. Por eso el puerto 8099 se abre solo desde `vm-demo-trazalog`.
+> ⚠️ **El motor no puede quedar abierto a internet.** Lee el permiso del usuario sin validar la firma (eso lo hace la puerta de entrada). Abierto, cualquiera podría leer datos de cualquier empresa. Por eso el puerto 8099 se abre solo desde `vm-demo-trazalog`. En la opción A, además, Caddy (el que publica `mcp.cloudtrazalog.com`) **no** tiene que reenviar nada al 8099.
 
 #### 5.2.2 Instalar PostgreSQL 16 con pgvector, Python 3.12 y git
 
-**Dónde:** SSH a `vm-agentes-demo` (`gcloud compute ssh vm-agentes-demo --zone=us-east1-b --tunnel-through-iap`). 🔎 Comandos estándar de Rocky Linux 9, no probados en este proyecto.
+**Dónde:** SSH al servidor del motor. Si ya hay `git` y Python 3.12, `dnf` los saltea. 🔎 Comandos estándar de Rocky Linux 9, no probados en este proyecto.
 
 ```
 sudo dnf install -y https://download.postgresql.org/pub/repos/yum/reporpms/EL-9-x86_64/pgdg-redhat-repo-latest.noarch.rpm
@@ -271,7 +294,7 @@ sudo -u postgres /usr/pgsql-16/bin/psql -c "SELECT name, default_version FROM pg
 
 #### 5.2.3 Bajar el código
 
-**Dónde:** SSH a `vm-agentes-demo`. Con el mismo acceso a GitHub que usan los otros servidores (token o clave de despliegue).
+**Dónde:** SSH al servidor del motor. Con el mismo acceso a GitHub que usan los otros servidores (token o clave de despliegue).
 
 ```
 sudo useradd -r -m -d /opt/trazalog -s /bin/bash agente
@@ -284,7 +307,7 @@ El motor necesita el repositorio **completo**, no solo `agente/`: lee `prompts/`
 
 #### 5.2.4 Crear la base del motor
 
-**Dónde:** SSH a `vm-agentes-demo`. Generar dos contraseñas y guardarlas en el gestor de contraseñas del equipo (se usan en el paso 5.2.6):
+**Dónde:** SSH al servidor del motor. Generar dos contraseñas y guardarlas en el gestor de contraseñas del equipo (se usan en el paso 5.2.6):
 
 ```
 openssl rand -base64 24
@@ -330,7 +353,7 @@ PGPASSWORD='<contraseña-1>' /usr/pgsql-16/bin/psql -h 127.0.0.1 -U agente_orq -
 
 #### 5.2.5 Instalar el motor
 
-**Dónde:** SSH a `vm-agentes-demo`.
+**Dónde:** SSH al servidor del motor.
 
 ```
 cd /opt/trazalog/traz-tools && \
@@ -341,7 +364,7 @@ sudo -u agente .venv-agente/bin/pip install --quiet -r agente/requirements.txt
 
 #### 5.2.6 Configuración del motor
 
-**Dónde:** SSH a `vm-agentes-demo`. Crear la carpeta y el archivo con permisos que solo deja leer al usuario del motor:
+**Dónde:** SSH al servidor del motor. Crear la carpeta y el archivo con permisos que solo deja leer al usuario del motor:
 
 ```
 sudo mkdir -p /etc/trazalog /var/log/agente && sudo chown agente /var/log/agente && \
@@ -375,7 +398,7 @@ AGENTE_WEB_URL=
 
 #### 5.2.7 Que el motor arranque solo
 
-**Dónde:** SSH a `vm-agentes-demo`. Crear a mano el archivo `/etc/systemd/system/agente.service` (`sudo nano /etc/systemd/system/agente.service`) con este contenido:
+**Dónde:** SSH al servidor del motor. Crear a mano el archivo `/etc/systemd/system/agente.service` (`sudo nano /etc/systemd/system/agente.service`) con este contenido:
 
 ```
 [Unit]
@@ -541,7 +564,7 @@ cd /var/www/html && sh traz-tools/scripts/deploy/deploytools.sh v3.5.0-rc1 traz-
      -f /var/www/html/traz-comp-dnato/doc/identity/migrations/002_create_seg_oauth_clients.sql
    ```
 
-2. `/var/www/html/traz-comp-dnato/application/config/constants.php`: agregar las constantes que listó el control 4.4 y, si D3 dice que sí, la del motor:
+2. `/var/www/html/traz-comp-dnato/application/config/constants.php`: agregar las constantes que listó el control 4.4 y la del motor (D3: en DEMO la consola llama al motor directo por la red interna):
 
    ```
    define('AGENTE_MOTOR_URL', 'http://<dirección-interna-del-motor>:8099');
@@ -583,7 +606,7 @@ Arma el paquete con los valores de `deploy/gcp/.env.car` (control 4.1), lo verif
 - [ ] Almacenes: pedido de materiales completo, con su caso de Bonita.
 - [ ] Tareas: crear pedido, planificar, ver hitos.
 - [ ] Mantenimiento: alta de un equipo con número de serie con letras; entrar a AssetPlanner y ver equipos.
-- [ ] Avisos de AssetPlanner al celular: siguen como antes (no se tocó el conector).
+- [ ] Avisos de AssetPlanner al celular: siguen como antes. Todavía no se tocó el conector ni el Streaming Integrator: eso es la sección 5.12, con los agentes ya prendidos.
 - [ ] El Tablero de una empresa con Mantenimiento muestra los mismos números que el escritorio de AssetPlanner, con los mismos filtros.
 
 Si algo falla, **se para** y se compara contra lo que había antes (regla de `CLAUDE.md`): el primer sospechoso es el cambio, no lo que ya andaba. Si no se puede resolver en la ventana, sección 8.
@@ -623,13 +646,13 @@ Si algo falla, **se para** y se compara contra lo que había antes (regla de `CL
    ```
 
 5. **Probar** con el administrador de la empresa: salir y volver a entrar. Tiene que aparecer el botón redondo de Quirqui y, por ser administrador, la pestaña de Kuntur. Hacerles dos o tres preguntas de la [guía de prueba](../agente/guion-prueba-agentes.md) y verificar que las cifras coinciden con las pantallas. Si el panel dice «no disponible», el detalle está en `https://demo.cloudtrazalog.com/traz-tools/traz-comp-agente/agente/salud`.
-6. **Consola de Faustino** (solo si D3 dice que sí): crear en la empresa interna de Trazalog los roles «Experto Trazalog» y «Curador Trazalog» desde la pantalla de roles, asignárselos a las personas que corresponda y entrar a la consola desde Dnato. No hay todavía un script que cree esos roles (sección 9).
+6. **Consola de Faustino** (D3): crear en la empresa interna de Trazalog los roles «Experto Trazalog» y «Curador Trazalog» desde la pantalla de roles, asignárselos a las personas que corresponda y entrar a la consola desde Dnato. No hay todavía un script que cree esos roles (sección 9).
 
 ### 5.11 Permisos de máquina y tareas programadas
 
 Pueden ir el mismo día o los siguientes. Hacen que Kuntur siga las metas y avise sin que nadie esté conectado.
 
-1. **Clave de cifrado.** **Dónde:** SSH a `vm-agentes-demo`. Generar una y guardarla en el gestor de contraseñas del equipo. **Si se pierde, hay que volver a cargar todas las credenciales.**
+1. **Clave de cifrado.** **Dónde:** SSH al servidor del motor. Generar una y guardarla en el gestor de contraseñas del equipo. **Si se pierde, hay que volver a cargar todas las credenciales.**
 
    ```
    openssl rand -hex 32
@@ -650,7 +673,7 @@ Pueden ir el mismo día o los siguientes. Hacen que Kuntur siga las metas y avis
    php index.php cli oauth_cliente_alta <empr_id> "Agentes de <nombre de la empresa>"
    ```
 
-   Imprime el `client_id` y el secreto **una sola vez**. **Dónde:** SSH a `vm-agentes-demo`, en `/opt/trazalog/traz-tools`, cargarlo (pide el secreto por teclado):
+   Imprime el `client_id` y el secreto **una sola vez**. **Dónde:** SSH al servidor del motor, en `/opt/trazalog/traz-tools`, cargarlo (pide el secreto por teclado):
 
    ```
    sudo -u agente bash -c "set -a && . /etc/trazalog/agente.env && set +a && .venv-agente/bin/python -m agente.credenciales alta --empresa <empr_id> --client-id <client_id>"
@@ -658,7 +681,7 @@ Pueden ir el mismo día o los siguientes. Hacen que Kuntur siga las metas y avis
 
    Verificación completa del permiso: `instalar-y-operar.md`, Parte 4, paso 2.4.
 
-3. **Tareas programadas.** **Dónde:** SSH a `vm-agentes-demo`. Editar el crontab del usuario del motor con `sudo crontab -e -u agente` y agregar:
+3. **Tareas programadas.** **Dónde:** SSH al servidor del motor. Editar el crontab del usuario del motor con `sudo crontab -e -u agente` y agregar:
 
    ```
    0 7-19 * * 1-6 cd /opt/trazalog/traz-tools && set -a && . /etc/trazalog/agente.env && set +a && .venv-agente/bin/python -m agente.monitoreo >> /var/log/agente/monitoreo.log 2>&1
@@ -669,12 +692,33 @@ Pueden ir el mismo día o los siguientes. Hacen que Kuntur siga las metas y avis
 
    🔎 El horario de `agente.agenda` es propio: el instructivo no lo fija.
 
-4. **Avisos en la campanita.** Hace falta publicar `toolsNTFAPI` en el API Manager ([`instalacion-avisos.md`](../notificaciones/instalacion-avisos.md) §3) y completar `AGENTE_AVISOS_URL` con su recurso `POST /avisos`. Sin eso, el monitoreo guarda lo que encuentra en la corrida y no avisa.
+4. **Avisos en la campanita y al celular:** sección 5.12.
 
-### 5.12 Cerrar el ensayo
+### 5.12 Avisos al celular (D4)
+
+Procedimiento base: [`doc/notificaciones/instalacion-avisos.md`](../notificaciones/instalacion-avisos.md). Acá van solo el orden y los valores de DEMO. Va **después** de 5.10, con los agentes ya andando, en una ventana corta propia: el paso 5 cambia cómo salen **también** los avisos de AssetPlanner.
+
+> ⏳ **Pendiente de la respuesta del equipo de los agentes (consulta del 2026-12-21):** en qué servidor corren el conector de Firebase y el Streaming Integrator en DEMO, si la clave de Firebase se puede instalar a mano o primero hay que sacarla del código, y si falta desarrollo. Hasta tener esa respuesta, **no ejecutar esta sección**.
+
+| Orden | Qué | Dónde | Valores de DEMO |
+|---|---|---|---|
+| 0 | **Rotar la clave de la cuenta de servicio de Firebase** (la del repo quedó expuesta) y guardar la nueva en el gestor de contraseñas | Consola de Firebase, proyecto de AssetPlanner → Cuentas de servicio | — |
+| 1 | Usuario `si_avisos` con el rol `ntf_transporte` (paso 1.2 de la guía) | SSH a `vm-demo-trazalog`, `/usr/pgsql-11/bin/psql -p 5434 -d trazalog_tools` | El esquema `ntf` ya quedó en 5.4 |
+| 2 | Usuario `si_puente` en la base de AssetPlanner (paso 4 de la guía) | Cliente `mysql` a la base de AssetPlanner de DEMO | Base **`asp2sim`** (no `assetv2`) |
+| 3 | Conector de Firebase con la clave nueva, y reinicio del integrador | ⏳ Pendiente | — |
+| 4 | Instalar el Streaming Integrator 4.4 como servicio (offset de puertos, controladores JDBC, `rdbms:cud`, los dos datasources con `isAutoCommit: true`, variables `NTF_FIREBASE_URL` y `NTF_ICONOS_URL`) | ⏳ Pendiente. Si va en `mcp-trazalog`, el offset es obligatorio: el API Manager ya usa el 9443 | `jdbc:postgresql://10.142.0.11:5434/trazalog_tools`; `NTF_ICONOS_URL=https://demo.cloudtrazalog.com/traz-tools/assets/agentes/iconos` 🔎 |
+| 5 | **En el mismo momento:** sacar `NotificacionesAssetSynch.siddhi` y poner `AvisosPush.siddhi` y `PuenteAsset.siddhi` (paso 5.4 de la guía). Si conviven, el aviso de AssetPlanner sale dos veces | El servidor donde hoy corre `NotificacionesAssetSynch` y el Streaming Integrator nuevo | — |
+| 6 | Publicar `toolsNTFAPI` en el API Manager con el mismo ingreso (Dnato) y el backend JWT que la fachada MCP (paso 3 de la guía; **no probado**) | Publisher de `mcp-trazalog`, por túnel SSH | — |
+| 7 | `AGENTE_AVISOS_URL` = el recurso `POST /avisos` publicado en el paso 6, en `/etc/trazalog/agente.env`, y `sudo systemctl restart agente` | SSH al servidor del motor | — |
+| 8 | Quién recibe los avisos de los agentes: `ntf.suscripcion` (paso 7.2 de la guía) | `psql` a la base de Tools de DEMO | Tipos: `stock_critico`, `material_por_vencer`, `certificacion_por_vencer`, `hallazgo` |
+| 9 | Prueba de punta a punta (paso 8 de la guía) y verificar que un aviso de AssetPlanner sale **una** sola vez | Navegador con HTTPS + `psql` | — |
+
+**Vuelta atrás:** volver a poner `NotificacionesAssetSynch.siddhi` y sacar los dos nuevos; dejar vacía `AGENTE_AVISOS_URL`.
+
+### 5.13 Cerrar el ensayo
 
 - Corregir este documento con lo que salió distinto y con los tiempos de cada paso.
-- Dejar DEMO andando 🔎 una semana con uso real. Mirar todos los días el costo y los errores (consultas en `instalar-y-operar.md`, «Dónde mirar cuando algo salió mal», cambiando el servidor por `vm-agentes-demo`).
+- Dejar DEMO andando 🔎 una semana con uso real. Mirar todos los días el costo y los errores (consultas en `instalar-y-operar.md`, «Dónde mirar cuando algo salió mal», cambiando el servidor por el del motor).
 - Si hubo que corregir código: etiqueta `rc2` y se repiten los pasos que correspondan.
 
 ---
@@ -685,12 +729,12 @@ Pueden ir el mismo día o los siguientes. Hacen que Kuntur siga las metas y avis
 
 | Ola | Qué incluye (pasos de DEMO) | Riesgo para los clientes | Vuelta atrás |
 |---|---|---|---|
-| **Ola 1** | 5.2 con `vm-agentes-prod` (D6), apagado para los usuarios | Ninguno: nadie lo ve | Apagar el servicio |
+| **Ola 1** | 5.2 en el servidor del motor de PRODUCCIÓN (D6), apagado para los usuarios | Ninguno: nadie lo ve | Apagar el servicio |
 | **Ola 1-bis** | Puerta de entrada de PRODUCCIÓN (D7) | Ninguno: nueva y aparte | Apagar el servidor |
 | **Ola 2** (ventana) | 5.3 a 5.9 | **El único momento con riesgo real** | Sección 8 |
 | **Ola 3** | 5.10, primero la empresa de Trazalog; días después **una empresa piloto**, con su acuerdo | Solo la empresa piloto ve algo nuevo | Sacar la opción de menú |
 | **Ola 4** | 5.11 | Avisos nuevos a la empresa piloto | Sacar la tarea programada; dar de baja la credencial |
-| **Ola 5** | Avisos al celular (D4) | Avisos nuevos | Pase aparte |
+| **Ola 5** | 5.12, avisos al celular | Cambia cómo salen los avisos de AssetPlanner | Sección 5.12, vuelta atrás |
 
 Diferencias de PRODUCCIÓN:
 
@@ -720,7 +764,7 @@ Sirven para el «instalar apagado» y para reaccionar rápido si algo sale mal.
 | Credencial de máquina | **Por empresa** | `python -m agente.credenciales baja`: sin credencial, las tareas programadas no procesan esa empresa |
 | Proceso Estándar (`habilitar-plan-accion-empresa.sql`) | Por empresa | Sin él, Kuntur no crea el pedido del plan |
 | `agente.agente.activo` | **Global**, por agente | Apaga Kuntur, Quirqui o Faustino para todos. Ojo: volver a aplicar `011` lo prende |
-| `sudo systemctl stop agente` en `vm-agentes-demo` | Global | El panel dice «no disponible» y Tools sigue andando |
+| `sudo systemctl stop agente` en el servidor del motor | Global | El panel dice «no disponible» y Tools sigue andando |
 | `AGENTE_AVISOS_URL`, `AGENTE_DNATO_TOKEN_URL`, `AGENTE_WEB_URL` vacías | Global | Apagan avisos, tareas programadas y búsqueda en internet |
 | `AGENTE_ENTREVISTA_OBLIGATORIA_DESDE=0` | Global | La entrevista inicial no es obligatoria |
 | `menu_resuelto_en_tools` (Administración) | Global | Queda en «no» en este pase. Prenderlo lo decide el PM con Pablo; con el menú nuevo, una empresa cuyo plan no tenga la opción del agente no ve el panel |
@@ -735,7 +779,7 @@ Sirven para el «instalar apagado» y para reaccionar rápido si algo sale mal.
 |---|---|---|
 | Motor | `sudo systemctl stop agente`; sacar `REST_AGENTE` del `constants.php` de Tools | Nada de Tools |
 | Base del motor | Borrar la base `agente_minero` | Conocimiento, conversaciones y memoria |
-| Servidor del motor | Borrar `vm-agentes-demo` y la regla `allow-agente-desde-demo` | Lo mismo |
+| Servidor del motor | Borrar la regla `allow-agente-desde-demo`; con la opción B, también `vm-agentes-demo`. Con la opción A: `sudo systemctl disable --now agente postgresql-16` | Lo mismo |
 | Opción de menú | Quitar la asignación (sección 7) | Nada |
 | Scripts de Administración | Su `-vuelta-atras.sql`, en orden inverso ([`REQ-016-orden-ejecucion.md`](../v3/administracion/REQ-016-orden-ejecucion.md)) | Lo cargado desde Administración |
 | `ntf_avisos.sql` | Su `.rollback.sql` | Todos los avisos de la campanita |
