@@ -124,6 +124,159 @@
       <param name="usuario" sqlType="STRING"/>
    </query>
 
+   <!-- ===== Tablero igual al escritorio de AssetPlanner (v2.8.1.10, KPI-DISP-01) =====
+        Analisis de impacto: doc/historial/agente/analisis-impacto-disponibilidad-unica.md.
+        Lo de arriba no cambia. -->
+
+   <!-- Los graficos de AssetPlanner mes a mes (Kpi::disponibilidadKpi): procedimiento man_kpi_serie,
+        _backend/database/scripts/assetplanner/kpi-tablero-assetplanner.sql. empr_id = id de AssetPlanner.
+        sector/grupo/equipo: id o 'all'. desde/hasta vacios = ultimos 12 meses. hoy = fecha del servidor web. -->
+   <query id="getManSerie" useConfig="AssetPlannerDataService">
+      <sql>call man_kpi_serie(:empr_id, :sector, :grupo, :equipo, :desde, :hasta, :hoy)</sql>
+      <result outputType="json">{"serie":{"mes":[{"mes":"$mes","desde":"$desde","hasta":"$hasta","disponibilidad":"$disponibilidad","mttr":"$mttr","mttf":"$mttf","mtbf":"$mtbf","confiabilidad":"$confiabilidad","meta":"$meta"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="sector" sqlType="STRING"/>
+      <param name="grupo" sqlType="STRING"/>
+      <param name="equipo" sqlType="STRING"/>
+      <param name="desde" sqlType="STRING"/>
+      <param name="hasta" sqlType="STRING"/>
+      <param name="hoy" sqlType="STRING"/>
+   </query>
+   <!-- Un indicador de Mantenimiento sobre un periodo entero (Kuntur, metas): man_kpi_periodo. -->
+   <query id="getManPeriodo" useConfig="AssetPlannerDataService">
+      <sql>select man_kpi_periodo(:nombre, :empr_id, :equipo, :desde, :hasta) as valor</sql>
+      <result outputType="json">{"kpi":{"nombre":"$nombre","valor":"$valor"}}</result>
+      <param name="nombre" sqlType="STRING"/>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="equipo" sqlType="STRING"/>
+      <param name="desde" sqlType="STRING"/>
+      <param name="hasta" sqlType="STRING"/>
+   </query>
+   <!-- «Mantenimiento [%]»: copia de Otrabajos::kpiCantTipoOrdenTrabajo (ordenes cerradas por tipo, sin fechas). -->
+   <query id="getManOtTipo" useConfig="AssetPlannerDataService">
+      <sql>SELECT tt.descripcion as descripcion, count(*) as cantidad
+ FROM orden_trabajo ot
+ JOIN tbl_tipoordentrabajo tt on ot.tipo = tt.tipo_orden
+ WHERE ot.id_empresa = cast(:empr_id as signed)
+ AND (ot.estado = 'CE' or ot.estado = 'CN')
+ GROUP BY ot.tipo
+ ORDER BY ot.tipo</sql>
+      <result outputType="json">{"tipos":{"tipo":[{"descripcion":"$descripcion","cantidad":"$cantidad"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- «Equipos operativos [%]»: copia de Equipos::informe_equipos (en AssetPlanner hoy sale vacio). -->
+   <query id="getManEquiposOperativos" useConfig="AssetPlannerDataService">
+      <sql>select (select count(*) from equipos e where e.estado = 'AC' and e.id_empresa = param.emp) as activos,
+ (select count(*) from equipos e where e.estado = 'RE' and e.id_empresa = param.emp) as reparacion
+ from (select cast(:empr_id as signed) as emp) param</sql>
+      <result outputType="json">{"equipos":{"activos":"$activos","reparacion":"$reparacion"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Filtros del escritorio: Kpis::getGruposEmpresa, getSectoresEmpresa y getEquiposGrupoSector. -->
+   <query id="getManFiltros" useConfig="AssetPlannerDataService">
+      <sql>select x.tipo, x.id, x.descripcion, x.codigo, x.id_grupo, x.id_sector
+ from (select cast(:empr_id as signed) as emp) param
+ join (select 'grupo' as tipo, g.id_grupo as id, g.descripcion as descripcion, '' as codigo, '' as id_grupo, '' as id_sector, g.id_empresa as emp
+       from grupo g where g.estado != 'AN'
+       union all
+       select 'sector', s.id_sector, s.descripcion, '', '', '', s.id_empresa from sector s where s.estado != 'AN'
+       union all
+       select 'equipo', e.id_equipo, e.descripcion, e.codigo, e.id_grupo, e.id_sector, e.id_empresa from equipos e where e.estado != 'AN') x
+   on x.emp = param.emp
+ order by x.tipo, x.id</sql>
+      <result outputType="json">{"filtros":{"filtro":[{"tipo":"$tipo","id":"$id","descripcion":"$descripcion","codigo":"$codigo","id_grupo":"$id_grupo","id_sector":"$id_sector"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+   </query>
+   <!-- Indicadores que ve la empresa (kpi.tablero_de_empresa). modulos: codigos activos 'MAN,ALM,...'. -->
+   <query id="getTablero" useConfig="ToolsDataSource">
+      <sql>select t.kpi_id, t.modulo, t.titulo, t.descripcion, t.fuente, t.kpi_nombre, t.serie, t.grafico, t.color,
+       t.ancho, t.alto, t.refresh_seg, t.orden, t.origen
+ from kpi.tablero_de_empresa(cast(:empr_id as integer), :modulos) t</sql>
+      <result outputType="json">{"tablero":{"kpi":[{"kpi_id":"$kpi_id","modulo":"$modulo","titulo":"$titulo","descripcion":"$descripcion","fuente":"$fuente","kpi_nombre":"$kpi_nombre","serie":"$serie","grafico":"$grafico","color":"$color","ancho":"$ancho","alto":"$alto","refresh_seg":"$refresh_seg","orden":"$orden","origen":"$origen"}]}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="modulos" sqlType="STRING"/>
+   </query>
+   <!-- La galeria completa. -->
+   <query id="getTableroCatalogo" useConfig="ToolsDataSource">
+      <sql>select c.kpi_id, c.modulo, c.titulo, c.descripcion, c.grafico, c.color, c.por_defecto, c.orden
+ from kpi.tablero_catalogo c where c.activo order by c.orden, c.kpi_id</sql>
+      <result outputType="json">{"catalogo":{"kpi":[{"kpi_id":"$kpi_id","modulo":"$modulo","titulo":"$titulo","descripcion":"$descripcion","grafico":"$grafico","color":"$color","por_defecto":"$por_defecto","orden":"$orden"}]}}</result>
+   </query>
+   <!-- El administrador guarda su eleccion: kpis = ids en orden, separados por coma. -->
+   <query id="guardarTablero" useConfig="ToolsDataSource">
+      <sql>select kpi.tablero_guardar(cast(:empr_id as integer), :kpis, :usuario) as guardados</sql>
+      <result outputType="json">{"respuesta":{"guardados":"$guardados"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="kpis" sqlType="STRING"/>
+      <param name="usuario" sqlType="STRING"/>
+   </query>
+   <!-- La entrevista de Kuntur arma el conjunto (no pisa lo elegido por el administrador: devuelve -1). -->
+   <query id="aplicarEntrevistaTablero" useConfig="ToolsDataSource">
+      <sql>select kpi.tablero_aplicar_entrevista(cast(:empr_id as integer), :modulos, :usuario) as aplicados</sql>
+      <result outputType="json">{"respuesta":{"aplicados":"$aplicados"}}</result>
+      <param name="empr_id" sqlType="STRING"/>
+      <param name="modulos" sqlType="STRING"/>
+      <param name="usuario" sqlType="STRING"/>
+   </query>
+
+   <resource method="GET" path="/man-serie/emprid/{empr_id}">
+      <call-query href="getManSerie">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="sector" query-param="sector"/>
+         <with-param name="grupo" query-param="grupo"/>
+         <with-param name="equipo" query-param="equipo"/>
+         <with-param name="desde" query-param="desde"/>
+         <with-param name="hasta" query-param="hasta"/>
+         <with-param name="hoy" query-param="hoy"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/man-periodo/{nombre}/emprid/{empr_id}">
+      <call-query href="getManPeriodo">
+         <with-param name="nombre" query-param="nombre"/>
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="equipo" query-param="equipo"/>
+         <with-param name="desde" query-param="desde"/>
+         <with-param name="hasta" query-param="hasta"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/man-ot-tipo/emprid/{empr_id}">
+      <call-query href="getManOtTipo">
+         <with-param name="empr_id" query-param="empr_id"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/man-equipos-operativos/emprid/{empr_id}">
+      <call-query href="getManEquiposOperativos">
+         <with-param name="empr_id" query-param="empr_id"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/man-filtros/emprid/{empr_id}">
+      <call-query href="getManFiltros">
+         <with-param name="empr_id" query-param="empr_id"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/tablero/emprid/{empr_id}">
+      <call-query href="getTablero">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="modulos" query-param="modulos"/>
+      </call-query>
+   </resource>
+   <resource method="GET" path="/tablero/catalogo">
+      <call-query href="getTableroCatalogo"/>
+   </resource>
+   <resource method="POST" path="/tablero">
+      <call-query href="guardarTablero">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="kpis" query-param="kpis"/>
+         <with-param name="usuario" query-param="usuario"/>
+      </call-query>
+   </resource>
+   <resource method="POST" path="/tablero/entrevista">
+      <call-query href="aplicarEntrevistaTablero">
+         <with-param name="empr_id" query-param="empr_id"/>
+         <with-param name="modulos" query-param="modulos"/>
+         <with-param name="usuario" query-param="usuario"/>
+      </call-query>
+   </resource>
    <resource method="GET" path="/man/{nombre}/emprid/{empr_id}">
       <call-query href="getManKPI">
          <with-param name="nombre" query-param="nombre"/>

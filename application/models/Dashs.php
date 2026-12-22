@@ -283,6 +283,227 @@ class Dashs extends CI_Model {
     }
   }
 
+  // ===================== Tablero igual a AssetPlanner (KPI-DISP-01) =====================
+  // Análisis: doc/historial/agente/analisis-impacto-disponibilidad-unica.md (partes D y E).
+
+  /**
+  * Base del servicio de indicadores. KPI_OBJETIVOS_URL solo para la prueba local de los agentes
+  * (integrador de prueba con los servicios nuevos); sin la variable, REST_KPI como siempre.
+  */
+  private function baseKpi(){
+    $b = getenv('KPI_OBJETIVOS_URL');
+    return $b ? $b : REST_KPI;
+  }
+
+  private function llamarKpi($metodo, $ruta, $cuerpo = null){
+    // REST::callAPI corta la página (E_USER_ERROR) si el integrador no responde: acá se convierte en
+    // excepción para que el Tablero siga con la lista de respaldo en vez de dar error 500.
+    set_error_handler(function($nro, $texto){ throw new ErrorException($texto, 0, $nro); }, E_USER_ERROR);
+    try {
+      $resp = $cuerpo === null
+        ? $this->rest->callAPI($metodo, $this->baseKpi().$ruta)
+        : $this->rest->callAPI($metodo, $this->baseKpi().$ruta, $cuerpo);
+      return isset($resp['data']) ? json_decode($resp['data']) : null;
+    } catch (Exception $e) {
+      log_message('ERROR', '#TRAZA | CORE | Dashs | llamarKpi() '.$ruta.' >> '.$e->getMessage());
+      return null;
+    } finally {
+      restore_error_handler();
+    }
+  }
+
+  /** Lista que devuelve el integrador: un elemento solo llega como objeto, varios como arreglo. */
+  private function lista($x){
+    if($x === null || $x === ''){
+      return array();
+    }
+    return is_array($x) ? $x : array($x);
+  }
+
+  /**
+  * Id de AssetPlanner de la empresa de la sesión (core.empresas.empr_id_mysql), o null.
+  */
+  function empresaAsset(){
+    $empr_id = empresa();
+    if(empty($empr_id)){
+      return null;
+    }
+    $cache = $this->session->userdata('tz_empr_asset');
+    if(is_array($cache) && isset($cache[$empr_id])){
+      return $cache[$empr_id] === '' ? null : $cache[$empr_id];
+    }
+    $mysqlId = '';
+    set_error_handler(function($nro, $texto){ throw new ErrorException($texto, 0, $nro); }, E_USER_ERROR);
+    try {
+      $emp = $this->rest->callAPI("GET", REST_CORE."/empresa/".$empr_id);
+      if(isset($emp["data"])){
+        $d = json_decode($emp["data"]);
+        if(isset($d->empresa->empr_id_mysql) && $d->empresa->empr_id_mysql !== null && $d->empresa->empr_id_mysql !== ''){
+          $mysqlId = (string) $d->empresa->empr_id_mysql;
+        }
+      }
+    } catch (Exception $e) {
+      log_message('ERROR', '#TRAZA | CORE | Dashs | empresaAsset() >> '.$e->getMessage());
+      return null;
+    } finally {
+      restore_error_handler();
+    }
+    $this->session->set_userdata('tz_empr_asset', array($empr_id => $mysqlId));
+    return $mysqlId === '' ? null : $mysqlId;
+  }
+
+  /**
+  * Indicadores que ve la empresa, en orden (kpi.tablero_de_empresa). null si el servicio no responde
+  * (el controlador usa entonces la lista fija de config/dashboard.php).
+  * @param array $modulos códigos de los módulos activos ('MAN','ALM',...), para el conjunto por defecto
+  */
+  function obtenerTablero($modulos){
+    $r = $this->llamarKpi("GET", "/tablero/emprid/".rawurlencode(empresa())."?modulos=".rawurlencode(implode(',', $modulos)));
+    if(!is_object($r) || !isset($r->tablero)){
+      return null;
+    }
+    $salida = array();
+    foreach($this->lista(isset($r->tablero->kpi) ? $r->tablero->kpi : null) as $k){
+      $salida[] = array(
+        'id' => (string) $k->kpi_id, 'kpi_id' => (string) $k->kpi_id, 'sector' => 'kpi',
+        'modulo' => (string) $k->modulo, 'titulo' => (string) $k->titulo,
+        'descripcion' => (string) $k->descripcion, 'fuente' => (string) $k->fuente,
+        'kpi_nombre' => (string) $k->kpi_nombre, 'serie' => (string) $k->serie,
+        'chart' => (string) $k->grafico, 'color' => (string) $k->color,
+        'ancho' => (int) $k->ancho, 'alto' => (int) $k->alto, 'refresh_seg' => (int) $k->refresh_seg,
+        'orden' => (int) $k->orden, 'origen' => (string) $k->origen,
+      );
+    }
+    return $salida;
+  }
+
+  /** La galería completa (para que el administrador elija). */
+  function obtenerCatalogo(){
+    $r = $this->llamarKpi("GET", "/tablero/catalogo");
+    $salida = array();
+    if(is_object($r) && isset($r->catalogo)){
+      foreach($this->lista(isset($r->catalogo->kpi) ? $r->catalogo->kpi : null) as $k){
+        $salida[] = array(
+          'kpi_id' => (string) $k->kpi_id, 'modulo' => (string) $k->modulo, 'titulo' => (string) $k->titulo,
+          'descripcion' => (string) $k->descripcion, 'color' => (string) $k->color,
+          'por_defecto' => ((string) $k->por_defecto === 'true' || (string) $k->por_defecto === 't'),
+        );
+      }
+    }
+    return $salida;
+  }
+
+  /**
+  * El administrador guarda su elección. $kpis: ids en orden. Devuelve la cantidad guardada o null.
+  */
+  function guardarTablero($kpis){
+    $ids = array();
+    foreach((array) $kpis as $k){
+      if(is_string($k) && preg_match('/^[a-z0-9_]{1,64}$/', $k)){
+        $ids[] = $k;
+      }
+    }
+    $r = $this->llamarKpi("POST", "/tablero", array('_post_tablero' => array(
+      'empr_id' => (string) empresa(), 'kpis' => implode(',', $ids), 'usuario' => (string) userNick(),
+    )));
+    return (is_object($r) && isset($r->respuesta->guardados)) ? (int) $r->respuesta->guardados : null;
+  }
+
+  /**
+  * La entrevista de Kuntur arma el conjunto. $modulos: claves de la entrevista ('mantenimiento',...).
+  * Devuelve la cantidad aplicada, -1 si el administrador ya había elegido a mano, o null si falló.
+  */
+  function aplicarEntrevistaTablero($modulos){
+    $claves = array();
+    foreach((array) $modulos as $m){
+      if(is_string($m) && preg_match('/^[a-z_]{1,40}$/', $m)){
+        $claves[] = $m;
+      }
+    }
+    $r = $this->llamarKpi("POST", "/tablero/entrevista", array('_post_tablero_entrevista' => array(
+      'empr_id' => (string) empresa(), 'modulos' => implode(',', $claves), 'usuario' => (string) userNick(),
+    )));
+    return (is_object($r) && isset($r->respuesta->aplicados)) ? (int) $r->respuesta->aplicados : null;
+  }
+
+  /**
+  * Los gráficos del escritorio de AssetPlanner, mes a mes (man_kpi_serie). Filtros como allá.
+  * @return array|null ['meses' => [...], 'meta' => float] o null si la empresa no está en AssetPlanner
+  */
+  function serieMan($sector, $grupo, $equipo, $desde, $hasta){
+    $asset = $this->empresaAsset();
+    if($asset === null){
+      return null;
+    }
+    $q = http_build_query(array('sector' => $sector, 'grupo' => $grupo, 'equipo' => $equipo,
+      'desde' => $desde, 'hasta' => $hasta, 'hoy' => date('Y-m-d')));
+    $r = $this->llamarKpi("GET", "/man-serie/emprid/".rawurlencode($asset)."?".$q);
+    if(!is_object($r) || !isset($r->serie)){
+      return array('error' => 'sin_respuesta');
+    }
+    $num = function($v){ return ($v === null || $v === '') ? null : (float) $v; };
+    $meses = array();
+    $meta = 0;
+    foreach($this->lista(isset($r->serie->mes) ? $r->serie->mes : null) as $m){
+      $meses[] = array('mes' => (string) $m->mes, 'desde' => (string) $m->desde, 'hasta' => (string) $m->hasta,
+        'disponibilidad' => $num($m->disponibilidad), 'mttr' => $num($m->mttr), 'mttf' => $num($m->mttf),
+        'mtbf' => $num($m->mtbf), 'confiabilidad' => $num($m->confiabilidad));
+      $meta = (float) $m->meta;
+    }
+    return array('meses' => $meses, 'meta' => $meta);
+  }
+
+  /** Datos de las cajas de Mantenimiento que no son serie: 'man_ot_tipo' | 'man_equipos_operativos'. */
+  function datoMan($nombre){
+    $asset = $this->empresaAsset();
+    if($asset === null){
+      return null;
+    }
+    if($nombre === 'man_ot_tipo'){
+      $r = $this->llamarKpi("GET", "/man-ot-tipo/emprid/".rawurlencode($asset));
+      $tipos = array();
+      if(is_object($r) && isset($r->tipos)){
+        foreach($this->lista(isset($r->tipos->tipo) ? $r->tipos->tipo : null) as $t){
+          $tipos[] = array('descripcion' => (string) $t->descripcion, 'cantidad' => (int) $t->cantidad);
+        }
+        return array('tipos' => $tipos);
+      }
+      return array('error' => 'sin_respuesta');
+    }
+    if($nombre === 'man_equipos_operativos'){
+      $r = $this->llamarKpi("GET", "/man-equipos-operativos/emprid/".rawurlencode($asset));
+      if(is_object($r) && isset($r->equipos)){
+        return array('activos' => (int) $r->equipos->activos, 'reparacion' => (int) $r->equipos->reparacion);
+      }
+      return array('error' => 'sin_respuesta');
+    }
+    return array('error' => 'desconocido');
+  }
+
+  /** Grupos, sectores y equipos de la empresa, para los filtros (como el escritorio de AssetPlanner). */
+  function filtrosMan(){
+    $asset = $this->empresaAsset();
+    if($asset === null){
+      return null;
+    }
+    $r = $this->llamarKpi("GET", "/man-filtros/emprid/".rawurlencode($asset));
+    $salida = array('grupos' => array(), 'sectores' => array(), 'equipos' => array());
+    if(is_object($r) && isset($r->filtros)){
+      foreach($this->lista(isset($r->filtros->filtro) ? $r->filtros->filtro : null) as $f){
+        $item = array('id' => (string) $f->id, 'descripcion' => (string) $f->descripcion);
+        if((string) $f->tipo === 'grupo'){ $salida['grupos'][] = $item; }
+        elseif((string) $f->tipo === 'sector'){ $salida['sectores'][] = $item; }
+        else{
+          $item['codigo'] = (string) $f->codigo;
+          $item['id_grupo'] = (string) $f->id_grupo;
+          $item['id_sector'] = (string) $f->id_sector;
+          $salida['equipos'][] = $item;
+        }
+      }
+    }
+    return $salida;
+  }
+
   /**
   * Devuelve el nombre visible de la empresa actual a partir de las memberships.
   * @param array $memberships payload de obtenerMemberships()
