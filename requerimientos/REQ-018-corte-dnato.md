@@ -11,7 +11,7 @@ pantallas de Conocimiento (REQ-020, se describe acá solo como dependencia) ni e
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador** — análisis de impacto escrito; falta la aprobación de Rodolfo para programar |
+| Estado | **En construcción** — análisis aprobado por Rodolfo (unió #749 el 2026-12-22). Etapas A y B programadas: `traz-comp-adm` #24 y la propuesta de `traz-tools` que mueve el puntero. Faltan la Etapa C (REQ-020) y la D |
 | Origen | Pedido de Rodolfo del 2026-12-22, por la sesión Architect: «hay que empezar a usar el módulo adm y deprecar dnato ahora mismo, sino no puedo hacer el pasaje». Cambia la nota del 2026-12-16 que dejaba REQ-018 afuera |
 | Decisión de arquitectura | Rodolfo, 2026-12-22: **el emisor de la credencial de los agentes se lleva a Administración tal cual funciona hoy** (opción 1 de 3; ver «Decisión del emisor») |
 | Repos | `traz-tools` (núcleo: `constants.php` por servidor) y `traz-comp-adm` (submódulo). `traz-comp-dnato` no se modifica: se deja de usar |
@@ -160,7 +160,8 @@ En cada servidor (DEV, DEMO, producción), con orden de Rodolfo para DEMO y prod
 |---|---|---|
 | `DNATO` | `application/config/constants.php` del servidor | Dirección de Administración |
 | `DNATO_OAUTH_URL` (si está definida) | `.htaccess` o entorno de Apache de Tools | Dirección de Administración + `oauth` |
-| `JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_KEY_PATH`, `DNATO_ISSUER` | `.htaccess` o entorno de Apache de Tools | Los mismos valores que hoy tiene DNATO |
+| `JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_KEY_PATH`, `DNATO_ISSUER`, `JWT_AZP`, `DNATO_PUBLIC_URL` (si está) | `.htaccess` o entorno de Apache de Tools | Los mismos valores que hoy tiene DNATO; las claves pueden ir en `application/config/keys/` (fuera del repositorio). `DNATO_PUBLIC_URL` pasa a la dirección de Administración |
+| `DS` | `application/modules/traz-comp-adm/config/constants.php` del servidor | Ingreso de Administración del servidor |
 | `AGENTE_DNATO_TOKEN_URL` | entorno del motor de agentes | Dirección de Administración + `oauth/token` |
 | Key Manager «Dnato» | consola del APIM | Dirección de las claves públicas (JWKS) |
 | `trazalog.dnato.oauth.url` | arranque del APIM (descubrimiento de OAuth) | Dirección de Administración + `oauth` |
@@ -199,6 +200,47 @@ Se escriben en `doctest/catalogo/` como `ADM-UC-330` a `ADM-UC-349` (número a c
 
 ## Pendientes de definir con Rodolfo
 
-1. Quién construye: Pablo con su método (REQ + plan) o esta sesión. Recomendación: esta sesión arma la
-   Etapa A y B en una rama aparte, Pablo revisa, porque toca su módulo.
-2. Fecha de corte en producción y aviso a Tierra Capayán.
+1. Fecha de corte en producción y aviso a Tierra Capayán.
+
+Quién construye: las Etapas A y B las armó Claude Code (recomendación aceptada al unir #749); las revisa
+Pablo porque tocan su módulo.
+
+## Qué se hizo (Etapas A y B, 2026-12-22)
+
+| Dónde | Cambio |
+|---|---|
+| `traz-comp-adm` #24 | Emisor copiado tal cual (`Oauth`, `Oauthlogin`, `Cli`, `JwtIssuer`, modelos, `config/jwt.php`, `config/oauth_clients.php`, 3 vistas) y `config/routes.php` para las direcciones con punto. `Main`: `setdir`, `changeuser`, `users`; `logout` con `marca_url_host(DS)`; `DS` = ingreso de Administración |
+| `traz-tools` | Constante `DNATO` → `http://localhost/traz-tools/traz-comp-adm/` (valor de desarrollo; cada servidor pone el suyo). `.gitignore` con `application/config/keys/`. Puntero del submódulo |
+
+Adaptaciones al copiar: direcciones con `ADM`; la librería JWT 5.5.1 que Tools ya trae en
+`lib/google-api-php-client` (misma rama que DNATO, apta para PHP 5.6); sin `DNATO_ISSUER`, el emisor se
+deriva de Tools (`.../traz-comp-adm/oauth`); en `cli issue_test_token` el email va con `%40`, porque Tools
+no admite `@` en la dirección.
+
+### Cómo se verificó
+
+Tools servido con PHP 7.3 en un puerto aparte (`php -S 127.0.0.1:8611 index.php`), contra la base de DEV.
+
+| Prueba | Resultado |
+|---|---|
+| `jwks.json`, `oauth-authorization-server`, `openid-configuration` | ✅ 200, con direcciones de Administración |
+| Credencial de usuario de Administración contra la de DNATO, mismo usuario y mismas claves | ✅ misma cabecera y mismas 12 claves; ninguna diferencia salvo `iat` y `exp`. Las dos firmas verifican con la clave pública |
+| `dash` y `traz-comp-almacenes/lote` sin sesión | ✅ van a `traz-comp-adm/main/login` |
+| `main/setdir`, `main/changeuser`, `main/users`, `main/logout` | ✅ ingreso, `perfil/password`, `portal/usuarios` y salida |
+| `AGENTE_DNATO_OAUTH` | ✅ queda en la dirección de Administración |
+| Ingreso de OAuth completo (como Claude) | ⚠️ llega hasta las membresías de Bonita y WSO2 de DEV responde 401. **DNATO falla igual** con el mismo recorrido: es del ambiente, no de este cambio |
+| Credencial de máquina | ⚠️ sin probar: `seg.oauth_clients` no existe en DEV, tampoco para DNATO (ADR-A10 nunca se instaló) |
+| Sintaxis | ✅ `php -l` sin errores en PHP 5.6 y 8.5 |
+
+Con `php -S`, las direcciones con punto (`.well-known/jwks.json`) se prueban como
+`/index.php/traz-comp-adm/oauth/...`; con Apache y su `.htaccess` no hace falta.
+
+### Hallazgos que quedan abiertos
+
+1. **WSO2 de DEV:** `GET /tools/bpm/memberships/xUserid/{id}/session/dd` responde 401 aunque se llame
+   directo. Sin eso, el ingreso de OAuth no funciona en DEV, ni con DNATO ni con Administración.
+2. **ADR-A10:** falta crear `seg.oauth_clients` (migración `doc/identity/migrations/002` de DNATO) en
+   cada ambiente antes de dar credenciales de máquina a los agentes.
+3. **Claves en Tools:** el emisor necesita la clave privada en el servidor de Tools: por las variables
+   `JWT_PRIVATE_KEY_PATH` y `JWT_PUBLIC_KEY_PATH`, o en `application/config/keys/`, que queda fuera del
+   repositorio. Se suma a la Etapa D.

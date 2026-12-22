@@ -79,3 +79,6 @@ _dudas_req010.txt
 # Carpetas y SVGs que genera la librería de reportes al abrir pantallas en local
 assets/koolreport_assets/*/
 assets/fotos/*.svg
+
+# REQ-018: claves del emisor de credenciales (Administración). Nunca al repositorio.
+application/config/keys/
