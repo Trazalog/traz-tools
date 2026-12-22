@@ -27,16 +27,23 @@ cubre el motor de los agentes (no cambia) ni la configuración de cada servidor 
 | Seguridad | `ADM_Controller`: sesión → permiso → código de seguridad `adm_token` en cada envío. El permiso lo resuelve el controlador nuevo, **sin tocar** `ADM_Controller` |
 | Permiso hacia el motor | El mismo de DNATO: `JwtIssuer::issueConsola`, que desde REQ-018 vive en Administración. El navegador nunca lo ve |
 | Datos | Las pantallas hablan con el motor a través de `conocimiento/motor/<acción>`, con la lista fija de acciones de DNATO (35). No se toca `ADMDataService.dbs` |
-| Diseño | **Marco** de la Consola de Pablo (barra lateral de 248 px, rojo `#E63327`, DM Sans, `data-testid="adm-…"`). El **contenido** de cada pantalla se mantiene como en DNATO (Bootstrap 3 y jQuery, tomados de `lib/bower_components` de Tools, solo en estas pantallas). Ver «Decisión de diseño» |
+| Diseño | El de las pantallas de Pablo: la hoja compartida del módulo (`_adm_form_estilos.php`: tarjetas, tablas, pestañas, campos, avisos), su barra lateral y su barra de arriba. **Sin Bootstrap.** La escena de Faustino mantiene sus colores (pedido de Rodolfo del 2026-12-14). jQuery queda solo para la programación que vino de DNATO |
 
-### Decisión de diseño (tomada para llegar a DEMO, a revisar)
+### Decisión de diseño
 
-El plan del 2026-12-18 decía rehacer las vistas sin Bootstrap. Para no frenar DEMO se hizo esto:
-- **Marco nuevo**, igual al de la Consola: barra lateral, barra superior, colores y letra.
-- **Contenido copiado** de DNATO: ~1.250 líneas de HTML y JavaScript ya probadas en la ronda de prueba
-  manual (bloques D y E del guion).
+- Primera versión (2026-12-22, mañana): marco de la Consola y contenido de DNATO con Bootstrap 3.
+- **Pedido de Rodolfo del mismo día: que respete las pantallas de Pablo y quede definitivo.** Se sacó
+  Bootstrap del todo y cada pantalla se pasó a las piezas del módulo:
 
-Rehacer el contenido sin Bootstrap queda como mejora aparte si Rodolfo o Pablo lo piden.
+| Antes (Bootstrap) | Ahora (Administración) |
+|---|---|
+| `panel` | `card` con `card-h` y `card-b` |
+| `form-horizontal` con columnas | `form-grid` con `field` |
+| `table table-hover` | `card` + `tbl` |
+| `btn btn-primary/success/danger/default` | `btn primary` / `ok` / `danger` / `btn` |
+| `nav-tabs` (JavaScript de Bootstrap) | `tabs` + `tab-panel` del módulo |
+| íconos de Font Awesome | los mismos emojis del menú |
+| `alert alert-*` | `alert`, `alert ok`, `alert warn` |
 
 ## Qué se hizo
 
@@ -67,7 +74,8 @@ llamadas a la IA.
 | Motor como curadora: las 10 lecturas | ✅ 200 |
 | Envío sin el código de seguridad | ✅ 403 |
 | Escritura: alta de un tema y archivarlo (tema 81, base de prueba) | ✅ |
-| Capturas con Playwright (inicio, Entrevistas, Temas, Curaduría, Conocimiento, Entrevista inicial) | ✅ marco de la Consola y datos reales, sin errores de JavaScript |
+| Capturas con Playwright de las 9 pantallas | ✅ dibujo del módulo, sin Bootstrap cargado, datos reales y sin errores de JavaScript |
+| Pruebas automáticas nuevas `ADM-UC-350` y `ADM-UC-351` (`doctest/tests/e2e/specs/adm/ADM-UC-350-351.conocimiento.spec.ts`), con PHP 8.3 | ✅ 7 de 7 |
 | Sintaxis | ✅ `php -l` sin errores en PHP 5.6 y 8.5 |
 
 **No probado:**
@@ -75,7 +83,9 @@ llamadas a la IA.
   WSO2 en las membresías de Bonita (REQ-018, hallazgo 1), con o sin este cambio.
 - Entrevistas, cierre y aprobación con Faustino: llaman a la IA.
 
-## Casos de prueba (para el catálogo, `ADM-UC-350` a `ADM-UC-359`, número a confirmar con Pablo)
+## Casos de prueba
+
+En el catálogo quedaron **ADM-UC-350** (entrar según el rol) y **ADM-UC-351** (trabajar en las pantallas), como **borradores** con sus dudas: los valida Rodolfo o Pablo. La prueba de navegador ya corre. Cubren estos puntos:
 
 | Caso | Qué se verifica |
 |---|---|
@@ -98,4 +108,5 @@ Recién entonces se une `traz-comp-adm` a su `develop`, se actualiza el puntero 
 ## Después
 
 - Apagar la consola de DNATO: queda dentro de REQ-018, Etapa D.
-- Pruebas automáticas `@ADM-UC-35x` en `doctest/`.
+- Validar ADM-UC-350 y 351 y generar sus derivados (`npm run features`).
+- Cargar en `doctest/.env` de cada ambiente los usuarios `DOCTEST_<ENTORNO>_CONOCIMIENTO_{EXPERTO,CURADOR,CLIENTE}_{USER,PASS}`.

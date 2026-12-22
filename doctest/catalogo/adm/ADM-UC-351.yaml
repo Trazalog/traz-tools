@@ -1,0 +1,48 @@
+id: ADM-UC-351
+modulo: ADM
+titulo: Trabajar en las pantallas de Conocimiento
+perfil: Usuario
+estado: borrador
+version: "1.0"
+origen: delta-PR#751
+referencias_codigo:
+  - repo: traz-tools
+    path: requerimientos/REQ-020-conocimiento-en-consola.md
+    detalle: "requerimiento de la mudanza de Conocimiento de DNATO a Administración"
+  - repo: traz-comp-adm
+    path: views/conocimiento/temas.php
+    detalle: "alta, edición, orden y archivo de temas"
+  - repo: traz-comp-adm
+    path: views/conocimiento/curaduria.php
+    detalle: "pestañas de Curaduría"
+pantallas:
+  - "Conocimiento → Temas"
+  - "Conocimiento → Curaduría"
+precondiciones:
+  - "Usuario con el rol 'Curador Trazalog' en la empresa de Trazalog"
+  - "El motor de los agentes prendido"
+flujo_principal:
+  - paso: "En Temas, completa Nombre y toca 'Agregar tema'"
+    resultado: "Ve 'Tema agregado a la agenda.' y el tema aparece en la lista"
+  - paso: "Toca 'Archivar' en ese tema"
+    resultado: "Ve que quedó archivado y el tema sale de la lista"
+  - paso: "En Curaduría, toca las pestañas 'Documentos' y 'Aprendido en los clientes'"
+    resultado: "Cada pestaña muestra lo suyo y queda marcada en rojo"
+flujos_alternativos:
+  - nombre: "Tamaño de letra"
+    pasos:
+      - paso: "Toca 'A+'"
+        resultado: "El contenido de la pantalla se agranda y el tamaño se recuerda al cambiar de pantalla"
+validaciones:
+  - "Las pantallas usan el dibujo del módulo (sin Bootstrap)"
+  - "Los cambios en Temas llegan al motor de los agentes"
+  - "Nada aprobado se toca en esta prueba: no llama a la IA"
+datos_prueba:
+  curador: "DOCTEST_<ENTORNO>_CONOCIMIENTO_CURADOR_USER / _PASS en doctest/.env"
+  tema: "uno nuevo, con nombre 'DocTest REQ-020 <fecha y hora>', que la prueba deja archivado"
+dudas:
+  - "¿Alcanza con probar Temas y Curaduría, o hay que sumar Documentos (subir un archivo) aunque deje un documento pendiente en la base?"
+  - "Perfil: el catálogo no tiene «Experto/Curador de Trazalog»; se usa «Usuario» con el rol en las precondiciones. ¿Se agrega el perfil?"
+notas:
+  - "Prueba de navegador (se escribe antes de validar el caso, para la corrida de REQ-020): tests/e2e/specs/adm/ADM-UC-350-351.conocimiento.spec.ts"
+  - "No se prueban las entrevistas con Faustino ni la aprobación: llaman a la IA y gastan créditos (regla del PM)."
