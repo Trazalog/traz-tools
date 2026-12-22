@@ -850,7 +850,7 @@ La configuración está en `agente/searxng/settings.yml`: parte de los valores p
 
 ### 2. WSO2 Streaming Integrator — ambiente de demo
 
-⏳ **Pendiente de probar.** El procedimiento para DEMO (en `mcp-trazalog`, con la unidad `deploy/gcp/systemd/wso2si.service`) está en [`doc/despliegue/despliegue-v3.5-agentes-demo-prod.md`](../despliegue/despliegue-v3.5-agentes-demo-prod.md), sección 5.12-B. Resuelve estas tres diferencias con §1:
+⏳ **Pendiente de probar.** El procedimiento para DEMO (en `mcp-demo`, con la unidad `deploy/gcp/systemd/wso2si.service`) está en [`doc/despliegue/despliegue-v3.5-agentes-demo-prod.md`](../despliegue/despliegue-v3.5-agentes-demo-prod.md), sección 5.12-B. Resuelve estas tres diferencias con §1:
 
 1. **Puertos:** verificar qué ocupa la VM antes de elegir el offset (en la VM de GCP corren APIM y MI nativos, según ADR-011).
 2. **Credenciales de base:** en la app Siddhi del agente **no van en claro** en el `.siddhi` — se resuelven por el `deployment.yaml` del SI / secure vault. Las apps de AssetPlanner en `traz-int` tienen usuario y contraseña embebidos; ese patrón no se replica.

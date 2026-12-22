@@ -6,11 +6,11 @@ Qué es: el procedimiento, paso a paso y en orden, para pasar lo que hoy está e
 
 - El detalle de los 23 scripts de Administración: está en [`REQ-016-orden-ejecucion.md`](../v3/administracion/REQ-016-orden-ejecucion.md). Lo corre Pablo y acá solo se ubica en el orden.
 - La operación diaria y el diagnóstico de los agentes: [`doc/agente/instalar-y-operar.md`](../agente/instalar-y-operar.md).
-- Los avisos al celular: quedan para después ([`doc/notificaciones/instalacion-avisos.md`](../notificaciones/instalacion-avisos.md)).
+- El diseño de los avisos y su procedimiento genérico: [`doc/notificaciones/instalacion-avisos.md`](../notificaciones/instalacion-avisos.md). Acá van solo el orden y los valores de DEMO (sección 5.12).
 
 **Metadata**
 
-- **Estado:** listo para usar en DEMO, 2026-12-21, con las respuestas del PM a D1-D5 (sección 3.1) y la consulta al equipo de los agentes sobre los avisos (sección 5.12). **Nada de esto se ejecutó todavía en DEMO ni en PRODUCCIÓN.**
+- **Estado:** listo para usar en DEMO, 2026-12-22. Incluye las respuestas del PM a D1-D5 (sección 3.1), el servidor nuevo `mcp-demo` (clon de `mcp-trazalog`, decisión del PM del 2026-12-22) y la consulta al equipo de los agentes sobre los avisos (sección 5.12). **Nada de esto se ejecutó todavía en DEMO ni en PRODUCCIÓN.**
 - **Base:** `origin/develop` en `7582efbf` (#745), que ya tiene unidos los agentes (`develop-v3.5`), Administración (REQ-004 a REQ-019) y el Tablero igual a AssetPlanner (KPI-DISP-01). En Dnato, `origin/develop` en `d9e815c` (#62).
 - **Supuestos:** lo marcado con 🔎 **es un supuesto o una recomendación propia**, no un dato verificado. Se confirma antes de ejecutar; la sección 4 dice cómo.
 - **Convenciones:** cada paso dice **dónde** se ejecuta. Lo que va entre `<` y `>` se reemplaza por el valor real. Las contraseñas y claves **nunca** se escriben en el repositorio ni en este documento.
@@ -27,8 +27,8 @@ Datos de [`doc/infra/kpi-cron-refresh.md`](../infra/kpi-cron-refresh.md), [`depl
 |---|---|---|---|
 | `vm-demo-trazalog` | `10.142.0.11` | Tools y Dnato (PHP, en `/var/www/html`), WSO2 Enterprise Integrator 6.5, Bonita DEMO, PostgreSQL 11 en el puerto **5434**, base `trazalog_tools`. CentOS 7.9 | DEMO |
 | `vm-production-assetplanner-inst1` | `10.142.0.2` | Lo mismo, de PRODUCCIÓN | PRODUCCIÓN |
-| `mcp-trazalog` | `10.142.0.18` | **La puerta de entrada de los agentes**: API Manager + Micro Integrator, público en `https://mcp.cloudtrazalog.com`. Su ingreso está atado al Dnato de **DEMO** (`deployment-gcp.md` §6.2-bis) | DEMO (🔎 confirmar en 4.1) |
-| **Servidor del motor** | `mcp-trazalog` u otro nuevo (D1) | **El motor de los agentes y su base.** No existe: se instala en el paso 5.2 | DEMO |
+| `mcp-trazalog` | `10.142.0.18` | La puerta de entrada que existe hoy: API Manager + Micro Integrator, público en `https://mcp.cloudtrazalog.com`. **No es la de DEMO** y **no se toca en este pase**: solo se copia su disco | La que usa hoy el conector de Claude.ai |
+| **`mcp-demo`** | (nueva, se anota en 5.2.1) | **Todo lo de agentes de DEMO.** Clon de `mcp-trazalog` (paso 5.2.1), apuntado a DEMO: su propio API Manager + Micro Integrator, el motor de los agentes, **la base nueva de los agentes** (PostgreSQL 16 con pgvector) y el Streaming Integrator de los avisos. Público en `https://mcp-demo.cloudtrazalog.com` 🔎 | DEMO |
 
 ### 1.2 Qué cambia de `master` (lo que corre en PRODUCCIÓN) a `develop`
 
@@ -39,9 +39,9 @@ flowchart LR
     EI["WSO2 de Tools<br/>(EI 6.5)"]
     PG["Base de Tools<br/>(PostgreSQL 11)"]
     AS["Base de AssetPlanner<br/>(MariaDB)"]
-    GW["Puerta de entrada<br/>mcp.cloudtrazalog.com"]
   end
-  subgraph NUEVO["No existe en DEMO: se instala"]
+  subgraph NUEVO["mcp-demo: no existe, se clona de mcp-trazalog"]
+    GW["Puerta de entrada<br/>mcp-demo.cloudtrazalog.com"]
     MOT["Motor de agentes<br/>(Python, puerto 8099)"]
     PGV["Base del motor<br/>(PostgreSQL 16 + pgvector)"]
     CRON["Tareas programadas<br/>del motor"]
@@ -57,12 +57,12 @@ flowchart LR
 
 | Pieza | ¿Nueva o cambia? | Riesgo para lo que ya anda |
 |---|---|---|
-| **Servidor del motor, su base (42 scripts) y el motor** | **Nuevos**, aparte de todo | 🟢 Bajo: si se cae, Tools sigue andando (ADR-A14) |
+| **`mcp-demo`: puerta de entrada de DEMO, base de los agentes (42 scripts) y motor** | **Nuevos**, aparte de todo | 🟢 Bajo: si se cae, Tools sigue andando (ADR-A14) |
 | Base de Tools: 23 scripts de Administración | Nuevos, la mayoría suman; **REQ-016 paso 20 cambia filas de `core.empresas`** | 🟠 Alto en el paso 20: lo aprueba el PM antes |
 | Base de Tools: `v2.8.1.5` a `v2.8.1.10` | Esquemas nuevos (`ntf`), tablas nuevas de `kpi`; **`kpi_objetivos.sql` reemplaza `kpi.publicar()`**; el disparador de alta de empresa cambia | 🟡 Medio: toca el Tablero y el alta de empresa |
 | Base de AssetPlanner (MariaDB): 3 scripts | El número de serie pasa a texto; indicadores nuevos | 🟡 Medio: el primero cambia una columna |
 | WSO2 de Tools (`ToolsAPIProject`): 11 servicios y APIs cambiados, 2 servicios y 1 API nuevos, 5 secuencias nuevas | Cambian | 🟠 Alto: es núcleo |
-| Puerta de entrada (`mcp-trazalog`): la fachada pasa de **25 a 36 operaciones** | Cambia | 🟡 Medio: hay que republicar en el API Manager |
+| Puerta de entrada de DEMO (`mcp-demo`, nueva): la fachada pasa de **25 a 36 operaciones** | Nueva | 🟢 Bajo: es un servidor nuevo; `mcp-trazalog` no se toca |
 | PHP de Tools: `constants.php`, `config.php`, `menu_helper.php`, `BPM.php`, `REST.php`, `Admin.php`, `perfil.php`, Tablero; submódulo nuevo `traz-comp-adm` | Cambian | 🟠 Alto: es núcleo |
 | Dnato: token de máquina, consola de Faustino, ingreso por Bonita, marca por dominio | Cambian | 🟡 Medio: el login tiene que seguir andando |
 | Conector de Firebase, Streaming Integrator y avisos al celular | Cambian / nuevo en DEMO | 🟡 Medio: el conector nunca se probó en el EI 6.5 y el puente nuevo **reemplaza** al envío de avisos de AssetPlanner (sección 5.12-B) |
@@ -102,8 +102,8 @@ flowchart TD
 
 | # | Pregunta | Respuesta | Qué implica |
 |---|---|---|---|
-| **D1** | **¿Dónde corren el motor y su base en DEMO?** | 🟡 **Probablemente en `mcp-trazalog`**, donde ya están las piezas de IA. El PM confirma que tenga lugar | El paso 5.2.1 empieza por medir memoria y disco de `mcp-trazalog`. Si no alcanza, el mismo paso dice cómo agrandarlo o crear un servidor aparte. La base del motor necesita PostgreSQL 13+ con pgvector (el de DEMO es 11) y el motor, Python 3.12 (`vm-demo-trazalog` es CentOS 7.9 y no lo tiene): por eso no va en `vm-demo-trazalog` |
-| **D2** | **¿`mcp-trazalog` lee los datos de la base de DEMO?** | Se verifica en el control 4.1 | El motor no lee la base de Tools directamente: pide los datos a `mcp-trazalog`, y `mcp-trazalog` los saca de la base que tiene configurada. Si esa base es la de desarrollo (`10.142.0.13`), los agentes de DEMO contestarían con datos de desarrollo. Hay que confirmar que apunta a DEMO |
+| **D1** | **¿Dónde corren el motor y su base en DEMO?** | ✅ **En un servidor nuevo, `mcp-demo`, clon de `mcp-trazalog`** (decisión del PM, 2026-12-22) | Todo lo de agentes de DEMO va ahí: puerta de entrada, motor, base nueva y Streaming Integrator. Se crea con 8 GB de memoria para que entre todo. No va en `vm-demo-trazalog` porque la base del motor necesita PostgreSQL 13+ con pgvector (el de DEMO es 11) y el motor Python 3.12 (CentOS 7.9 no lo tiene) |
+| **D2** | **¿La puerta de entrada lee los datos de la base de DEMO?** | ✅ Se resuelve al clonar (paso 5.2.1, punto 6) | El motor no lee la base de Tools directamente: pide los datos a la puerta de entrada, y esta los saca de la base que tiene configurada. El clon nace con la configuración de `mcp-trazalog`; el paso 5.2.1 la cambia a la de DEMO antes de usarlo |
 | **D3** | **¿La consola de Faustino (Dnato) llama al motor directo por la red interna?** | ✅ **Sí, en DEMO** | Igual que el panel de Tools, con el cortafuegos del paso 5.2.1: solo `vm-demo-trazalog` llega al motor. En PRODUCCIÓN, esperar la ruta del API Manager que pide ADR-016 |
 | **D4** | **¿Avisos al celular de los agentes en este pase?** | ✅ **Sí: se prueban directo en DEMO** | Sección 5.12: primero los agentes publican en la campanita (5.12-A), después el push al celular (5.12-B): conector de Firebase en el EI 6.5 de DEMO, Streaming Integrator en `mcp-trazalog`, clave de Firebase sin rotar por ahora (D-83) |
 | **D5** | **REQ-016 paso 20 (plan «Completo» a todas las empresas)** | ✅ **Aprobado para DEMO** | Pablo lo corre en el paso 5.4 |
@@ -112,8 +112,8 @@ flowchart TD
 
 | # | Pregunta | Recomendación 🔎 |
 |---|---|---|
-| D6 | Servidor del motor de PRODUCCIÓN | El mismo criterio que en DEMO: en la puerta de entrada de PRODUCCIÓN (D7) si tiene lugar, o en un servidor aparte |
-| D7 | Puerta de entrada de PRODUCCIÓN | Un clon de `mcp-trazalog` con su propio dominio y su paquete apuntando a la base de PRODUCCIÓN (ya previsto en ADR-011; receta en [`doc/mcp/publicar-y-operar.md`](../mcp/publicar-y-operar.md), «Clonar la VM para un ambiente nuevo») |
+| D6 | Servidor del motor de PRODUCCIÓN | El mismo criterio que en DEMO: todo lo de agentes en la puerta de entrada de PRODUCCIÓN (D7), con 8 GB |
+| D7 | Puerta de entrada de PRODUCCIÓN | Decidir si es `mcp-trazalog` (agrandada a 8 GB) u otro clon, con la misma receta del paso 5.2.1 |
 | D8 | Revisión legal (`doc/agente/revision-legal.md`) | Mandarla antes de prender un cliente real |
 | D9 | `core.empresas.empr_id_mysql` sin migración en el repo | Escribir la migración idempotente («agregar si no existe») antes de PRODUCCIÓN. En DEMO la columna ya existe |
 | D10 | Cuota de IA: los agentes no descuentan de la cuota que muestra Administración (S-8 del análisis de la unión) | Tarea aparte. Hasta entonces el contador no se mueve |
@@ -124,15 +124,15 @@ flowchart TD
 
 Ninguno de estos pasos cambia nada. Si alguno no da lo esperado, se resuelve **antes** de la ventana.
 
-### 4.1 La puerta de entrada apunta a la base de DEMO (D2)
+### 4.1 Lo que necesita el servidor nuevo `mcp-demo`
 
-**Dónde:** SSH a `mcp-trazalog` (desde Cloud Shell: `gcloud compute ssh mcp-trazalog --zone=us-east1-b --tunnel-through-iap`).
-
-```
-grep -iE "host|url|db|base" ~/git/traz-tools/deploy/gcp/.env.car
-```
-
-Tiene que mostrar la base de Tools de DEMO (`10.142.0.11`, puerto `5434`, base `trazalog_tools`) y la de AssetPlanner de DEMO (base `asp2sim`). Si muestra `10.142.0.13`, **es la de desarrollo**: corregir ese archivo antes de la ventana (el paso 5.8 arma el paquete con esos valores).
+1. **El nombre en internet.** **Dónde:** el panel donde se administra el dominio `cloudtrazalog.com` 🔎. Tener a mano el acceso: en el paso 5.2.1 se crea el registro `mcp-demo.cloudtrazalog.com` apuntando a la dirección pública nueva.
+2. **El emisor de Dnato de DEMO**, que la puerta de entrada nueva tiene que validar. **Dónde:** SSH a `vm-demo-trazalog`:
+   ```
+   grep -n "DNATO_ISSUER" /var/www/html/traz-comp-dnato/.htaccess
+   ```
+   Anotar el valor (🔎 se espera `https://demo.cloudtrazalog.com/traz-comp-dnato/oauth`). Se usa en el paso 5.2.1, punto 7.
+3. **Las contraseñas de las bases de DEMO** para la puerta de entrada: la de PostgreSQL (`postgres`, puerto 5434), la de MariaDB (base `asp2sim`) y la de Bonita de DEMO. Se cargan en el paso 5.2.1, punto 6. Sin ellas, el armado del paquete se niega a seguir (a propósito).
 
 ### 4.2 Qué tiene DEMO de Administración
 
@@ -198,99 +198,202 @@ Anotar en cada paso la hora de inicio y de fin: sirve para estimar la ventana de
 
 ### 5.1 Antes de arrancar la ventana
 
-- [ ] D1 confirmada (dónde va el motor) y control 4.1 en verde (D2).
+- [ ] Lo del control 4.1 a mano: acceso al dominio, emisor de Dnato de DEMO y contraseñas de las bases de DEMO.
 - [ ] Los controles de la sección 4 dieron lo esperado.
 - [ ] Hay saldo en OpenRouter y una clave para DEMO.
 - [ ] Pablo está disponible para los scripts de Administración (paso 5.4) y la corrida de sus pruebas (paso 5.9).
 
-### 5.2 Servidor del motor (se puede hacer el día anterior)
+### 5.2 Servidor `mcp-demo`: clon de `mcp-trazalog`, base y motor (se puede hacer el día anterior)
 
-**Todo este paso es nuevo y aislado: no toca nada que ya ande.**
+**Todo este paso es nuevo y aislado: arma un servidor nuevo y no cambia nada de lo que ya anda.** Lo único que toca `mcp-trazalog` es una pausa de unos minutos para copiar su disco (punto 2).
 
-#### 5.2.1 Elegir el servidor y abrirle el puerto (D1)
-
-En el resto del documento, **«servidor del motor»** es el que se elija acá. Las dos opciones son Rocky Linux 9, así que los pasos siguientes son iguales.
-
-**Opción A — en `mcp-trazalog` (la que prefiere el PM).** **Dónde:** SSH a `mcp-trazalog` (`gcloud compute ssh mcp-trazalog --zone=us-east1-b --tunnel-through-iap`). Medir si hay lugar:
-
-```
-free -h && df -h / && sudo ss -ltnp | grep -E ':5432|:8099' ; cat /etc/redhat-release
+```mermaid
+flowchart LR
+  A["mcp-trazalog<br/>(no se toca)"] -->|"copia del disco"| B["mcp-demo<br/>8 GB"]
+  B --> C["Apuntarlo a DEMO<br/>(bases, Dnato, dominio)"]
+  C --> D["Base nueva de los agentes<br/>PostgreSQL 16 + pgvector"]
+  D --> E["Motor de los agentes"]
 ```
 
-| Qué mirar | Alcanza si 🔎 | Si no alcanza |
-|---|---|---|
-| `free -h`, columna `available` de la fila `Mem` | 2,5 GB o más: el motor y su base usan cerca de 1 GB, y el Streaming Integrator de 5.12-B otro tanto (el API Manager y el Micro Integrator ya tienen su parte reservada) | Agrandar el servidor (abajo) o ir a la opción B |
-| `df -h /`, columna `Avail` | 10 GB o más | Agrandar el disco desde la consola de Google Cloud, o la opción B |
-| `ss`: nada escuchando en `:5432` ni en `:8099` | Vacío | Si ya hay un PostgreSQL en `:5432`, **parar y consultar**: puede ser de otra pieza de IA. No instalar un segundo encima |
+En el resto del documento, **«servidor del motor»** es `mcp-demo`.
 
-Para agrandar `mcp-trazalog` a 8 GB 🔎 (`e2-standard-2`). **Corta el conector de Claude.ai y la puerta de entrada unos minutos**: el API Manager y el Micro Integrator vuelven solos porque son servicios. **Dónde:** Cloud Shell:
+#### 5.2.1 Clonar `mcp-trazalog` en `mcp-demo`
 
-```
-gcloud compute instances stop mcp-trazalog --zone=us-east1-b && \
-gcloud compute instances set-machine-type mcp-trazalog --zone=us-east1-b --machine-type=e2-standard-2 && \
-gcloud compute instances start mcp-trazalog --zone=us-east1-b
-```
+Receta base: [`doc/mcp/publicar-y-operar.md`](../mcp/publicar-y-operar.md), «Apéndice — Clonar la VM para un ambiente nuevo». Acá, con los valores de DEMO y una diferencia: el clon **no** lleva la etiqueta de red `mcp-gateway`, así no puede llegar a las bases a las que llega `mcp-trazalog`.
 
-Abrir el puerto del motor **solo** para `vm-demo-trazalog` (Tools y Dnato). **Dónde:** Cloud Shell:
+**1. Datos del original.** **Dónde:** Cloud Shell (consola web de Google Cloud):
 
 ```
-gcloud compute firewall-rules create allow-agente-desde-demo \
-  --network=default \
-  --direction=INGRESS \
-  --action=ALLOW \
-  --rules=tcp:8099 \
-  --source-tags=vm-demo \
-  --target-tags=mcp-gateway \
-  --priority=900 \
-  --description="Motor de agentes: solo Tools y Dnato de DEMO"
+gcloud compute instances describe mcp-trazalog --zone=us-east1-b \
+  --format="value(disks[0].source.basename(),tags.items)"
 ```
 
-La dirección interna del motor es la de `mcp-trazalog`: `10.142.0.18`.
+Anotar el nombre del disco y las etiquetas. Ver también qué reglas de cortafuegos dependen de la etiqueta `mcp-gateway` (las que el clon va a necesitar con su propia etiqueta):
 
-**Opción B — un servidor aparte (`vm-agentes-demo`).** Si en `mcp-trazalog` no hay lugar. **Dónde:** Cloud Shell. Primero, ver las etiquetas de cortafuegos de los otros servidores, para copiarlas:
+```
+gcloud compute firewall-rules list \
+  --filter="targetTags:mcp-gateway OR sourceTags:mcp-gateway" \
+  --format="table(name,direction,sourceRanges.list(),sourceTags.list(),targetTags.list(),allowed[].map().firewall_rule().list())"
+```
+
+Y la etiqueta de `vm-demo-trazalog`, para las reglas de abajo:
 
 ```
 gcloud compute instances describe vm-demo-trazalog --zone=us-east1-b --format="value(tags.items)"
 ```
 
-Crear el servidor 🔎 (agregar a `--tags` las etiquetas que mostró el comando anterior, por ejemplo `deny-ingress`):
+🔎 En el resto del paso se supone que esa etiqueta es `vm-demo`; si es otra, cambiarla en los comandos.
+
+**2. Copia del disco.** El API Manager guarda su configuración en una base interna que se copia mejor con el servicio parado. **Corta el conector de Claude.ai unos 5 minutos:** hacerlo fuera de horario. **Dónde:** SSH a `mcp-trazalog` (`gcloud compute ssh mcp-trazalog --zone=us-east1-b --tunnel-through-iap`):
 
 ```
-gcloud compute instances create vm-agentes-demo \
-  --zone=us-east1-b \
-  --machine-type=e2-medium \
-  --image-family=rocky-linux-9 \
-  --image-project=rocky-linux-cloud \
-  --boot-disk-size=30GB \
-  --tags=agentes,<etiquetas-de-cortafuegos>
+sudo systemctl stop wso2mi wso2am
 ```
 
-Necesita salir a internet (OpenRouter y paquetes): 🔎 lo más simple es dejarle la dirección pública que asigna por defecto; la entrada la cierra el cortafuegos. Abrir el puerto con el mismo comando de la opción A, cambiando `--target-tags=mcp-gateway` por `--target-tags=agentes`. Anotar su dirección interna:
+**Dónde:** Cloud Shell:
 
 ```
-gcloud compute instances describe vm-agentes-demo --zone=us-east1-b --format="value(networkInterfaces[0].networkIP)"
+gcloud compute disks snapshot <disco-de-mcp-trazalog> --zone=us-east1-b \
+  --snapshot-names=mcp-trazalog-para-demo-$(date +%Y%m%d)
 ```
 
-> ⚠️ **El motor no puede quedar abierto a internet.** Lee el permiso del usuario sin validar la firma (eso lo hace la puerta de entrada). Abierto, cualquiera podría leer datos de cualquier empresa. Por eso el puerto 8099 se abre solo desde `vm-demo-trazalog`. En la opción A, además, Caddy (el que publica `mcp.cloudtrazalog.com`) **no** tiene que reenviar nada al 8099.
-
-#### 5.2.2 Instalar PostgreSQL 16 con pgvector, Python 3.12 y git
-
-**Dónde:** SSH al servidor del motor. Si ya hay `git` y Python 3.12, `dnf` los saltea. 🔎 Comandos estándar de Rocky Linux 9, no probados en este proyecto.
+**Dónde:** SSH a `mcp-trazalog`, apenas termina la copia:
 
 ```
-sudo dnf install -y https://download.postgresql.org/pub/repos/yum/reporpms/EL-9-x86_64/pgdg-redhat-repo-latest.noarch.rpm
-```
-```
-sudo dnf -qy module disable postgresql && sudo dnf install -y postgresql16-server pgvector_16 python3.12 git
-```
-```
-sudo /usr/pgsql-16/bin/postgresql-16-setup initdb && sudo systemctl enable --now postgresql-16
+sudo systemctl start wso2am && sleep 60 && sudo systemctl start wso2mi
 ```
 
-Verificar que pgvector está disponible (tiene que devolver una fila):
+**3. Crear `mcp-demo`.** **Dónde:** Cloud Shell. Con **8 GB** (`e2-standard-2`), porque además de lo que ya tiene va a llevar la base de los agentes, el motor y el Streaming Integrator. En `--tags`, **las etiquetas del original menos `mcp-gateway`**, más `mcp-demo`:
 
 ```
-sudo -u postgres /usr/pgsql-16/bin/psql -c "SELECT name, default_version FROM pg_available_extensions WHERE name = 'vector';"
+gcloud compute addresses create mcp-demo-ip --region=us-east1
+```
+```
+gcloud compute disks create mcp-demo-disk --zone=us-east1-b \
+  --source-snapshot=mcp-trazalog-para-demo-<fecha-del-punto-2>
+```
+```
+gcloud compute instances create mcp-demo --zone=us-east1-b \
+  --machine-type=e2-standard-2 \
+  --disk=name=mcp-demo-disk,boot=yes,auto-delete=yes \
+  --address=mcp-demo-ip \
+  --tags=<etiquetas-del-original-sin-mcp-gateway>,mcp-demo
+```
+
+Anotar las dos direcciones:
+
+```
+gcloud compute instances describe mcp-demo --zone=us-east1-b \
+  --format="value(networkInterfaces[0].networkIP,networkInterfaces[0].accessConfigs[0].natIP)"
+```
+
+La primera es la **dirección interna de `mcp-demo`** (se usa en 5.6, 5.7 y 5.12); la segunda, la pública.
+
+**4. Cortafuegos.** **Dónde:** Cloud Shell. La prioridad `900` es obligatoria: con la de fábrica (1000) la regla empata con `deny-ingress` y no habilita nada.
+
+- Entrada web para el dominio (Caddy pide el certificado por el 80 y atiende por el 443):
+  ```
+  gcloud compute firewall-rules create allow-web-mcp-demo \
+    --network=default --direction=INGRESS --action=ALLOW \
+    --rules=tcp:80,tcp:443 --source-ranges=0.0.0.0/0 \
+    --target-tags=mcp-demo --priority=900 \
+    --description="mcp-demo: dominio publico (Caddy)"
+  ```
+- De `mcp-demo` a DEMO: PostgreSQL, MariaDB, Bonita y el WSO2 de Tools (este último, para los avisos):
+  ```
+  gcloud compute firewall-rules create allow-demo-desde-mcp-demo \
+    --network=default --direction=INGRESS --action=ALLOW \
+    --rules=tcp:5434,tcp:3306,tcp:8080,tcp:8280 \
+    --source-tags=mcp-demo --target-tags=vm-demo --priority=900 \
+    --description="Bases, Bonita y EI de DEMO desde mcp-demo"
+  ```
+- De Tools y Dnato de DEMO al motor, **solo** desde `vm-demo-trazalog`:
+  ```
+  gcloud compute firewall-rules create allow-agente-desde-demo \
+    --network=default --direction=INGRESS --action=ALLOW \
+    --rules=tcp:8099 --source-tags=vm-demo --target-tags=mcp-demo \
+    --priority=900 --description="Motor de agentes: solo Tools y Dnato de DEMO"
+  ```
+- Si la lista del punto 1 mostró otra regla que el clon necesite (por ejemplo, la del SSH por IAP, si apunta a `mcp-gateway`), crear una igual con `--target-tags=mcp-demo`.
+
+> ⚠️ **El motor no puede quedar abierto a internet.** Lee el permiso del usuario sin validar la firma (eso lo hace la puerta de entrada). Por eso el 8099 se abre solo desde `vm-demo-trazalog`, y Caddy **no** reenvía nada a ese puerto.
+
+**5. Primer ingreso: parar el integrador.** El clon nace con el paquete y la configuración de `mcp-trazalog`. Hasta el paso 5.8 no tiene que atender nada. **Dónde:** SSH a `mcp-demo` (`gcloud compute ssh mcp-demo --zone=us-east1-b --tunnel-through-iap`):
+
+```
+sudo systemctl stop wso2mi && free -h && df -h /
+```
+
+`df` tiene que mostrar **10 GB libres** o más. Si no, agrandar el disco desde la consola de Google Cloud antes de seguir.
+
+**6. Apuntar el paquete a DEMO (D2).** **Dónde:** SSH a `mcp-demo`. Editar a mano `~/git/traz-tools/deploy/gcp/.env.car` (`nano`): comentar el bloque que esté activo y dejar estos valores de DEMO (el bloque «DEMO» de `deploy/gcp/.env.car.example` los trae comentados), con las contraseñas del control 4.1:
+
+```
+PG_HOST=10.142.0.11
+PG_PORT=5434
+PG_DB=trazalog_tools
+PG_USER=postgres
+MY_HOST=10.142.0.11
+MY_PORT=3306
+MY_DB=asp2sim
+MY_USER=<usuario de MariaDB de DEMO>
+BPM_URL=http://10.142.0.11:8080/bonita
+BPM_USER=<usuario de Bonita de DEMO>
+```
+
+Comprobar que llega a las tres:
+
+```
+for p in 5434 3306 8080; do \
+  timeout 5 bash -c "</dev/tcp/10.142.0.11/$p" 2>/dev/null \
+  && echo "10.142.0.11:$p ABIERTO" || echo "10.142.0.11:$p CERRADO"; \
+done
+```
+
+Los tres tienen que decir `ABIERTO`. Que el puerto esté abierto no alcanza: las bases tienen que aceptar al usuario **desde la dirección de `mcp-demo`**. **Dónde:** SSH a `vm-demo-trazalog`:
+
+```
+sudo grep -v "^#" /var/lib/pgsql/11/data/pg_hba.conf | grep -v "^$" ; \
+mysql -u root -p -e "SELECT user, host FROM mysql.user WHERE user = '<usuario de MariaDB de DEMO>';"
+```
+
+🔎 (la carpeta de datos de PostgreSQL 11 puede ser otra: `sudo -u postgres /usr/pgsql-11/bin/psql -p 5434 -tAc "show hba_file"` la dice). Si ninguna línea de `pg_hba.conf` cubre la dirección interna de `mcp-demo` (o su red, por ejemplo `10.142.0.0/24`), agregar `host trazalog_tools postgres <dirección-interna-de-mcp-demo>/32 md5` y recargar PostgreSQL. Si el usuario de MariaDB no tiene `%` ni esa dirección como `host`, crearle el acceso desde esa dirección.
+
+El paquete con estos valores se arma recién en 5.8: **hasta ese momento `wso2mi` queda parado**.
+
+**7. Dominio y emisor (Dnato de DEMO).** **Dónde:** el panel del dominio: crear el registro `A` `mcp-demo.cloudtrazalog.com` → la dirección pública del punto 3. **Dónde:** SSH a `mcp-demo`. Son cinco lugares, todos a mano:
+
+| Qué | Dónde | Valor |
+|---|---|---|
+| `MCP_DOMAIN` y `MCP_RESOURCE_URL` | `~/git/traz-tools/deploy/gcp/.env` (`nano`) | `mcp-demo.cloudtrazalog.com` y `https://mcp-demo.cloudtrazalog.com/trazalog/mcp/1.0/mcp` |
+| `-Dtrazalog.mcp.resource.url` y `-Dtrazalog.dnato.oauth.url` | Servicio del API Manager: `sudo systemctl edit --full wso2am` | La URL del recurso de arriba, y el emisor de Dnato de DEMO (control 4.1) |
+| `https_endpoint` | `/opt/wso2/wso2am-4.6.0/repository/conf/deployment.toml` | `https://mcp-demo.cloudtrazalog.com` |
+| `[[apim.jwt.issuer]]` (nombre y JWKS) | El mismo `deployment.toml` | El emisor de Dnato de DEMO y `<emisor>/.well-known/jwks.json` |
+| Gestor de claves «Dnato» | Portal de administración del API Manager (`https://localhost:9443/admin`, por túnel SSH, `deployment-gcp.md` §3.2) → Key Managers | Si su JWKS apunta a otro Dnato, cambiarlo al de DEMO |
+
+Después:
+
+```
+sudo systemctl daemon-reload && sudo systemctl restart wso2am && \
+cd ~/git/traz-tools && sudo bash deploy/gcp/setup-reverse-proxy.sh
+```
+
+El segundo comando vuelve a armar Caddy con el dominio nuevo y pide el certificado. **Verificar** (desde cualquier terminal), cuando el dominio ya resuelve:
+
+```
+curl -s https://mcp-demo.cloudtrazalog.com/.well-known/oauth-protected-resource | python3 -m json.tool
+```
+
+El campo `resource` tiene que decir `mcp-demo.cloudtrazalog.com`.
+
+> 🔎 La clave pública con la que el integrador valida los permisos viaja en el paquete (`dnato-public-key.pem` del registro, se arma en 5.8). Se supone que el Dnato de DEMO firma con la misma clave que la del repo; la prueba de 5.8 lo confirma. Si falla con «firma inválida», es esto.
+
+#### 5.2.2 Python 3.12 y git
+
+**Dónde:** SSH a `mcp-demo`. Si ya están, `dnf` los saltea. 🔎 Paquetes estándar de Rocky Linux 9.
+
+```
+sudo dnf install -y python3.12 git
 ```
 
 #### 5.2.3 Bajar el código
@@ -306,51 +409,30 @@ sudo -u agente git clone --branch v3.5.0-rc1 https://github.com/Trazalog/traz-to
 
 El motor necesita el repositorio **completo**, no solo `agente/`: lee `prompts/`, `ayuda/` y `doctest/catalogo/`. No hacen falta los submódulos.
 
-#### 5.2.4 Crear la base del motor
+#### 5.2.4 Instalar la base nueva de los agentes (PostgreSQL 16 + pgvector)
 
-**Dónde:** SSH al servidor del motor. Generar dos contraseñas y guardarlas en el gestor de contraseñas del equipo (se usan en el paso 5.2.6):
+**Dónde:** SSH a `mcp-demo`. Generar antes dos contraseñas (una por usuario) y guardarlas en el gestor de contraseñas del equipo; se usan acá y en el paso 5.2.6:
 
 ```
 openssl rand -base64 24
 ```
 
-Crear la base y aplicar los 42 scripts **en orden**, parando en el primer error:
+Un solo script hace todo, y se puede correr dos veces sin romper nada:
 
 ```
-sudo -u postgres /usr/pgsql-16/bin/psql -c "CREATE DATABASE agente_minero;"
-```
-```
-cd /opt/trazalog/traz-tools && \
-for f in $(ls db/agente/[0-9]*.sql | grep -v rollback); do \
-  echo "== $f"; sudo -u postgres /usr/pgsql-16/bin/psql -d agente_minero -v ON_ERROR_STOP=1 -q -f "$f" || { echo "PARÓ EN $f"; break; }; \
-done
+sudo bash /opt/trazalog/traz-tools/deploy/gcp/install-agente-db.sh /opt/trazalog/traz-tools
 ```
 
-Tiene que terminar en `042-mensaje-editado.sql` sin `PARÓ EN`. Crear los dos usuarios (reemplazar las contraseñas). **Nunca** superusuario: un superusuario se saltea el aislamiento entre empresas (`db/agente/README.md`):
+Qué hace, en orden:
 
-```
-sudo -u postgres /usr/pgsql-16/bin/psql -d agente_minero \
-  -c "CREATE ROLE agente_orq LOGIN PASSWORD '<contraseña-1>'; GRANT agente_app TO agente_orq;" \
-  -c "CREATE ROLE agente_cur LOGIN PASSWORD '<contraseña-2>'; GRANT agente_curador TO agente_cur;"
-```
+1. Corta si ya hay otro PostgreSQL en el puerto 5432 (en ese caso, **parar y consultar**).
+2. Instala PostgreSQL 16 y pgvector desde el repositorio oficial de PostgreSQL, inicializa la base de datos y la deja arrancando sola, escuchando **solo dentro del servidor**.
+3. Crea la base `agente_minero` y le aplica los scripts `db/agente/001` a `042` en orden, parando en el primer error.
+4. Pide por teclado las contraseñas y crea `agente_orq` (motor) y `agente_cur` (curador). **Nunca** superusuarios: un superusuario se saltea el aislamiento entre empresas.
+5. Habilita el ingreso con contraseña de esos dos usuarios desde el mismo servidor.
+6. Corre las dos pruebas de la base (estructura y aislamiento entre empresas).
 
-Permitir que esos usuarios entren con contraseña desde el mismo servidor. Editar a mano `/var/lib/pgsql/16/data/pg_hba.conf` (con `sudo nano`) y, **antes** de las líneas que ya existen, agregar:
-
-```
-host    agente_minero    agente_orq,agente_cur    127.0.0.1/32    scram-sha-256
-```
-
-```
-sudo systemctl reload postgresql-16
-```
-
-Correr las dos pruebas de la base (tienen que terminar sin error):
-
-```
-cd /opt/trazalog/traz-tools && \
-PGPASSWORD='<contraseña-1>' /usr/pgsql-16/bin/psql -h 127.0.0.1 -U agente_orq -d agente_minero -v ON_ERROR_STOP=1 -f db/agente/tests/test-estructura.sql && \
-PGPASSWORD='<contraseña-1>' /usr/pgsql-16/bin/psql -h 127.0.0.1 -U agente_orq -d agente_minero -v ON_ERROR_STOP=1 -f db/agente/tests/test-aislamiento.sql
-```
+Tiene que terminar con `install-agente-db.sh COMPLETADO`. Si para, el mensaje dice en qué script y cómo volver a empezar.
 
 #### 5.2.5 Instalar el motor
 
@@ -383,7 +465,7 @@ AGENTE_DB_CURADOR_USER=agente_cur
 AGENTE_DB_CURADOR_PASSWORD=<contraseña-2>
 OPENROUTER_API_KEY=<clave de OpenRouter de DEMO>
 AGENTE_MCP_MODO=apim
-AGENTE_MCP_URL=https://mcp.cloudtrazalog.com/trazalog/mcp/1.0/mcp
+AGENTE_MCP_URL=https://mcp-demo.cloudtrazalog.com/trazalog/mcp/1.0/mcp
 AGENTE_EMPRESA_TRAZALOG=<número de la empresa de Trazalog en DEMO; 9000 en desarrollo>
 AGENTE_ENTREVISTA_OBLIGATORIA_DESDE=0
 AGENTE_FUENTES_DIR=/opt/trazalog/traz-tools
@@ -442,7 +524,7 @@ sudo -u postgres /usr/pgsql-16/bin/psql -d agente_minero -c "SELECT tipo, count(
 Desde **`vm-demo-trazalog`** (SSH), comprobar que llega por la red interna:
 
 ```
-curl -s -o /dev/null -w "%{http_code}\n" http://<dirección-interna-del-motor>:8099/salud
+curl -s -o /dev/null -w "%{http_code}\n" http://<dirección-interna-de-mcp-demo>:8099/salud
 ```
 
 Tiene que decir `200`. **Si falla:** `sudo systemctl stop agente`. Nada más depende de él todavía.
@@ -452,10 +534,12 @@ Tiene que decir `200`. **Si falla:** `sudo systemctl stop agente`. Nada más dep
 **Dónde:** Cloud Shell. Una foto del disco de cada servidor que se toca:
 
 ```
-gcloud compute disks snapshot vm-demo-trazalog mcp-trazalog \
+gcloud compute disks snapshot vm-demo-trazalog \
   --zone=us-east1-b \
-  --snapshot-names=vm-demo-trazalog-antes-v350-<fecha>,mcp-trazalog-antes-v350-<fecha>
+  --snapshot-names=vm-demo-trazalog-antes-v350-<fecha>
 ```
+
+`mcp-demo` es nuevo y `mcp-trazalog` no se toca: no necesitan foto.
 
 🔎 Esto supone que cada disco se llama como su servidor; si no, verlo con `gcloud compute instances describe <servidor> --zone=us-east1-b --format="value(disks[0].source)"`.
 
@@ -533,13 +617,16 @@ Reglas que valen para este paso:
 
 - **Orden:** los scripts de la base (5.4) **antes** de este paso, porque los servicios nuevos usan tablas nuevas.
 - **WSO2 de Tools es Enterprise Integrator 6.5**, distinto del Micro Integrator 4.5 de desarrollo, y ya rompió artefactos que andaban allá (`doc/infra/ambientes.md` §7). Las consultas nuevas ya se corrigieron para eso (#745 y `352002b0`), pero es lo primero que hay que mirar si un servicio falla.
+- **En DEMO no se arman paquetes (CAR).** El WSO2 de DEMO es Enterprise Integrator 6.5 y `deploytools.sh` copia cada archivo suelto a su carpeta: los servicios de datos (`.dbs`) a `dataservices/`, y las APIs, secuencias, plantillas y entradas locales a `synapse-configs/default/`. Los paquetes solo se usan en `mcp-demo` (paso 5.8).
+- **Conexiones a base (`data-sources/`): nada nuevo.** Los dos servicios nuevos (`ADMDataService` y `NTFDataService`) usan las conexiones que DEMO ya tiene (`ToolsDataSource` y `AssetPlannerDataSource`).
+- **Registro: nada nuevo para Tools.** Comparado con git, `develop` no cambia ningún archivo del registro respecto de `master`, y lo nuevo solo lee claves que ya existen (`api_url` y `dataservices_url` de `conf:tools/apiconfig.xml`, y `conf:tools/setIdEnHijos.js`). Si en algún momento hay que subir algo al registro, va **a mano** desde la consola del EI (`https://<servidor>:9443/carbon` → Registro). Lo único a mano de este pase es el conector de Firebase (5.12-B, que no está en el proyecto de Tools y por eso `deploytools.sh` no lo copia).
 
 **Configuración a mano** (porque `deploytools.sh` dejó la del servidor). Editar con `nano`:
 
 1. `/var/www/html/traz-tools/application/config/constants.php` — agregar al final las constantes que listó el control 4.4, copiándolas de la versión del repo (`git -C /var/www/html/traz-tools show HEAD:application/config/constants.php`). Para el motor, en lugar de la línea del repo, poner la dirección real:
 
    ```
-   define('REST_AGENTE', 'http://<dirección-interna-del-motor>:8099');
+   define('REST_AGENTE', 'http://<dirección-interna-de-mcp-demo>:8099');
    ```
 
 2. Marca por dominio: los ajustes de [`pirkai-04-configuracion-post-despliegue.md`](../infra/pirkai-04-configuracion-post-despliegue.md) (envolver `DNATO` con `marca_url_host()` y, si corresponde, detectar `https` en `config.php`). **Primero desplegar, después editar**: al revés, Tools deja de abrir.
@@ -568,7 +655,7 @@ cd /var/www/html && sh traz-tools/scripts/deploy/deploytools.sh v3.5.0-rc1 traz-
 2. `/var/www/html/traz-comp-dnato/application/config/constants.php`: agregar las constantes que listó el control 4.4 y la del motor (D3: en DEMO la consola llama al motor directo por la red interna):
 
    ```
-   define('AGENTE_MOTOR_URL', 'http://<dirección-interna-del-motor>:8099');
+   define('AGENTE_MOTOR_URL', 'http://<dirección-interna-de-mcp-demo>:8099');
    ```
 
    Y la constante `AGENTE_EMPRESA_TRAZALOG` con el mismo número del paso 5.2.6, si no es 9000.
@@ -584,19 +671,19 @@ cd /var/www/html && sh traz-tools/scripts/deploy/deploytools.sh v3.5.0-rc1 traz-
   curl -s https://demo.cloudtrazalog.com/traz-comp-dnato/oauth/.well-known/oauth-authorization-server
   ```
 
-### 5.8 Puerta de entrada (`mcp-trazalog`)
+### 5.8 Puerta de entrada de DEMO (`mcp-demo`)
 
-**Dónde:** SSH a `mcp-trazalog`.
+**Dónde:** SSH a `mcp-demo`. Este paso es el que deja al clon trabajando sobre DEMO: arma el paquete con los valores del paso 5.2.1, punto 6.
 
 ```
 sh ~/git/traz-tools/scripts/deploy/deploymcp.sh v3.5.0-rc1
 ```
 
-Arma el paquete con los valores de `deploy/gcp/.env.car` (control 4.1), lo verifica, guarda el que estaba andando y reinicia el Micro Integrator. Al terminar **va a avisar que cambió la cantidad de operaciones** (de 25 a 36): eso obliga a republicar en el API Manager.
+Arma el paquete con los valores de `deploy/gcp/.env.car` (paso 5.2.1, punto 6), lo verifica, guarda el que estaba andando y reinicia el Micro Integrator. Al terminar **va a avisar que cambió la cantidad de operaciones** (de 25 a 36): eso obliga a republicar en el API Manager.
 
 **Republicar:** [`doc/mcp/publicar-y-operar.md`](../mcp/publicar-y-operar.md), Parte 2, pasos 2 a 6 (probar cada ruta nueva contra el Micro Integrator, subir `doc/api/trazalog-operaciones.yaml`, recrear la API, recrear el servidor MCP desde la API y suscribir la aplicación). Al API Manager se entra por túnel SSH (`deployment-gcp.md` §3.2).
 
-**Verificar:** la prueba de aislamiento entre dos empresas (`deployment-gcp.md` §6.5) y que Claude.ai sigue conectando con el conector de Trazalog.
+**Verificar:** con un permiso emitido por el Dnato **de DEMO**, `validar-tools-e2e.py` ([`publicar-y-operar.md`](../mcp/publicar-y-operar.md), Parte 3 §1) contra `https://mcp-demo.cloudtrazalog.com`, y la prueba de aislamiento entre dos empresas (`deployment-gcp.md` §6.5). Las operaciones tienen que devolver datos **de DEMO**. Si devuelven 401 por firma, ver la nota 🔎 del paso 5.2.1, punto 7. `mcp-trazalog` y el conector de Claude.ai de siempre no cambian.
 
 ### 5.9 Verificar que lo de siempre sigue andando (agentes todavía apagados)
 
@@ -711,7 +798,7 @@ flowchart LR
 
 | Orden | Qué | Dónde |
 |---|---|---|
-| 1 | **Publicar `toolsNTFAPI` en el API Manager**, con el mismo ingreso (Dnato) y el backend JWT que la fachada MCP (sin `empr_id` y `sub`, responde 503). Backend: `http://localhost:8290/tools/ntf`, el Micro Integrator de la misma `mcp-trazalog`, que ya la tiene desde el paso 5.8 y lee la base de DEMO. Recursos: `POST /avisos`, `GET /avisos/mios`, `GET /avisos/no-leidos`, `POST /avisos/{aviso_id}/leido`, `POST /avisos/leidos`, `POST /dispositivos`, `DELETE /dispositivos/{token}`. ⚠️ **Nunca se probó: es el paso de más riesgo de esta sección** | Publisher de `mcp-trazalog`, por túnel SSH (`deployment-gcp.md` §3.2) |
+| 1 | **Publicar `toolsNTFAPI` en el API Manager**, con el mismo ingreso (Dnato) y el backend JWT que la fachada MCP (sin `empr_id` y `sub`, responde 503). Backend: `http://localhost:8290/tools/ntf`, el Micro Integrator de la misma `mcp-demo`, que ya la tiene desde el paso 5.8 y lee la base de DEMO. Recursos: `POST /avisos`, `GET /avisos/mios`, `GET /avisos/no-leidos`, `POST /avisos/{aviso_id}/leido`, `POST /avisos/leidos`, `POST /dispositivos`, `DELETE /dispositivos/{token}`. ⚠️ **Nunca se probó: es el paso de más riesgo de esta sección** | Publisher de `mcp-demo`, por túnel SSH (`deployment-gcp.md` §3.2) |
 | 2 | En `/etc/trazalog/agente.env`, `AGENTE_AVISOS_URL` = el recurso `POST /avisos` que publicó el paso 1, y `sudo systemctl restart agente` | SSH al servidor del motor |
 | 3 | **Quién recibe:** sin suscriptos no le llega nada a nadie, y no hay pantalla. Cargar por empresa y usuario: `insert into ntf.suscripcion (empr_id, tipo, usuario) values (<empr_id>, '*', '<nick>') on conflict do nothing;`. Tipos posibles en lugar de `*`: `stock_critico`, `material_por_vencer`, `certificacion_por_vencer`, `hallazgo` | SSH a `vm-demo-trazalog`, `/usr/pgsql-11/bin/psql -p 5434 -d trazalog_tools` |
 | 4 | **Probar:** con las tareas programadas de 5.11 cargadas, correr a mano el monitoreo de la empresa de prueba (`.venv-agente/bin/python -m agente.monitoreo`, con el `.env` cargado como en 5.11). Lo que encuentre tiene que aparecer en la campanita del usuario suscripto, firmado por el agente | SSH al servidor del motor, y navegador |
@@ -724,7 +811,7 @@ El PM decidió (2026-12-21) probar el push directo en DEMO, que hoy hace de banc
 
 ```mermaid
 flowchart LR
-  T["ntf.envio<br/>(base de DEMO)"] --> SI["Streaming Integrator<br/>mcp-trazalog"]
+  T["ntf.envio<br/>(base de DEMO)"] --> SI["Streaming Integrator<br/>mcp-demo"]
   SI -->|"POST /tools/firebase/send"| EI["Conector de Firebase<br/>EI 6.5 de DEMO"]
   EI --> G["Firebase"] --> C["Navegador del celular"]
   AP["Cola de AssetPlanner<br/>(asp2sim)"] --> SI
@@ -734,7 +821,7 @@ flowchart LR
 |---|---|
 | **Clave de Firebase** | Se instala la que está en el repo, sin rotar (decisión D-83 del PM). Rotarla, o sacarla del código, queda pendiente para antes de PRODUCCIÓN: sacarla del código es un cambio de núcleo y necesita análisis de impacto aprobado. ⚠️ Es del proyecto de Firebase **de producción** (`traz-prod-assetplanner`): DEMO manda desde ahí |
 | **Conector de Firebase** | En el **Enterprise Integrator 6.5 de DEMO**, el mismo tipo de servidor que PRODUCCIÓN. Nunca se probó ahí: es la prueba principal de este paso |
-| **Streaming Integrator** | En **`mcp-trazalog`** 🔎 (ya tiene Java 21 y el usuario `wso2`), con desplazamiento de puertos 10. Si la medición de 5.2.1 no dejó lugar, en el servidor aparte de la opción B |
+| **Streaming Integrator** | En **`mcp-demo`** (ya tiene Java 21 y el usuario `wso2`), con desplazamiento de puertos 10 |
 
 ##### Controles previos (solo leen)
 
@@ -749,10 +836,10 @@ ps -eo args | grep -i "wso2si\|streaming" | grep -v grep
 ```
 
 - Si ya aparecen `googlefirebase-connector-1.0.2.zip`, `FirebaseConnectorAPI.xml` y jars `firebase-admin`: DEMO ya tiene el conector y solo se reemplaza el archivo del API (paso B2, caso «ya está»).
-- Si el conector aparece en `repository/carbonapps` (desplegado como paquete), **no** copiar el archivo suelto del API encima: quedaría repetido («already exists»). En ese caso se reemplaza el paquete, armado como dice [`instalacion-avisos.md`](../notificaciones/instalacion-avisos.md) §2.2.
+- En DEMO no se usan paquetes, así que `repository/carbonapps` no debería mostrar nada de Firebase. Si muestra algo, **parar y consultar**: copiar el archivo suelto del API encima lo dejaría repetido («already exists»).
 - Si la última línea muestra un Streaming Integrator corriendo en DEMO: buscar en su carpeta `siddhi-files` un `NotificacionesAssetSynch.siddhi`. Si está, se saca en el paso B6, **en el mismo momento** que se ponen los nuevos.
 
-**Dónde:** SSH a `mcp-trazalog`. Que llegue a la base de Tools, a la de AssetPlanner y al EI de DEMO:
+**Dónde:** SSH a `mcp-demo`. Que llegue a la base de Tools, a la de AssetPlanner y al EI de DEMO:
 
 ```
 timeout 3 bash -c "</dev/tcp/10.142.0.11/5434" && echo pg-ok ; \
@@ -760,7 +847,7 @@ timeout 3 bash -c "</dev/tcp/10.142.0.11/3306" && echo mariadb-ok ; \
 timeout 3 bash -c "</dev/tcp/10.142.0.11/8280" && echo ei-ok
 ```
 
-🔎 Se supone que la base `asp2sim` está en `vm-demo-trazalog`, puerto 3306; si no, cambiar la dirección. Lo que no diga `-ok` necesita una regla de cortafuegos de Google Cloud desde la etiqueta `mcp-gateway` hacia `vm-demo` en ese puerto (mismo formato que la del paso 5.2.1).
+🔎 Se supone que la base `asp2sim` está en `vm-demo-trazalog`, puerto 3306; si no, cambiar la dirección. Lo que no diga `-ok`: revisar la regla `allow-demo-desde-mcp-demo` del paso 5.2.1, punto 4.
 
 ##### B1. Usuarios de base
 
@@ -769,16 +856,16 @@ timeout 3 bash -c "</dev/tcp/10.142.0.11/8280" && echo ei-ok
   /usr/pgsql-11/bin/psql -U postgres -p 5434 -d trazalog_tools \
     -c "CREATE ROLE si_avisos LOGIN PASSWORD '<contraseña>' IN ROLE ntf_transporte"
   ```
-  Y en el `pg_hba.conf` de DEMO, si `10.142.0.18` todavía no tiene una línea que deje entrar a `trazalog_tools`, agregar `host trazalog_tools si_avisos 10.142.0.18/32 md5` y recargar (`sudo systemctl reload postgresql-11` 🔎; el nombre del servicio puede variar).
+  Y en el `pg_hba.conf` de DEMO, si la dirección de `mcp-demo` todavía no tiene una línea que deje entrar a `trazalog_tools` (paso 5.2.1, punto 6), agregar `host trazalog_tools si_avisos <dirección-interna-de-mcp-demo>/32 md5` y recargar (`sudo systemctl reload postgresql-11` 🔎; el nombre del servicio puede variar).
 - **AssetPlanner — dónde:** cliente `mysql` en `vm-demo-trazalog`, con un usuario que pueda crear usuarios:
   ```
   mysql -u root -p asp2sim \
-    -e "CREATE USER 'si_puente'@'10.142.0.18' IDENTIFIED BY '<contraseña>'; GRANT SELECT, UPDATE, DELETE ON asp2sim.synch_notificacion_queue TO 'si_puente'@'10.142.0.18';"
+    -e "CREATE USER 'si_puente'@'<dirección-interna-de-mcp-demo>' IDENTIFIED BY '<contraseña>'; GRANT SELECT, UPDATE, DELETE ON asp2sim.synch_notificacion_queue TO 'si_puente'@'<dirección-interna-de-mcp-demo>';"
   ```
 
 ##### B2. Conector de Firebase en el EI 6.5 de DEMO
 
-**Dónde:** SSH a `vm-demo-trazalog`, con el repo ya actualizado por 5.6 en `/var/www/html/traz-tools`. Los archivos salen de `_backend/api/FirebaseConnectorAPI/FirebaseConnectorAPICompositeExporter/src/main/wso2mi/`. Se copian con `sudo install -o wso2 -g wso2 -m 644 <archivo> <carpeta>` (como en DEV; 🔎 confirmar que el usuario del EI de DEMO se llama `wso2` con `ls -l <EI_HOME>`).
+**Dónde:** SSH a `vm-demo-trazalog`, con el repo ya actualizado por 5.6 en `/var/www/html/traz-tools`. Todo a mano, sin paquete: `deploytools.sh` no lo copia porque el conector no está en el proyecto de Tools. Los archivos salen de `_backend/api/FirebaseConnectorAPI/FirebaseConnectorAPICompositeExporter/src/main/wso2mi/`. Se copian con `sudo install -o wso2 -g wso2 -m 644 <archivo> <carpeta>` (como en DEV; 🔎 confirmar que el usuario del EI de DEMO se llama `wso2` con `ls -l <EI_HOME>`).
 
 1. Respaldo (si existe el archivo): `sudo mkdir -p /root/respaldo-v3.5 && sudo cp <EI_HOME>/repository/deployment/server/synapse-configs/default/api/FirebaseConnectorAPI.xml /root/respaldo-v3.5/`.
 2. **Caso «ya está»** (el control lo encontró): copiar solo `artifacts/apis/FirebaseConnectorAPI.xml` encima. Se toma en caliente, sin reiniciar. Ir al punto 6.
@@ -797,11 +884,11 @@ timeout 3 bash -c "</dev/tcp/10.142.0.11/8280" && echo ei-ok
    Tiene que dar **410** (el API lo reconoce porque Google contesta «not a valid FCM registration token»). Si da 200, quedó el archivo viejo del API; si da 404, mirar el log. Si da **500** y el log tiene `NoSuchMethodError` o `NoClassDefFoundError` de `com.google.common.*`, la guava del EI 6.5 es vieja para el SDK 🔎: **no buscarle arreglo**, ir directo a la vuelta atrás de abajo.
 8. La **prueba 2, token válido**, sale sola en B7.
 
-**Si el EI 6.5 no lo toma** (errores de clases que no se arreglan en una hora): sacar los jars agregados y los archivos nuevos, reiniciar, y poner el conector en el Micro Integrator 4.5 de `mcp-trazalog` con el procedimiento de §1-bis, donde ya se probó. En ese caso `NTF_FIREBASE_URL` es `http://localhost:8290/tools/firebase/send`.
+**Si el EI 6.5 no lo toma** (errores de clases que no se arreglan en una hora): sacar los jars agregados y los archivos nuevos, reiniciar, y poner el conector en el Micro Integrator 4.5 de `mcp-demo` con el procedimiento de §1-bis, donde ya se probó. En ese caso `NTF_FIREBASE_URL` es `http://localhost:8290/tools/firebase/send`.
 
 ##### B3. Instalar el Streaming Integrator
 
-**Dónde:** SSH a `mcp-trazalog`, como el usuario `wso2` (`sudo -iu wso2`). Seguir [`instalar-y-operar.md`](../agente/instalar-y-operar.md) Parte 3, §1.2 a §1.5, con `JAVA_HOME` del Java 21 que ya usa el API Manager (`sudo systemctl show wso2am -p Environment` lo muestra) y dejándolo en `/opt/wso2/wso2si-4.4.0` 🔎 (al lado del API Manager y el MI). Es obligatorio:
+**Dónde:** SSH a `mcp-demo`, como el usuario `wso2` (`sudo -iu wso2`). Seguir [`instalar-y-operar.md`](../agente/instalar-y-operar.md) Parte 3, §1.2 a §1.5, con `JAVA_HOME` del Java 21 que ya usa el API Manager (`sudo systemctl show wso2am -p Environment` lo muestra) y dejándolo en `/opt/wso2/wso2si-4.4.0` 🔎 (al lado del API Manager y el MI). Es obligatorio:
 
 - desplazamiento de puertos **10** (§1.3, los dos archivos);
 - controladores de PostgreSQL y MySQL convertidos a bundles (§1.4);
@@ -809,7 +896,7 @@ timeout 3 bash -c "</dev/tcp/10.142.0.11/8280" && echo ei-ok
 
 ##### B4. Configurar el Streaming Integrator
 
-**Dónde:** SSH a `mcp-trazalog`, editando a mano `/opt/wso2/wso2si-4.4.0/conf/server/deployment.yaml` (hacer una copia antes).
+**Dónde:** SSH a `mcp-demo`, editando a mano `/opt/wso2/wso2si-4.4.0/conf/server/deployment.yaml` (hacer una copia antes).
 
 1. Los dos datasources y `rdbms:cud`, como dice [`instalacion-avisos.md`](../notificaciones/instalacion-avisos.md) §5.1 y §5.2, con estos valores de DEMO:
    - `NTF_DB`: `jdbcUrl: "jdbc:postgresql://10.142.0.11:5434/trazalog_tools"`, usuario `si_avisos`.
@@ -821,7 +908,7 @@ timeout 3 bash -c "</dev/tcp/10.142.0.11/8280" && echo ei-ok
    NTF_ICONOS_URL=https://demo.cloudtrazalog.com/traz-tools/assets/agentes/iconos
    ```
    (🔎 la segunda es la dirección pública de Tools en DEMO, sin barra final; los cuatro íconos ya vienen con el código).
-3. El servicio. **Dónde:** SSH a `mcp-trazalog`, en una copia del repo `traz-tools` (la de `deploymcp.sh`, `~/git/traz-tools`). Reemplaza los tres valores y deja la unidad en su lugar:
+3. El servicio. **Dónde:** SSH a `mcp-demo`, en una copia del repo `traz-tools` (la de `deploymcp.sh`, `~/git/traz-tools`). Reemplaza los tres valores y deja la unidad en su lugar:
    ```
    sed -e "s#{{SI_HOME}}#/opt/wso2/wso2si-4.4.0#g" \
        -e "s#{{WSO2_USER}}#wso2#g" \
@@ -835,7 +922,7 @@ timeout 3 bash -c "</dev/tcp/10.142.0.11/8280" && echo ei-ok
 
 ##### B5. Las dos apps
 
-**Dónde:** SSH a `mcp-trazalog`. Copiar `_backend/siddhi/AvisosPush.siddhi` y `_backend/siddhi/PuenteAsset.siddhi` del repo a `/opt/wso2/wso2si-4.4.0/wso2/server/deployment/siddhi-files/` (con `sudo install -o wso2 -g wso2 -m 644`). Se toman en caliente. En el registro tienen que aparecer `Siddhi App AvisosPush deployed successfully` y lo mismo con `PuenteAsset`.
+**Dónde:** SSH a `mcp-demo`. Copiar `_backend/siddhi/AvisosPush.siddhi` y `_backend/siddhi/PuenteAsset.siddhi` del repo a `/opt/wso2/wso2si-4.4.0/wso2/server/deployment/siddhi-files/` (con `sudo install -o wso2 -g wso2 -m 644`). Se toman en caliente. En el registro tienen que aparecer `Siddhi App AvisosPush deployed successfully` y lo mismo con `PuenteAsset`.
 
 ##### B6. Si DEMO tenía el envío viejo de AssetPlanner
 
@@ -858,7 +945,7 @@ Solo si el control previo encontró `NotificacionesAssetSynch.siddhi`: sacarlo d
 4. Con el monitoreo de 5.12-A: un hallazgo de un agente tiene que llegar al celular con el ícono del agente.
 5. Si hay manera de disparar un aviso de AssetPlanner en DEMO: que llegue **una sola vez**.
 
-**Vuelta atrás:** `sudo systemctl disable --now wso2si` en `mcp-trazalog`; si se sacó `NotificacionesAssetSynch.siddhi`, volver a ponerlo; en el EI de DEMO, volver a poner el `FirebaseConnectorAPI.xml` respaldado (y, si era el caso «no está», sacar lo agregado y reiniciar). La campanita sigue andando sin nada de esto.
+**Vuelta atrás:** `sudo systemctl disable --now wso2si` en `mcp-demo`; si se sacó `NotificacionesAssetSynch.siddhi`, volver a ponerlo; en el EI de DEMO, volver a poner el `FirebaseConnectorAPI.xml` respaldado (y, si era el caso «no está», sacar lo agregado y reiniciar). La campanita sigue andando sin nada de esto.
 
 ### 5.13 Cerrar el ensayo
 
@@ -924,7 +1011,7 @@ Sirven para el «instalar apagado» y para reaccionar rápido si algo sale mal.
 |---|---|---|
 | Motor | `sudo systemctl stop agente`; sacar `REST_AGENTE` del `constants.php` de Tools | Nada de Tools |
 | Base del motor | Borrar la base `agente_minero` | Conocimiento, conversaciones y memoria |
-| Servidor del motor | Borrar la regla `allow-agente-desde-demo`; con la opción B, también `vm-agentes-demo`. Con la opción A: `sudo systemctl disable --now agente postgresql-16` | Lo mismo |
+| `mcp-demo` entero | Apagarlo (`gcloud compute instances stop mcp-demo --zone=us-east1-b`), o borrarlo junto con `mcp-demo-ip`, el registro del dominio y las tres reglas del paso 5.2.1 (`allow-web-mcp-demo`, `allow-demo-desde-mcp-demo`, `allow-agente-desde-demo`). `mcp-trazalog` no se tocó | Lo mismo |
 | Opción de menú | Quitar la asignación (sección 7) | Nada |
 | Scripts de Administración | Su `-vuelta-atras.sql`, en orden inverso ([`REQ-016-orden-ejecucion.md`](../v3/administracion/REQ-016-orden-ejecucion.md)) | Lo cargado desde Administración |
 | `ntf_avisos.sql` | Su `.rollback.sql` | Todos los avisos de la campanita |
