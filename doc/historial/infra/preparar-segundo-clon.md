@@ -1,5 +1,7 @@
 # Preparar un segundo clon (soporte y desarrollo en paralelo)
 
+> ⚠️ **Obsoleto desde el 2026-12-21.** `develop-v3.5` se unió a `develop` (#742): soporte y desarrollo trabajan sobre `develop`, así que ya no hace falta un clon por rama. Para levantar una máquina, ver [`doc/infra/levantar-tools-y-agentes-en-local.md`](../../infra/levantar-tools-y-agentes-en-local.md). Se guarda como historial.
+
 > Checklist para tener **dos carpetas del mismo repositorio** en la misma máquina: una para trabajo
 > de **soporte** (v2, rama `develop`) y otra para **desarrollo** (v3, rama `develop-v3.5`), sin que
 > las dos sesiones de agente se peleen por la rama.

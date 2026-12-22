@@ -9,7 +9,7 @@
 #   scripts/dev/agentes-prueba/todo.sh estado     muestra qué está prendido
 #
 # Variables opcionales:
-#   RAMA_PRUEBA       rama de Tools que se prueba (por defecto develop-v3.5)
+#   RAMA_PRUEBA       rama de Tools que se prueba (por defecto develop)
 #   PRUEBA_TOOLS_DIR  copia de prueba de Tools (por defecto, la que tiene este script)
 #
 # Qué hace (doc/agente/pruebas/hoja-rapida.md):
@@ -33,7 +33,7 @@ trap 'rm -f "$0"' EXIT
 
 TOOLS=${_TODO_ORIGEN}
 DNATO=${PRUEBA_DNATO_DIR:-$(dirname "$TOOLS")/traz-comp-dnato-faustino}
-RAMA=${RAMA_PRUEBA:-develop-v3.5}
+RAMA=${RAMA_PRUEBA:-develop}
 DATOS=${PRUEBA_DATOS_DIR:-$HOME/.local/share/agentes-prueba}
 LOG_MOTOR=$DATOS/motor.log
 URL_TOOLS=http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/

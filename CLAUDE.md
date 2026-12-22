@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Trazalog Tools** es una suite de gestión industrial para PyMEs argentinas (mantenimiento, almacenes, workflows BPM, residuos). En v3 incorpora una **capa MCP (Model Context Protocol)** que expone operaciones del sistema a agentes de IA de forma estandarizada. El foco estratégico actual es el sector de **proveedores de servicios mineros en San Juan**, Argentina, que enfrenta demanda urgente de profesionalización ante el arranque de grandes proyectos mineros (~2027).
 
-**v2** corre en producción en `cloudtrazalog.com`. **v3** está en desarrollo activo en la rama `develop-v3`.
+**v2** corre en producción en `cloudtrazalog.com`. **v3** (incluidos los agentes de IA y el módulo Administración) está en desarrollo activo en la rama `develop`, que es la que se despliega en DEMO.
 
 ---
 
@@ -94,12 +94,12 @@ código.
 
 | Rama | Propósito |
 |---|---|
-| `master` | Producción — solo recibe merges desde `develop` (v2) o `develop-v3` (cutover final) |
-| `develop` | Soporte v2 — no recibe cambios estructurales nuevos |
-| `develop-v3` | Desarrollo activo v3 — rama base para todo trabajo nuevo |
-| `feature/<id>` | Features individuales — PR a `develop-v3` (v3) o `develop` (v2) |
+| `master` | Producción — solo recibe merges desde `develop` (con versión etiquetada) |
+| `develop` | Integración — **rama base para todo trabajo nuevo**; es la que se despliega en DEMO |
+| `develop-v3`, `develop-v3.5` | **Congeladas** — su contenido está entero dentro de `develop` (verificado el 2026-12-21). No se les abren PRs |
+| `feature/<id>`, `fix/<id>`, `docs/<id>`, `chore/<id>` | Trabajo individual — PR a `develop` |
 
-**Regla clave**: `develop` se sincroniza a `develop-v3` semanalmente (E7-CICD-06). No hacer esa sync manualmente.
+**Cambio del 2026-12-21:** `develop-v3.5` (agentes) se unió a `develop` (#742), y `develop-v3` ya estaba contenida en `develop`. La sincronización semanal `develop` → `develop-v3` (E7-CICD-06) dejó de hacer falta. Las reglas para otros agentes (`doc/metodologia/REGLAS-PARA-AGENTES.md`) ya usaban `develop` como base.
 
 ---
 
@@ -140,11 +140,11 @@ el ambiente. Comparar contra producción primero habría evitado casi todo eso.
 ## 🔒 Metodología de Git — OBLIGATORIA
 
 ### Nunca commitear directo a ramas de integración
-PROHIBIDO hacer commit o push directo a: develop-v3, develop, master, main.
+PROHIBIDO hacer commit o push directo a: develop, develop-v3, develop-v3.5, master, main.
 Estas ramas están protegidas y todo cambio DEBE entrar por Pull Request.
 
 ### Flujo obligatorio para cualquier cambio
-1. Sincronizar: `git checkout develop-v3 && git pull origin develop-v3`
+1. Sincronizar: `git checkout develop && git pull origin develop`
 2. Crear rama de trabajo con nombre descriptivo:
    `git checkout -b <tipo>/<issue-id>-<desc-corta>`
    (tipos: feat, fix, docs, chore, refactor)
@@ -152,9 +152,9 @@ Estas ramas están protegidas y todo cambio DEBE entrar por Pull Request.
 3. Hacer TODOS los commits en esa rama (nunca en la de integración)
 4. Formato de commit: `tipo(scope): descripción [ID-ISSUE]`
 5. Push de la rama de trabajo: `git push origin <nombre-rama>`
-6. Abrir PR: `gh pr create --base develop-v3 --head <nombre-rama>`
+6. Abrir PR: `gh pr create --base develop --head <nombre-rama>`
 7. NO mergear el PR sin confirmación explícita del PM
-8. NUNCA `git push` directo a develop-v3, develop, master ni main
+8. NUNCA `git push` directo a develop, develop-v3, develop-v3.5, master ni main
 
 ### Antes de crear un PR
 - Verificar que el build pasa (si aplica: `./mvnw clean install`)
@@ -175,7 +175,7 @@ Mover los commits a una rama feature y abrir PR.
 ## Documentos de referencia (doc/v3/)
 
 - [`doc/README.md`](doc/README.md) — **Índice de toda la documentación**: qué leer para cada tema y tabla de rutas viejas → nuevas.
-- [`doc/v3/TRAZALOG_v3_CICD_STRATEGY.md`](doc/v3/TRAZALOG_v3_CICD_STRATEGY.md) — Estrategia de branching y CI/CD. Sección 2 define el modelo de ramas.
+- [`doc/v3/TRAZALOG_v3_CICD_STRATEGY.md`](doc/v3/TRAZALOG_v3_CICD_STRATEGY.md) — Estrategia de CI/CD. Su sección 2 (modelo de ramas con `develop-v3` aparte) quedó superada el 2026-12-21: manda la tabla de ramas de este archivo.
 - [`doc/v3/TRAZALOG_v3_MCP_ARCHITECTURE.md`](doc/v3/TRAZALOG_v3_MCP_ARCHITECTURE.md) — Arquitectura de la capa MCP sobre WSO2 APIM 4.6.0.
 - [`doc/v3/TRAZALOG_v3_PRICING_STRATEGY.docx`](doc/v3/TRAZALOG_v3_PRICING_STRATEGY.docx) — Estrategia de pricing v3 (modelo freemium + MCP usage-based).
 - [`doc/v3/investigacion-sector-minero-trazalog-v3-2.md`](doc/v3/investigacion-sector-minero-trazalog-v3-2.md) — Investigación de mercado sector minero San Juan.
@@ -192,7 +192,7 @@ composer install
 # Servir con Apache/Nginx + PHP — no hay build step
 ```
 
-[TODO: completar con PM — detallar stack docker/local, vars de entorno, archivo .env si aplica]
+Guía completa, con los agentes de IA, el integrador de prueba y las variables: `doc/infra/levantar-tools-y-agentes-en-local.md`.
 
 ### WSO2 API Manager 4.6.0 (v3)
 

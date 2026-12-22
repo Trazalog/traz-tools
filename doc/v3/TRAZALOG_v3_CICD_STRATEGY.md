@@ -98,6 +98,8 @@ gitGraph
 
 ## 2. Modelo de branching
 
+> ⚠️ **Superado el 2026-12-21.** `develop-v3` y `develop-v3.5` (agentes) quedaron enteras dentro de `develop` (#742). Hoy hay una sola rama de integración, `develop`, que se despliega en DEMO; `develop-v3` y `develop-v3.5` están congeladas. La tabla vigente está en `CLAUDE.md`, «Convenciones de branching». Lo que sigue queda como registro del plan original (dos líneas paralelas y cutover); el paso de `develop` a `master` sigue igual.
+
 ### 2.1 Las tres ramas largas
 
 | Rama | Propósito | Quién mergea | Protección |

@@ -3,7 +3,7 @@
 ## Objetivo
 
 Los pasos mínimos para levantar la prueba de los agentes (Quirqui, Kuntur, Faustino) y empezar a probar, sin tener que preguntar cada vez. Es para el PM. Se lee cada vez que querés probar.
-No explica qué probar ni qué tiene que aparecer: eso está en el [guion de prueba](../guion-prueba-agentes.md). Lo que se hace a mano la primera vez en una máquina nueva está en el guion, §9.
+No explica qué probar ni qué tiene que aparecer: eso está en el [guion de prueba](../guion-prueba-agentes.md). Lo que se hace a mano la primera vez en una máquina nueva está en la [guía rápida para levantar Tools con los agentes](../../infra/levantar-tools-y-agentes-en-local.md) y en el guion, §9.
 
 ---
 
@@ -30,13 +30,12 @@ flowchart LR
    ```
    Termina mostrando todo con ✅.
 
-   **🧹 B. Empezar de cero** (ronda nueva). ⚠️ **Borra lo que cargaste en las pruebas** y trae la última versión:
+   **🧹 B. Empezar de cero** (ronda nueva). ⚠️ **Borra lo que cargaste en las pruebas** y trae la última versión de `develop`:
    ```
    cd /mnt/win/dev/git/traz-v35/traz-tools-agentes-prueba && \
-     RAMA_PRUEBA=feat/AGENTE-PRUEBAS-05-historial \
      scripts/dev/agentes-prueba/todo.sh
    ```
-   La línea `RAMA_PRUEBA` hace falta mientras la [propuesta #723](https://github.com/Trazalog/traz-tools/pull/723) no esté unida: sin ella se prueba `develop-v3.5`, que todavía no tiene el historial ni los cambios de las entrevistas. Cuando esté unida, sacala.
+   Desde el 2026-12-21 los agentes están unidos en `develop`, y `todo.sh` prueba esa rama si no le decís otra.
 
    La opción B hace todo solo:
    - revisa que Apache y la VPN estén;
@@ -85,7 +84,7 @@ Todos **en la terminal local**, dentro de `/mnt/win/dev/git/traz-v35/traz-tools-
 |---|---|
 | Ver qué está prendido | `scripts/dev/agentes-prueba/todo.sh estado` |
 | Apagar todo al terminar | `scripts/dev/agentes-prueba/todo.sh parar` |
-| Probar otra rama de Tools en vez de `develop-v3.5` | `RAMA_PRUEBA=feat/LA-RAMA scripts/dev/agentes-prueba/todo.sh` |
+| Probar otra rama de Tools en vez de `develop` | `RAMA_PRUEBA=feat/LA-RAMA scripts/dev/agentes-prueba/todo.sh` |
 | Ver qué dijo el motor (si algo anda mal) | `tail -50 ~/.local/share/agentes-prueba/motor.log` |
 
 ## 🆘 Si algo sale mal

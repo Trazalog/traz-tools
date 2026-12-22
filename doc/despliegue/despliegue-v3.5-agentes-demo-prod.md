@@ -4,7 +4,8 @@
 
 Qué es: el procedimiento, en orden, para pasar la versión 3.5 (los agentes de IA Quirqui, Kuntur y Faustino y todo lo que necesitan) **primero a DEMO, como ensayo general, y recién después a PRODUCCIÓN, en olas**. Para quién: el PM o quien ejecute el despliegue. Cuándo leerlo: antes de planificar la ventana de DEMO y otra vez antes de cada ola de producción. Qué NO cubre: cómo está construido el motor ([`AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md`](../v3/AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md)), la operación diaria y el diagnóstico ([`doc/agente/instalar-y-operar.md`](../agente/instalar-y-operar.md)), ni la instalación desde cero de WSO2 en la nube ([`doc/v3/deployment-gcp.md`](../v3/deployment-gcp.md)). Este documento **ordena y une** esos procedimientos; cuando un paso ya está escrito en otro lado, lo enlaza en vez de copiarlo.
 
-- **Estado:** borrador, 2026-12-17. **Nada de esto se ejecutó todavía en DEMO ni en PRODUCCIÓN.**
+- **Estado:** borrador, 2026-12-17; actualizado el 2026-12-21. **Nada de esto se ejecutó todavía en DEMO ni en PRODUCCIÓN.**
+- 🆕 **2026-12-21 — la unión ya está hecha:** `develop-v3.5` se unió a `develop` (#742), el tablero de indicadores igual a AssetPlanner (KPI-DISP-01) entró con la #745 y Dnato con su #62. La versión se arma **solo desde `develop`** (punto 4.1) y el tablero suma tres piezas (pasos 3, 3 bis y 4).
 - **Base:** la rama `prueba/agentes` (igual a `develop-v3.5` más 9 commits de prueba), comparada contra `origin/master` (versión 2.5.1.17, del 2026-10-23) y `origin/develop`.
 - **Supuestos:** lo marcado con 🔎 **es un supuesto o una recomendación propia**, no un dato verificado. Hay que confirmarlo antes de ejecutar.
 
@@ -102,11 +103,13 @@ Sin estas respuestas no se puede escribir el paso exacto. Las que marcan 🔴 so
 
 La rama de los agentes está **550 commits atrás de `develop`** (lo que corre en DEMO) y **43 atrás de `master`** (PRODUCCIÓN). Desplegarla tal cual **borraría** de DEMO: el submódulo `traz-comp-adm`, la consola de empresas y la cuota del agente (REQ-008 a REQ-019), la marca por dominio, y cambios de `ADMDataService`, `FRMDataService`, `toolsCOREAPI`, `toolsMANAPI` y `MANDataService`.
 
-1. Crear `release/v3.5.0` desde `origin/develop` y unir `origin/develop-v3.5`, en la terminal local, en una copia aparte del repo `traz-tools`:
+1. ✅ **Hecho el 2026-12-21:** la unión de `develop-v3.5` en `develop` (#742) resolvió los choques de abajo. Ahora solo se crea `release/v3.5.0` desde `origin/develop`, en la terminal local, en una copia aparte del repo `traz-tools`:
 
    ```
-   git fetch origin && git checkout -b release/v3.5.0 origin/develop && git merge --no-ff origin/develop-v3.5
+   git fetch origin && git checkout -b release/v3.5.0 origin/develop
    ```
+
+   La tabla del punto 2 queda como registro de lo que se resolvió en la #742 (análisis en `doc/historial/agente/analisis-impacto-union-develop-y-adm.md`).
 
 2. **Choques seguros en núcleo** (cada uno pide análisis de impacto aprobado por el PM, regla de `CLAUDE.md`):
 
@@ -118,7 +121,7 @@ La rama de los agentes está **550 commits atrás de `develop`** (lo que corre e
    | `ALMDataService.dbs`, `MANDataService.dbs`, `toolsMANAPI.xml` | Cambios de los dos lados |
 
 3. **Submódulos (H-91):** unir traz-comp-bpm#11 y ddpe-tools-pro#248, y llevar `traz-comp-bpm` y `traz-comp-tareasestandar` a lo último. Sin eso, Planificación de Tareas no muestra los hitos del plan de Kuntur. Sumar `traz-comp-adm` a `.gitmodules` si no quedó.
-4. **Dnato:** armar `release/v3.5.0` de `traz-comp-dnato` con el #48 (ya en `develop`), el #59 y el #60 (hoy solo en `develop-v3`) y el #61 (consola de Faustino, sin unir).
+4. **Dnato:** armar `release/v3.5.0` de `traz-comp-dnato` desde su `develop`, que desde el 2026-12-21 (#62) ya tiene la consola de Faustino y el ingreso por Bonita. 🔎 Confirmar antes que el #59 y el #60 (que estaban solo en `develop-v3`) también estén ahí.
 5. Aplicar las decisiones D7 y D8 (renumerar el script de metas y escribir la migración de `empr_id_mysql`).
 6. Etiquetar la versión **solo cuando pase el punto 4.4**: `v3.5.0-rc1`, después `rc2`, y así. A DEMO va siempre una etiqueta, nunca una rama que se mueve.
 
@@ -225,10 +228,17 @@ Sección 4.5, para `vm-demo-trazalog`, `mcp-trazalog` y el servidor de la base d
 | 4 | `versiones/v2.8.1.7/hitos_numero_por_pedido.sql` | Número de hito por pedido | — |
 | 5 | `versiones/v2.8.1.9/kpi_metas_pedido_hito.sql` (renumerado, D7) | Metas atadas a pedido e hito | Requiere el 3 |
 | 6 | SQL de la opción de menú del agente (punto 4.2) | Crea la opción **sin asignarla** | — |
+| 7 | `versiones/v2.8.1.10/kpi_tablero_indicadores.sql` (KPI-DISP-01) | Galería del Tablero, elección por empresa y `periodo_dias` en las metas | Vuelta atrás: el `.rollback.sql` de la misma carpeta |
 
 `configuracion_inicial_empresa_trg_func.sql` y `pedidos_sin_formulario.sql` de `v2.8.1.7` ya vienen con `develop`: no se repiten.
 
 **Verificar** que el Tablero del Administrador sigue mostrando sus indicadores, y a los 5 minutos que la historia se llena (`instalar-y-operar.md` Parte 4, paso 1).
+
+### Paso 3 bis — Base de AssetPlanner de DEMO (KPI-DISP-01)
+
+**Dónde:** terminal con `mysql` a la base de AssetPlanner de DEMO. Correr `_backend/database/scripts/assetplanner/kpi-tablero-assetplanner.sql`: crea las funciones y el procedimiento con la misma cuenta que el escritorio de AssetPlanner y las filas de la caché de indicadores. Vuelta atrás: `kpi-tablero-assetplanner.rollback.sql`. **Antes que el paso 4**: los servicios nuevos llaman a estas funciones.
+
+**Verificar** con un usuario de una empresa con datos: el Tablero de Tools muestra los mismos números que el escritorio de AssetPlanner con los mismos filtros (`doc/historial/agente/kpi-disp-01-implementacion.md`, secciones 3 y 4).
 
 ### Paso 4 — WSO2 de Tools y puerta de entrada de agentes
 

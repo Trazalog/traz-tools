@@ -4,7 +4,7 @@
 
 Qué es: el mapa de la documentación de Tools: para cada pregunta, qué documento leer. Para quién: el PM, el equipo y cualquier sesión de Claude Code. Cuándo leerlo: cuando no sabés dónde está algo, o cuando una ruta vieja ya no existe (tabla del final). Qué NO cubre: el contenido de cada tema; para empezar una tarea, primero [`v3/CONTEXT-PACK.md`](v3/CONTEXT-PACK.md) y [`v3/STATE.md`](v3/STATE.md).
 
-> Ordenado el 2026-11-26 (unificación de documentación). Los documentos **de módulos** y los **de DocTest** quedaron como estaban, a pedido del PM: figuran abajo con su ruta de siempre.
+> Ordenado el 2026-11-26 (unificación de documentación); revisado el 2026-12-21, después de unir los agentes y Administración en `develop`. Los documentos **de módulos** y los **de DocTest** quedaron como estaban, a pedido del PM: figuran abajo con su ruta de siempre.
 
 ---
 
@@ -15,11 +15,16 @@ Qué es: el mapa de la documentación de Tools: para cada pregunta, qué documen
 | Por dónde empezar cualquier tarea | [`v3/CONTEXT-PACK.md`](v3/CONTEXT-PACK.md) y [`v3/STATE.md`](v3/STATE.md) |
 | En qué estado está cada tarea y qué decidió el PM | [`v3/STATE.md`](v3/STATE.md) |
 | Cómo está armado Trazalog v3 (MCP, WSO2, identidad, infraestructura) | [`v3/TRAZALOG_v3_MCP_ARCHITECTURE.md`](v3/TRAZALOG_v3_MCP_ARCHITECTURE.md) |
-| Ramas, PRs, pruebas, migraciones y cómo trabajamos con Claude Code | [`v3/TRAZALOG_v3_CICD_STRATEGY.md`](v3/TRAZALOG_v3_CICD_STRATEGY.md) |
+| Qué rama usar y cómo se abre una propuesta de cambio | [`CLAUDE.md`](../CLAUDE.md), «Convenciones de branching» y «Metodología de Git» (desde el 2026-12-21 todo va a `develop`); para otros agentes, [`metodologia/REGLAS-PARA-AGENTES.md`](metodologia/REGLAS-PARA-AGENTES.md) |
+| Pruebas, migraciones y cómo trabajamos con Claude Code | [`v3/TRAZALOG_v3_CICD_STRATEGY.md`](v3/TRAZALOG_v3_CICD_STRATEGY.md) (su modelo de ramas, §2, quedó superado) |
+| Cómo se escribe un requerimiento y quién lo programa (Claude, DeepSeek, Pablo) | [`metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md`](metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md) y los requerimientos en [`../requerimientos/`](../requerimientos/) |
+| 🆕 **Levantar Tools con los agentes en mi máquina** | [`infra/levantar-tools-y-agentes-en-local.md`](infra/levantar-tools-y-agentes-en-local.md) |
 | Una decisión de arquitectura y por qué se tomó | [`adr/`](adr/) (una por archivo) y, para los agentes, la tabla ADR-A1 a A14 de [`v3/AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md`](v3/AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md) |
 | Para qué sirven los agentes (Kuntur, Quirqui, Faustino) y para quién | [`v3/AGENTES_TRAZALOG_ARQUITECTURA_FUNCIONAL.md`](v3/AGENTES_TRAZALOG_ARQUITECTURA_FUNCIONAL.md) |
 | Cómo están construidos los agentes | [`v3/AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md`](v3/AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md) |
 | Cómo se instalan, prueban y operan los agentes | [`agente/instalar-y-operar.md`](agente/instalar-y-operar.md) |
+| Probar los agentes a mano (guion y pasos de cada día) | [`agente/guion-prueba-agentes.md`](agente/guion-prueba-agentes.md) y [`agente/pruebas/hoja-rapida.md`](agente/pruebas/hoja-rapida.md) |
+| Llevar la versión 3.5 (agentes y tablero) a DEMO y PRODUCCIÓN | [`despliegue/despliegue-v3.5-agentes-demo-prod.md`](despliegue/despliegue-v3.5-agentes-demo-prod.md) (borrador, sin ejecutar) |
 | Qué modelo de IA usa cada tarea de los agentes y cómo se revisa | [`agente/modelos-ia.md`](agente/modelos-ia.md) |
 | Qué decidió Claude Code solo y falta revisar | [`agente/decisiones.md`](agente/decisiones.md) |
 | Cómo son los personajes y sus imágenes | [`agente/identidad.md`](agente/identidad.md) |
@@ -51,14 +56,16 @@ Quedan para otro momento, por decisión del PM (2026-11-26).
 | Tareas | [`specs/TAR-spec-modulo-tareas.md`](specs/TAR-spec-modulo-tareas.md), [`specs/TAR-metas-pedido-hito.md`](specs/TAR-metas-pedido-hito.md), [`specs/TAR-bugs-detectados.md`](specs/TAR-bugs-detectados.md), [`specs/TAR-analisis-impacto-correcciones.md`](specs/TAR-analisis-impacto-correcciones.md) |
 | Producción | [`specs/PRD-modulo-produccion.md`](specs/PRD-modulo-produccion.md) |
 | Códigos | [`traz-comp-codigos.md`](traz-comp-codigos.md) |
-| Tablero del administrador y KPI | [`analisis/dashboard-administrador-landing.md`](analisis/dashboard-administrador-landing.md), [`despliegue/dashboard-administrador-despliegue.md`](despliegue/dashboard-administrador-despliegue.md), [`infra/kpi-cron-refresh.md`](infra/kpi-cron-refresh.md) |
-| Agentes de IA: despliegue y unión con `develop` | [`despliegue/despliegue-v3.5-agentes-demo-prod.md`](despliegue/despliegue-v3.5-agentes-demo-prod.md), [`historial/agente/analisis-impacto-union-develop-y-adm.md`](historial/agente/analisis-impacto-union-develop-y-adm.md) |
+| Administración (módulo `traz-comp-adm`, de Pablo: consola de Trazalog, portal, formularios globales) | Requerimientos en [`../requerimientos/`](../requerimientos/) (REQ-001 a REQ-019); análisis de impacto, tareas y corridas de prueba en [`v3/administracion/`](v3/administracion/) (empezar por [`ANALISIS_INICIAL.md`](v3/administracion/ANALISIS_INICIAL.md) y [`PLAN-PRUEBAS-GENERAL-ADM.md`](v3/administracion/PLAN-PRUEBAS-GENERAL-ADM.md)) |
+| Tablero del administrador e indicadores | **Vigente:** [`historial/agente/kpi-disp-01-implementacion.md`](historial/agente/kpi-disp-01-implementacion.md) (indicadores iguales a AssetPlanner, galería y elección del administrador; cómo instalarlo y verlo). Antecedentes: [`analisis/dashboard-administrador-landing.md`](analisis/dashboard-administrador-landing.md), [`despliegue/dashboard-administrador-despliegue.md`](despliegue/dashboard-administrador-despliegue.md), [`infra/kpi-cron-refresh.md`](infra/kpi-cron-refresh.md) |
+| Agentes de IA: unión con `develop` (✅ hecha el 2026-12-21) | [`historial/agente/analisis-impacto-union-develop-y-adm.md`](historial/agente/analisis-impacto-union-develop-y-adm.md). El despliegue está arriba, en «Si querés saber…» |
 | Indicador de disponibilidad: una sola cuenta (análisis de impacto) | [`historial/agente/analisis-impacto-disponibilidad-unica.md`](historial/agente/analisis-impacto-disponibilidad-unica.md) |
 | Avisos (campanita) | [`notificaciones/diseno-avisos-tools.md`](notificaciones/diseno-avisos-tools.md), [`notificaciones/instalacion-avisos.md`](notificaciones/instalacion-avisos.md) |
 | Bandeja de tareas | [`v3/bandeja-paginado-real.md`](v3/bandeja-paginado-real.md), [`v3/bandeja-paginado-real-referencia.md`](v3/bandeja-paginado-real-referencia.md) |
 | Pañol | [`migracion/archivo/integracion-assetplanner-panol.md`](migracion/archivo/integracion-assetplanner-panol.md) |
 | Orden de transporte | [`api-ordenTransporte-desdeTemplate-flujo-y-error.md`](api-ordenTransporte-desdeTemplate-flujo-y-error.md) |
 | Análisis de impacto de módulos | [`analisis/`](analisis/) |
+| Carpetas con nombre parecido | [`identity/`](identity/) guarda solo la política XML que inyecta la empresa en el integrador (la citan artefactos del integrador): los documentos de identidad están en [`identidad/`](identidad/). [`mantenimiento/`](mantenimiento/) guarda las consultas a ingeniería sobre indicadores; el resto de Mantenimiento está en [`man/`](man/). No se movieron para no romper esas referencias |
 | Novedades para usuarios | [`novedades/Trazalog-Tools-Novedades-v2.4-v2.5.md`](novedades/Trazalog-Tools-Novedades-v2.4-v2.5.md) |
 
 ## DocTest (sin cambios)
@@ -122,6 +129,7 @@ Para encontrar un documento citado con su ruta anterior al 2026-11-26. Las rutas
 | `doc/identity/gateway-token-validation.md` | [`doc/identidad/identidad-y-seguridad.md`](identidad/identidad-y-seguridad.md) |
 | `doc/identity/jwt-keys-setup.md` | [`doc/identidad/identidad-y-seguridad.md`](identidad/identidad-y-seguridad.md) |
 | `doc/identity/oauth-discovery-flow.md` | [`doc/identidad/identidad-y-seguridad.md`](identidad/identidad-y-seguridad.md) |
+| `doc/infra/preparar-segundo-clon.md` (2026-12-21) | [`doc/historial/infra/preparar-segundo-clon.md`](historial/infra/preparar-segundo-clon.md) — obsoleto, ya no hacen falta dos clones |
 | `doc/infra/ngrok-setup.md` | [`doc/infra/ambientes.md`](infra/ambientes.md) |
 | `doc/infra/testing-workflow.md` | [`doc/infra/ambientes.md`](infra/ambientes.md) |
 | `doc/infra/wso2-install.md` | [`doc/infra/wso2.md`](infra/wso2.md) |

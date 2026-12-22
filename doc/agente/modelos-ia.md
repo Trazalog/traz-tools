@@ -163,7 +163,7 @@ Deja el informe en `doc/agente/revisiones/AAAA-MM-DD.md` y, con `--escribir`, la
 ### La tarea mensual de Claude
 
 Es una tarea programada de Claude Code en la nube, que corre el primer día hábil de cada mes. Lo que tiene que hacer:
-1. Partir de la rama de integración del motor (hoy `develop-v3.5`) y crear la rama `chore/AGENTE-MODELOS-revision-AAAA-MM`.
+1. Partir de la rama de integración (`develop`, desde que los agentes se unieron ahí el 2026-12-21) y crear la rama `chore/AGENTE-MODELOS-revision-AAAA-MM`.
 2. `pip install httpx` y `python -m agente.revision revisar --escribir --tope-usd 4.5`. El tope queda por debajo del límite de la clave (5 dólares por mes): si la revisión llegara al límite de OpenRouter, las últimas pruebas fallarían por falta de saldo en vez de cortar prolijo.
 3. Guardar el informe y la lista (si cambió) en un solo commit.
 4. Abrir una propuesta de cambio contra esa rama, con la tabla «Propuesta» del informe en la descripción. **Nunca unirla**: la aprueba el PM.

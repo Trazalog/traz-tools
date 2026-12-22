@@ -17,12 +17,12 @@ que es la fuente original y tiene además contexto de arquitectura; si los dos s
 
 ## 1. Ramas: nunca directo a las ramas de integración
 
-- **PROHIBIDO** hacer commit o push directo a `develop`, `develop-v3`, `master` o `main`. Todo cambio
+- **PROHIBIDO** hacer commit o push directo a `develop`, `develop-v3`, `develop-v3.5`, `master` o `main`. Todo cambio
   entra por pull request.
 - Si un push a una de esas ramas es rechazado, es lo correcto: **no** forzar (`--force`) ni intentar
   desactivar la protección. Mover los commits a una rama de trabajo y abrir pull request.
-- **Rama base:** `develop` (es la que se despliega en DEMO), salvo que la tarea diga explícitamente
-  `develop-v3`.
+- **Rama base:** `develop` (es la que se despliega en DEMO). `develop-v3` y `develop-v3.5` quedaron
+  congeladas el 2026-12-21: todo su contenido ya está en `develop` y no se les abren pull requests.
 - **Una rama por requerimiento:** `feature/req-###-desc-corta`. Para trabajos sueltos:
   `<tipo>/<id>-<desc-corta>`, con tipo `feat`, `fix`, `docs`, `chore` o `refactor`.
 
