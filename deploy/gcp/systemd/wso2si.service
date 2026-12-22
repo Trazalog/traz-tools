@@ -1,0 +1,29 @@
+[Unit]
+Description=WSO2 Streaming Integrator 4.4 (Trazalog - transporte de avisos, ADR-015)
+# Si corre en la misma VM que el APIM y el MI, arranca después de ellos
+# (el offset de puertos 10 evita el choque en 9443; ver instalar-y-operar.md Parte 3 §1.3).
+After=network-online.target wso2am.service wso2mi.service
+Wants=network-online.target
+
+[Service]
+# bin/server.sh corre en primer plano: systemd sigue al proceso directamente.
+Type=simple
+User={{WSO2_USER}}
+Group={{WSO2_USER}}
+Environment="JAVA_HOME={{JAVA_HOME}}"
+# NTF_FIREBASE_URL y NTF_ICONOS_URL (las leen AvisosPush.siddhi y PuenteAsset.siddhi).
+# Archivo propio del servidor, fuera del repo, permisos 640 root:{{WSO2_USER}}.
+EnvironmentFile=/etc/trazalog/si.env
+WorkingDirectory={{SI_HOME}}
+ExecStart={{SI_HOME}}/bin/server.sh
+# El JVM del SI se apaga ordenado con SIGTERM; sin esto systemd espera 90 s.
+KillSignal=SIGTERM
+TimeoutStopSec=60
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=15
+TimeoutStartSec=180
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
