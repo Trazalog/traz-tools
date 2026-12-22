@@ -15,17 +15,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Stack técnico
 
 ### v2 (producción actual)
-- **Frontend**: PHP 7.x / CodeIgniter 3 HMVC
-- **API layer**: WSO2 Micro Integrator (MI) — port 8280
+- **Frontend**: **PHP 5.6** (5.6.40 en DEMO y producción) / CodeIgniter 3 HMVC. **Nada de sintaxis de PHP 7** (`??`, tipos de retorno o escalares, `<=>`, clases anónimas). El PHP 7.3 del XAMPP local no es el destino
+- **API layer**: WSO2 — puerto 8280 (en DEV y DEMO es Enterprise Integrator 6.5, no MI 4.5: ver `doc/infra/ambientes.md` §7)
 - **BPM**: Bonita BPM — port 8080/bonita
-- **Base de datos**: MySQL / MariaDB
+- **Base de datos**: PostgreSQL para Tools (`application/config/database.php`, grupo `default`); MariaDB solo para AssetPlanner (grupo `asset_db`)
 - **JDK**: 11 (WSO2 MI)
 
 ### v3 (en desarrollo)
-- **Frontend**: PHP 7.x / CodeIgniter 3 (migración gradual, misma base)
+- **Frontend**: PHP 5.6 / CodeIgniter 3, el mismo de v2 (la migración de versión de PHP es la decisión IDR-004, en revisión)
 - **API layer / MCP server**: WSO2 API Manager 4.6.0 — admin port 9443, gateway port 8243
 - **BPM**: Bonita BPM (sin cambios)
-- **Base de datos**: PostgreSQL (TEST/PROD nuevo) — MySQL/MariaDB en DEV legacy
+- **Base de datos**: PostgreSQL (Tools y la base de los agentes); MariaDB solo para AssetPlanner
 - **JDK**: 21 Temurin (requerido por WSO2 API Manager 4.6.0)
 
 ---
@@ -72,7 +72,7 @@ es lo mismo que delegar la decisión.
 El objetivo concreto: que desde todos los lados donde se cree un usuario se invoque siempre el mismo
 código.
 
-- **PHP**: PSR-12. Sin direct DB queries desde PHP — todos los datos van por WSO2 MI.
+- **PHP**: PSR-12. **Código nuevo:** sin consultas directas a la base desde PHP — los datos van por WSO2. Existen excepciones heredadas o aprobadas (unos 865 usos de `$this->db->`, relevados el 2026-12-21: Almacenes ~537, `traz-comp-adm` ~178 por excepción aprobada por el PM para registración e ingreso, Formularios, Pañol y otros): no se copian como modelo.
 - **APIs**: URLs en kebab-case, JSON keys en snake_case.
 - **BD**: nombres de tablas y columnas en snake_case.
 - **Logging PHP**: `log_message('DEBUG', '#TRAZA | <MODULO> | <Clase> | <metodo>() ...')`.
@@ -232,7 +232,7 @@ cd _backend/api/ToolsAPIProject/ToolsAPIProject
 
 ```
 Browser → CodeIgniter (PHP) → wso2_helper → REST.php → WSO2 APIM 4.6.0 (port 8243)
-                                                            ├── Data Services (.dbs) → PostgreSQL (v3) / MySQL (v2)
+                                                            ├── Data Services (.dbs) → PostgreSQL (Tools) / MariaDB (AssetPlanner)
                                                             ├── MCP Server (Model Context Protocol) → AI Agents
                                                             ├── API sequences → Bonita BPM (port 8080)
                                                             └── Connectors (Tango, Bascula, Firebase, WhatsApp)

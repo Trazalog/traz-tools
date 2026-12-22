@@ -681,6 +681,8 @@ Costo: $0                     Costo: ~$15/mes                Costo: variable
 
 ## 10. Arquitectura de Infraestructura
 
+> ⚠️ **Desactualizado en lo de PHP, en revisión (nota del 2026-12-21).** (1) PHP 5.6 + CodeIgniter no es solo el backend de AssetPlanner: es todo el frontend (Tools, Dnato y AssetPlanner). (2) Las menciones a «PHP 8.2 LTS» y «PHP 8.2+» están desactualizadas: PHP no tiene versiones LTS y la 8.2 se queda sin soporte de seguridad el 31/12/2026 (php.net/supported-versions.php). El destino de versión es la decisión **IDR-004** y la cambia solo el PM; hay una propuesta nueva en preparación (`doc/v3/estrategia-migracion-php.md`, todavía sin aprobar ni unir). Hasta entonces, no se instala PHP 8.x en ningún ambiente por este documento.
+
 ### 10.1 Estado Actual del Entorno
 
 **Ambiente de Desarrollo (DEV):**
@@ -707,7 +709,7 @@ Costo: $0                     Costo: ~$15/mes                Costo: variable
 
 **VM de Backend Aplicativo:**
 - **PostgreSQL 11** — Base de datos principal
-- **PHP 5.6 + CodeIgniter** — Backend legacy de Asset Planner
+- **PHP 5.6 + CodeIgniter** — Frontend de Tools, Dnato y Asset Planner (ver la nota al inicio de §10)
 - **Bonita BPM 7** — Motor de workflows del módulo Procesos
 
 ### 10.2 Diagnóstico de Compatibilidad
@@ -762,7 +764,7 @@ Aunque la documentación oficial de WSO2 lista CentOS 7.4/7.5 como "tested", est
 Etapa 1 — Preparación (1-2 semanas)
 ─────────────────────────────────
 □ Provisión VM nueva con Rocky Linux 9 en Google Cloud (TEST)
-□ Instalar dependencias: JDK 21, PHP 8.2+, PostgreSQL 11+ client
+□ Instalar dependencias: JDK 21, PHP 8.2+ (⚠️ desactualizado: ver la nota al inicio de §10), PostgreSQL 11+ client
 □ Backup completo de configuraciones actuales
 □ Documentar puntos de integración (puertos, conexiones, firewalls)
 
@@ -987,7 +989,7 @@ Más allá del sistema operativo, hay otras migraciones técnicas a considerar:
 **IDR-004: PHP 5.6 se mantiene en v3, se difiere a v4**
 - **Decisión:** No se migra PHP en el scope de v3. La VM de aplicación con PHP 5.6 + CodeIgniter mantiene su stack actual.
 - **Razón:** La VM de aplicación está aislada de la nueva superficie pública (el MCP Gateway). Migrar PHP a la par que el OS y WSO2 introduce cambios simultáneos que aumentan el riesgo del proyecto sin beneficio directo para v3. Se reduce el alcance para asegurar el éxito del MCP.
-- **Consecuencia:** El backend PHP queda accesible solo desde la red interna y desde el WSO2 Gateway. La migración a PHP 8.2 LTS se planifica para v4.
+- **Consecuencia:** El backend PHP queda accesible solo desde la red interna y desde el WSO2 Gateway. La migración a PHP 8.2 LTS se planifica para v4. (⚠️ Versión de destino desactualizada, en revisión: ver la nota al inicio de §10.)
 
 **IDR-005: La VM de aplicación (PHP + Bonita) puede mantenerse en CentOS 7 si el riesgo es manejable**
 - **Decisión:** La migración de OS es obligatoria solo para la VM de WSO2 (que requiere JDK 21). La VM de aplicación puede evaluarse caso por caso.

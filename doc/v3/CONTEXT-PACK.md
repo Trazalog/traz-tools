@@ -1,6 +1,6 @@
 # CONTEXT-PACK — traz-tools
 
-> Versión -> 1.13, "último ADR: ADR-019", "último ADR de agentes: ADR-A14", fecha 2026-12-21
+> Versión -> 1.14, "último ADR: ADR-019", "último ADR de agentes: ADR-A14", fecha 2026-12-21
 
 ## Objetivo
 
@@ -27,7 +27,7 @@ Trazalog es una plataforma SaaS de gestión de operaciones industriales (manteni
 
 ## 2. Decisiones de arquitectura vigentes
 
-> ⚠️ **Estado actual de formalización:** solo **ADR-003 y ADR-009 existen como archivos** en `doc/adr/`. Las demás decisiones (001, 002, 005, 008) viven consolidadas dentro de `TRAZALOG_v3_MCP_ARCHITECTURE.md` — su formalización como archivos retroactivos está aprobada pero pendiente de ejecución. Hasta entonces: el chequeo de staleness se hace contra los archivos que SÍ existen; para las decisiones sin archivo, la fuente es el doc de arquitectura.
+> ⚠️ **Estado actual de formalización:** en `doc/adr/` existen como archivos **ADR-003, ADR-009 y ADR-011 a ADR-019** (verificado el 2026-12-21). Las decisiones 001, 002, 005 y 008 viven consolidadas dentro de `TRAZALOG_v3_MCP_ARCHITECTURE.md` — su formalización como archivos retroactivos está aprobada pero pendiente de ejecución. Hasta entonces: el chequeo de staleness se hace contra los archivos que SÍ existen; para las decisiones sin archivo, la fuente es el doc de arquitectura.
 
 | Decisión    | Archivo propio                                           | Resumen (1 línea)                                                                                                                                                                                                                                                                                                  |
 | ----------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -37,7 +37,7 @@ Trazalog es una plataforma SaaS de gestión de operaciones industriales (manteni
 | ADR-005     | ❌ (en arch doc)                                          | Costo $0 incremental hasta 2027 — open source siempre que sea posible                                                                                                                                                                                                                                              |
 | ADR-008     | ❌ (en arch doc + Sección 6.8)                            | El APIM valida el JWT de Dnato como Key Manager federado (no el MI)                                                                                                                                                                                                                                                |
 | **ADR-009** | ✅ `doc/adr/ADR-009-backend-jwt-assertion.md`             | **VIGENTE.** El `empr_id` viaja en el backend JWT `X-JWT-Assertion` (firmado por APIM, `apim.jwt.enable=true`); el MI lo deriva con la sequence `EmprIdFromHeader`. La `EmprIdInjectorPolicy` de ADR-008 quedó **DEPRECADA** — no la reimplementes ni la reactives                                                 |
-| **ADR-011** | doc/adr/ADR-011-gcp-deployment.md doc/v3/CONTEXT-PACK.md | **VIGENTE.** VM en GCP con WSO2 nativo (APIM+MI), sin Docker, Dnato existente reutilizado. Registro interno del APIM (`apim_db`/`shared_db`) en **H2 embebida** (no PostgreSQL) — acotado 2026-07-28, ver nota en el ADR. PostgreSQL existente sigue reservado para la futura migración de DataServices de negocio |
+| **ADR-011** | doc/adr/ADR-011-gcp-deployment.md | **VIGENTE.** VM en GCP con WSO2 nativo (APIM+MI), sin Docker, Dnato existente reutilizado. Registro interno del APIM (`apim_db`/`shared_db`) en **H2 embebida** (no PostgreSQL) — acotado 2026-07-28, ver nota en el ADR. PostgreSQL existente sigue reservado para la futura migración de DataServices de negocio |
 | **ADR-012** | doc/adr/ADR-012-almacenes-aislamiento.md                 | Almacenes reusa patrón de Mantenimiento: empr_id del JWT (ADR-009), crear_pedido_materiales con BPM+rollback estilo create_ot. Solo pedidos, sin operaciones de stock                                                                                                                                              |
 | **ADR-013** | ADR-013-unificacion-mcp.md                               | Unificación MCP: fachada delgada toolsMCPAPI resuelve empr_id y rutea a DataServices existentes. Un solo Virtual MCP Server, tools con prefijo de módulo (man_, alm_)                                                                                                                                              |
 | **ADR-014** | doc/adr/ADR-014-man-acceso-datos-dataservices.md | **VIGENTE** (aceptado por el PM 2026-10-27). MAN (asset migrado a `traz-tools-man`) no accede a ninguna base: todo `assetv2` por `MANDataService`. Ids con `returnGeneratedKeys`, escrituras atómicas con `request_box`, operaciones encadenadas o multi-subsistema como recurso de `toolsMANAPI` con compensación estilo `create_ot`. APIs con componentes nativos de WSO2, JavaScript (`script`) solo si no queda otra. Fuente única de artefactos WSO2: tools |
@@ -85,7 +85,9 @@ Claude.ai ──JWT Dnato──> APIM (:8243)
 | Si el trabajo es…                                                                  | Va en el repo…             |
 | ---------------------------------------------------------------------------------- | -------------------------- |
 | WSO2 (APIM, MI), APIs, DataServices, sequences, specs OpenAPI, Virtual MCP Servers | **traz-tools** (este repo) |
-| Login, tokens, JWT, OAuth, usuarios, roles                                         | **traz-comp-dnato**        |
+| Emisión de tokens, JWT y OAuth (hasta el corte de Dnato, REQ-018)                  | **traz-comp-dnato**        |
+| Registración, ingreso, usuarios, roles, consola de Trazalog, portal (REQ-003, REQ-007 y siguientes) | **traz-comp-adm** (submódulo, de Pablo) |
+| Mantenimiento (reemplazo de AssetPlanner)                                          | **traz-tools-man** (submódulo) |
 
 ## 6. Si tu tarea toca X → leé también Y
 
