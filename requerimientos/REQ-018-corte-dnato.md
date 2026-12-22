@@ -147,8 +147,9 @@ flowchart TD
 
 ### Etapa C — Conocimiento (dependencia: REQ-020)
 
-Las pantallas de Conocimiento (expertos y curadores de Trazalog) viven en DNATO (`Consola.php` y 12
-vistas) y usan `issueConsola`. **DNATO no se puede apagar sin mudarlas.** Ya están analizadas en
+Las pantallas de Conocimiento (expertos y curadores de Trazalog) vivían en DNATO (`Consola.php` y 12
+vistas) y usan `issueConsola`. **DNATO no se puede apagar sin mudarlas.** 🆕 2026-12-22: programado en
+[REQ-020](REQ-020-conocimiento-en-consola.md), en una rama aparte. Ya están analizadas en
 `doc/historial/agente/analisis-impacto-union-develop-y-adm.md` (etapa 3) y siguen la regla de Rodolfo del
 2026-12-18: todo en una rama aparte y a `develop` recién al final. Se escriben como REQ-020.
 
