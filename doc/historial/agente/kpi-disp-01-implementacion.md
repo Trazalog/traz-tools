@@ -40,6 +40,7 @@ flowchart LR
 10. **Filtros como el escritorio:** grupo, sector, equipo y fechas, con el atajo «Últimos 30 días». Sin fechas se ven los últimos 12 meses. Para un equipo hay que elegir fechas (en AssetPlanner también).
 11. **Versión de base `v2.8.1.10`** para la migración de Tools.
 12. **Kuntur sigue vigilando solo la disponibilidad.** MTTR, MTTF, MTBF y confiabilidad siguen sin seguimiento (H-96): las herramientas del conector para MTTR y MTTF usan consultas que también usa AssetPlanner en producción (`Kpis.php`), así que no se tocaron. Riesgo anotado: si se le pregunta a Kuntur por el MTTR, puede dar un número distinto al del gráfico.
+14. **Cada parámetro se usa una sola vez en las consultas de los servicios** (tabla derivada `param`), porque el integrador de producción (EI 6.5) rechaza las que lo repiten. Lo detectó la comprobación automática de la #745; se verificó en desarrollo que las 4 consultas cambiadas devuelven exactamente lo mismo que antes (empresas 8, 1 y 6).
 13. **Las filas `get*` viejas de la caché de AssetPlanner** quedan habilitadas pero ya no las usa el tablero; `getDisponibilidad` pasa a deshabilitada y la reemplaza `man_disponibilidad`.
 
 ## 3. Cómo se probó (2026-12-21, base de desarrollo)

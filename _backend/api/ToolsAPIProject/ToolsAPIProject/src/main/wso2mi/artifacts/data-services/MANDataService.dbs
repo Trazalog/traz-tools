@@ -6,7 +6,7 @@
    <!-- KPI-DISP-01 (2026-12-21): la disponibilidad es la cuenta oficial de AssetPlanner (Kpi::disponibilidadKpi),
         funcion man_kpi_periodo de kpi-tablero-assetplanner.sql. Mismos parametros y respuesta que antes. -->
    <query id="getKPIDisponibiidadPorFecha" useConfig="AssetPlannerDataSource">
-      <sql>select man_kpi_periodo('disponibilidad', :id_empresa, 'all', :fec_inicio, :fec_fin) as disponibilidad from dual where :id_empresa2 = :id_empresa2 and :fec_inicio2 = :fec_inicio2 and :fec_fin2 = :fec_fin2</sql>
+      <sql>select man_kpi_periodo('disponibilidad', param.emp, 'all', param.fi, param.ff) as disponibilidad from (select :id_empresa as emp, :fec_inicio as fi, :fec_fin as ff, :id_empresa2 as emp2, :fec_inicio2 as fi2, :fec_fin2 as ff2) param</sql>
       <result outputType="json">{"respuesta":{ "disponibilidad":"$disponibilidad" }}</result>
       <param name="id_empresa" sqlType="STRING"/>
       <param name="fec_inicio" sqlType="STRING"/>
@@ -16,7 +16,7 @@
       <param name="fec_fin2" sqlType="STRING"/>
    </query>
    <query id="getKPIDisponibiidadPorFechaPorEquipo" useConfig="AssetPlannerDataSource">
-      <sql>select man_kpi_periodo('disponibilidad', :id_empresa, :id_equipo, :fec_inicio, :fec_fin) as disponibilidad from dual where :id_empresa2 = :id_empresa2 and :id_equipo2 = :id_equipo2 and :fec_inicio2 = :fec_inicio2 and :fec_fin2 = :fec_fin2</sql>
+      <sql>select man_kpi_periodo('disponibilidad', param.emp, param.equ, param.fi, param.ff) as disponibilidad from (select :id_empresa as emp, :id_equipo as equ, :fec_inicio as fi, :fec_fin as ff, :id_empresa2 as emp2, :fec_inicio2 as fi2, :fec_fin2 as ff2, :id_equipo2 as equ2) param</sql>
       <result outputType="json">{"respuesta":{ "disponibilidad":"$disponibilidad"}}</result>
       <param name="id_empresa" sqlType="STRING"/>
       <param name="id_equipo" sqlType="STRING"/>

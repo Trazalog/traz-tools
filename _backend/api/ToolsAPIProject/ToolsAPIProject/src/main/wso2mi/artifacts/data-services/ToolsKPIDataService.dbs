@@ -166,20 +166,24 @@
    </query>
    <!-- «Equipos operativos [%]»: copia de Equipos::informe_equipos (en AssetPlanner hoy sale vacio). -->
    <query id="getManEquiposOperativos" useConfig="AssetPlannerDataService">
-      <sql>select (select count(*) from equipos where estado = 'AC' and id_empresa = cast(:empr_id as signed)) as activos,
- (select count(*) from equipos where estado = 'RE' and id_empresa = cast(:empr_id as signed)) as reparacion</sql>
+      <sql>select (select count(*) from equipos e where e.estado = 'AC' and e.id_empresa = param.emp) as activos,
+ (select count(*) from equipos e where e.estado = 'RE' and e.id_empresa = param.emp) as reparacion
+ from (select cast(:empr_id as signed) as emp) param</sql>
       <result outputType="json">{"equipos":{"activos":"$activos","reparacion":"$reparacion"}}</result>
       <param name="empr_id" sqlType="STRING"/>
    </query>
    <!-- Filtros del escritorio: Kpis::getGruposEmpresa, getSectoresEmpresa y getEquiposGrupoSector. -->
    <query id="getManFiltros" useConfig="AssetPlannerDataService">
-      <sql>select 'grupo' as tipo, g.id_grupo as id, g.descripcion as descripcion, '' as codigo, '' as id_grupo, '' as id_sector
- from grupo g where g.estado != 'AN' and g.id_empresa = cast(:empr_id as signed)
- union all
- select 'sector', s.id_sector, s.descripcion, '', '', '' from sector s where s.estado != 'AN' and s.id_empresa = cast(:empr_id as signed)
- union all
- select 'equipo', e.id_equipo, e.descripcion, e.codigo, e.id_grupo, e.id_sector from equipos e where e.estado != 'AN' and e.id_empresa = cast(:empr_id as signed)
- order by 1, 2</sql>
+      <sql>select x.tipo, x.id, x.descripcion, x.codigo, x.id_grupo, x.id_sector
+ from (select cast(:empr_id as signed) as emp) param
+ join (select 'grupo' as tipo, g.id_grupo as id, g.descripcion as descripcion, '' as codigo, '' as id_grupo, '' as id_sector, g.id_empresa as emp
+       from grupo g where g.estado != 'AN'
+       union all
+       select 'sector', s.id_sector, s.descripcion, '', '', '', s.id_empresa from sector s where s.estado != 'AN'
+       union all
+       select 'equipo', e.id_equipo, e.descripcion, e.codigo, e.id_grupo, e.id_sector, e.id_empresa from equipos e where e.estado != 'AN') x
+   on x.emp = param.emp
+ order by x.tipo, x.id</sql>
       <result outputType="json">{"filtros":{"filtro":[{"tipo":"$tipo","id":"$id","descripcion":"$descripcion","codigo":"$codigo","id_grupo":"$id_grupo","id_sector":"$id_sector"}]}}</result>
       <param name="empr_id" sqlType="STRING"/>
    </query>
