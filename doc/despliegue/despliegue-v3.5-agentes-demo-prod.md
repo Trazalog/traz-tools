@@ -10,7 +10,7 @@ Qué es: el procedimiento, paso a paso y en orden, para pasar lo que hoy está e
 
 **Metadata**
 
-- **Estado:** listo para usar en DEMO, 2026-12-21, con las respuestas del PM a D1-D5 (sección 3.1). La sección 5.12 (avisos al celular) espera una consulta al equipo de los agentes. **Nada de esto se ejecutó todavía en DEMO ni en PRODUCCIÓN.**
+- **Estado:** listo para usar en DEMO, 2026-12-21, con las respuestas del PM a D1-D5 (sección 3.1) y la consulta al equipo de los agentes sobre los avisos (sección 5.12). **Nada de esto se ejecutó todavía en DEMO ni en PRODUCCIÓN.**
 - **Base:** `origin/develop` en `7582efbf` (#745), que ya tiene unidos los agentes (`develop-v3.5`), Administración (REQ-004 a REQ-019) y el Tablero igual a AssetPlanner (KPI-DISP-01). En Dnato, `origin/develop` en `d9e815c` (#62).
 - **Supuestos:** lo marcado con 🔎 **es un supuesto o una recomendación propia**, no un dato verificado. Se confirma antes de ejecutar; la sección 4 dice cómo.
 - **Convenciones:** cada paso dice **dónde** se ejecuta. Lo que va entre `<` y `>` se reemplaza por el valor real. Las contraseñas y claves **nunca** se escriben en el repositorio ni en este documento.
@@ -65,7 +65,7 @@ flowchart LR
 | Puerta de entrada (`mcp-trazalog`): la fachada pasa de **25 a 36 operaciones** | Cambia | 🟡 Medio: hay que republicar en el API Manager |
 | PHP de Tools: `constants.php`, `config.php`, `menu_helper.php`, `BPM.php`, `REST.php`, `Admin.php`, `perfil.php`, Tablero; submódulo nuevo `traz-comp-adm` | Cambian | 🟠 Alto: es núcleo |
 | Dnato: token de máquina, consola de Faustino, ingreso por Bonita, marca por dominio | Cambian | 🟡 Medio: el login tiene que seguir andando |
-| Conector de Firebase, Streaming Integrator y avisos al celular | Cambian / nuevo en DEMO | 🟡 Medio: el puente nuevo **reemplaza** al envío de avisos de AssetPlanner (sección 5.12, decisión D4) |
+| Conector de Firebase, Streaming Integrator y avisos al celular | Cambian / nuevo en DEMO | 🟡 Medio: el puente nuevo **reemplaza** al envío de avisos de AssetPlanner. Va en un segundo paso (sección 5.12-B) |
 
 ---
 
@@ -90,7 +90,8 @@ flowchart TD
   G -- no --> RB["Vuelta atrás (sección 8)"]
   G -- sí --> H["5.10 Prender agentes<br/>Trazalog → empresa de prueba"]
   H --> I["5.11 Permisos de máquina<br/>y tareas programadas"]
-  I --> J["5.12 Avisos al celular<br/>(ventana corta propia)"]
+  I --> J["5.12-A Avisos de los agentes<br/>en la campanita"]
+  J -.-> K["5.12-B Push al celular<br/>(segundo paso)"]
 ```
 
 ---
@@ -104,7 +105,7 @@ flowchart TD
 | **D1** | **¿Dónde corren el motor y su base en DEMO?** | 🟡 **Probablemente en `mcp-trazalog`**, donde ya están las piezas de IA. El PM confirma que tenga lugar | El paso 5.2.1 empieza por medir memoria y disco de `mcp-trazalog`. Si no alcanza, el mismo paso dice cómo agrandarlo o crear un servidor aparte. La base del motor necesita PostgreSQL 13+ con pgvector (el de DEMO es 11) y el motor, Python 3.12 (`vm-demo-trazalog` es CentOS 7.9 y no lo tiene): por eso no va en `vm-demo-trazalog` |
 | **D2** | **¿`mcp-trazalog` lee los datos de la base de DEMO?** | Se verifica en el control 4.1 | El motor no lee la base de Tools directamente: pide los datos a `mcp-trazalog`, y `mcp-trazalog` los saca de la base que tiene configurada. Si esa base es la de desarrollo (`10.142.0.13`), los agentes de DEMO contestarían con datos de desarrollo. Hay que confirmar que apunta a DEMO |
 | **D3** | **¿La consola de Faustino (Dnato) llama al motor directo por la red interna?** | ✅ **Sí, en DEMO** | Igual que el panel de Tools, con el cortafuegos del paso 5.2.1: solo `vm-demo-trazalog` llega al motor. En PRODUCCIÓN, esperar la ruta del API Manager que pide ADR-016 |
-| **D4** | **¿Avisos al celular de los agentes en este pase?** | ✅ **Sí, el PM los quiere** | Suma el Streaming Integrator, el conector de Firebase con la clave **rotada** y la API de avisos en el API Manager (sección 5.12). Qué parte es instalación y qué parte necesita desarrollo: consultado al equipo de los agentes el 2026-12-21 |
+| **D4** | **¿Avisos al celular de los agentes en este pase?** | ✅ **Sí, el PM los quiere** | En dos partes (sección 5.12): mañana, los agentes publican en la campanita (solo instalación). El push al celular va en un segundo paso: faltan decidir la clave de Firebase y dónde van el conector y el Streaming Integrator, y ~1 h de desarrollo (respuesta del equipo de los agentes, 2026-12-21) |
 | **D5** | **REQ-016 paso 20 (plan «Completo» a todas las empresas)** | ✅ **Aprobado para DEMO** | Pablo lo corre en el paso 5.4 |
 
 ### 3.2 Antes de PRODUCCIÓN (no frenan DEMO)
@@ -692,28 +693,51 @@ Pueden ir el mismo día o los siguientes. Hacen que Kuntur siga las metas y avis
 
    🔎 El horario de `agente.agenda` es propio: el instructivo no lo fija.
 
-4. **Avisos en la campanita y al celular:** sección 5.12.
+4. **Avisos de los agentes en la campanita y al celular:** sección 5.12.
 
-### 5.12 Avisos al celular (D4)
+### 5.12 Avisos de los agentes (D4)
 
-Procedimiento base: [`doc/notificaciones/instalacion-avisos.md`](../notificaciones/instalacion-avisos.md). Acá van solo el orden y los valores de DEMO. Va **después** de 5.10, con los agentes ya andando, en una ventana corta propia: el paso 5 cambia cómo salen **también** los avisos de AssetPlanner.
+Procedimiento base: [`doc/notificaciones/instalacion-avisos.md`](../notificaciones/instalacion-avisos.md). Acá van el orden y los valores de DEMO, según la consulta al equipo de los agentes del 2026-12-21. Hay dos partes:
 
-> ⏳ **Pendiente de la respuesta del equipo de los agentes (consulta del 2026-12-21):** en qué servidor corren el conector de Firebase y el Streaming Integrator en DEMO, si la clave de Firebase se puede instalar a mano o primero hay que sacarla del código, y si falta desarrollo. Hasta tener esa respuesta, **no ejecutar esta sección**.
+```mermaid
+flowchart LR
+  A["5.12-A — mañana<br/>campanita + avisos de los agentes<br/>(solo instalación)"] --> B["5.12-B — segundo paso<br/>push al celular<br/>(faltan decisiones y un poco de desarrollo)"]
+```
 
-| Orden | Qué | Dónde | Valores de DEMO |
+- **La campanita de Tools ya queda andando con el paso 5.6:** Tools lee los avisos directo del servicio de datos `NTFDataService`, que `deploytools.sh` copió al WSO2 de Tools. Esas piezas ya se probaron en un Enterprise Integrator 6.5 (el de desarrollo).
+- **«Al celular» es aviso del navegador:** el usuario abre Tools en el navegador del celular, acepta las notificaciones y queda registrado. Necesita HTTPS en DEMO. La app de AssetPlanner **no** recibe los avisos de los agentes.
+
+#### 5.12-A — Que los agentes publiquen en la campanita (mañana)
+
+| Orden | Qué | Dónde |
+|---|---|---|
+| 1 | **Publicar `toolsNTFAPI` en el API Manager**, con el mismo ingreso (Dnato) y el backend JWT que la fachada MCP (sin `empr_id` y `sub`, responde 503). Backend: `http://localhost:8290/tools/ntf`, el Micro Integrator de la misma `mcp-trazalog`, que ya la tiene desde el paso 5.8 y lee la base de DEMO. Recursos: `POST /avisos`, `GET /avisos/mios`, `GET /avisos/no-leidos`, `POST /avisos/{aviso_id}/leido`, `POST /avisos/leidos`, `POST /dispositivos`, `DELETE /dispositivos/{token}`. ⚠️ **Nunca se probó: es el paso de más riesgo de esta sección** | Publisher de `mcp-trazalog`, por túnel SSH (`deployment-gcp.md` §3.2) |
+| 2 | En `/etc/trazalog/agente.env`, `AGENTE_AVISOS_URL` = el recurso `POST /avisos` que publicó el paso 1, y `sudo systemctl restart agente` | SSH al servidor del motor |
+| 3 | **Quién recibe:** sin suscriptos no le llega nada a nadie, y no hay pantalla. Cargar por empresa y usuario: `insert into ntf.suscripcion (empr_id, tipo, usuario) values (<empr_id>, '*', '<nick>') on conflict do nothing;`. Tipos posibles en lugar de `*`: `stock_critico`, `material_por_vencer`, `certificacion_por_vencer`, `hallazgo` | SSH a `vm-demo-trazalog`, `/usr/pgsql-11/bin/psql -p 5434 -d trazalog_tools` |
+| 4 | **Probar:** con las tareas programadas de 5.11 cargadas, correr a mano el monitoreo de la empresa de prueba (`.venv-agente/bin/python -m agente.monitoreo`, con el `.env` cargado como en 5.11). Lo que encuentre tiene que aparecer en la campanita del usuario suscripto, firmado por el agente | SSH al servidor del motor, y navegador |
+
+**Vuelta atrás:** dejar vacía `AGENTE_AVISOS_URL` y reiniciar el motor. El monitoreo vuelve a guardar lo que encuentra en la corrida, sin avisar.
+
+#### 5.12-B — Push al celular (segundo paso, no mañana)
+
+Recomendación del equipo de los agentes, que comparto 🔎: hacerlo cuando estén resueltas estas cuatro cosas.
+
+| # | Pendiente | Tipo | Opciones |
 |---|---|---|---|
-| 0 | **Rotar la clave de la cuenta de servicio de Firebase** (la del repo quedó expuesta) y guardar la nueva en el gestor de contraseñas | Consola de Firebase, proyecto de AssetPlanner → Cuentas de servicio | — |
-| 1 | Usuario `si_avisos` con el rol `ntf_transporte` (paso 1.2 de la guía) | SSH a `vm-demo-trazalog`, `/usr/pgsql-11/bin/psql -p 5434 -d trazalog_tools` | El esquema `ntf` ya quedó en 5.4 |
-| 2 | Usuario `si_puente` en la base de AssetPlanner (paso 4 de la guía) | Cliente `mysql` a la base de AssetPlanner de DEMO | Base **`asp2sim`** (no `assetv2`) |
-| 3 | Conector de Firebase con la clave nueva, y reinicio del integrador | ⏳ Pendiente | — |
-| 4 | Instalar el Streaming Integrator 4.4 como servicio (offset de puertos, controladores JDBC, `rdbms:cud`, los dos datasources con `isAutoCommit: true`, variables `NTF_FIREBASE_URL` y `NTF_ICONOS_URL`) | ⏳ Pendiente. Si va en `mcp-trazalog`, el offset es obligatorio: el API Manager ya usa el 9443 | `jdbc:postgresql://10.142.0.11:5434/trazalog_tools`; `NTF_ICONOS_URL=https://demo.cloudtrazalog.com/traz-tools/assets/agentes/iconos` 🔎 |
-| 5 | **En el mismo momento:** sacar `NotificacionesAssetSynch.siddhi` y poner `AvisosPush.siddhi` y `PuenteAsset.siddhi` (paso 5.4 de la guía). Si conviven, el aviso de AssetPlanner sale dos veces | El servidor donde hoy corre `NotificacionesAssetSynch` y el Streaming Integrator nuevo | — |
-| 6 | Publicar `toolsNTFAPI` en el API Manager con el mismo ingreso (Dnato) y el backend JWT que la fachada MCP (paso 3 de la guía; **no probado**) | Publisher de `mcp-trazalog`, por túnel SSH | — |
-| 7 | `AGENTE_AVISOS_URL` = el recurso `POST /avisos` publicado en el paso 6, en `/etc/trazalog/agente.env`, y `sudo systemctl restart agente` | SSH al servidor del motor | — |
-| 8 | Quién recibe los avisos de los agentes: `ntf.suscripcion` (paso 7.2 de la guía) | `psql` a la base de Tools de DEMO | Tipos: `stock_critico`, `material_por_vencer`, `certificacion_por_vencer`, `hallazgo` |
-| 9 | Prueba de punta a punta (paso 8 de la guía) y verificar que un aviso de AssetPlanner sale **una** sola vez | Navegador con HTTPS + `psql` | — |
+| P1 | **¿Se rota la clave de Firebase?** Sigue escrita en `FirebaseConnectorAPI.xml` y en el historial de git. El PM había decidido no rotar por ahora (D-83). **Ojo:** la clave y la configuración web de Tools son del proyecto de Firebase de **producción** (`traz-prod-assetplanner`), así que DEMO mandaría avisos desde el proyecto de producción | Decisión del PM | (a) Instalar tal cual, sin rotar. (b) Rotar y editar el archivo a mano en el servidor (queda distinto del repo). (c) **Sacar la clave del código** a la configuración del servidor: 3 a 4 h de desarrollo 🔎 |
+| P2 | **¿Dónde va el conector de Firebase?** Nunca se probó en el Enterprise Integrator 6.5 | Decisión | **Recomendado: en el Micro Integrator 4.5 de `mcp-trazalog`**, donde se probó el 2026-09-02, sin reiniciar el WSO2 de DEMO. Necesita el SDK de Firebase en `lib/` y reiniciar ese Micro Integrator (`instalar-y-operar.md`, Parte 3, §1-bis). Si va en el EI 6.5: 2 h de prueba 🔎 |
+| P3 | **¿En qué servidor va el Streaming Integrator?** Tiene que llegar a la base de Tools (5434), a la de AssetPlanner y al conector. En `mcp-trazalog` choca con el puerto 9443 del API Manager (va con desplazamiento de 10, `instalar-y-operar.md` Parte 3 §1.3) y suma memoria a la medición de 5.2.1 | Decisión de infraestructura | `mcp-trazalog` (si hay lugar) o el servidor aparte de la opción B |
+| P4 | **El Streaming Integrator no tiene receta de servidor:** falta la unidad para que arranque solo | Desarrollo, ~1 h 🔎 | Las credenciales pueden ir en su `deployment.yaml` en texto, para DEMO; el resguardo cifrado es opcional (~2 h 🔎) |
 
-**Vuelta atrás:** volver a poner `NotificacionesAssetSynch.siddhi` y sacar los dos nuevos; dejar vacía `AGENTE_AVISOS_URL`.
+Con eso resuelto, el orden es el de la guía base, con estos valores de DEMO:
+
+1. Usuario `si_avisos` (rol `ntf_transporte`) en `trazalog_tools`; usuario `si_puente` en la base **`asp2sim`** (no `assetv2`), con la dirección del servidor del Streaming Integrator.
+2. Conector de Firebase donde diga P2; verificar que un token falso da **410**.
+3. Streaming Integrator donde diga P3: desplazamiento de puertos, controladores JDBC como bundles, `rdbms:cud`, los dos datasources con `isAutoCommit: true` (`jdbc:postgresql://10.142.0.11:5434/trazalog_tools` y la base `asp2sim`), `NTF_FIREBASE_URL` apuntando al conector y `NTF_ICONOS_URL=https://demo.cloudtrazalog.com/traz-tools/assets/agentes/iconos` 🔎 (sin barra final; los cuatro íconos ya están en el repo).
+4. Las apps `AvisosPush.siddhi` y `PuenteAsset.siddhi`. Si DEMO ya tiene un Streaming Integrator con `NotificacionesAssetSynch.siddhi`, sacarlo **en el mismo momento** (si conviven, el aviso de AssetPlanner sale dos veces). 🔎 Hoy DEMO no tendría Streaming Integrator: verificarlo.
+5. Prueba de punta a punta (paso 8 de la guía): el aviso llega al celular en menos de 15 segundos, y un aviso de AssetPlanner sale **una** sola vez.
+
+**Vuelta atrás:** apagar el Streaming Integrator nuevo (y, si se sacó, volver a poner `NotificacionesAssetSynch.siddhi`).
 
 ### 5.13 Cerrar el ensayo
 
@@ -734,7 +758,7 @@ Procedimiento base: [`doc/notificaciones/instalacion-avisos.md`](../notificacion
 | **Ola 2** (ventana) | 5.3 a 5.9 | **El único momento con riesgo real** | Sección 8 |
 | **Ola 3** | 5.10, primero la empresa de Trazalog; días después **una empresa piloto**, con su acuerdo | Solo la empresa piloto ve algo nuevo | Sacar la opción de menú |
 | **Ola 4** | 5.11 | Avisos nuevos a la empresa piloto | Sacar la tarea programada; dar de baja la credencial |
-| **Ola 5** | 5.12, avisos al celular | Cambia cómo salen los avisos de AssetPlanner | Sección 5.12, vuelta atrás |
+| **Ola 5** | 5.12-B, push al celular | Cambia cómo salen los avisos de AssetPlanner | Sección 5.12-B, vuelta atrás |
 
 Diferencias de PRODUCCIÓN:
 
