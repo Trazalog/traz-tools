@@ -1,6 +1,6 @@
 # CONTEXT-PACK — traz-tools
 
-> Versión -> 1.14, "último ADR: ADR-019", "último ADR de agentes: ADR-A14", fecha 2026-12-21
+> Versión -> 1.15, "último ADR: ADR-020", "último ADR de agentes: ADR-A14", fecha 2026-12-22
 
 ## Objetivo
 
@@ -27,7 +27,7 @@ Trazalog es una plataforma SaaS de gestión de operaciones industriales (manteni
 
 ## 2. Decisiones de arquitectura vigentes
 
-> ⚠️ **Estado actual de formalización:** en `doc/adr/` existen como archivos **ADR-003, ADR-009 y ADR-011 a ADR-019** (verificado el 2026-12-21). Las decisiones 001, 002, 005 y 008 viven consolidadas dentro de `TRAZALOG_v3_MCP_ARCHITECTURE.md` — su formalización como archivos retroactivos está aprobada pero pendiente de ejecución. Hasta entonces: el chequeo de staleness se hace contra los archivos que SÍ existen; para las decisiones sin archivo, la fuente es el doc de arquitectura.
+> ⚠️ **Estado actual de formalización:** en `doc/adr/` existen como archivos **ADR-003, ADR-009 y ADR-011 a ADR-020** (verificado el 2026-12-22). Las decisiones 001, 002, 005 y 008 viven consolidadas dentro de `TRAZALOG_v3_MCP_ARCHITECTURE.md` — su formalización como archivos retroactivos está aprobada pero pendiente de ejecución. Hasta entonces: el chequeo de staleness se hace contra los archivos que SÍ existen; para las decisiones sin archivo, la fuente es el doc de arquitectura.
 
 | Decisión    | Archivo propio                                           | Resumen (1 línea)                                                                                                                                                                                                                                                                                                  |
 | ----------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -46,6 +46,7 @@ Trazalog es una plataforma SaaS de gestión de operaciones industriales (manteni
 | **ADR-017** | ADR-017-aprendizajes-de-cada-empresa.md               | **Aceptado (2026-12-07).** Lo que un usuario cuenta de cómo opera su empresa, Quirqui y Kuntur lo anotan siempre (`agente_anotar_aprendizaje`): vale al momento en la memoria de esa empresa (`agente.memoria`, origen `aprendizaje`) y va como candidato a la curaduría; si el curador lo rechaza, en la empresa sigue. Si el usuario lo contradice, lo viejo queda desechado como evidencia. El administrador lo ve y lo desecha (`/kuntur/aprendizajes`). El plan dice qué tuvo en cuenta (`tuvo_en_cuenta`). |
 | **ADR-018** | ADR-018-entrevista-inicial-obligatoria-y-editable.md     | **Aceptado (2026-12-08).** La entrevista inicial de Kuntur tiene 12 preguntas por defecto, que Trazalog edita desde la consola (`agente.entrevista_pregunta`; las 6 del sistema no se apagan). Todas las respuestas van solo como contexto a la IA (`perfil_empresa.respuestas`) y «algo más» se anota como aprendizaje. Es obligatoria solo para las empresas nuevas (`AGENTE_ENTREVISTA_OBLIGATORIA_DESDE`): el panel tapa Tools hasta confirmarla, sin tocar `Dash.php`. A las que ya existían se les propone. |
 | **ADR-019** | doc/adr/ADR-019-marca-por-dominio.md | **PROPUESTO** (2026-11-26, REQ-019). La marca (Trazalog / Pirkai) se decide por el dominio del pedido contra una lista cerrada en `application/config/marcas.php` de Tools y DNATO. Función global `marca('clave', '<valor de hoy>')`: con Trazalog todo queda igual. `DNATO`/`DE`/`DS` siguen al dominio solo con otra marca (`marca_url_host()`); el emisor de tokens del agente no depende del dominio |
+| **ADR-020** | doc/adr/ADR-020-emisor-credencial-en-administracion.md | **Aceptado (2026-12-22, Rodolfo; REQ-018).** DNATO queda en desuso con la 3.5: el ingreso de Tools y el emisor de la credencial de los agentes (OAuth, `issueMaquina`, `issueConsola`) pasan a `traz-comp-adm` con las mismas claves, el mismo `iss` y los mismos datos. La constante `DNATO` de cada servidor apunta a Administración. Reemplaza en parte ADR-008, ADR-016 y ADR-A10 (quién emite). Requisito previo del pasaje a PHP 8.5 |
 | **ADR-A1…A6** | ❌ (en `AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md`)       | Agentes: LLM vía OpenRouter (A1); RAG directo, no vía MCP (A2); datos del cliente siempre vía MCP (A3); conocimiento compartido solo con revisión humana (A4); canal MVP embebido en Tools (A5); notificaciones con cola propia + Streaming Integrator + Firebase (A6)                                              |
 | **ADR-A7**  | ❌ (en `AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md`)        | Un motor único de agentes con configuraciones (Kuntur, Quirqui, Faustino): quién lo usa, prompt, lista blanca de tools, disparadores, fuentes, identidad                                                                                                                                                           |
 | **ADR-A8**  | ❌ (en `AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md`)        | Agentes de solo lectura (ninguna tool de escritura en sus listas); toda cifra sale de una tool de la corrida o de `web_buscar` con URL citada, si no se bloquea la respuesta (R4)                                                                                                                                  |
@@ -85,7 +86,7 @@ Claude.ai ──JWT Dnato──> APIM (:8243)
 | Si el trabajo es…                                                                  | Va en el repo…             |
 | ---------------------------------------------------------------------------------- | -------------------------- |
 | WSO2 (APIM, MI), APIs, DataServices, sequences, specs OpenAPI, Virtual MCP Servers | **traz-tools** (este repo) |
-| Emisión de tokens, JWT y OAuth (hasta el corte de Dnato, REQ-018)                  | **traz-comp-dnato**        |
+| Emisión de tokens, JWT y OAuth: pasa a Administración con REQ-018 (ADR-020); mientras tanto, DNATO | **traz-comp-adm** (destino) / **traz-comp-dnato** (en desuso desde la 3.5) |
 | Registración, ingreso, usuarios, roles, consola de Trazalog, portal (REQ-003, REQ-007 y siguientes) | **traz-comp-adm** (submódulo, de Pablo) |
 | Mantenimiento (reemplazo de AssetPlanner)                                          | **traz-tools-man** (submódulo) |
 
