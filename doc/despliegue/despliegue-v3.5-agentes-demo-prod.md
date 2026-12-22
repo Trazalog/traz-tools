@@ -65,7 +65,7 @@ flowchart LR
 | Puerta de entrada (`mcp-trazalog`): la fachada pasa de **25 a 36 operaciones** | Cambia | 🟡 Medio: hay que republicar en el API Manager |
 | PHP de Tools: `constants.php`, `config.php`, `menu_helper.php`, `BPM.php`, `REST.php`, `Admin.php`, `perfil.php`, Tablero; submódulo nuevo `traz-comp-adm` | Cambian | 🟠 Alto: es núcleo |
 | Dnato: token de máquina, consola de Faustino, ingreso por Bonita, marca por dominio | Cambian | 🟡 Medio: el login tiene que seguir andando |
-| Conector de Firebase, Streaming Integrator y avisos al celular | Cambian / nuevo en DEMO | 🟡 Medio: el puente nuevo **reemplaza** al envío de avisos de AssetPlanner. Va en un segundo paso (sección 5.12-B) |
+| Conector de Firebase, Streaming Integrator y avisos al celular | Cambian / nuevo en DEMO | 🟡 Medio: el conector nunca se probó en el EI 6.5 y el puente nuevo **reemplaza** al envío de avisos de AssetPlanner (sección 5.12-B) |
 
 ---
 
@@ -91,7 +91,7 @@ flowchart TD
   G -- sí --> H["5.10 Prender agentes<br/>Trazalog → empresa de prueba"]
   H --> I["5.11 Permisos de máquina<br/>y tareas programadas"]
   I --> J["5.12-A Avisos de los agentes<br/>en la campanita"]
-  J -.-> K["5.12-B Push al celular<br/>(segundo paso)"]
+  J --> K["5.12-B Push al celular"]
 ```
 
 ---
@@ -105,7 +105,7 @@ flowchart TD
 | **D1** | **¿Dónde corren el motor y su base en DEMO?** | 🟡 **Probablemente en `mcp-trazalog`**, donde ya están las piezas de IA. El PM confirma que tenga lugar | El paso 5.2.1 empieza por medir memoria y disco de `mcp-trazalog`. Si no alcanza, el mismo paso dice cómo agrandarlo o crear un servidor aparte. La base del motor necesita PostgreSQL 13+ con pgvector (el de DEMO es 11) y el motor, Python 3.12 (`vm-demo-trazalog` es CentOS 7.9 y no lo tiene): por eso no va en `vm-demo-trazalog` |
 | **D2** | **¿`mcp-trazalog` lee los datos de la base de DEMO?** | Se verifica en el control 4.1 | El motor no lee la base de Tools directamente: pide los datos a `mcp-trazalog`, y `mcp-trazalog` los saca de la base que tiene configurada. Si esa base es la de desarrollo (`10.142.0.13`), los agentes de DEMO contestarían con datos de desarrollo. Hay que confirmar que apunta a DEMO |
 | **D3** | **¿La consola de Faustino (Dnato) llama al motor directo por la red interna?** | ✅ **Sí, en DEMO** | Igual que el panel de Tools, con el cortafuegos del paso 5.2.1: solo `vm-demo-trazalog` llega al motor. En PRODUCCIÓN, esperar la ruta del API Manager que pide ADR-016 |
-| **D4** | **¿Avisos al celular de los agentes en este pase?** | ✅ **Sí, el PM los quiere** | En dos partes (sección 5.12): mañana, los agentes publican en la campanita (solo instalación). El push al celular va en un segundo paso: faltan decidir la clave de Firebase y dónde van el conector y el Streaming Integrator, y ~1 h de desarrollo (respuesta del equipo de los agentes, 2026-12-21) |
+| **D4** | **¿Avisos al celular de los agentes en este pase?** | ✅ **Sí: se prueban directo en DEMO** | Sección 5.12: primero los agentes publican en la campanita (5.12-A), después el push al celular (5.12-B): conector de Firebase en el EI 6.5 de DEMO, Streaming Integrator en `mcp-trazalog`, clave de Firebase sin rotar por ahora (D-83) |
 | **D5** | **REQ-016 paso 20 (plan «Completo» a todas las empresas)** | ✅ **Aprobado para DEMO** | Pablo lo corre en el paso 5.4 |
 
 ### 3.2 Antes de PRODUCCIÓN (no frenan DEMO)
@@ -219,7 +219,7 @@ free -h && df -h / && sudo ss -ltnp | grep -E ':5432|:8099' ; cat /etc/redhat-re
 
 | Qué mirar | Alcanza si 🔎 | Si no alcanza |
 |---|---|---|
-| `free -h`, columna `available` de la fila `Mem` | 1,5 GB o más (el motor y su base usan cerca de 1 GB; el API Manager y el Micro Integrator ya tienen su parte reservada) | Agrandar el servidor (abajo) o ir a la opción B |
+| `free -h`, columna `available` de la fila `Mem` | 2,5 GB o más: el motor y su base usan cerca de 1 GB, y el Streaming Integrator de 5.12-B otro tanto (el API Manager y el Micro Integrator ya tienen su parte reservada) | Agrandar el servidor (abajo) o ir a la opción B |
 | `df -h /`, columna `Avail` | 10 GB o más | Agrandar el disco desde la consola de Google Cloud, o la opción B |
 | `ss`: nada escuchando en `:5432` ni en `:8099` | Vacío | Si ya hay un PostgreSQL en `:5432`, **parar y consultar**: puede ser de otra pieza de IA. No instalar un segundo encima |
 
@@ -697,17 +697,17 @@ Pueden ir el mismo día o los siguientes. Hacen que Kuntur siga las metas y avis
 
 ### 5.12 Avisos de los agentes (D4)
 
-Procedimiento base: [`doc/notificaciones/instalacion-avisos.md`](../notificaciones/instalacion-avisos.md). Acá van el orden y los valores de DEMO, según la consulta al equipo de los agentes del 2026-12-21. Hay dos partes:
+Procedimiento base: [`doc/notificaciones/instalacion-avisos.md`](../notificaciones/instalacion-avisos.md). Acá van el orden y los valores de DEMO, según la consulta al equipo de los agentes del 2026-12-21. Va **después** de 5.11, con los agentes ya prendidos. Hay dos partes:
 
 ```mermaid
 flowchart LR
-  A["5.12-A — mañana<br/>campanita + avisos de los agentes<br/>(solo instalación)"] --> B["5.12-B — segundo paso<br/>push al celular<br/>(faltan decisiones y un poco de desarrollo)"]
+  A["5.12-A<br/>los agentes publican<br/>en la campanita"] --> B["5.12-B<br/>push al celular"]
 ```
 
 - **La campanita de Tools ya queda andando con el paso 5.6:** Tools lee los avisos directo del servicio de datos `NTFDataService`, que `deploytools.sh` copió al WSO2 de Tools. Esas piezas ya se probaron en un Enterprise Integrator 6.5 (el de desarrollo).
 - **«Al celular» es aviso del navegador:** el usuario abre Tools en el navegador del celular, acepta las notificaciones y queda registrado. Necesita HTTPS en DEMO. La app de AssetPlanner **no** recibe los avisos de los agentes.
 
-#### 5.12-A — Que los agentes publiquen en la campanita (mañana)
+#### 5.12-A — Que los agentes publiquen en la campanita
 
 | Orden | Qué | Dónde |
 |---|---|---|
@@ -718,26 +718,145 @@ flowchart LR
 
 **Vuelta atrás:** dejar vacía `AGENTE_AVISOS_URL` y reiniciar el motor. El monitoreo vuelve a guardar lo que encuentra en la corrida, sin avisar.
 
-#### 5.12-B — Push al celular (segundo paso, no mañana)
+#### 5.12-B — Push al celular (también en este pase)
 
-Recomendación del equipo de los agentes, que comparto 🔎: hacerlo cuando estén resueltas estas cuatro cosas.
+El PM decidió (2026-12-21) probar el push directo en DEMO, que hoy hace de banco de pruebas. Va **después** de 5.12-A, cuando la campanita ya anda.
 
-| # | Pendiente | Tipo | Opciones |
-|---|---|---|---|
-| P1 | **¿Se rota la clave de Firebase?** Sigue escrita en `FirebaseConnectorAPI.xml` y en el historial de git. El PM había decidido no rotar por ahora (D-83). **Ojo:** la clave y la configuración web de Tools son del proyecto de Firebase de **producción** (`traz-prod-assetplanner`), así que DEMO mandaría avisos desde el proyecto de producción | Decisión del PM | (a) Instalar tal cual, sin rotar. (b) Rotar y editar el archivo a mano en el servidor (queda distinto del repo). (c) **Sacar la clave del código** a la configuración del servidor: 3 a 4 h de desarrollo 🔎 |
-| P2 | **¿Dónde va el conector de Firebase?** Nunca se probó en el Enterprise Integrator 6.5 | Decisión | **Recomendado: en el Micro Integrator 4.5 de `mcp-trazalog`**, donde se probó el 2026-09-02, sin reiniciar el WSO2 de DEMO. Necesita el SDK de Firebase en `lib/` y reiniciar ese Micro Integrator (`instalar-y-operar.md`, Parte 3, §1-bis). Si va en el EI 6.5: 2 h de prueba 🔎 |
-| P3 | **¿En qué servidor va el Streaming Integrator?** Tiene que llegar a la base de Tools (5434), a la de AssetPlanner y al conector. En `mcp-trazalog` choca con el puerto 9443 del API Manager (va con desplazamiento de 10, `instalar-y-operar.md` Parte 3 §1.3) y suma memoria a la medición de 5.2.1 | Decisión de infraestructura | `mcp-trazalog` (si hay lugar) o el servidor aparte de la opción B |
-| P4 | **El Streaming Integrator no tiene receta de servidor:** falta la unidad para que arranque solo | Desarrollo, ~1 h 🔎 | Las credenciales pueden ir en su `deployment.yaml` en texto, para DEMO; el resguardo cifrado es opcional (~2 h 🔎) |
+```mermaid
+flowchart LR
+  T["ntf.envio<br/>(base de DEMO)"] --> SI["Streaming Integrator<br/>mcp-trazalog"]
+  SI -->|"POST /tools/firebase/send"| EI["Conector de Firebase<br/>EI 6.5 de DEMO"]
+  EI --> G["Firebase"] --> C["Navegador del celular"]
+  AP["Cola de AssetPlanner<br/>(asp2sim)"] --> SI
+```
 
-Con eso resuelto, el orden es el de la guía base, con estos valores de DEMO:
+| Decisión | Qué se hace en DEMO |
+|---|---|
+| **Clave de Firebase** | Se instala la que está en el repo, sin rotar (decisión D-83 del PM). Rotarla, o sacarla del código, queda pendiente para antes de PRODUCCIÓN: sacarla del código es un cambio de núcleo y necesita análisis de impacto aprobado. ⚠️ Es del proyecto de Firebase **de producción** (`traz-prod-assetplanner`): DEMO manda desde ahí |
+| **Conector de Firebase** | En el **Enterprise Integrator 6.5 de DEMO**, el mismo tipo de servidor que PRODUCCIÓN. Nunca se probó ahí: es la prueba principal de este paso |
+| **Streaming Integrator** | En **`mcp-trazalog`** 🔎 (ya tiene Java 21 y el usuario `wso2`), con desplazamiento de puertos 10. Si la medición de 5.2.1 no dejó lugar, en el servidor aparte de la opción B |
 
-1. Usuario `si_avisos` (rol `ntf_transporte`) en `trazalog_tools`; usuario `si_puente` en la base **`asp2sim`** (no `assetv2`), con la dirección del servidor del Streaming Integrator.
-2. Conector de Firebase donde diga P2; verificar que un token falso da **410**.
-3. Streaming Integrator donde diga P3: desplazamiento de puertos, controladores JDBC como bundles, `rdbms:cud`, los dos datasources con `isAutoCommit: true` (`jdbc:postgresql://10.142.0.11:5434/trazalog_tools` y la base `asp2sim`), `NTF_FIREBASE_URL` apuntando al conector y `NTF_ICONOS_URL=https://demo.cloudtrazalog.com/traz-tools/assets/agentes/iconos` 🔎 (sin barra final; los cuatro íconos ya están en el repo).
-4. Las apps `AvisosPush.siddhi` y `PuenteAsset.siddhi`. Si DEMO ya tiene un Streaming Integrator con `NotificacionesAssetSynch.siddhi`, sacarlo **en el mismo momento** (si conviven, el aviso de AssetPlanner sale dos veces). 🔎 Hoy DEMO no tendría Streaming Integrator: verificarlo.
-5. Prueba de punta a punta (paso 8 de la guía): el aviso llega al celular en menos de 15 segundos, y un aviso de AssetPlanner sale **una** sola vez.
+##### Controles previos (solo leen)
 
-**Vuelta atrás:** apagar el Streaming Integrator nuevo (y, si se sacó, volver a poner `NotificacionesAssetSynch.siddhi`).
+**Dónde:** SSH a `vm-demo-trazalog`. `<EI_HOME>` es `/usr/lib64/wso2/wso2ei/6.5.0` o `/usr/lib/wso2/wso2ei/6.5.0` (la que exista; es la que usa `deploytools.sh`).
+
+```
+ls <EI_HOME>/repository/deployment/server/synapse-libs/ ; \
+ls <EI_HOME>/repository/deployment/server/synapse-configs/default/api/ | grep -i firebase ; \
+ls <EI_HOME>/lib | grep -i firebase ; \
+ps -eo args | grep -i "wso2si\|streaming" | grep -v grep
+```
+
+- Si ya aparecen `googlefirebase-connector-1.0.2.zip`, `FirebaseConnectorAPI.xml` y jars `firebase-admin`: DEMO ya tiene el conector y solo se reemplaza el archivo del API (paso B2, caso «ya está»).
+- Si la última línea muestra un Streaming Integrator corriendo en DEMO: buscar en su carpeta `siddhi-files` un `NotificacionesAssetSynch.siddhi`. Si está, se saca en el paso B6, **en el mismo momento** que se ponen los nuevos.
+
+**Dónde:** SSH a `mcp-trazalog`. Que llegue a la base de Tools, a la de AssetPlanner y al EI de DEMO:
+
+```
+timeout 3 bash -c "</dev/tcp/10.142.0.11/5434" && echo pg-ok ; \
+timeout 3 bash -c "</dev/tcp/10.142.0.11/3306" && echo mariadb-ok ; \
+timeout 3 bash -c "</dev/tcp/10.142.0.11/8280" && echo ei-ok
+```
+
+🔎 Se supone que la base `asp2sim` está en `vm-demo-trazalog`, puerto 3306; si no, cambiar la dirección. Lo que no diga `-ok` necesita una regla de cortafuegos de Google Cloud desde la etiqueta `mcp-gateway` hacia `vm-demo` en ese puerto (mismo formato que la del paso 5.2.1).
+
+##### B1. Usuarios de base
+
+- **Tools — dónde:** SSH a `vm-demo-trazalog`. Elegir una contraseña y guardarla en el gestor de contraseñas:
+  ```
+  /usr/pgsql-11/bin/psql -U postgres -p 5434 -d trazalog_tools \
+    -c "CREATE ROLE si_avisos LOGIN PASSWORD '<contraseña>' IN ROLE ntf_transporte"
+  ```
+  Y en el `pg_hba.conf` de DEMO, si `10.142.0.18` todavía no tiene una línea que deje entrar a `trazalog_tools`, agregar `host trazalog_tools si_avisos 10.142.0.18/32 md5` y recargar (`sudo systemctl reload postgresql-11` 🔎; el nombre del servicio puede variar).
+- **AssetPlanner — dónde:** cliente `mysql` en `vm-demo-trazalog`, con un usuario que pueda crear usuarios:
+  ```
+  mysql -u root -p asp2sim \
+    -e "CREATE USER 'si_puente'@'10.142.0.18' IDENTIFIED BY '<contraseña>'; GRANT SELECT, UPDATE, DELETE ON asp2sim.synch_notificacion_queue TO 'si_puente'@'10.142.0.18';"
+  ```
+
+##### B2. Conector de Firebase en el EI 6.5 de DEMO
+
+**Dónde:** SSH a `vm-demo-trazalog`, con el repo ya actualizado por 5.6 en `/var/www/html/traz-tools`. Los archivos salen de `_backend/api/FirebaseConnectorAPI/FirebaseConnectorAPICompositeExporter/src/main/wso2mi/`. Se copian con `sudo install -o wso2 -g wso2 -m 644 <archivo> <carpeta>` (como en DEV; 🔎 confirmar que el usuario del EI de DEMO se llama `wso2` con `ls -l <EI_HOME>`).
+
+1. Respaldo: copiar `<EI_HOME>/repository/deployment/server/synapse-configs/default/api/FirebaseConnectorAPI.xml` (si existe) a `/root/respaldo-v3.5/`.
+2. **Caso «ya está»** (el control lo encontró): copiar solo `artifacts/apis/FirebaseConnectorAPI.xml` encima. Se toma en caliente, sin reiniciar. Ir al punto 6.
+3. **Caso «no está»:** copiar `resources/connectors/googlefirebase-connector-1.0.2.zip` a `<EI_HOME>/repository/deployment/server/synapse-libs/`, `artifacts/sequences/MessageCreateSeq.xml` a `synapse-configs/default/sequences/` y `artifacts/apis/FirebaseConnectorAPI.xml` a `synapse-configs/default/api/`.
+4. Crear a mano (`sudo nano`) el archivo `<EI_HOME>/repository/deployment/server/synapse-configs/default/imports/{org.wso2.carbon.connector}googlefirebase.xml` con esta única línea:
+   `<import xmlns="http://ws.apache.org/ns/synapse" name="googlefirebase" package="org.wso2.carbon.connector" status="enabled"/>`
+5. El SDK de Firebase (`firebase-admin` 6.12.2 y sus dependencias, que funcionan con Java 8): armarlo como dice [`instalar-y-operar.md`](../agente/instalar-y-operar.md) Parte 3 §1-bis.3, **pero comparando contra `<EI_HOME>/lib` y `<EI_HOME>/dropins` de DEMO**: no copiar ningún jar que ya exista ahí con otra versión (guava, gson, jackson, commons-*, slf4j). Copiar el resto a `<EI_HOME>/lib`. 🔎 La lista de jars que se pisan en el EI 6.5 no está medida: es lo que hay que probar.
+6. **Reiniciar el EI de DEMO** (solo en el caso «no está»; corta Tools un par de minutos): `sudo systemctl restart wso2ei` 🔎 (el nombre del servicio puede variar: `systemctl list-units | grep -i wso2`). Mirar el log `<EI_HOME>/repository/logs/wso2carbon.log`: tiene que decir `Successfully created Synapse Import: googlefirebase` y no tener `NoClassDefFoundError`.
+7. **Prueba 1, token inválido** (no le manda nada a nadie). **Dónde:** SSH a `vm-demo-trazalog`:
+   ```
+   curl -s -o /dev/null -w "%{http_code}\n" \
+     -H Content-Type:application/json \
+     -X POST http://localhost:8280/tools/firebase/send \
+     -d '{"xformValues":{"registrationToken":"token-que-no-existe"}}'
+   ```
+   Tiene que dar **410**. Si da 200, quedó el archivo viejo del API; si da 500 o 404, mirar el log.
+8. La **prueba 2, token válido**, sale sola en B7.
+
+**Si el EI 6.5 no lo toma** (errores de clases que no se arreglan en una hora): sacar los jars agregados y los archivos nuevos, reiniciar, y poner el conector en el Micro Integrator 4.5 de `mcp-trazalog` con el procedimiento de §1-bis, donde ya se probó. En ese caso `NTF_FIREBASE_URL` es `http://localhost:8290/tools/firebase/send`.
+
+##### B3. Instalar el Streaming Integrator
+
+**Dónde:** SSH a `mcp-trazalog`, como el usuario `wso2` (`sudo -iu wso2`). Seguir [`instalar-y-operar.md`](../agente/instalar-y-operar.md) Parte 3, §1.2 a §1.5, con `JAVA_HOME` del Java 21 que ya usa el API Manager (`sudo systemctl show wso2am -p Environment` lo muestra) y dejándolo en `/opt/wso2/wso2si-4.4.0` 🔎 (al lado del API Manager y el MI). Es obligatorio:
+
+- desplazamiento de puertos **10** (§1.3, los dos archivos);
+- controladores de PostgreSQL y MySQL convertidos a bundles (§1.4);
+- §1.5 (CDC) no hace falta: las dos apps de avisos no lo usan.
+
+##### B4. Configurar el Streaming Integrator
+
+**Dónde:** SSH a `mcp-trazalog`, editando a mano `/opt/wso2/wso2si-4.4.0/conf/server/deployment.yaml` (hacer una copia antes).
+
+1. Los dos datasources y `rdbms:cud`, como dice [`instalacion-avisos.md`](../notificaciones/instalacion-avisos.md) §5.1 y §5.2, con estos valores de DEMO:
+   - `NTF_DB`: `jdbcUrl: "jdbc:postgresql://10.142.0.11:5434/trazalog_tools"`, usuario `si_avisos`.
+   - `ASSET_DB`: `jdbcUrl: "jdbc:mysql://10.142.0.11:3306/asp2sim?useSSL=false&allowPublicKeyRetrieval=true"`, usuario `si_puente`.
+   - Los dos con `isAutoCommit: true` (sin eso, se pierde lo que toma el transporte).
+2. Las variables. Crear `/etc/trazalog/si.env` (`sudo nano`, después `sudo chown root:wso2 /etc/trazalog/si.env && sudo chmod 640 /etc/trazalog/si.env`) con dos líneas:
+   ```
+   NTF_FIREBASE_URL=http://10.142.0.11:8280/tools/firebase/send
+   NTF_ICONOS_URL=https://demo.cloudtrazalog.com/traz-tools/assets/agentes/iconos
+   ```
+   (🔎 la segunda es la dirección pública de Tools en DEMO, sin barra final; los cuatro íconos ya vienen con el código).
+3. El servicio. **Dónde:** SSH a `mcp-trazalog`, en una copia del repo `traz-tools` (la de `deploymcp.sh`, `~/git/traz-tools`). Reemplaza los tres valores y deja la unidad en su lugar:
+   ```
+   sed -e "s#{{SI_HOME}}#/opt/wso2/wso2si-4.4.0#g" \
+       -e "s#{{WSO2_USER}}#wso2#g" \
+       -e "s#{{JAVA_HOME}}#<el JAVA_HOME del API Manager>#g" \
+     deploy/gcp/systemd/wso2si.service | sudo tee /etc/systemd/system/wso2si.service
+   ```
+   ```
+   sudo restorecon -R /opt/wso2/wso2si-4.4.0 ; sudo systemctl daemon-reload && sudo systemctl enable --now wso2si
+   ```
+4. Verificar: `sudo journalctl -u wso2si --since "-3 min" | grep -i "started\|error"` tiene que decir `Streaming Integrator started` y ningún error de datasource. Medir otra vez la memoria con `free -h`: tiene que quedar algo libre.
+
+##### B5. Las dos apps
+
+**Dónde:** SSH a `mcp-trazalog`. Copiar `_backend/siddhi/AvisosPush.siddhi` y `_backend/siddhi/PuenteAsset.siddhi` del repo a `/opt/wso2/wso2si-4.4.0/wso2/server/deployment/siddhi-files/` (con `sudo install -o wso2 -g wso2 -m 644`). Se toman en caliente. En el registro tienen que aparecer `Siddhi App AvisosPush deployed successfully` y lo mismo con `PuenteAsset`.
+
+##### B6. Si DEMO tenía el envío viejo de AssetPlanner
+
+Solo si el control previo encontró `NotificacionesAssetSynch.siddhi`: sacarlo de su carpeta (moverlo a `/root/respaldo-v3.5/`) **en el mismo momento** que B5. Si conviven, cada aviso de AssetPlanner sale dos veces.
+
+##### B7. Probar con un celular
+
+1. **Dónde:** navegador del celular. Entrar a Tools de DEMO con un usuario de prueba, abrir la campanita y aceptar «Recibir avisos en este navegador».
+2. **Dónde:** SSH a `vm-demo-trazalog`. Publicar un aviso para ese usuario:
+   ```
+   /usr/pgsql-11/bin/psql -U postgres -p 5434 -d trazalog_tools \
+     -c "select ntf.publicar(p_empr_id => <empr_id>, p_origen => 'alm', p_tipo => 'prueba_avisos', p_titulo => 'Prueba de avisos', p_destinatarios => ARRAY['<nick>'])"
+   ```
+3. En menos de 15 segundos tiene que llegar al celular (**prueba 2 del conector, token válido**). Ver cómo quedó:
+   ```
+   /usr/pgsql-11/bin/psql -U postgres -p 5434 -d trazalog_tools \
+     -c "select estado, intentos, ultimo_error from ntf.envio order by envio_id desc limit 5"
+   ```
+   `enviado` es lo esperado; `descartado` quiere decir que Firebase no reconoció el token.
+4. Con el monitoreo de 5.12-A: un hallazgo de un agente tiene que llegar al celular con el ícono del agente.
+5. Si hay manera de disparar un aviso de AssetPlanner en DEMO: que llegue **una sola vez**.
+
+**Vuelta atrás:** `sudo systemctl disable --now wso2si` en `mcp-trazalog`; si se sacó `NotificacionesAssetSynch.siddhi`, volver a ponerlo; en el EI de DEMO, volver a poner el `FirebaseConnectorAPI.xml` respaldado (y, si era el caso «no está», sacar lo agregado y reiniciar). La campanita sigue andando sin nada de esto.
 
 ### 5.13 Cerrar el ensayo
 
@@ -758,7 +877,7 @@ Con eso resuelto, el orden es el de la guía base, con estos valores de DEMO:
 | **Ola 2** (ventana) | 5.3 a 5.9 | **El único momento con riesgo real** | Sección 8 |
 | **Ola 3** | 5.10, primero la empresa de Trazalog; días después **una empresa piloto**, con su acuerdo | Solo la empresa piloto ve algo nuevo | Sacar la opción de menú |
 | **Ola 4** | 5.11 | Avisos nuevos a la empresa piloto | Sacar la tarea programada; dar de baja la credencial |
-| **Ola 5** | 5.12-B, push al celular | Cambia cómo salen los avisos de AssetPlanner | Sección 5.12-B, vuelta atrás |
+| **Ola 5** | 5.12-B, push al celular, con la clave de Firebase ya resuelta (rotada o fuera del código) | Cambia cómo salen los avisos de AssetPlanner | Sección 5.12-B, vuelta atrás |
 
 Diferencias de PRODUCCIÓN:
 
