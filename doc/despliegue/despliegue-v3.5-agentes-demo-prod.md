@@ -744,10 +744,12 @@ flowchart LR
 ls <EI_HOME>/repository/deployment/server/synapse-libs/ ; \
 ls <EI_HOME>/repository/deployment/server/synapse-configs/default/api/ | grep -i firebase ; \
 ls <EI_HOME>/lib | grep -i firebase ; \
+ls <EI_HOME>/repository/carbonapps | grep -i firebase ; \
 ps -eo args | grep -i "wso2si\|streaming" | grep -v grep
 ```
 
 - Si ya aparecen `googlefirebase-connector-1.0.2.zip`, `FirebaseConnectorAPI.xml` y jars `firebase-admin`: DEMO ya tiene el conector y solo se reemplaza el archivo del API (paso B2, caso «ya está»).
+- Si el conector aparece en `repository/carbonapps` (desplegado como paquete), **no** copiar el archivo suelto del API encima: quedaría repetido («already exists»). En ese caso se reemplaza el paquete, armado como dice [`instalacion-avisos.md`](../notificaciones/instalacion-avisos.md) §2.2.
 - Si la última línea muestra un Streaming Integrator corriendo en DEMO: buscar en su carpeta `siddhi-files` un `NotificacionesAssetSynch.siddhi`. Si está, se saca en el paso B6, **en el mismo momento** que se ponen los nuevos.
 
 **Dónde:** SSH a `mcp-trazalog`. Que llegue a la base de Tools, a la de AssetPlanner y al EI de DEMO:
@@ -778,21 +780,21 @@ timeout 3 bash -c "</dev/tcp/10.142.0.11/8280" && echo ei-ok
 
 **Dónde:** SSH a `vm-demo-trazalog`, con el repo ya actualizado por 5.6 en `/var/www/html/traz-tools`. Los archivos salen de `_backend/api/FirebaseConnectorAPI/FirebaseConnectorAPICompositeExporter/src/main/wso2mi/`. Se copian con `sudo install -o wso2 -g wso2 -m 644 <archivo> <carpeta>` (como en DEV; 🔎 confirmar que el usuario del EI de DEMO se llama `wso2` con `ls -l <EI_HOME>`).
 
-1. Respaldo: copiar `<EI_HOME>/repository/deployment/server/synapse-configs/default/api/FirebaseConnectorAPI.xml` (si existe) a `/root/respaldo-v3.5/`.
+1. Respaldo (si existe el archivo): `sudo mkdir -p /root/respaldo-v3.5 && sudo cp <EI_HOME>/repository/deployment/server/synapse-configs/default/api/FirebaseConnectorAPI.xml /root/respaldo-v3.5/`.
 2. **Caso «ya está»** (el control lo encontró): copiar solo `artifacts/apis/FirebaseConnectorAPI.xml` encima. Se toma en caliente, sin reiniciar. Ir al punto 6.
 3. **Caso «no está»:** copiar `resources/connectors/googlefirebase-connector-1.0.2.zip` a `<EI_HOME>/repository/deployment/server/synapse-libs/`, `artifacts/sequences/MessageCreateSeq.xml` a `synapse-configs/default/sequences/` y `artifacts/apis/FirebaseConnectorAPI.xml` a `synapse-configs/default/api/`.
 4. Crear a mano (`sudo nano`) el archivo `<EI_HOME>/repository/deployment/server/synapse-configs/default/imports/{org.wso2.carbon.connector}googlefirebase.xml` con esta única línea:
    `<import xmlns="http://ws.apache.org/ns/synapse" name="googlefirebase" package="org.wso2.carbon.connector" status="enabled"/>`
-5. El SDK de Firebase (`firebase-admin` 6.12.2 y sus dependencias, que funcionan con Java 8): armarlo como dice [`instalar-y-operar.md`](../agente/instalar-y-operar.md) Parte 3 §1-bis.3, **pero comparando contra `<EI_HOME>/lib` y `<EI_HOME>/dropins` de DEMO**: no copiar ningún jar que ya exista ahí con otra versión (guava, gson, jackson, commons-*, slf4j). Copiar el resto a `<EI_HOME>/lib`. 🔎 La lista de jars que se pisan en el EI 6.5 no está medida: es lo que hay que probar.
+5. El SDK de Firebase (`firebase-admin` 6.12.2 y sus dependencias; corre con Java 7 o más nuevo, así que sirve el Java 8 del EI): armarlo como dice [`instalar-y-operar.md`](../agente/instalar-y-operar.md) Parte 3 §1-bis.3, **pero comparando contra `<EI_HOME>/lib`, `<EI_HOME>/dropins` y sobre todo `<EI_HOME>/wso2/components/plugins`** de DEMO, donde el EI tiene casi todas sus librerías. Copiar a `<EI_HOME>/lib` solo los que no estén en ninguna de las tres. **Nunca copiar** `httpclient-*`, `httpcore-*` ni los `netty-*` sueltos (`grpc-netty-shaded` sí va): pisarlos puede romper el transporte HTTP de todo Tools. 🔎 La lista exacta de jars que se pisan en el EI 6.5 no está medida.
 6. **Reiniciar el EI de DEMO** (solo en el caso «no está»; corta Tools un par de minutos): `sudo systemctl restart wso2ei` 🔎 (el nombre del servicio puede variar: `systemctl list-units | grep -i wso2`). Mirar el log `<EI_HOME>/repository/logs/wso2carbon.log`: tiene que decir `Successfully created Synapse Import: googlefirebase` y no tener `NoClassDefFoundError`.
 7. **Prueba 1, token inválido** (no le manda nada a nadie). **Dónde:** SSH a `vm-demo-trazalog`:
    ```
    curl -s -o /dev/null -w "%{http_code}\n" \
      -H Content-Type:application/json \
      -X POST http://localhost:8280/tools/firebase/send \
-     -d '{"xformValues":{"registrationToken":"token-que-no-existe"}}'
+     -d '{"xformValues":{"registrationToken":"TOKEN_INVALIDO","notificationTitle":"Prueba","webPushNotificationBody":"smoke test","webPushNotificationDirection":"AUTO"}}'
    ```
-   Tiene que dar **410**. Si da 200, quedó el archivo viejo del API; si da 500 o 404, mirar el log.
+   Tiene que dar **410** (el API lo reconoce porque Google contesta «not a valid FCM registration token»). Si da 200, quedó el archivo viejo del API; si da 404, mirar el log. Si da **500** y el log tiene `NoSuchMethodError` o `NoClassDefFoundError` de `com.google.common.*`, la guava del EI 6.5 es vieja para el SDK 🔎: **no buscarle arreglo**, ir directo a la vuelta atrás de abajo.
 8. La **prueba 2, token válido**, sale sola en B7.
 
 **Si el EI 6.5 no lo toma** (errores de clases que no se arreglan en una hora): sacar los jars agregados y los archivos nuevos, reiniciar, y poner el conector en el Micro Integrator 4.5 de `mcp-trazalog` con el procedimiento de §1-bis, donde ya se probó. En ese caso `NTF_FIREBASE_URL` es `http://localhost:8290/tools/firebase/send`.
