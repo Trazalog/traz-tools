@@ -224,6 +224,116 @@ sequenceDiagram
 
 El `interaccion_id` que vuelve es el que después usa el control de feedback: sin él, un pulgar abajo no se puede asociar a nada.
 
+### De la pregunta a la respuesta: modelo, contexto y salvaguardas
+
+Resumen en un solo diagrama de lo que hace el motor con cada pregunta (agregado el 2026-12-23, leído
+del código de `agente/` en `develop`). El detalle de cada pieza está en las secciones que siguen.
+
+```mermaid
+flowchart TD
+    U["👷 Usuario pregunta<br/>en el panel de Tools"] --> API
+
+    subgraph S1["🛡️ Salvaguarda 1 — Identidad"]
+        API["Entrada del motor (api.py)<br/>La empresa sale de la credencial,<br/>nunca del mensaje"]
+        AG["¿Este usuario puede usar este agente?<br/>(agentes.py · R1: Kuntur solo administradores)"]
+        API --> AG
+    end
+
+    AG --> MOD
+
+    subgraph S2["🎯 Elección del modelo (modelos.py)"]
+        MOD{"¿Qué tipo de tarea es?"}
+        MOD -->|"Quirqui y avisos: datos"| M1["consulta_datos<br/>modelo rápido, sin razonamiento"]
+        MOD -->|"Kuntur: planes y metas"| M2["plan_y_metas<br/>modelo más capaz, razonamiento medio"]
+        MOD -->|"Kuntur con planilla subida"| M3["carga_planilla<br/>modelo rápido, sin razonamiento"]
+    end
+
+    M1 --> V
+    M2 --> V
+    M3 --> V
+
+    subgraph S3["📚 Armado del contexto (orquestador.py + rag.py)"]
+        V["La pregunta se convierte en vector<br/>una sola vez"]
+        V --> R1["Conocimiento de la industria<br/>similitud + rubro de la empresa (6 fragmentos)"]
+        V --> R2["Memoria de la empresa<br/>similitud + 🛡️ la base filtra por empresa (4 fragmentos)"]
+        CTX["Sin búsqueda por similitud"]
+        CTX --> R3["Charla reciente (últimas 3 vueltas),<br/>pantalla donde está el usuario,<br/>aprendizajes vigentes"]
+        CTX --> R4["Instrucciones del agente<br/>+ herramientas permitidas"]
+    end
+
+    R1 --> LLM
+    R2 --> LLM
+    R3 --> LLM
+    R4 --> LLM
+
+    subgraph S4["🧠 Modelo (llm.py, vía OpenRouter)"]
+        LLM["Recibe todo junto y decide:<br/>¿respondo o necesito datos?"]
+    end
+
+    LLM -->|"pide datos"| BL
+
+    subgraph S5["🛡️ Salvaguarda 2 — Herramientas"]
+        BL{"¿Está en la lista<br/>blanca del agente?"}
+        BL -->|"no"| X1["Se bloquea y se registra"]
+        BL -->|"sí"| MCP["Conector MCP (mcp_client.py)<br/>con la credencial del usuario,<br/>solo lectura"]
+        BL -->|"sí, internet"| WEB["Buscador propio (web.py)"]
+    end
+
+    MCP --> DAT[("Datos de la empresa<br/>stock, órdenes, equipos")]
+    DAT --> LLM
+    WEB --> LLM
+    X1 --> LLM
+
+    LLM -->|"respuesta"| G
+
+    subgraph S6["🛡️ Salvaguarda 3 — Guardián de cifras (guardian.py · R4)"]
+        G{"¿Cada número tiene origen?<br/>(herramienta, contexto,<br/>pregunta o web citada)"}
+        G -->|"no"| C["Se le devuelve la frase al modelo<br/>para que la corrija (hasta 2 veces)"]
+        C --> LLM
+        G -->|"sigue sin origen"| REC["Se recorta la frase o sale<br/>el mensaje de 'no tengo ese dato'"]
+    end
+
+    G -->|"sí"| REG
+    REC --> REG
+    REG["📝 Registro de la corrida (R8)<br/>pregunta, respuesta, fragmentos,<br/>herramientas, costo, incidentes"] --> OUT["Respuesta al usuario"]
+```
+
+**Cómo se elige el modelo**
+
+- Es una **regla fija**, sin que intervenga un modelo: Kuntur usa `plan_y_metas`, o `carga_planilla` si
+  hay una planilla subida; todo lo demás usa `consulta_datos`. Faustino tiene sus dos tareas propias
+  (`entrevista_preguntas` y `entrevista_ordenar`).
+- La lista vive en `agente/modelos-ia.toml`, versionada. Cada tarea define modelo principal, respaldos,
+  cuánto razona y el tope de la respuesta.
+- Si el principal no contesta en 60 segundos, se pasa al respaldo siguiente.
+- Solo se usan proveedores que no guardan los datos de las preguntas.
+- La variable `AGENTE_MODELO`, si está puesta, pisa la lista y manda ese modelo para todo. Es para pruebas.
+
+**Cómo se arma el contexto**
+
+| Fuente | Cómo se busca | Aislamiento |
+|---|---|---|
+| Conocimiento de la industria | Similitud contra el vector de la pregunta | Filtra por el rubro de la empresa; es lo único compartido entre empresas |
+| Memoria de la empresa | Similitud contra el **mismo** vector | La base filtra por empresa (RLS); sin empresa fijada no devuelve nada |
+| Charla reciente | Las últimas 3 vueltas del mismo usuario con el mismo agente, por orden | Por empresa y usuario |
+| Pantalla del usuario | Por la ruta de Tools donde está parado | — |
+| Aprendizajes vigentes | Lista completa de los vigentes | — |
+| Datos de la empresa | Los pide el modelo durante la conversación, por MCP | La credencial del usuario: ve lo mismo que vería él |
+| Internet | Los pide el modelo, por el buscador propio | Solo vale si la respuesta cita la dirección |
+
+**Dónde actúa cada salvaguarda**
+
+| Momento | Qué controla |
+|---|---|
+| Al entrar | La empresa se toma de la credencial. Si el modelo inventa otra empresa al pedir datos, se descarta |
+| Al buscar memoria | La base filtra por empresa |
+| Al pedir datos | Lista blanca de herramientas por agente, todas de lectura |
+| Al responder | Guardián de cifras: un número sin origen se corrige o se bloquea |
+| Siempre | Cada corrida queda registrada, con sus errores y bloqueos |
+
+⚠️ El motor no verifica la firma de la credencial: confía en que el gateway ya lo hizo. Por eso no puede
+quedar expuesto sin el gateway adelante (ver "El JWT se lee sin validar la firma, y está bien").
+
 ---
 
 ### Alcance: dos áreas, no una
