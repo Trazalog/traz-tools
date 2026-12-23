@@ -4,7 +4,7 @@ titulo: Entrar sin sesión solo a las páginas públicas de identidad del módul
 perfil: Visitante
 estado: validado
 fecha_validacion: 2026-11-20
-version: "1.0"
+version: "1.1"
 origen: baseline
 referencias_codigo:
   - repo: traz-tools
