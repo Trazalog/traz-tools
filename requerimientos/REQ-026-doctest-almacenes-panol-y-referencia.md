@@ -17,7 +17,8 @@ La forma de trabajar está en la [guía de Pablo](GUIA-MIGRACION-PHP85-PABLO.md)
 | Casos de uso | 30 ya escritos sin prueba, y 16 nuevos en borrador |
 
 > **Va antes que Producción** (Rodolfo, 2026-12-23): Producción hoy no tiene clientes. Se hacen los pasos 1 a 3, después
-> [REQ-025](REQ-025-doctest-produccion.md) completo, y al final los pasos 4 y 5, que necesitan los dos módulos.
+> [REQ-025](REQ-025-doctest-produccion.md) y [REQ-033](REQ-033-pasar-consultas-directas-a-servicios.md) completos, y al
+> final los pasos 4 y 5.
 
 ---
 
@@ -95,7 +96,7 @@ notificación y un calendario** en uso.
 ### Paso 5 — Corrida de referencia contra el DEMO actual
 
 - **Antes, con Rodolfo:** DEMO tiene que tener desplegado **el mismo código** que se va a llevar al servidor nuevo
-  (con REQ-022 y REQ-024), todavía con PHP 5.6 y el EI. Así, después, lo único distinto es el servidor.
+  (con REQ-022, REQ-024 y REQ-033), todavía con PHP 5.6 y el EI. Así, después, lo único distinto es el servidor.
 - **Avisar** qué día se corre: crea empresas y mueve stock.
 - **Dónde:** terminal local, en `doctest/`.
 

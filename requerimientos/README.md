@@ -59,8 +59,9 @@ Cada requerimiento es un archivo `REQ-###-nombre-corto.md` en esta carpeta, más
 | [REQ-030](REQ-030-servidor-nuevo-contenedores.md) | Servidor nuevo en Google con contenedores | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
 | [REQ-031](REQ-031-prueba-general-bases-demo.md) | Prueba general en el servidor nuevo con las bases de DEMO | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
 | [REQ-032](REQ-032-demo-nuevo-en-contenedores.md) | DEMO nuevo, con todo en contenedores | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
+| [REQ-033](REQ-033-pasar-consultas-directas-a-servicios.md) | Pasar a servicios las consultas directas a la base. Se hace entre REQ-025 y la corrida de referencia | Pedido de Rodolfo del 2026-12-23 | Borrador |
 
-> **REQ-021 a REQ-032 son la migración a PHP 8.5, Micro Integrator y DEMO en contenedores.** Pablo empieza por la
+> **REQ-021 a REQ-033 son la migración a PHP 8.5, Micro Integrator y DEMO en contenedores.** Pablo empieza por la
 > [guía de la migración](GUIA-MIGRACION-PHP85-PABLO.md): orden, pedidos para DeepSeek, comprobaciones y avance.
 
 ## Módulo Administración (DNATO v3): de la especificación a los requerimientos

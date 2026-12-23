@@ -9,7 +9,7 @@ Laravel, y suma el camino de infraestructura: contenedores, bases de datos y Bon
 con todo en contenedores, en Google**; producción va en un segundo plan (8.6). Está
 escrito para el PM y para quien necesite el porqué de cada paso. **Validada por Rodolfo el 2026-12-23**
 ([ADR-021](../adr/ADR-021-php85-ci3-comunitario-y-contenedores.md)). El trabajo, paso a paso, está en la
-[guía de Pablo](../../requerimientos/GUIA-MIGRACION-PHP85-PABLO.md) y en REQ-021 a REQ-032. **No cubre** el detalle archivo por archivo de lo que se
+[guía de Pablo](../../requerimientos/GUIA-MIGRACION-PHP85-PABLO.md) y en REQ-021 a REQ-033. **No cubre** el detalle archivo por archivo de lo que se
 rompe: el inventario se regenera con los pasos del anexo 13.1.
 
 - **Fecha:** 2026-12-23 (undécima versión: validada, con las cantidades recontadas al escribir los requerimientos; la décima: el plan llega hasta un DEMO nuevo con todo en contenedores; producción
@@ -80,7 +80,7 @@ rompe: el inventario se regenera con los pasos del anexo 13.1.
 | Veredicto | ✅ **Destino** | ❌ Descartado | ❌ Descartado (se reabre según 5.5) |
 
 El esfuerzo de esta tabla es solo el de PHP, hasta producción inclusive. **Este plan, hasta el DEMO nuevo,
-suma 108 a 183 días** 🔶, con Micro Integrator, DocTest, bases y Bonita.
+suma 123 a 207 días** 🔶, con Micro Integrator, DocTest, bases y Bonita.
 
 **El plan de trabajo con su esfuerzo** está en la sección 8. **El camino de infraestructura**, en la
 sección 9. **Lo que el PM tiene que decidir**, en la sección 12.
@@ -158,7 +158,8 @@ flowchart LR
 
   Para artículos ya existen servicios de alta, edición y baja en `ALMDataService`, pero la pantalla no los llama. El
   conector MCP usa servicios propios (`toolsALMAPI`): armarlos no cambió las pantallas. **No frena la migración a PHP 8.5**:
-  las consultas directas siguen andando y sacarlas es un trabajo aparte.
+  las consultas directas siguen andando. Se pasan a servicios en la tarea 3.7
+  ([REQ-033](../../requerimientos/REQ-033-pasar-consultas-directas-a-servicios.md)).
 - **Mantenimiento marca el modelo a seguir:** 30 controladores y ningún acceso a la base (ADR-014).
 - **Los agentes no dependen de PHP:** el motor es un servicio aparte en Python (ADR-A14). En Tools hay
   un módulo de 8 archivos que le habla por HTTP.
@@ -359,7 +360,8 @@ los despliegues habituales: sigue andando en PHP 5.6.
 
 **Trabajos que siguen valiendo aunque no haya Laravel**
 
-1. **Sacar el acceso directo a la base** de Almacenes, Formularios y Pañol (ya es regla del proyecto).
+1. **Sacar el acceso directo a la base** de Almacenes, Formularios y los módulos chicos (ya es regla del proyecto). Entró al
+   plan como tarea 3.7.
 2. **Extender el control central de acceso** de Administración al resto de Tools (deuda H-091).
 
 ---
@@ -421,7 +423,7 @@ agentes trabajando en paralelo el calendario se acorta; el esfuerzo total no.
 
 ### 8.1 El plan — PHP 8.5 con CodeIgniter 3 comunitario
 
-> **Ya está bajado a requerimientos:** REQ-021 a REQ-032, en el orden y con las comprobaciones de la
+> **Ya está bajado a requerimientos:** REQ-021 a REQ-033, en el orden y con las comprobaciones de la
 > [guía de Pablo](../../requerimientos/GUIA-MIGRACION-PHP85-PABLO.md).
 
 | # | Tarea | Depende de | Días |
@@ -445,13 +447,14 @@ agentes trabajando en paralelo el calendario se acorta; el esfuerzo total no.
 | 2.4 | Comparador automático: las 627 consultas de lectura contra el EI y contra el MI, con la misma base. Corregir diferencias | 2.3 | 6 a 11 |
 | 2.5 | Tools en PHP 5.6 apuntando al MI: DocTest para las 514 operaciones que escriben y los procesos de Bonita | 2.4 | 2 a 3 |
 | 2.6 | Conectores aparte: Firebase y Tango | 2.3 | 1 a 3 |
-| **Etapa 3 — DocTest de los módulos comunes y Producción** (8.4) | | | **33 a 54** |
+| **Etapa 3 — DocTest de los módulos comunes y Producción** (8.4) | | | **48 a 78** |
 | 3.1 | Mapa de cobertura automático (pantalla por pantalla) y control en cada PR | 0.1 | 2 a 3 |
 | 3.2 | Recorredor: abre todas las pantallas de los módulos dentro del alcance y falla ante cualquier error de PHP, de WSO2 o del navegador | 0.1 | 2 a 4 |
 | 3.3 | Producción: 🔶 unos 31 casos nuevos con su prueba | 3.1 | 10 a 16 |
 | 3.4 | Completar Almacenes y Pañol (🔶 unos 34 casos nuevos) y las 30 pruebas que faltan para casos ya escritos | 3.1 | 15 a 24 |
 | 3.5 | Carga de datos de prueba: artículos, stock y producción | 3.1 | 3 a 5 |
-| 3.6 | Correr todo contra el DEMO actual y guardar el resultado como referencia | 3.2 a 3.5 | 1 a 2 |
+| 3.7 | Pasar a servicios las consultas directas en uso: Almacenes, módulos chicos y Formularios. Pedido por el PM el 2026-12-23 (REQ-033). Se hace antes de 3.6 | 3.3 y 3.4 | 15 a 24 |
+| 3.6 | Correr todo contra el DEMO actual y guardar el resultado como referencia | 3.2 a 3.5 y 3.7 | 1 a 2 |
 | **Etapa 4 — Servidor nuevo con contenedores** | | | **7 a 12** |
 | 4.1 | Máquina en Google con Rocky Linux 9 y Docker; proxy de entrada con los certificados | 0.1 | 2 a 3 |
 | 4.2 | Imagen de Tools (PHP 8.5, Apache, extensiones, los 15 submódulos); configuración por ambiente; carpetas persistentes | 0.1 | 2 a 4 |
@@ -470,10 +473,10 @@ agentes trabajando en paralelo el calendario se acorta; el esfuerzo total no.
 | 6.5 | Streaming Integrator (avisos y Tango) en contenedor | 6.2 | 1 a 3 |
 | 6.6 | DocTest completo otra vez, ahora con todo adentro; corregir lo que aparezca | 6.2 a 6.5 | 3 a 5 |
 | 6.7 | Encenderlo como DEMO: dominio, tareas programadas, respaldo diario y vigilancia. Escribir el segundo plan | 6.6 | 2 a 3 |
-| **Total** | | | **108 a 183** |
+| **Total** | | | **123 a 207** |
 
-**De dónde sale el total:** PHP y servidor 43 a 69 días, Micro Integrator 12 a 22, DocTest 33 a 54, bases y
-Bonita 20 a 38. Son **22 a 37 semanas de una persona**, o 🔶 **11 a 17 semanas de calendario** con las etapas
+**De dónde sale el total:** PHP y servidor 43 a 69 días, Micro Integrator 12 a 22, DocTest 33 a 54, consultas
+a servicios 15 a 24, bases y Bonita 20 a 38. Son **25 a 42 semanas de una persona**, o 🔶 **14 a 22 semanas de calendario** con las etapas
 1, 2 y 3 en paralelo.
 
 ```mermaid
@@ -488,10 +491,11 @@ gantt
     Etapa 2 (Micro Integrator)     :1, 5
     Etapa 3 (DocTest)              :1, 7
     Prueba de Bonita (6.1)         :1, 2
+    Consultas a servicios (3.7)    :7, 10
     section Servidor
     Etapa 4 (contenedores)         :5, 7
-    Etapa 5 (prueba general)       :7, 10
-    Etapa 6 (DEMO nuevo)           :10, 15
+    Etapa 5 (prueba general)       :10, 13
+    Etapa 6 (DEMO nuevo)           :13, 18
 ```
 
 **Qué puede achicar el plan:** tratar la tarea 1.6 como "la detectan las pruebas" en vez de revisarla
