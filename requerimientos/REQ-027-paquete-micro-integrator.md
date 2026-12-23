@@ -4,7 +4,7 @@
 
 Requerimiento para saber exactamente qué corre hoy en el WSO2 EI 6.5 y poder armar, con un comando, el paquete
 equivalente para el Micro Integrator (MI) 4.5 de cualquier ambiente. Lo lee Pablo para armar el plan con DeepSeek
-y Rodolfo, que tiene que juntar los datos de los servidores. **No** compara respuestas ni cambia a Tools de
+y Rodolfo para aprobarlo. **No** compara respuestas ni cambia a Tools de
 integrador: eso es [REQ-028](REQ-028-comparar-ei-y-mi.md). La forma de trabajar está en la
 [guía de Pablo](GUIA-MIGRACION-PHP85-PABLO.md).
 
@@ -34,7 +34,8 @@ integrador: eso es [REQ-028](REQ-028-comparar-ei-y-mi.md). La forma de trabajar 
 
 ### Paso 1 — Sacar la foto de los servidores
 
-- **Quién:** Pablo prepara el programa; **Rodolfo lo corre** en DEMO y en producción.
+- **Quién:** Pablo, que es administrador, por SSH: primero en DEMO y después en producción 🔶. DeepSeek escribe el
+  programa y no se conecta. Antes de correrlo en producción, Rodolfo revisa que solo lea.
 - **Qué:** `scripts/wso2/inventario-ei.sh`. **Solo lee**: lista archivos y copia nombres, tamaños, fechas y huellas
   (`sha256sum`). No abre consolas, no reinicia y **no copia claves**.
 - **Qué lista** (rutas dentro de la carpeta de instalación del EI):
@@ -113,7 +114,7 @@ integrador: eso es [REQ-028](REQ-028-comparar-ei-y-mi.md). La forma de trabajar 
 
 ## Puertas de aprobación 🔴
 
-- La corrida del inventario en DEMO y en producción: la hace Rodolfo.
+- La corrida del inventario **en producción**: la hace Pablo, con el OK previo de Rodolfo.
 - Agregar al repositorio un objeto que hoy está solo en el servidor.
 
 ## Vuelta atrás
@@ -124,7 +125,7 @@ Son programas nuevos: se borran. Nada depende de ellos todavía.
 
 | Duda | Para quién | Propuesta |
 |---|---|---|
-| ¿Hay tareas programadas dentro del EI? | Rodolfo, con el inventario | Si hay, se listan aparte: no pueden correr en dos integradores a la vez |
+| ¿Hay tareas programadas dentro del EI? | Pablo, con el inventario | Si hay, se listan aparte: no pueden correr en dos integradores a la vez |
 
 ## Terminado cuando
 

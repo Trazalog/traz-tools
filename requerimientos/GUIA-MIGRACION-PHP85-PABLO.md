@@ -65,7 +65,8 @@ flowchart TD
 | 12 | [REQ-032](REQ-032-demo-nuevo-en-contenedores.md) DEMO nuevo, todo en contenedores | 6.2 a 6.7 | 18 a 34 | REQ-029 y REQ-031 |
 
 - El orden es una propuesta. Con una sola persona suma **22 a 37 semanas** 🔶. Los que dicen «—» en la última
-  columna (REQ-027 y REQ-029) los puede hacer otra persona en paralelo, si Rodolfo lo decide.
+  columna no dependen de otro. **REQ-029 ya está adelantado:** se hace en los tiempos de espera de REQ-021.
+  REQ-027 puede adelantarse si Rodolfo lo decide.
 - **Solo se trabaja el que figura «Listo para Pablo»** en el [índice](README.md). Los demás están en Borrador:
   se pueden leer, sin planificar ni programar. Cada uno se revisa con lo aprendido en el anterior.
 
@@ -267,7 +268,7 @@ Pendiente o no comprobado: <qué y por qué, o "nada">
 | El código no coincide con lo que dice el requerimiento | Pará: puede estar mal el requerimiento |
 | Aparece un error que ya existía | Se anota en `doc/hallazgos/REGISTRO.md`. No se arregla de paso |
 | Falta un caso de uso | **Pedido C** de la metodología: se redacta en borrador y lo valida Rodolfo |
-| Hace falta entrar a un servidor, una clave o apagar algo | Lo hace Rodolfo, o lo hacés vos con él |
+| Hace falta entrar a un servidor | Entrás vos, que sos administrador. Si solo se mira o se copia, avisás antes. Si se cambia, reinicia o apaga algo, o si es **producción**, esperás el OK de Rodolfo |
 
 **Nunca:**
 
@@ -285,7 +286,9 @@ Pendiente o no comprobado: <qué y por qué, o "nada">
 | Planes, código y pruebas | ✅ Hace | Aprueba |
 | Análisis de impacto del núcleo | ✅ Escribe | 🔴 Aprueba |
 | Casos de uso nuevos | ✅ Propone en borrador | 🔴 Valida |
-| Crear la máquina en Google, dominios, reglas de red, claves | Escribe la lista de pasos | 🔴 Ejecuta 🔶 |
+| Mirar o copiar datos de DEMO | ✅ Pablo por SSH, con aviso previo | Se entera |
+| Mirar algo en producción | ✅ Pablo, y solo lectura | 🔴 Da el OK antes |
+| Crear la máquina en Google, dominios, reglas de red, claves | Escribe los pasos y los ejecuta Pablo, si tiene permiso en la consola 🔶 | 🔴 Aprueba antes |
 | Servicios de WSO2, Bonita y datos de prueba | ✅ Con DeepSeek **Pro** desde el principio | Lo mira con Claude si Pro no puede |
 | Encender el DEMO nuevo y apagar el viejo | Prepara | 🔴 Decide |
 
@@ -305,7 +308,7 @@ Se actualiza al cerrar cada requerimiento (pedido M5).
 | 026 | Borrador | | | | |
 | 027 | Borrador | | — | — | |
 | 028 | Borrador | | | | |
-| 029 | Borrador | | — | — | |
+| 029 | Listo para Pablo, en las esperas de 021 | | — | — | |
 | 030 | Borrador | | — | | |
 | 031 | Borrador | | — | | |
 | 032 | Borrador | | — | | |

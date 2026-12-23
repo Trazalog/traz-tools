@@ -1,0 +1,52 @@
+id: PRD-UC-029
+modulo: PRD
+titulo: Ver la trazabilidad de un lote
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Lote.php
+    detalle: "informeTrazabilidad(), trazabilidadBatch()"
+  - repo: traz-prod-trazasoft
+    path: views/produccion/lotes/trazabilidad.php
+pantallas:
+  - "Producción → Trazabilidad"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay un lote que salió de otro (PRD-UC-018)"
+depende_de:
+  - PRD-UC-018
+flujo_principal:
+  - paso: "Entra a Trazabilidad"
+    resultado: "Ofrece buscar por Código de lote o por Batch ID"
+  - paso: "Busca por el código de un lote terminado"
+    resultado: "Muestra el árbol con los lotes de los que salió y una tabla con Cod. Lote, Batch id, Estado, Etapa, Recipiente y Alta lote"
+  - paso: "Despliega una fila"
+    resultado: "Muestra artículo, cantidad y el camino"
+flujos_alternativos:
+  - nombre: "El lote no existe"
+    pasos:
+      - paso: "Busca un código inexistente"
+        resultado: "Avisa '¡Batch no encontrado! Intente nuevamente.'"
+  - nombre: "Batch ID con letras"
+    pasos:
+      - paso: "Elige Batch ID y escribe letras"
+        resultado: "Avisa que esa búsqueda es solo con números enteros"
+  - nombre: "El lote sale de dos orígenes"
+    pasos:
+      - paso: "Busca un lote que mezcló dos lotes"
+        resultado: "El árbol y la tabla muestran los dos orígenes"
+validaciones:
+  - "Se ven todos los orígenes, hasta la materia prima"
+  - "El árbol y la tabla muestran los mismos lotes"
+  - "Solo se pueden consultar lotes de la empresa de la sesión"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Hoy solo se ve de dónde vino un lote, no a dónde fue a parar. ¿Alcanza por ahora? Ver el camino hacia adelante sería una función nueva"
+derivados: {}
+notas:
+  - "Error conocido B1: con dos orígenes, el árbol pierde ramas. El caso describe lo correcto."
+  - "Error conocido A3: la consulta no filtra por empresa (ver PRD-UC-031)."

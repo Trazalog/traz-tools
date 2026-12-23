@@ -1,0 +1,41 @@
+id: PAN-UC-014
+modulo: PAN
+titulo: No ver las herramientas de otra empresa
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-pan
+    path: controllers/Herramienta.php
+    detalle: "listarHerramientasPaginado(), listarMovimientosHerramientaPaginados(), borrarHerramienta()"
+  - repo: traz-comp-pan
+    path: controllers/Movimientoherramientas.php
+    detalle: "listarMovimientosPaginados(), printVale()"
+pantallas:
+  - "Herramientas → Herramientas"
+  - "Herramientas → Movimientos Herramientas"
+precondiciones:
+  - "Hay dos empresas de prueba, cada una con una herramienta y un vale"
+  - "Sesión iniciada en la primera empresa"
+depende_de:
+  - PAN-UC-002
+  - PAN-UC-004
+flujo_principal:
+  - paso: "Recorre los listados de herramientas y movimientos"
+    resultado: "No aparece nada de la segunda empresa"
+  - paso: "Pide por su número un vale de la segunda empresa"
+    resultado: "No muestra sus datos"
+  - paso: "Intenta cambiar de estado una herramienta de la segunda empresa por su número"
+    resultado: "No se modifica"
+flujos_alternativos: []
+validaciones:
+  - "Una empresa no ve ni modifica herramientas, vales ni certificaciones de otra"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "El borrado y el cambio de estado reciben solo el número de la herramienta, sin controlar la empresa en la pantalla. No probé si el servicio lo controla: puede ser un error a registrar. ¿Confirmás que lo correcto es rechazarlo?"
+derivados: {}
+notas:
+  - "Usa una segunda empresa además de EMPRESA_TEST_1."
+  - "La vista por QR es pública y se trata aparte, en PAN-UC-007."

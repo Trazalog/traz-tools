@@ -1,0 +1,52 @@
+id: PRD-UC-014
+modulo: PRD
+titulo: Pedir a Almacenes los materiales de una etapa
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "guardarParte3(), guardarDetallePedido(), lanzarPedidoEtapa(), aceptarPedidoMateriales()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/comp/origen.php
+pantallas:
+  - "Producción → Producción de Lotes → + → (etapa) → Origen"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Existe una etapa con sus artículos cargados (PRD-UC-002 y PRD-UC-003)"
+  - "La empresa tiene un establecimiento, un depósito y al menos un recipiente vacío (PRD-UC-007)"
+  - "Hay stock del material (ALM-UC-009)"
+produce:
+  - "Un pedido de materiales asociado al lote, listo para entregar"
+depende_de:
+  - PRD-UC-003
+  - ALM-UC-009
+flujo_principal:
+  - paso: "En el alta del lote, solapa 'Pedido Unitario', elige un artículo de entrada"
+    resultado: "Muestra su stock actual"
+  - paso: "Indica la cantidad y acepta"
+    resultado: "El artículo queda en la tabla con su cantidad"
+  - paso: "Inicia la etapa"
+    resultado: "El lote queda En Curso y se genera el pedido"
+  - paso: "El Responsable de Almacén entra a Entrega Materiales"
+    resultado: "Ve el pedido, listo para entregar, con el material y la cantidad pedida"
+flujos_alternativos:
+  - nombre: "Pide con una receta"
+    pasos:
+      - paso: "En la solapa 'Con Receta' elige una fórmula e indica la cantidad"
+        resultado: "Se cargan los artículos de la fórmula con la cantidad que corresponde"
+validaciones:
+  - "El pedido sale solo al iniciar la etapa: no hay que ir a Almacenes a pedirlo"
+  - "Solo se ofrecen los artículos de entrada de la etapa"
+  - "El pedido de una etapa no espera aprobación: se aprueba solo"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "El pedido que nace de una etapa se aprueba solo, para todas las empresas. ¿Está bien así o alguna empresa tendría que aprobarlo a mano?"
+  - "¿Se puede pedir más de lo que hay en stock? En Almacenes sí se puede (ALM-UC-006)"
+derivados: {}
+notas:
+  - "La aprobación automática la decide `PLANIF_AVANZA_TAREA` en `application/config/constants.php`."
+  - "El pedido pasa por Bonita."

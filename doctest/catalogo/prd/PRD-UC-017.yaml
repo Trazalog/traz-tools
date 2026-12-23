@@ -1,0 +1,51 @@
+id: PRD-UC-017
+modulo: PRD
+titulo: Completar el formulario de calidad de un lote
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "asociarFormulario al guardar, validarFormularioCalidad()"
+  - repo: traz-prod-trazasoft
+    path: models/general/Etapas.php
+    detalle: "validarFormularioCalidad(): busca la variable QC_OK"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/btn_finalizar_etapa.php
+pantallas:
+  - "Producción → Producción de Lotes → Gestionar"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "La etapa tiene un formulario con control de calidad"
+  - "Hay un lote En Curso de esa etapa (PRD-UC-010)"
+produce:
+  - "Un lote con su calidad aprobada"
+depende_de:
+  - PRD-UC-010
+flujo_principal:
+  - paso: "Abre el lote con 'Gestionar'"
+    resultado: "Se muestra el formulario de la etapa"
+  - paso: "Intenta el reporte de producción sin aprobar la calidad"
+    resultado: "Avisa: 'Para realizar un reporte de producción el formulario de calidad debe estar aprobado'"
+  - paso: "Completa el formulario, marca la calidad como aprobada y guarda"
+    resultado: "El formulario queda guardado"
+  - paso: "Vuelve a intentar el reporte de producción"
+    resultado: "Se abre la ventana del reporte"
+flujos_alternativos:
+  - nombre: "La etapa no tiene formulario"
+    pasos:
+      - paso: "Abre un lote de una etapa sin formulario"
+        resultado: "El reporte de producción se abre sin pedir calidad"
+validaciones:
+  - "Sin calidad aprobada no se reporta producción ni se finaliza"
+  - "Si la etapa no tiene formulario no hay control de calidad"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Si el formulario tiene más de un control de calidad, ¿tienen que estar todos aprobados? Hoy solo cuenta el último"
+  - "¿Quién aprueba la calidad: el operario o un responsable?"
+derivados: {}
+notas:
+  - "Este caso prueba de paso los formularios dinámicos."

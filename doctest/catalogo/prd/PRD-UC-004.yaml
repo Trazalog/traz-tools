@@ -1,0 +1,38 @@
+id: PRD-UC-004
+modulo: PRD
+titulo: Borrar una etapa productiva
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "validarLotesxEstado(), borrarEtapa()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/abm_etapa/listar.php
+pantallas:
+  - "Configuraciones → Etapas productivas → Eliminar"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay una etapa sin lotes y otra con lotes"
+depende_de:
+  - PRD-UC-002
+  - PRD-UC-010
+flujo_principal:
+  - paso: "Usa 'Eliminar' sobre la etapa sin lotes"
+    resultado: "Pregunta: '¿Desea realmente eliminar esta Etapa Productiva?'"
+  - paso: "Acepta"
+    resultado: "Avisa 'Etapa Productiva eliminada con éxito' y sale de la lista"
+flujos_alternativos:
+  - nombre: "La etapa tiene lotes"
+    pasos:
+      - paso: "Intenta eliminar una etapa con lotes"
+        resultado: "Avisa '¡No se puede eliminar! Aún se encuentran lotes asociados a la etapa' y la etapa sigue en la lista"
+validaciones:
+  - "Una etapa con lotes no se borra"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Si todos los lotes de la etapa están finalizados, ¿se tiene que poder borrar? El código parece querer permitirlo, pero hoy lo bloquea siempre: compara con 'finalizado' en minúscula y el estado real es 'FINALIZADO'"
+derivados: {}

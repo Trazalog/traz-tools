@@ -1,0 +1,48 @@
+id: PRD-UC-020
+modulo: PRD
+titulo: Iniciar un fraccionamiento y pedir los envases
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "fraccionar(), guardarFraccionar()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/fraccionar/fraccionar.php
+pantallas:
+  - "Producción → Producción de Lotes → + → (etapa de fraccionamiento)"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Existe una etapa de tipo Fraccionamiento (PRD-UC-002)"
+  - "Hay empaques cargados y stock de producto y de envases"
+produce:
+  - "Un lote de fraccionamiento `En Curso`, con su pedido de materiales"
+depende_de:
+  - PRD-UC-003
+flujo_principal:
+  - paso: "Hace clic en '+' y elige la etapa de fraccionamiento"
+    resultado: "Se abre con Fecha, Código Lote, Orden de Producción, Establecimiento, Línea y los productos"
+  - paso: "Elige el producto, el empaque y la cantidad"
+    resultado: "Muestra capacidad, tara y el stock necesario"
+  - paso: "Hace clic en 'Agregar'"
+    resultado: "El producto queda en la tabla"
+  - paso: "Hace clic en 'Iniciar'"
+    resultado: "El lote queda En Curso y sale el pedido de materiales a Almacenes"
+flujos_alternativos:
+  - nombre: "No alcanza el stock"
+    pasos:
+      - paso: "Pide más de lo que hay"
+        resultado: "Avisa 'El artículo se encuentra en stock:' con la cantidad disponible"
+validaciones:
+  - "El stock necesario sale de la cantidad y la capacidad del empaque"
+  - "El pedido se genera solo"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "El aviso de falta de stock, ¿tiene que impedir el fraccionamiento o solo avisar?"
+  - "¿Dónde se cargan los empaques? No encontré una pantalla que los cree"
+derivados: {}
+notas:
+  - "El pedido pasa por Bonita."

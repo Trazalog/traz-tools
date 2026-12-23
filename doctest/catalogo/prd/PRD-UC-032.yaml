@@ -1,0 +1,52 @@
+id: PRD-UC-032
+modulo: PRD
+titulo: Anular un lote
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Lote.php
+    detalle: "verificaEntregaMateriales()"
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "eliminarEtapa()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/list.php
+pantallas:
+  - "Producción → Producción de Lotes → Eliminar"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay un lote planificado, o En Curso sin materiales entregados (PRD-UC-008 o PRD-UC-010)"
+produce:
+  - "El lote en estado `ANULADO`"
+depende_de:
+  - PRD-UC-010
+flujo_principal:
+  - paso: "Usa 'Eliminar' sobre el lote"
+    resultado: "Pregunta '¿Desea eliminar la Etapa?'"
+  - paso: "Confirma"
+    resultado: "El lote desaparece de la grilla"
+  - paso: "Revisa el recipiente"
+    resultado: "Quedó libre"
+flujos_alternativos:
+  - nombre: "Ya se entregaron materiales"
+    pasos:
+      - paso: "Mira un lote con materiales entregados"
+        resultado: "No ofrece 'Eliminar'. Si se entregaron mientras la pantalla estaba abierta, avisa 'El lote posee entregas de materiales.'"
+  - nombre: "El recipiente tiene otro lote"
+    pasos:
+      - paso: "Anula uno de los dos lotes de un recipiente"
+        resultado: "El recipiente sigue ocupado por el otro"
+validaciones:
+  - "Un lote con materiales entregados no se anula"
+  - "El recipiente se libera solo si no quedan otros lotes adentro"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Al anular un lote, ¿qué tiene que pasar con su pedido de materiales pendiente y con el stock de producto que ya había generado? En el código solo cambian el estado del lote y el del recipiente"
+derivados: {}
+notas:
+  - "Error conocido A1: hoy vacía el recipiente aunque tenga otro lote. El caso describe lo correcto."
+  - "Este caso no estaba en la propuesta original de 31."

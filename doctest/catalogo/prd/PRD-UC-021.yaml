@@ -1,0 +1,47 @@
+id: PRD-UC-021
+modulo: PRD
+titulo: Finalizar un fraccionamiento
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "getLotesFraccionar(), finalizaFraccionar()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/fraccionar/modal_finalizar.php
+pantallas:
+  - "Producción → Producción de Lotes → Gestionar → Reporte Fraccionamiento"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay un fraccionamiento En Curso con sus materiales entregados (PRD-UC-020)"
+produce:
+  - "Lotes de producto envasado, guardados en el depósito"
+depende_de:
+  - PRD-UC-020
+  - ALM-UC-010
+flujo_principal:
+  - paso: "Abre 'Reporte Fraccionamiento'"
+    resultado: "Muestra la información del lote y los materiales que se entregaron"
+  - paso: "Elige producto, cantidad, lote destino y destino, y hace clic en 'Agregar'"
+    resultado: "El producto queda en la tabla"
+  - paso: "Hace clic en 'Finalizar'"
+    resultado: "El fraccionamiento se cierra y los productos quedan como lotes nuevos en el depósito"
+flujos_alternativos:
+  - nombre: "Cantidad inválida"
+    pasos:
+      - paso: "Pone cero o un número negativo"
+        resultado: "Avisa 'No puede ingresar una cantidad menor o igual a 0'"
+  - nombre: "Sin productos"
+    pasos:
+      - paso: "Hace clic en 'Finalizar' con la tabla vacía"
+        resultado: "Avisa 'No ha agregado ningun producto final'"
+validaciones:
+  - "Cada producto envasado queda enlazado con el lote de fraccionamiento"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿El fraccionamiento se cierra con un solo reporte o admite varios parciales?"
+  - "Los no consumibles elegidos no quedan asociados al fraccionar, aunque en la etapa común sí (error B6 de la especificación). ¿Tienen que quedar asociados?"
+derivados: {}

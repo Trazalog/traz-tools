@@ -1,0 +1,41 @@
+id: PRD-UC-011
+modulo: PRD
+titulo: Avisar cuando el recipiente está ocupado con otro artículo
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "guardar()"
+  - repo: traz-prod-trazasoft
+    path: models/general/Etapas.php
+    detalle: "SetNuevoBatch(): traduce los avisos de recipiente ocupado"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/modal_unificacion_lote.php
+pantallas:
+  - "Producción → Producción de Lotes → + → (etapa) → Iniciar Etapa"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay un recipiente ocupado por un lote de otro artículo (PRD-UC-010)"
+depende_de:
+  - PRD-UC-010
+flujo_principal:
+  - paso: "Inicia un lote eligiendo el recipiente ocupado, con otro producto"
+    resultado: "Se abre '¿Desea unificar lotes?' con lo que hay adentro: Lote, Artículo y Cantidad"
+  - paso: "Hace clic en 'Cancelar'"
+    resultado: "No se guarda nada: no hay lote nuevo y el recipiente sigue igual"
+flujos_alternativos:
+  - nombre: "Decide mezclar igual"
+    pasos:
+      - paso: "En el mismo aviso hace clic en 'Unificar'"
+        resultado: "Se crea un lote nuevo dentro del mismo recipiente, que queda con los dos"
+validaciones:
+  - "Nunca se mezcla material sin que el usuario lo confirme"
+  - "Si cancela no queda nada a medio guardar"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Cualquier usuario puede confirmar la mezcla de artículos distintos, o tendría que poder solo un responsable?"
+derivados: {}

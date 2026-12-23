@@ -1,0 +1,47 @@
+id: PRD-UC-003
+modulo: PRD
+titulo: Definir qué artículos entran, se producen y salen de una etapa
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "listarArticulosYTipos(), guardarArticulo(), borrarArticuloDeEtapa()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/abm_etapa/view_.php
+pantallas:
+  - "Configuraciones → Etapas productivas → Ver Artículos"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Existe una etapa (PRD-UC-002)"
+  - "Hay artículos en el maestro de Almacenes (ALM-UC-002)"
+produce:
+  - "Una etapa con sus artículos de entrada, producto y salida"
+depende_de:
+  - PRD-UC-002
+  - ALM-UC-002
+flujo_principal:
+  - paso: "Usa 'Ver Artículos' sobre una etapa"
+    resultado: "Se abren los artículos de la etapa con Código, Nombre, Tipo, Unidad Medida, Es caja y Cant. x Caja"
+  - paso: "Elige un artículo, lo marca como Entrada y lo agrega"
+    resultado: "Avisa 'Artículo agregado con éxito' y aparece con el tipo Entrada"
+  - paso: "Repite con un artículo Producto y otro Salida"
+    resultado: "Los tres quedan en la lista, cada uno con su tipo"
+  - paso: "Elimina uno y confirma"
+    resultado: "Avisa 'Artículo eliminado con éxito' y sale de la lista"
+flujos_alternativos:
+  - nombre: "El artículo ya está cargado"
+    pasos:
+      - paso: "Agrega un artículo que la etapa ya tiene"
+        resultado: "Avisa: 'El artículo ya se encuentra registrado. Por favor, seleccionar otro.'"
+validaciones:
+  - "Los artículos de Entrada son los que se pueden pedir a Almacenes al crear el lote"
+  - "Los de Producto son los que se pueden producir en la etapa"
+  - "Los de Salida son los que se pueden elegir en el reporte de producción"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿El mismo artículo puede ser Entrada y Salida de una etapa a la vez? Necesito saberlo para decidir si el aviso de repetido es por artículo o por artículo y tipo"
+derivados: {}

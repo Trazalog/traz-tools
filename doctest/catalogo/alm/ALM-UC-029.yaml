@@ -1,0 +1,34 @@
+id: ALM-UC-029
+modulo: ALM
+titulo: Ver cuánto se entregó de un pedido
+perfil: Responsable de Almacén
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-almacenes
+    path: controllers/new/Pedido_Material.php
+    detalle: "estado()"
+  - repo: traz-comp-almacenes
+    path: views/new/pedidos_materiales/estado_pedido.php
+pantallas:
+  - "Almacenes → Entrega Materiales → Estado Pedido"
+precondiciones:
+  - "Sesión iniciada en Tools con perfil Responsable de Almacén"
+  - "Hay un pedido con una entrega parcial (ALM-UC-010)"
+depende_de:
+  - ALM-UC-010
+flujo_principal:
+  - paso: "En el listado de entregas usa 'Estado Pedido' sobre una fila"
+    resultado: "Se abre con Cod. Artículo, Cant. Pedida y Cant. Entrega"
+  - paso: "Compara con lo entregado"
+    resultado: "Las cantidades coinciden, sumando todas las entregas del pedido"
+flujos_alternativos: []
+validaciones:
+  - "Es de consulta: no modifica nada"
+  - "Suma todas las entregas del pedido, no solo la de la fila"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Hace falta este caso aparte, o lo sumamos a ALM-UC-012? Muestra datos parecidos a los del detalle del pedido (ALM-UC-007)"
+derivados: {}

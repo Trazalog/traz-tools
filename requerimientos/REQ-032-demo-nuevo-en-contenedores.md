@@ -95,12 +95,12 @@ en la [guía de Pablo](GUIA-MIGRACION-PHP85-PABLO.md).
 | Orden | Qué | Quién |
 |---|---|---|
 | 1 | Avisar a los usuarios de DEMO | Rodolfo |
-| 2 | Dejar el DEMO viejo sin uso y **apagar sus tareas programadas** | Rodolfo |
-| 3 | Copia final de las bases y de los archivos, en el mismo momento | Rodolfo con Pablo |
+| 2 | Dejar el DEMO viejo sin uso y **apagar sus tareas programadas** | Pablo, con el OK de Rodolfo |
+| 3 | Copia final de las bases y de los archivos, en el mismo momento | Pablo |
 | 4 | Comparar bases y correr el recorredor | Pablo |
-| 5 | Cambiar el dominio al servidor nuevo | Rodolfo |
-| 6 | Apuntar el conector MCP y el motor de agentes al DEMO nuevo | Rodolfo |
-| 7 | **Prender las tareas programadas** en el nuevo | Rodolfo |
+| 5 | Cambiar el dominio al servidor nuevo | Rodolfo decide y Pablo ejecuta 🔶 |
+| 6 | Apuntar el conector MCP y el motor de agentes al DEMO nuevo | Pablo |
+| 7 | **Prender las tareas programadas** en el nuevo | Pablo |
 | 8 | DocTest y una prueba a mano | Pablo |
 
 - **Hasta el renglón 5** se vuelve atrás sin perder nada. Después, lo cargado en el nuevo no está en el viejo.

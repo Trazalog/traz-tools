@@ -1,0 +1,47 @@
+id: PRD-UC-019
+modulo: PRD
+titulo: Reportar la producción de un lote consumiendo una parte
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "Finalizar(), finalizarLote()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/modal_finalizar.php
+  - repo: traz-prod-trazasoft
+    path: views/etapa/btn_finalizar_etapa.php
+pantallas:
+  - "Producción → Producción de Lotes → Gestionar → Reporte de Producción"
+  - "Producción → Producción de Lotes → Gestionar → Finalizar Etapa"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay un lote En Curso con cantidad suficiente (PRD-UC-015)"
+produce:
+  - "Un reporte parcial y el lote original todavía `En Curso`"
+depende_de:
+  - PRD-UC-015
+flujo_principal:
+  - paso: "Abre 'Reporte de Producción' y extrae menos de lo que hay"
+    resultado: "La acepta"
+  - paso: "Agrega un producto con su destino y guarda"
+    resultado: "Avisa 'Se generó el Reporte de Producción correctamente.'"
+  - paso: "Busca el lote original"
+    resultado: "Sigue En Curso, con la cantidad que quedó"
+  - paso: "Lo abre y hace clic en 'Finalizar Etapa'"
+    resultado: "Avisa 'Etapa finalizada exitosamente!' y el lote queda Finalizado"
+flujos_alternativos:
+  - nombre: "Finaliza sin haber reportado nada"
+    pasos:
+      - paso: "Hace clic en 'Finalizar Etapa' en un lote sin reportes"
+        resultado: "Avisa 'No se agregó ningún reporte de producción.' y pide confirmar"
+validaciones:
+  - "Mientras quede cantidad, el lote sigue En Curso y su recipiente ocupado"
+  - "Se pueden hacer varios reportes sobre el mismo lote"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Si se finaliza un lote al que todavía le queda cantidad, ¿qué pasa con ese stock: se pierde, se ajusta o queda?"
+derivados: {}

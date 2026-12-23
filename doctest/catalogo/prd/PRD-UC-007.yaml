@@ -1,0 +1,47 @@
+id: PRD-UC-007
+modulo: PRD
+titulo: Administrar los recipientes de un depósito
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Establecimiento.php
+    detalle: "asignarAEstablecimiento(), guardarTodo()"
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Recipiente.php
+    detalle: "editarRecipiente(), deleteRecipiente()"
+  - repo: traz-prod-trazasoft
+    path: views/Establecimientos/Asignar_establecimiento.php
+pantallas:
+  - "Producción → Configurar establecimientos (ABM Recipientes)"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "La empresa tiene un establecimiento con un depósito"
+produce:
+  - "Recipientes vacíos para usar en los lotes"
+flujo_principal:
+  - paso: "Hace clic en 'Agregar' y elige establecimiento y depósito"
+    resultado: "Se habilita la carga de recipientes para ese depósito"
+  - paso: "Indica tipo y nombre y lo suma a la lista"
+    resultado: "El recipiente aparece en la tabla, todavía sin guardar"
+  - paso: "Hace clic en 'Guardar'"
+    resultado: "Avisa 'Recipientes cargados correctamente.' y aparece en 'Recipientes cargados'"
+  - paso: "Usa 'Editar recipiente' y cambia el nombre"
+    resultado: "Avisa 'Recipiente modificado!'"
+  - paso: "Usa 'Eliminar recipiente' y confirma"
+    resultado: "Avisa 'Recipiente eliminado!' y sale de la lista"
+flujos_alternativos:
+  - nombre: "Faltan datos"
+    pasos:
+      - paso: "Intenta sumar un recipiente sin tipo o sin nombre"
+        resultado: "Avisa 'Formulario recipiente incompleto'"
+validaciones:
+  - "Un recipiente siempre pertenece a un depósito"
+  - "Un recipiente nuevo nace vacío"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Se puede eliminar o cambiar de tipo un recipiente que tiene material adentro? En la pantalla no vi nada que lo impida"
+derivados: {}

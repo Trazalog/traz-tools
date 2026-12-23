@@ -1,0 +1,44 @@
+id: PRD-UC-024
+modulo: PRD
+titulo: Recibir y descargar un camión
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Camion.php
+    detalle: "listarPorEstablecimiento(), guardarDescarga(), estado()"
+  - repo: traz-prod-trazasoft
+    path: views/camion/descarga_camion.php
+  - repo: traz-prod-trazasoft
+    path: views/camion/entrada_camion.php
+pantallas:
+  - "Logística → Entrada | Recepción → Recepción MP"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay un camión cargado que llegó al establecimiento (PRD-UC-023)"
+produce:
+  - "Material descargado en recipientes del establecimiento, con su stock"
+depende_de:
+  - PRD-UC-023
+flujo_principal:
+  - paso: "Elige la recepción y busca la patente"
+    resultado: "Se cargan los datos del camión y sus lotes"
+  - paso: "Elige lote, cantidad y destino"
+    resultado: "El renglón queda en la tabla de descarga"
+  - paso: "Guarda"
+    resultado: "El material queda en el destino y el camión pasa a descargado"
+flujos_alternativos:
+  - nombre: "El destino ya tiene material"
+    pasos:
+      - paso: "Descarga en un recipiente ocupado"
+        resultado: "Pregunta '¿Desea Unificar Lotes?'"
+validaciones:
+  - "Lo descargado queda como stock del establecimiento de destino"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Los circuitos de camiones los usa algún cliente de Producción, o quedaron de otro proyecto? Si nadie los usa, este caso se descarta y la pantalla va a la lista de excepciones"
+  - "El menú del módulo tiene 'Descarga camión' apuntando a la pantalla de Salida, y existe otra pantalla de descarga que parece vieja. ¿Cuál es la que se usa?"
+derivados: {}

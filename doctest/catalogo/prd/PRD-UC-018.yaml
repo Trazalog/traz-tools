@@ -1,0 +1,53 @@
+id: PRD-UC-018
+modulo: PRD
+titulo: Reportar la producción de un lote consumiendo todo
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "Finalizar()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/modal_finalizar.php
+pantallas:
+  - "Producción → Producción de Lotes → Gestionar → Reporte de Producción"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay un lote En Curso con sus materiales entregados (PRD-UC-015)"
+  - "Hay un recipiente de depósito vacío"
+produce:
+  - "El lote original `FINALIZADO` y un lote nuevo con el producto en el destino"
+depende_de:
+  - PRD-UC-015
+flujo_principal:
+  - paso: "Abre 'Reporte de Producción'"
+    resultado: "Muestra Establecimiento, Código Lote Origen, Producto y Cantidad"
+  - paso: "En 'Cantidad a Extraer' pone toda la cantidad"
+    resultado: "La acepta"
+  - paso: "Elige producto, cantidad, lote destino y destino, y hace clic en 'Agregar'"
+    resultado: "El producto queda en la tabla. 'Copiar Lote Origen' repite el código"
+  - paso: "Hace clic en 'Guardar'"
+    resultado: "Avisa 'Etapa finalizada exitosamente.'"
+  - paso: "Muestra los lotes finalizados"
+    resultado: "El lote original figura Finalizado y su recipiente quedó libre"
+flujos_alternativos:
+  - nombre: "No agregó productos"
+    pasos:
+      - paso: "Hace clic en 'Guardar' con la tabla vacía"
+        resultado: "Avisa 'No ha agregado ningun producto final' y no guarda"
+  - nombre: "Extrae más de lo que hay"
+    pasos:
+      - paso: "Pone una cantidad mayor que la existente"
+        resultado: "Avisa 'Cantidad a Extraer supera cantidad existente'"
+validaciones:
+  - "Al consumir todo, el lote se finaliza solo y libera su recipiente"
+  - "El producto queda en el destino con stock propio"
+  - "El lote nuevo queda enlazado con el original"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Se puede extraer cero? El aviso dice 'debe ser mayor a Cero', pero la pantalla solo rechaza el campo vacío"
+  - "¿La suma de lo producido tiene que coincidir con lo extraído? Hoy no se compara, y puede ser correcto por las mermas"
+derivados: {}

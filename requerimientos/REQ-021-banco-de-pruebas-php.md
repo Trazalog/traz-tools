@@ -96,7 +96,7 @@ reproducir el comando nuevo:
 | `tools85` | 8.5 | `http://localhost:8085/` |
 
 - **Extensiones:** `pdo_pgsql`, `pgsql`, `mysqli`, `gd`, `mbstring`, `zip`, `soap`, `curl` 🔶. Confirmar la lista
-  final con lo que usa el código y con el `php -m` del servidor DEMO (se lo pedís a Rodolfo).
+  final con lo que usa el código y con el `php -m` del servidor DEMO (lo sacás vos por SSH).
 - **Apache** con `mod_rewrite` y `AllowOverride All`: Tools usa `.htaccess`.
 - **Configuración aparte:** cada contenedor monta copias locales de `constants.php` y `database.php`
   **que no se suben**. La constante `DNATO` tiene que apuntar a Administración **en el mismo contenedor**

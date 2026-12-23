@@ -1,0 +1,48 @@
+id: ALM-UC-028
+modulo: ALM
+titulo: Cerrar un pedido sin entregar todo
+perfil: Responsable de Almacén
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-almacenes
+    path: views/proceso/tareas/pedido_materiales/view_entrega_pedido_pendiente.php
+    detalle: "cerrarTareaParcial() y cierre sin entrega"
+  - repo: traz-comp-almacenes
+    path: models/Almtareas.php
+    detalle: "getContrato(): 'Entrega pedido pendiente'"
+pantallas:
+  - "Mis Tareas → Entrega pedido pendiente → Cerrar Tarea con Finalizado Parcial"
+  - "Mis Tareas → Entrega pedido pendiente → Finalizar Pedido Sin Entrega"
+precondiciones:
+  - "Sesión iniciada en Tools con perfil Responsable de Almacén"
+  - "Hay un pedido aprobado (ALM-UC-026) por más de lo que se va a entregar"
+produce:
+  - "Un pedido cerrado que ya no espera más entregas"
+depende_de:
+  - ALM-UC-026
+  - ALM-UC-009
+flujo_principal:
+  - paso: "Abre la tarea de entrega y carga menos de lo pedido"
+    resultado: "La cantidad queda cargada"
+  - paso: "Usa 'Cerrar Tarea con Finalizado Parcial'"
+    resultado: "Avisa que el pedido se finalizó con entrega parcial"
+  - paso: "Abre Pedido Materiales"
+    resultado: "El pedido figura 'Finalizado Ent. Parcial', con lo pedido y lo entregado"
+flujos_alternativos:
+  - nombre: "No entrega nada"
+    pasos:
+      - paso: "Usa 'Finalizar Pedido Sin Entrega' y confirma"
+        resultado: "El pedido queda 'Finalizado Sin Entrega' y el stock no cambia"
+validaciones:
+  - "Lo que no se entregó deja de descontar del disponible"
+  - "Un pedido cerrado no admite más entregas"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Es la misma pregunta que H-112: hoy el botón de entrega parcial deja el pedido 'Entregado' aunque quede saldo. ¿Tiene que quedar 'Finalizado Ent. Parcial'? Escribí el caso así, y es un supuesto mío"
+derivados: {}
+notas:
+  - "La tarea la maneja Bonita."
+  - "ALM-UC-010 cubre la entrega parcial que deja el pedido abierto; este cubre el cierre."

@@ -1,0 +1,43 @@
+id: PRD-UC-030
+modulo: PRD
+titulo: Consultar los reportes de Producción
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/Reportes.php
+    detalle: "produccion(), prodResponsable(), ingresos(), salidas(), asignacionDeRecursos()"
+pantallas:
+  - "Reportes → Producción"
+  - "Reportes → Prod. Responsable"
+  - "Reportes → Ingresos"
+  - "Reportes → Salidas"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay lotes terminados con responsable (PRD-UC-013 y PRD-UC-018)"
+depende_de:
+  - PRD-UC-013
+  - PRD-UC-018
+flujo_principal:
+  - paso: "Entra a 'Producción'"
+    resultado: "Muestra lo producido, con filtros de producto, etapa y fechas"
+  - paso: "Filtra por un período"
+    resultado: "Quedan los del período"
+  - paso: "Entra a 'Prod. Responsable'"
+    resultado: "Muestra la producción de cada responsable"
+  - paso: "Entra a 'Ingresos' y después a 'Salidas'"
+    resultado: "Muestran los movimientos de camiones del período"
+flujos_alternativos: []
+validaciones:
+  - "Ningún reporte muestra datos de otra empresa"
+  - "Sin datos, el reporte abre vacío y sin errores"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "El reporte 'Asignación de Recursos' no funciona hoy (error B3 de la especificación: consulta una dirección que no existe y tiene datos inventados). ¿Lo arreglamos o lo sacamos? Por ahora quedó fuera del caso"
+  - "¿Qué reportes mira hoy algún cliente?"
+derivados: {}
+notas:
+  - "Error conocido A3: 'Prod. Responsable' muestra datos de todas las empresas. El caso describe lo correcto."

@@ -1,0 +1,44 @@
+id: PRD-UC-022
+modulo: PRD
+titulo: Registrar la entrada de un camión con materia prima
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Camion.php
+    detalle: "recepcionCamion(), entradaCamion(), setEntrada(), guardarDescarga()"
+  - repo: traz-prod-trazasoft
+    path: views/camion/entrada_camion.php
+pantallas:
+  - "Logística → Entrada | Recepción"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay establecimientos, proveedores y transportistas cargados"
+produce:
+  - "Un camión ingresado, en estado `EN CURSO`"
+flujo_principal:
+  - paso: "Hace clic en 'Nueva Entrada | Recepción MP'"
+    resultado: "Se abre con Comprobante, Establecimiento, Fecha, Proveedor y los datos del camión"
+  - paso: "Completa transportista, patente, conductor, tipo, bruto y tara"
+    resultado: "El neto queda calculado"
+  - paso: "Guarda"
+    resultado: "Avisa 'Datos guardados con éxito' y vuelve al listado, con el camión En Curso"
+flujos_alternativos:
+  - nombre: "Faltan datos"
+    pasos:
+      - paso: "Guarda sin la patente"
+        resultado: "Avisa 'Complete los campos obligatorios(*)' y no guarda"
+  - nombre: "La patente ya está adentro"
+    pasos:
+      - paso: "Carga una patente que sigue activa"
+        resultado: "Avisa 'La patente ingresada se encuentra ACTIVA'"
+validaciones:
+  - "Una patente no puede estar ingresada dos veces a la vez"
+  - "El neto es el bruto menos la tara"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Los circuitos de camiones los usa algún cliente de Producción, o quedaron de otro proyecto? Si nadie los usa, este caso se descarta y la pantalla va a la lista de excepciones"
+derivados: {}

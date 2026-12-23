@@ -1,0 +1,51 @@
+id: PRD-UC-010
+modulo: PRD
+titulo: Iniciar un lote en un recipiente vacío
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "nuevo(), guardar(), guardarParte2(), guardarParte3()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/abm.php
+pantallas:
+  - "Producción → Producción de Lotes → + → (etapa) → Iniciar Etapa"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Existe una etapa con sus artículos cargados (PRD-UC-002 y PRD-UC-003)"
+  - "La empresa tiene un establecimiento, un depósito y al menos un recipiente vacío (PRD-UC-007)"
+produce:
+  - "Un lote `En Curso`, con su recipiente ocupado y su pedido de materiales"
+depende_de:
+  - PRD-UC-003
+  - PRD-UC-007
+flujo_principal:
+  - paso: "Abre el alta de una etapa y completa código, establecimiento, recipiente vacío, material y producto con su cantidad"
+    resultado: "Los datos quedan cargados"
+  - paso: "Hace clic en 'Iniciar Etapa'"
+    resultado: "Avisa que se guardó y vuelve a la grilla"
+  - paso: "Busca el lote"
+    resultado: "Figura En Curso, con su recipiente, producto y cantidad"
+  - paso: "Consulta el stock de producción (ALM-UC-019)"
+    resultado: "Aparece el producto con la cantidad cargada"
+flujos_alternativos:
+  - nombre: "Hay producto pero no cantidad"
+    pasos:
+      - paso: "Elige un producto y deja la cantidad vacía"
+        resultado: "Avisa 'Por favor ingresar cantidad para el Producto' y no guarda"
+  - nombre: "Lote sin producto"
+    pasos:
+      - paso: "Inicia el lote sin elegir producto"
+        resultado: "El lote se crea igual, sin generar stock"
+validaciones:
+  - "El recipiente queda ocupado"
+  - "El stock del producto se genera al iniciar"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Está bien que el stock del producto exista desde que se inicia la etapa, y no recién al terminarla?"
+  - "¿En qué casos reales se inicia un lote sin producto?"
+derivados: {}

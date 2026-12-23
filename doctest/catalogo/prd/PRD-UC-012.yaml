@@ -1,0 +1,42 @@
+id: PRD-UC-012
+modulo: PRD
+titulo: Sumar cantidad a un lote que ya está en el recipiente
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "guardar()"
+  - repo: traz-prod-trazasoft
+    path: models/general/Etapas.php
+    detalle: "SetNuevoBatch()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/modal_unificacion_lote.php
+pantallas:
+  - "Producción → Producción de Lotes → + → (etapa) → Iniciar Etapa"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay un recipiente con un lote En Curso (PRD-UC-010)"
+depende_de:
+  - PRD-UC-010
+flujo_principal:
+  - paso: "Inicia un lote con el mismo recipiente, el mismo producto y el mismo código"
+    resultado: "Se abre '¿Desea unificar lotes?' con el contenido actual"
+  - paso: "Hace clic en 'Unificar'"
+    resultado: "Se guarda y vuelve a la grilla"
+  - paso: "Busca el lote"
+    resultado: "Hay un solo lote con ese código, y su cantidad es la suma de las dos"
+flujos_alternativos:
+  - nombre: "Mismo artículo, otro código de lote"
+    pasos:
+      - paso: "Repite con un código distinto y confirma"
+        resultado: "Se crea un lote aparte dentro del mismo recipiente"
+validaciones:
+  - "Mismo recipiente, artículo y código: se suma y no se crea un lote nuevo"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Cuando se suma a un lote existente, ¿también se tiene que sumar su pedido de materiales, o generar uno nuevo?"
+derivados: {}

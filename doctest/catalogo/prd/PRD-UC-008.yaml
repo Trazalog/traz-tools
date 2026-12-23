@@ -1,0 +1,54 @@
+id: PRD-UC-008
+modulo: PRD
+titulo: Planificar un lote
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "nuevo(), guardar()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/abm.php
+pantallas:
+  - "Producción → Producción de Lotes → + → (etapa) → Guardar"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Existe una etapa con sus artículos cargados (PRD-UC-002 y PRD-UC-003)"
+  - "La empresa tiene un establecimiento, un depósito y al menos un recipiente vacío (PRD-UC-007)"
+produce:
+  - "Un lote en estado `PLANIFICADO`"
+depende_de:
+  - PRD-UC-003
+  - PRD-UC-007
+flujo_principal:
+  - paso: "Hace clic en '+' y elige una etapa"
+    resultado: "Se abre el alta con Código Lote, Fecha, Establecimiento, Recipiente, Orden de Producción y los materiales"
+  - paso: "Completa el código, elige establecimiento y recipiente"
+    resultado: "Al elegir el establecimiento se cargan sus recipientes"
+  - paso: "Agrega un material con su cantidad e indica producto y cantidad a producir"
+    resultado: "El material queda en la tabla"
+  - paso: "Hace clic en 'Guardar'"
+    resultado: "Avisa 'Salida Guardada exitosamente.' y vuelve a la grilla, con el lote en Planificado"
+flujos_alternativos:
+  - nombre: "Falta un dato obligatorio"
+    pasos:
+      - paso: "Guarda sin código, establecimiento o recipiente"
+        resultado: "Avisa 'Completar los campos obligatorios *' y no guarda"
+  - nombre: "No cargó materiales"
+    pasos:
+      - paso: "Guarda sin ningún material"
+        resultado: "Avisa 'No ha seleccionado ninguna materia prima' y no guarda"
+validaciones:
+  - "Un lote planificado no genera stock"
+  - "Un lote planificado no ocupa el recipiente"
+  - "El pedido de materiales queda armado, pero todavía no llega a Almacenes"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Se puede planificar sobre un recipiente que hoy está ocupado? El código lo permite y entiendo que es a propósito, para reservarlo"
+  - "¿Dos lotes de la misma empresa pueden tener el mismo código? Hoy no se controla"
+derivados: {}
+notas:
+  - "El mensaje dice 'Salida Guardada exitosamente' aunque lo que se guarda es un lote."

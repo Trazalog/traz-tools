@@ -51,11 +51,11 @@ Cada requerimiento es un archivo `REQ-###-nombre-corto.md` en esta carpeta, más
 | [REQ-022](REQ-022-nucleo-php85.md) | Núcleo listo para PHP 8.5: framework de la comunidad, cargador de módulos, `wso2()` y errores de base | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
 | [REQ-023](REQ-023-doctest-mapa-recorredor-datos.md) | DocTest: mapa de cobertura, recorredor de pantallas y datos de prueba | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
 | [REQ-024](REQ-024-llamadas-de-riesgo-y-reportes.md) | Llamadas de riesgo por módulo, reportes y librerías en PHP 8.5 | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
-| [REQ-025](REQ-025-doctest-produccion.md) | DocTest de Producción: 31 casos propuestos | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador — faltan validar los casos |
-| [REQ-026](REQ-026-doctest-almacenes-panol-y-referencia.md) | DocTest de Almacenes, Pañol y las 30 pruebas que faltan; corrida de referencia en DEMO | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador — faltan validar los casos |
+| [REQ-025](REQ-025-doctest-produccion.md) | DocTest de Producción: 32 casos escritos en borrador | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador — casos escritos, faltan validar |
+| [REQ-026](REQ-026-doctest-almacenes-panol-y-referencia.md) | DocTest de Almacenes y Pañol: 30 pruebas que faltan y 16 casos nuevos en borrador; corrida de referencia en DEMO | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador — casos escritos, faltan validar |
 | [REQ-027](REQ-027-paquete-micro-integrator.md) | Inventario del WSO2 EI 6.5 y paquete del Micro Integrator por ambiente | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador — se puede adelantar |
 | [REQ-028](REQ-028-comparar-ei-y-mi.md) | Comparar el EI con el Micro Integrator y pasar Tools | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
-| [REQ-029](REQ-029-prueba-bonita-postgresql16.md) | Prueba de Bonita 7.7 sobre PostgreSQL 16 | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador — conviene adelantarlo |
+| [REQ-029](REQ-029-prueba-bonita-postgresql16.md) | Prueba de Bonita 7.7 sobre PostgreSQL 16 | Plan de migración validado por Rodolfo el 2026-12-23 | **Listo para Pablo** — en las esperas de REQ-021 |
 | [REQ-030](REQ-030-servidor-nuevo-contenedores.md) | Servidor nuevo en Google con contenedores | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
 | [REQ-031](REQ-031-prueba-general-bases-demo.md) | Prueba general en el servidor nuevo con las bases de DEMO | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
 | [REQ-032](REQ-032-demo-nuevo-en-contenedores.md) | DEMO nuevo, con todo en contenedores | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
