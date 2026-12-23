@@ -9,7 +9,7 @@ Laravel, y suma el camino de infraestructura: contenedores, bases de datos y Bon
 con todo en contenedores, en Google**; producción va en un segundo plan (8.6). Está
 escrito para el PM y para quien necesite el porqué de cada paso. **Validada por Rodolfo el 2026-12-23**
 ([ADR-021](../adr/ADR-021-php85-ci3-comunitario-y-contenedores.md)). El trabajo, paso a paso, está en la
-[guía de Pablo](../../requerimientos/GUIA-MIGRACION-PHP85-PABLO.md) y en REQ-021 a REQ-032. **No cubre** el detalle archivo por archivo de lo que se
+[guía de Pablo](../../requerimientos/GUIA-MIGRACION-PHP85-PABLO.md) y en REQ-021 a REQ-033. **No cubre** el detalle archivo por archivo de lo que se
 rompe: el inventario se regenera con los pasos del anexo 13.1.
 
 - **Fecha:** 2026-12-23 (undécima versión: validada, con las cantidades recontadas al escribir los requerimientos; la décima: el plan llega hasta un DEMO nuevo con todo en contenedores; producción
@@ -79,10 +79,9 @@ rompe: el inventario se regenera con los pasos del anexo 13.1.
 | Futuro del framework | Comunidad hoy; propio si hace falta | Vigente, comunidad chica | Vigente, el más usado de PHP |
 | Veredicto | ✅ **Destino** | ❌ Descartado | ❌ Descartado (se reabre según 5.5) |
 
-El esfuerzo de esta tabla es solo el de PHP, hasta producción inclusive. **Este plan, hasta el DEMO nuevo,
-suma 108 a 183 días** 🔶, con Micro Integrator, DocTest, bases y Bonita.
+El esfuerzo de esta tabla es solo el de PHP, hasta producción inclusive.
 
-**El plan de trabajo con su esfuerzo** está en la sección 8. **El camino de infraestructura**, en la
+**El plan de trabajo** está en la sección 8. **El camino de infraestructura**, en la
 sección 9. **Lo que el PM tiene que decidir**, en la sección 12.
 
 ---
@@ -135,7 +134,7 @@ flowchart LR
 |---|---|---|---|---|---|
 | Raíz de Tools + agente | 15 | 14 | 85 | 3 | 108 |
 | Almacenes | 27 | 27 | 60 | **534** | 63 |
-| Administración (`traz-comp-adm`) | 9 | 19 | 47 | **178** (excepción aprobada) | 72 |
+| Administración (`traz-comp-adm`) | 9 | 19 | 47 | **178** (excepción provisoria, se cierra en REQ-033) | 72 |
 | Formularios | 3 | 1 | 13 | 59 | 1 |
 | Pañol | 11 | 7 | 41 | 56 | 57 |
 | Mantenimiento (`traz-tools-man`) | 30 | 30 | 67 | **0** | 157 |
@@ -146,6 +145,20 @@ flowchart LR
 
 - **Tools es, sobre todo, una cáscara sobre WSO2.** El acceso directo a la base está concentrado en
   Almacenes (62 %) y Administración (21 %).
+- **Los 534 de Almacenes son líneas de código, y cerca de la mitad ya no se usa** (revisado el 2026-12-23 sobre `develop`).
+  Siguiendo la cadena pantalla → controlador → modelo, 52 de las 128 funciones con consulta directa siguen en uso: unas
+  280 líneas. El resto es código viejo que ninguna pantalla llama. Es un seguimiento por programa, con las operaciones
+  principales confirmadas a mano: el número es aproximado 🔶.
+
+  | En Almacenes | Operaciones |
+  |---|---|
+  | Ya van por servicio | Crear un pedido, ajustes de stock, movimientos internos, histórico, listado de stock, entrega detallada |
+  | Siguen directo a la base | Artículos (listar, crear, editar, dar de baja), recepción de materiales, **registrar una entrega**, listados de pedidos y de entregas, stock valorizado, punto de pedido |
+
+  Para artículos ya existen servicios de alta, edición y baja en `ALMDataService`, pero la pantalla no los llama. El
+  conector MCP usa servicios propios (`toolsALMAPI`): armarlos no cambió las pantallas. **No frena la migración a PHP 8.5**:
+  las consultas directas siguen andando. Se pasan a servicios en la tarea 3.7
+  ([REQ-033](../../requerimientos/REQ-033-pasar-consultas-directas-a-servicios.md)).
 - **Mantenimiento marca el modelo a seguir:** 30 controladores y ningún acceso a la base (ADR-014).
 - **Los agentes no dependen de PHP:** el motor es un servicio aparte en Python (ADR-A14). En Tools hay
   un módulo de 8 archivos que le habla por HTTP.
@@ -346,7 +359,8 @@ los despliegues habituales: sigue andando en PHP 5.6.
 
 **Trabajos que siguen valiendo aunque no haya Laravel**
 
-1. **Sacar el acceso directo a la base** de Almacenes, Formularios y Pañol (ya es regla del proyecto).
+1. **Sacar el acceso directo a la base** de Almacenes, Formularios y los módulos chicos (ya es regla del proyecto). Entró al
+   plan como tarea 3.7.
 2. **Extender el control central de acceso** de Administración al resto de Tools (deuda H-091).
 
 ---
@@ -399,90 +413,65 @@ reemplaza** la prueba de los circuitos completos (etapa 5).
 
 ---
 
-## 8. Plan de trabajo y esfuerzo
+## 8. Plan de trabajo
 
-Todo el esfuerzo está en **días de trabajo de una persona** y es 🔶 **estimación propia**, armada con
-las cantidades de la sección 7. No incluye tu tiempo de revisión, los 30 días de observación ni
-el segundo plan (producción). Con
-agentes trabajando en paralelo el calendario se acorta; el esfuerzo total no.
+El plan no lleva tiempos estimados: el avance se sigue por requerimiento terminado (Rodolfo, 2026-12-23).
 
 ### 8.1 El plan — PHP 8.5 con CodeIgniter 3 comunitario
 
-> **Ya está bajado a requerimientos:** REQ-021 a REQ-032, en el orden y con las comprobaciones de la
+> **Ya está bajado a requerimientos:** REQ-021 a REQ-033, en el orden y con las comprobaciones de la
 > [guía de Pablo](../../requerimientos/GUIA-MIGRACION-PHP85-PABLO.md).
 
-| # | Tarea | Depende de | Días |
-|---|---|---|---|
-| **Etapa 0 — Preparación** | | | **3 a 5** |
-| 0.1 | Aprobar este documento; ADR nuevo y nota en IDR-004 | — | 1 |
-| 0.2 | Control automático en cada PR con el rango 5.6 a 8.5, en Tools y en los 15 submódulos | 0.1 | 2 a 3 |
-| 0.3 | Guardar en el repo el inventario y los programas del análisis | 0.1 | 0,5 a 1 |
-| **Etapa 1 — Código que corre en 5.6 y en 8.5** | | | **22 a 34** |
-| 1.1 | Reemplazar `system/` por el comunitario 3.4.9, con análisis de impacto y regresión en 5.6 | 0.1 | 3 a 5 |
-| 1.2 | Corregir `each` en HMVC (A3) | 0.1 | 0,5 |
-| 1.3 | Corregir `wso2()` en sus copias, con análisis de impacto (A2). Sin unificarlas: no hacen lo mismo (REQ-022) | 0.1 | 2 a 3 |
-| 1.4 | Modo de error de la base (A5) | 0.1 | 1 |
-| 1.5 | Revisar y corregir las llamadas de riesgo alto (A4): las 80 menos las de Residuos, DDPE y SEIN | 0.2 | 5 a 7 |
-| 1.6 | Revisar las de riesgo medio (A4), con la misma exclusión; corregir las que se confirmen | 0.2 | 6 a 10 |
-| 1.8 | Probar los 18 reportes de KoolReport del alcance en 8.5 y corregir (los otros 13 son de Residuos y DDPE) | 1.1 | 3 a 5 |
-| 1.9 | Librerías copiadas en Administración (contraseñas, correo, captcha, credencial de los agentes) | 1.1 | 1 a 2 |
-| **Etapa 2 — De WSO2 EI 6.5 a Micro Integrator** (8.3) | | | **12 a 22** |
-| 2.1 | Inventario de lo que corre en el EI de DEMO y de producción contra lo que hay en el repo: servicios, APIs, secuencias, conectores, librerías agregadas, tareas programadas y registro | 0.1 | 1 a 2 |
-| 2.3 | Armar y desplegar el paquete de Tools por ambiente, partiendo de `deploymcp.sh` | 2.1 | 2 a 3 |
-| 2.4 | Comparador automático: las 627 consultas de lectura contra el EI y contra el MI, con la misma base. Corregir diferencias | 2.3 | 6 a 11 |
-| 2.5 | Tools en PHP 5.6 apuntando al MI: DocTest para las 514 operaciones que escriben y los procesos de Bonita | 2.4 | 2 a 3 |
-| 2.6 | Conectores aparte: Firebase y Tango | 2.3 | 1 a 3 |
-| **Etapa 3 — DocTest de los módulos comunes y Producción** (8.4) | | | **33 a 54** |
-| 3.1 | Mapa de cobertura automático (pantalla por pantalla) y control en cada PR | 0.1 | 2 a 3 |
-| 3.2 | Recorredor: abre todas las pantallas de los módulos dentro del alcance y falla ante cualquier error de PHP, de WSO2 o del navegador | 0.1 | 2 a 4 |
-| 3.3 | Producción: 🔶 unos 31 casos nuevos con su prueba | 3.1 | 10 a 16 |
-| 3.4 | Completar Almacenes y Pañol (🔶 unos 34 casos nuevos) y las 30 pruebas que faltan para casos ya escritos | 3.1 | 15 a 24 |
-| 3.5 | Carga de datos de prueba: artículos, stock y producción | 3.1 | 3 a 5 |
-| 3.6 | Correr todo contra el DEMO actual y guardar el resultado como referencia | 3.2 a 3.5 | 1 a 2 |
-| **Etapa 4 — Servidor nuevo con contenedores** | | | **7 a 12** |
-| 4.1 | Máquina en Google con Rocky Linux 9 y Docker; proxy de entrada con los certificados | 0.1 | 2 a 3 |
-| 4.2 | Imagen de Tools (PHP 8.5, Apache, extensiones, los 15 submódulos); configuración por ambiente; carpetas persistentes | 0.1 | 2 a 4 |
-| 4.3 | Imagen del Micro Integrator con el paquete de Tools; bases, Bonita y claves por ambiente | 2.4 | 1 a 2 |
-| 4.4 | Desplegar apuntando a Bonita y bases de DEMO; adaptar el programa de despliegue | 1.1 y 4.3 | 2 a 3 |
-| **Etapa 5 — Prueba general con las bases de DEMO** (8.5) | | | **11 a 18** |
-| 5.1 | Regenerar el cliente de Google de las notificaciones | 4.2 | 1 a 2 |
-| 5.2 | DocTest completo en el servidor nuevo con bases de DEMO, comparado con la referencia de 3.6 | 3.6 y 4.4 | 3 a 4 |
-| 5.3 | Revisión a mano solo de lo que DocTest no puede mirar: impresiones, reportes, avisos al celular, aplicación móvil | 5.2 | 3 a 4 |
-| 5.4 | Corregir lo que aparezca (colchón) y repetir 5.2 hasta que dé todo verde | 5.3 | 4 a 8 |
-| **Etapa 6 — DEMO nuevo, con todo en contenedores** (8.5) | | | **20 a 38** |
-| 6.1 | Prueba de Bonita 7.7 sobre PostgreSQL 16 y sobre 11 (9.4). Se puede adelantar: no depende de nada | 0.1 | 2 a 4 |
-| 6.2 | Motor PostgreSQL en contenedor, con copia de las bases de DEMO; ajustar servicios de datos y funciones a la versión nueva | 5.4 y 6.1 | 8 a 15 |
-| 6.3 | Bonita 7.7 en contenedor, con sus procesos | 6.2 | 2 a 4 |
-| 6.4 | MariaDB en contenedor. AssetPlanner, si todavía no se retiró, también, tal cual está y con PHP 5.6 🔶 | 5.4 | 2 a 4 |
-| 6.5 | Streaming Integrator (avisos y Tango) en contenedor | 6.2 | 1 a 3 |
-| 6.6 | DocTest completo otra vez, ahora con todo adentro; corregir lo que aparezca | 6.2 a 6.5 | 3 a 5 |
-| 6.7 | Encenderlo como DEMO: dominio, tareas programadas, respaldo diario y vigilancia. Escribir el segundo plan | 6.6 | 2 a 3 |
-| **Total** | | | **108 a 183** |
-
-**De dónde sale el total:** PHP y servidor 43 a 69 días, Micro Integrator 12 a 22, DocTest 33 a 54, bases y
-Bonita 20 a 38. Son **22 a 37 semanas de una persona**, o 🔶 **11 a 17 semanas de calendario** con las etapas
-1, 2 y 3 en paralelo.
-
-```mermaid
-gantt
-    title Calendario orientativo (semanas desde la aprobación)
-    dateFormat X
-    axisFormat %s
-    section Preparación
-    Etapa 0                        :0, 1
-    section En paralelo
-    Etapa 1 (código doble)         :1, 6
-    Etapa 2 (Micro Integrator)     :1, 5
-    Etapa 3 (DocTest)              :1, 7
-    Prueba de Bonita (6.1)         :1, 2
-    section Servidor
-    Etapa 4 (contenedores)         :5, 7
-    Etapa 5 (prueba general)       :7, 10
-    Etapa 6 (DEMO nuevo)           :10, 15
-```
+| # | Tarea | Depende de |
+|---|---|---|
+| **Etapa 0 — Preparación** | | |
+| 0.1 | Aprobar este documento; ADR nuevo y nota en IDR-004 | — |
+| 0.2 | Control automático en cada PR con el rango 5.6 a 8.5, en Tools y en los 15 submódulos | 0.1 |
+| 0.3 | Guardar en el repo el inventario y los programas del análisis | 0.1 |
+| **Etapa 1 — Código que corre en 5.6 y en 8.5** | | |
+| 1.1 | Reemplazar `system/` por el comunitario 3.4.9, con análisis de impacto y regresión en 5.6 | 0.1 |
+| 1.2 | Corregir `each` en HMVC (A3) | 0.1 |
+| 1.3 | Corregir `wso2()` en sus copias, con análisis de impacto (A2). Sin unificarlas: no hacen lo mismo (REQ-022) | 0.1 |
+| 1.4 | Modo de error de la base (A5) | 0.1 |
+| 1.5 | Revisar y corregir las llamadas de riesgo alto (A4): las 80 menos las de Residuos, DDPE y SEIN | 0.2 |
+| 1.6 | Revisar las de riesgo medio (A4), con la misma exclusión; corregir las que se confirmen | 0.2 |
+| 1.8 | Probar los 18 reportes de KoolReport del alcance en 8.5 y corregir (los otros 13 son de Residuos y DDPE) | 1.1 |
+| 1.9 | Librerías copiadas en Administración (contraseñas, correo, captcha, credencial de los agentes) | 1.1 |
+| **Etapa 2 — De WSO2 EI 6.5 a Micro Integrator** (8.3) | | |
+| 2.1 | Inventario de lo que corre en el EI de DEMO y de producción contra lo que hay en el repo: servicios, APIs, secuencias, conectores, librerías agregadas, tareas programadas y registro | 0.1 |
+| 2.3 | Armar y desplegar el paquete de Tools por ambiente, partiendo de `deploymcp.sh` | 2.1 |
+| 2.4 | Comparador automático: las 627 consultas de lectura contra el EI y contra el MI, con la misma base. Corregir diferencias | 2.3 |
+| 2.5 | Tools en PHP 5.6 apuntando al MI: DocTest para las 514 operaciones que escriben y los procesos de Bonita | 2.4 |
+| 2.6 | Conectores aparte: Firebase y Tango | 2.3 |
+| **Etapa 3 — DocTest de los módulos comunes y Producción** (8.4) | | |
+| 3.1 | Mapa de cobertura automático (pantalla por pantalla) y control en cada PR | 0.1 |
+| 3.2 | Recorredor: abre todas las pantallas de los módulos dentro del alcance y falla ante cualquier error de PHP, de WSO2 o del navegador | 0.1 |
+| 3.3 | Producción: 🔶 unos 31 casos nuevos con su prueba | 3.1 |
+| 3.4 | Completar Almacenes y Pañol (🔶 unos 34 casos nuevos) y las 30 pruebas que faltan para casos ya escritos | 3.1 |
+| 3.5 | Carga de datos de prueba: artículos, stock y producción | 3.1 |
+| 3.7 | Pasar a servicios las consultas directas en uso: Almacenes, módulos chicos, Formularios y, al final, Administración. Pedido por el PM el 2026-12-23 (REQ-033). Se hace antes de 3.6 | 3.3 y 3.4 |
+| 3.6 | Correr todo contra el DEMO actual y guardar el resultado como referencia | 3.2 a 3.5 y 3.7 |
+| **Etapa 4 — Servidor nuevo con contenedores** | | |
+| 4.1 | Máquina en Google con Rocky Linux 9 y Docker; proxy de entrada con los certificados | 0.1 |
+| 4.2 | Imagen de Tools (PHP 8.5, Apache, extensiones, los 15 submódulos); configuración por ambiente; carpetas persistentes | 0.1 |
+| 4.3 | Imagen del Micro Integrator con el paquete de Tools; bases, Bonita y claves por ambiente | 2.4 |
+| 4.4 | Desplegar apuntando a Bonita y bases de DEMO; adaptar el programa de despliegue | 1.1 y 4.3 |
+| **Etapa 5 — Prueba general con las bases de DEMO** (8.5) | | |
+| 5.1 | Regenerar el cliente de Google de las notificaciones | 4.2 |
+| 5.2 | DocTest completo en el servidor nuevo con bases de DEMO, comparado con la referencia de 3.6 | 3.6 y 4.4 |
+| 5.3 | Revisión a mano solo de lo que DocTest no puede mirar: impresiones, reportes, avisos al celular, aplicación móvil | 5.2 |
+| 5.4 | Corregir lo que aparezca (colchón) y repetir 5.2 hasta que dé todo verde | 5.3 |
+| **Etapa 6 — DEMO nuevo, con todo en contenedores** (8.5) | | |
+| 6.1 | Prueba de Bonita 7.7 sobre PostgreSQL 16 y sobre 11 (9.4). Se puede adelantar: no depende de nada | 0.1 |
+| 6.2 | Motor PostgreSQL en contenedor, con copia de las bases de DEMO; ajustar servicios de datos y funciones a la versión nueva | 5.4 y 6.1 |
+| 6.3 | Bonita 7.7 en contenedor, con sus procesos | 6.2 |
+| 6.4 | MariaDB en contenedor. AssetPlanner, si todavía no se retiró, también, tal cual está y con PHP 5.6 🔶 | 5.4 |
+| 6.5 | Streaming Integrator (avisos y Tango) en contenedor | 6.2 |
+| 6.6 | DocTest completo otra vez, ahora con todo adentro; corregir lo que aparezca | 6.2 a 6.5 |
+| 6.7 | Encenderlo como DEMO: dominio, tareas programadas, respaldo diario y vigilancia. Escribir el segundo plan | 6.6 |
 
 **Qué puede achicar el plan:** tratar la tarea 1.6 como "la detectan las pruebas" en vez de revisarla
-entera (ahorra hasta 10 días, y en los módulos con DocTest es razonable; en Yudica
+entera (en los módulos con DocTest es razonable; en Yudica
 conviene revisarla igual, porque no tiene prueba automática).
 **Qué puede agrandarlo:** que el
 inventario del EI traiga sorpresas que los reportes de KoolReport fallen de fondo y que
@@ -499,7 +488,7 @@ común y un 20 % de pruebas. Sirve para comparar módulos entre sí y dimensiona
 | Mantenimiento | 30 controladores, 30 modelos, 67 pantallas | 33 |
 | Residuos | 22 / 19 / 105 | 32 |
 | Producción (trazasoft) | 25 / 21 / 88 | 31 |
-| Almacenes | 27 / 27 / 60 (más sacar 534 accesos directos a la base) | 29 + 🔶 10 a 15 |
+| Almacenes | 27 / 27 / 60 (más pasar a servicios unas 280 líneas en uso, de 534) | 29 + 🔶 10 a 15, como techo |
 | Raíz de Tools y agente | 15 / 14 / 85 | 24 |
 | Administración | 9 / 19 / 47 | 16 |
 | Pañol | 11 / 7 / 41 | 13 |
@@ -591,7 +580,8 @@ el registro de accesos del EI queda sin pedidos durante una semana 🔶.
 
 1. **Primero ancho:** el recorredor (3.2) abre todas las pantallas del alcance y ataja la falla más probable,
    páginas que se cortan en PHP 8.
-2. **Después profundidad:** Producción → Pañol → Almacenes → lo que falta de Mantenimiento y Tareas.
+2. **Después profundidad:** Almacenes → Pañol → lo que falta de Mantenimiento y Tareas → Producción,
+   que hoy no tiene clientes (orden definido por el PM el 2026-12-23).
 3. **Los módulos de utilidad se cubren de paso:** los casos tienen que incluir por lo menos un formulario
    dinámico, una lectura de código QR, un calendario y una notificación. Sin eso, el supuesto "si anda lo
    común, anda la utilidad" queda sin comprobar.
@@ -599,7 +589,7 @@ el registro de accesos del EI queda sin pedidos durante una semana 🔶.
 5. **Regla de salida:** toda pantalla del alcance con al menos un caso validado y su prueba en verde. Los
    errores conocidos se aceptan **uno por uno** por el PM.
 
-⚠️ Validar unos 65 casos nuevos lleva tiempo **tuyo**, que no está en los días estimados.
+⚠️ Validar unos 65 casos nuevos lleva tiempo **tuyo**.
 
 ### 8.5 Del servidor nuevo al DEMO nuevo
 
@@ -640,8 +630,8 @@ y su propia migración, **siempre en Google**. Ya se sabe que tiene que cubrir:
 | Configuración | Bases, Bonita, claves del emisor, dominios, archivos subidos, tareas programadas, avisos y Tango. Todo junto: si una pieza queda apuntando a DEMO responde sin errores, con datos equivocados |
 | Pruebas | DocTest completo **no se corre en producción**: crea empresas y datos, y tiene un bloqueo a propósito. Hace falta una prueba corta de solo lectura (`doctest-smoke-prod.yml`, nombrada pero sin escribir) |
 | Yudica | En uso, sin datos en DEMO y sin DocTest. Prueba a mano el mismo día: pedido de punta a punta, stock e integración con Tango 🔶 |
-| Limpieza (🔶 5 a 8 días) | Apagar el EI de producción, levantar las reglas "solo 5.6" y "escribir para el EI 6.5", corregir las funciones en desuso (A7), declarar las librerías en Composer |
-| Capas de seguridad (🔶 13 a 21 días) | Marcas de seguridad en las cookies (0,5 a 1), verificar certificados (1 a 2), protección contra envíos falsificados (6 a 10), control central de acceso (5 a 8). Se pueden probar antes en el DEMO nuevo |
+| Limpieza | Apagar el EI de producción, levantar las reglas "solo 5.6" y "escribir para el EI 6.5", corregir las funciones en desuso (A7), declarar las librerías en Composer |
+| Capas de seguridad | Marcas de seguridad en las cookies, verificar certificados, protección contra envíos falsificados, control central de acceso. Se pueden probar antes en el DEMO nuevo |
 
 ### 8.7 Fuera de este plan: las implementaciones de Procesos
 
@@ -787,15 +777,15 @@ archivos del contenedor en vez de un disco montado. Lo que de verdad mueve el re
 
 **Opciones**
 
-| Opción | Qué se gana | Riesgo | Esfuerzo 🔶 |
-|---|---|---|---|
-| **a.** Mover las bases de Bonita al motor 11.7 actual | Un motor menos, ya | Bonita 7.7 sobre la 11 no está certificado; el motor sigue sin soporte | 3 a 5 días |
-| **b.** Motor nuevo **PostgreSQL 16** y mudar ahí Tools y Bonita | Un solo motor **con soporte** (hasta 11/2028) | Bonita 7.7 sobre la 16 tampoco está certificado; Tools salta de la 11 a la 16 y hay que repasar DataServices y funciones | 10 a 20 días |
-| **c.** Actualizar Bonita a la versión actual y usar la 16 | Todo con soporte y certificado | Proyecto grande: 7.7 → 7.8 → 7.13 → actual, con Java 17, procesos, `BPM.php` y la consulta de la bandeja | Sin estimar |
+| Opción | Qué se gana | Riesgo |
+|---|---|---|
+| **a.** Mover las bases de Bonita al motor 11.7 actual | Un motor menos, ya | Bonita 7.7 sobre la 11 no está certificado; el motor sigue sin soporte |
+| **b.** Motor nuevo **PostgreSQL 16** y mudar ahí Tools y Bonita | Un solo motor **con soporte** (hasta 11/2028) | Bonita 7.7 sobre la 16 tampoco está certificado; Tools salta de la 11 a la 16 y hay que repasar DataServices y funciones |
+| **c.** Actualizar Bonita a la versión actual y usar la 16 | Todo con soporte y certificado | Proyecto grande: 7.7 → 7.8 → 7.13 → actual, con Java 17, procesos, `BPM.php` y la consulta de la bandeja |
 
 **Recomendación**
 
-- **Primero una prueba barata** (2 a 4 días 🔶): copiar la base de Bonita de DEMO a un PostgreSQL 16 y a
+- **Primero una prueba barata**: copiar la base de Bonita de DEMO a un PostgreSQL 16 y a
   un 11 en contenedores, levantar una copia de Bonita 7.7 contra cada uno y correr los casos de
   procesos de DocTest.
 - **Si anda en la 16, ir a la opción b.** Es la única versión donde coinciden un motor con soporte y la
@@ -963,15 +953,10 @@ Conserva valor por las explicaciones de cada foco y por su lista de casos de Dna
 Sobre la misma copia del anexo 13.1, contando archivos en `controllers/`, `models/` y `views/` y usos
 de `$this->db->`, `wso2(`, `$this->rest->` y `requestBox(`, sin librerías de terceros.
 
-### 13.3 De dónde salen los esfuerzos
+### 13.3 De dónde salen los esfuerzos de la comparación
 
-Son 🔶 **estimaciones propias**. El plan: suma de las tareas de la sección 8.1, con unos 30 minutos por
-llamada de riesgo alto y 10 por una de riesgo medio. Laravel: regla por controlador, modelo y pantalla
-de la sección 8.2. DocTest: controladores sin caso por 1,4
-(la relación que tiene Mantenimiento), a 0,3 a 0,5 días por caso nuevo con su prueba y 0,15 a 0,25 por
-prueba de un caso ya escrito. Infraestructura y Micro
-Integrator: orden de magnitud por tarea, sin haber visto los servidores.
-Sirven para comparar caminos y armar el plan; no alcanzan para comprometer fechas.
+Los días de las secciones 1, 5 y 8.2 son 🔶 **estimaciones propias** y sirven solo para comparar caminos, no para
+comprometer fechas. Laravel: regla por controlador, modelo y pantalla de la sección 8.2.
 
 ### 13.4 Fuentes externas (consultadas del 21 al 23 de diciembre de 2026)
 

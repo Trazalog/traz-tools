@@ -1,0 +1,36 @@
+id: PRD-UC-006
+modulo: PRD
+titulo: Registrar un establecimiento
+perfil: Administrador
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Establecimiento.php
+    detalle: "index(), Lista_Establecimientos(), guardar(), eliminar()"
+  - repo: traz-prod-trazasoft
+    path: views/Establecimientos/registrar_establecimiento.php
+pantallas:
+  - "Establecimientos → Registrar Establecimiento"
+precondiciones:
+  - "Sesión iniciada en Tools con perfil Administrador"
+produce:
+  - "Un establecimiento nuevo"
+flujo_principal:
+  - paso: "Hace clic en 'Agregar'"
+    resultado: "Se abre el formulario con Nombre, Localidad, País, Calles, Altura, Latitud y Longitud"
+  - paso: "Completa los datos y guarda"
+    resultado: "Avisa 'Guardado con Éxito' y aparece en la lista"
+  - paso: "Usa 'Info' sobre el establecimiento"
+    resultado: "Muestra sus datos, la fecha de alta y el usuario que lo cargó"
+flujos_alternativos: []
+validaciones:
+  - "La lista solo muestra establecimientos de la empresa de la sesión"
+  - "Los establecimientos y sus depósitos son los mismos que usa Almacenes"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Se puede eliminar un establecimiento que tiene depósitos o recipientes?"
+  - "El alta de empresa crea el primer establecimiento con su depósito. ¿Desde qué pantalla se cargan los depósitos siguientes? No la encontré en Producción ni en Almacenes"
+derivados: {}

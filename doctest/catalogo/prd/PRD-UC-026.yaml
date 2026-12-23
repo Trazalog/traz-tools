@@ -1,0 +1,54 @@
+id: PRD-UC-026
+modulo: PRD
+titulo: Dar de alta no consumibles, de a uno o en cantidad
+perfil: Responsable de Producción
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Noconsumible.php
+    detalle: "index(), guardarNoConsumible(), editarNoConsumible(), validarNoConsumible(), altaMasivaNoConsumibles(), cambioEstado()"
+  - repo: traz-prod-trazasoft
+    path: views/NoConsumible/ListarNoConsumible.php
+  - repo: traz-prod-trazasoft
+    path: views/NoConsumible/mdl_altaMasivaNCs.php
+pantallas:
+  - "Producción → No Consumibles"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay tipos de no consumible, un establecimiento y un depósito"
+produce:
+  - "No consumibles con su código, en estado `ALTA`"
+flujo_principal:
+  - paso: "Hace clic en 'Agregar', completa los datos y guarda"
+    resultado: "Avisa 'No consumible dado de alta correctamente!' y aparece en la lista"
+  - paso: "Usa 'Habilitar' sobre él"
+    resultado: "Queda activo y se puede asociar a un lote"
+  - paso: "Hace clic en 'Agregar Masivo' e indica cantidad, prefijo, desde, tipo, descripción, vencimiento y depósito"
+    resultado: "Los datos quedan cargados y se ve el último número usado con ese prefijo"
+  - paso: "Guarda"
+    resultado: "Se crean todos, numerados desde el valor indicado, y se muestran sus QR para imprimir"
+flujos_alternativos:
+  - nombre: "El código ya existe"
+    pasos:
+      - paso: "Carga un código repetido"
+        resultado: "Avisa 'El código del No Consumible ingresado ya se encuentra creado!'"
+  - nombre: "El rango pisa números usados"
+    pasos:
+      - paso: "Pide un rango que incluye un código existente"
+        resultado: "Avisa que ya existen no consumibles en ese rango y no crea ninguno"
+  - nombre: "El vencimiento es anterior al alta"
+    pasos:
+      - paso: "Pone una fecha de vencimiento vieja"
+        resultado: "Avisa que no puede ser anterior a la fecha de alta"
+validaciones:
+  - "El código no se repite en la empresa"
+  - "El alta en cantidad es todo o nada"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Después del alta hay que habilitarlos uno por uno. ¿Es lo que se quiere también para el alta en cantidad?"
+derivados: {}
+notas:
+  - "Este caso prueba de paso los códigos QR."

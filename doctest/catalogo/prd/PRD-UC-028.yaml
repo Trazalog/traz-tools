@@ -1,0 +1,37 @@
+id: PRD-UC-028
+modulo: PRD
+titulo: Ver el recorrido de un no consumible e imprimir su QR
+perfil: Responsable de Producción
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Noconsumible.php
+    detalle: "ListarTrazabilidadNoConsumible()"
+  - repo: traz-prod-trazasoft
+    path: controllers/general/CodigoQR.php
+    detalle: "cargaModalQRNoConsumible()"
+  - repo: traz-prod-trazasoft
+    path: views/NoConsumible/ListarNoConsumible.php
+pantallas:
+  - "Producción → No Consumibles → Trazabilidad"
+  - "Producción → No Consumibles → Código QR"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay un no consumible con movimientos (PRD-UC-027)"
+depende_de:
+  - PRD-UC-027
+flujo_principal:
+  - paso: "Usa 'Trazabilidad' sobre un no consumible"
+    resultado: "Muestra sus movimientos con tipo, responsable y depósito o destino"
+  - paso: "Usa 'Código QR'"
+    resultado: "Se abre el QR con código, descripción y fecha de alta, listo para imprimir"
+flujos_alternativos: []
+validaciones:
+  - "El recorrido incluye el alta, la asociación a lotes y las recepciones"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿El recorrido tiene que mostrar en qué lotes estuvo, además del tipo de movimiento y el lugar?"
+derivados: {}

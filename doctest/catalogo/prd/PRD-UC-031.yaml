@@ -1,0 +1,44 @@
+id: PRD-UC-031
+modulo: PRD
+titulo: No ver la producción de otra empresa
+perfil: Responsable de Producción
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "index(), editar()"
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Lote.php
+    detalle: "trazabilidadBatch()"
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Recipiente.php
+    detalle: "obtenerContenido()"
+pantallas:
+  - "Producción → Producción de Lotes"
+  - "Producción → Trazabilidad"
+precondiciones:
+  - "Hay dos empresas de prueba, cada una con un lote (PRD-UC-010)"
+  - "Sesión iniciada en la primera empresa"
+depende_de:
+  - PRD-UC-010
+  - PRD-UC-029
+flujo_principal:
+  - paso: "Entra a Producción de Lotes, Etapas productivas, Recipientes y Fórmulas"
+    resultado: "En ninguna aparece nada de la segunda empresa"
+  - paso: "Busca en Trazabilidad el código y el Batch ID del lote de la segunda empresa"
+    resultado: "No lo encuentra"
+  - paso: "Intenta abrir ese lote cambiando el número en la dirección"
+    resultado: "No muestra sus datos"
+flujos_alternativos: []
+validaciones:
+  - "Una empresa no ve ni modifica etapas, lotes, recipientes, fórmulas ni reportes de otra"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Cuando alguien pide un lote de otra empresa, ¿corresponde 'no encontrado' o un aviso de falta de permiso? Propongo 'no encontrado', para no confirmar que existe"
+derivados: {}
+notas:
+  - "Se espera que falle hoy en Trazabilidad (error conocido A3). El caso describe lo correcto."
+  - "Usa una segunda empresa además de EMPRESA_TEST_1."

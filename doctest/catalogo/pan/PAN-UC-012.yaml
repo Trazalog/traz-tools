@@ -1,0 +1,44 @@
+id: PAN-UC-012
+modulo: PAN
+titulo: Eliminar una herramienta
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-pan
+    path: controllers/Herramienta.php
+    detalle: "validarEstado(), borrarHerramienta()"
+  - repo: traz-comp-pan
+    path: views/herramienta/modals/modal_eliminar.php
+  - repo: traz-comp-pan
+    path: views/herramienta/list.php
+pantallas:
+  - "Herramientas → Herramientas → acción Eliminar"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Herramientas habilitado"
+  - "Hay una herramienta Activa y otra Entregada (PAN-UC-004)"
+depende_de:
+  - PAN-UC-002
+  - PAN-UC-004
+flujo_principal:
+  - paso: "Usa 'Eliminar' sobre la herramienta Activa"
+    resultado: "Pregunta '¿Desea realmente eliminar esta Herramienta?'"
+  - paso: "Acepta"
+    resultado: "Avisa 'Herramienta eliminada con éxito' y sale de la grilla"
+flujos_alternativos:
+  - nombre: "Está entregada"
+    pasos:
+      - paso: "Intenta eliminar la herramienta Entregada"
+        resultado: "Avisa que está en TRANSITO y no se puede eliminar"
+validaciones:
+  - "Una herramienta entregada no se elimina hasta que vuelva"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Después de eliminarla, ¿sus vales y certificaciones se tienen que seguir viendo?"
+  - "¿Se puede volver a usar el código de una herramienta eliminada?"
+derivados: {}
+notas:
+  - "Este caso no estaba en la propuesta original."
+  - "El aviso dice 'TRANSITO', pero en la grilla ese estado se llama 'Entregada'."

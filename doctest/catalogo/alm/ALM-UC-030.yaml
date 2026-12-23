@@ -1,0 +1,39 @@
+id: ALM-UC-030
+modulo: ALM
+titulo: Consultar e imprimir una recepción de materiales
+perfil: Responsable de Almacén
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-almacenes
+    path: controllers/Remito.php
+    detalle: "index(), consultar()"
+  - repo: traz-comp-almacenes
+    path: views/remito/list.php
+pantallas:
+  - "Almacenes → Recepción Materiales → Consultar"
+  - "Almacenes → Recepción Materiales → Imprimir"
+precondiciones:
+  - "Sesión iniciada en Tools con perfil Responsable de Almacén"
+  - "Hay una recepción registrada (ALM-UC-009)"
+depende_de:
+  - ALM-UC-009
+flujo_principal:
+  - paso: "Usa 'Consultar' sobre una recepción"
+    resultado: "Muestra Nº de Comprobante, Fecha, Proveedor y el detalle con Código, Descripción, Cantidad, Depósito y Establecimiento"
+  - paso: "Cierra y usa la acción de imprimir de la fila"
+    resultado: "Se abre la recepción lista para imprimir, con su número y comprobante"
+  - paso: "Usa 'Exportar a Excel' en el listado"
+    resultado: "Se descarga el listado"
+flujos_alternativos: []
+validaciones:
+  - "Muestra lo mismo que se cargó en la recepción"
+  - "Solo se ven recepciones de la empresa de la sesión"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿El impreso tendría que mostrar el lote y el precio? En la consulta no aparecen, aunque se cargan en la recepción"
+derivados: {}
+notas:
+  - "El botón de imprimir se llama 'Imprimir Entrega' aunque es una recepción."

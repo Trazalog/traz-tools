@@ -10,11 +10,10 @@ plan con DeepSeek y Rodolfo para **decidir** con el resultado. **No** migra ning
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador** — no depende de nada: **conviene adelantarlo**, porque un "no" cambia el plan |
+| Estado | **Listo para Pablo** — no depende de nada. Se hace en los tiempos de espera de REQ-021, porque un "no" cambia el plan |
 | Origen | Tarea 6.1 y sección 9.4 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md) |
 | Repos | `traz-tools` (`deploy/contenedores/`, `doc/`) |
 | Riesgo | 🟢 Todo en contenedores descartables, con copias |
-| Esfuerzo 🔶 | 2 a 4 días |
 | Casos de uso | Los que pasan por Bonita: pedidos de materiales, tareas y órdenes de trabajo |
 
 > Conviene usar DeepSeek **Pro**: es Bonita.
@@ -35,7 +34,9 @@ plan con DeepSeek y Rodolfo para **decidir** con el resultado. **No** migra ning
 
 ### Paso 1 — Conseguir la copia
 
-- **Quién:** Rodolfo, en el servidor DEMO, con los comandos que prepara Pablo: respaldo de las bases de Bonita (motor
+- **Quién:** Pablo, que es administrador, por SSH en el servidor DEMO. DeepSeek escribe los comandos y **los corre
+  Pablo**: DeepSeek no se conecta ni recibe claves. Avisar antes a Rodolfo qué día y a qué hora.
+- **Qué:** respaldo de las bases de Bonita (motor
   y datos de negocio) y de Tools, **sacados en el mismo momento**, y de la carpeta de configuración de Bonita.
 - 🔴 **Es información real de DEMO:** queda en la máquina de Pablo, fuera del repositorio, y se borra al terminar.
 - **Comprobación:** los respaldos se restauran sin error en un PostgreSQL de la **misma versión** de origen, y la
@@ -76,7 +77,7 @@ Contra los tres, en el orden A, B, C:
 
 ### Paso 4 — De paso: Tools en PostgreSQL 16
 
-- **Qué:** restaurar la copia de Tools en el 16 y anotar todo error o aviso. No se corrige: es para afinar los días de
+- **Qué:** restaurar la copia de Tools en el 16 y anotar todo error o aviso. No se corrige: es para preparar
   REQ-032. Correr DocTest de lectura y el recorredor contra esa base.
 - **Comprobación:** lista de objetos que fallan (funciones, extensiones, tipos), con cantidad.
 
@@ -100,7 +101,7 @@ recomendación:
 
 ## Puertas de aprobación 🔴
 
-- Sacar la copia de DEMO y permitir que esté en la máquina de Pablo.
+- La copia de DEMO en la máquina de Pablo: **autorizada por Rodolfo el 2026-12-23**. Se borra al terminar.
 - **La decisión final sobre los motores es de Rodolfo.**
 
 ## Vuelta atrás
@@ -111,7 +112,7 @@ recomendación:
 
 | Duda | Para quién | Propuesta |
 |---|---|---|
-| Versión exacta de Bonita en DEMO y en producción | Rodolfo | Sacarla junto con la copia. Si no coinciden, se prueba también la de producción |
+| Versión exacta de Bonita en DEMO y en producción | Pablo | Sacarla junto con la copia. Si no coinciden, se prueba también la de producción |
 
 ## Terminado cuando
 

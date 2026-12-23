@@ -32,16 +32,18 @@ las correcciones de código, y se prueba a mano recién en el segundo plan.
 
 ---
 
-## 2. El camino: 12 requerimientos, de a uno
+## 2. El camino: 13 requerimientos, de a uno
 
 ```mermaid
 flowchart TD
     R21["REQ-021<br/>Banco de pruebas"] --> R22["REQ-022<br/>Núcleo"]
     R22 --> R23["REQ-023<br/>Mapa, recorredor y datos"]
     R23 --> R24["REQ-024<br/>Llamadas de riesgo y reportes"]
-    R24 --> R25["REQ-025<br/>DocTest de Producción"]
-    R25 --> R26["REQ-026<br/>DocTest de Almacenes y Pañol,<br/>y corrida de referencia"]
-    R26 --> R27["REQ-027<br/>Paquete del Micro Integrator"]
+    R24 --> R26A["REQ-026, pasos 1 a 3<br/>DocTest de Almacenes y Pañol"]
+    R26A --> R25["REQ-025<br/>DocTest de Producción"]
+    R25 --> R33["REQ-033<br/>Consultas directas a servicios"]
+    R33 --> R26B["REQ-026, pasos 4 y 5<br/>Cobertura y corrida de referencia"]
+    R26B --> R27["REQ-027<br/>Paquete del Micro Integrator"]
     R27 --> R28["REQ-028<br/>Comparar EI contra MI"]
     R28 --> R29["REQ-029<br/>Prueba de Bonita y PostgreSQL 16"]
     R29 --> R30["REQ-030<br/>Servidor nuevo"]
@@ -49,23 +51,25 @@ flowchart TD
     R31 --> R32["REQ-032<br/>🏁 DEMO nuevo"]
 ```
 
-| # | Requerimiento | Tareas del plan macro | Días 🔶 | No puede empezar sin |
-|---|---|---|---|---|
-| 1 | [REQ-021](REQ-021-banco-de-pruebas-php.md) Banco de pruebas de PHP | 0.2, 0.3 | 2,5 a 4 | — |
-| 2 | [REQ-022](REQ-022-nucleo-php85.md) Núcleo listo para PHP 8.5 | 1.1 a 1.4 | 6,5 a 9,5 | REQ-021 |
-| 3 | [REQ-023](REQ-023-doctest-mapa-recorredor-datos.md) Mapa de cobertura, recorredor y datos | 3.1, 3.2, 3.5 | 7 a 12 | REQ-022 |
-| 4 | [REQ-024](REQ-024-llamadas-de-riesgo-y-reportes.md) Llamadas de riesgo, reportes y librerías | 1.5, 1.6, 1.8, 1.9 | 15 a 24 | REQ-022 y REQ-023 |
-| 5 | [REQ-025](REQ-025-doctest-produccion.md) DocTest de Producción | 3.3 | 10 a 16 | REQ-023 |
-| 6 | [REQ-026](REQ-026-doctest-almacenes-panol-y-referencia.md) DocTest de Almacenes, Pañol y lo que falta; referencia | 3.4, 3.6 | 16 a 26 | REQ-025 |
-| 7 | [REQ-027](REQ-027-paquete-micro-integrator.md) Inventario del EI y paquete del MI | 2.1, 2.3 | 3 a 5 | — |
-| 8 | [REQ-028](REQ-028-comparar-ei-y-mi.md) Comparar EI y MI, y conectores | 2.4 a 2.6 | 9 a 17 | REQ-026 y REQ-027 |
-| 9 | [REQ-029](REQ-029-prueba-bonita-postgresql16.md) Prueba de Bonita sobre PostgreSQL 16 | 6.1 | 2 a 4 | — |
-| 10 | [REQ-030](REQ-030-servidor-nuevo-contenedores.md) Servidor nuevo con contenedores | 4.1 a 4.4 | 7 a 12 | REQ-024 y REQ-028 |
-| 11 | [REQ-031](REQ-031-prueba-general-bases-demo.md) Prueba general con las bases de DEMO | 5.1 a 5.4 | 11 a 18 | REQ-026 y REQ-030 |
-| 12 | [REQ-032](REQ-032-demo-nuevo-en-contenedores.md) DEMO nuevo, todo en contenedores | 6.2 a 6.7 | 18 a 34 | REQ-029 y REQ-031 |
+| # | Requerimiento | Tareas del plan macro | No puede empezar sin |
+|---|---|---|---|
+| 1 | [REQ-021](REQ-021-banco-de-pruebas-php.md) Banco de pruebas de PHP | 0.2, 0.3 | — |
+| 2 | [REQ-022](REQ-022-nucleo-php85.md) Núcleo listo para PHP 8.5 | 1.1 a 1.4 | REQ-021 |
+| 3 | [REQ-023](REQ-023-doctest-mapa-recorredor-datos.md) Mapa de cobertura, recorredor y datos | 3.1, 3.2, 3.5 | REQ-022 |
+| 4 | [REQ-024](REQ-024-llamadas-de-riesgo-y-reportes.md) Llamadas de riesgo, reportes y librerías | 1.5, 1.6, 1.8, 1.9 | REQ-022 y REQ-023 |
+| 5 | [REQ-026](REQ-026-doctest-almacenes-panol-y-referencia.md) DocTest de Almacenes, Pañol y lo que falta; referencia | 3.4, 3.6 | REQ-023. Los pasos 4 y 5, REQ-033 |
+| 6 | [REQ-025](REQ-025-doctest-produccion.md) DocTest de Producción | 3.3 | REQ-023, y REQ-026 hasta el paso 3 |
+| 7 | [REQ-033](REQ-033-pasar-consultas-directas-a-servicios.md) Pasar a servicios las consultas directas a la base | 3.7 | REQ-025 |
+| 8 | [REQ-027](REQ-027-paquete-micro-integrator.md) Inventario del EI y paquete del MI | 2.1, 2.3 | — |
+| 9 | [REQ-028](REQ-028-comparar-ei-y-mi.md) Comparar EI y MI, y conectores | 2.4 a 2.6 | REQ-026 y REQ-027 |
+| 10 | [REQ-029](REQ-029-prueba-bonita-postgresql16.md) Prueba de Bonita sobre PostgreSQL 16 | 6.1 | — |
+| 11 | [REQ-030](REQ-030-servidor-nuevo-contenedores.md) Servidor nuevo con contenedores | 4.1 a 4.4 | REQ-024 y REQ-028 |
+| 12 | [REQ-031](REQ-031-prueba-general-bases-demo.md) Prueba general con las bases de DEMO | 5.1 a 5.4 | REQ-026 y REQ-030 |
+| 13 | [REQ-032](REQ-032-demo-nuevo-en-contenedores.md) DEMO nuevo, todo en contenedores | 6.2 a 6.7 | REQ-029 y REQ-031 |
 
-- El orden es una propuesta. Con una sola persona suma **22 a 37 semanas** 🔶. Los que dicen «—» en la última
-  columna (REQ-027 y REQ-029) los puede hacer otra persona en paralelo, si Rodolfo lo decide.
+- El orden es una propuesta. Los que dicen «—» en la última
+  columna no dependen de otro. **REQ-029 ya está adelantado:** se hace en los tiempos de espera de REQ-021.
+  REQ-027 puede adelantarse si Rodolfo lo decide.
 - **Solo se trabaja el que figura «Listo para Pablo»** en el [índice](README.md). Los demás están en Borrador:
   se pueden leer, sin planificar ni programar. Cada uno se revisa con lo aprendido en el anterior.
 
@@ -267,7 +271,7 @@ Pendiente o no comprobado: <qué y por qué, o "nada">
 | El código no coincide con lo que dice el requerimiento | Pará: puede estar mal el requerimiento |
 | Aparece un error que ya existía | Se anota en `doc/hallazgos/REGISTRO.md`. No se arregla de paso |
 | Falta un caso de uso | **Pedido C** de la metodología: se redacta en borrador y lo valida Rodolfo |
-| Hace falta entrar a un servidor, una clave o apagar algo | Lo hace Rodolfo, o lo hacés vos con él |
+| Hace falta entrar a un servidor | Entrás vos, que sos administrador. Si solo se mira o se copia, avisás antes. Si se cambia, reinicia o apaga algo, o si es **producción**, esperás el OK de Rodolfo |
 
 **Nunca:**
 
@@ -285,7 +289,9 @@ Pendiente o no comprobado: <qué y por qué, o "nada">
 | Planes, código y pruebas | ✅ Hace | Aprueba |
 | Análisis de impacto del núcleo | ✅ Escribe | 🔴 Aprueba |
 | Casos de uso nuevos | ✅ Propone en borrador | 🔴 Valida |
-| Crear la máquina en Google, dominios, reglas de red, claves | Escribe la lista de pasos | 🔴 Ejecuta 🔶 |
+| Mirar o copiar datos de DEMO | ✅ Pablo por SSH, con aviso previo | Se entera |
+| Mirar algo en producción | ✅ Pablo, y solo lectura | 🔴 Da el OK antes |
+| Crear la máquina en Google, dominios, reglas de red, claves | Escribe los pasos y los ejecuta Pablo, si tiene permiso en la consola 🔶 | 🔴 Aprueba antes |
 | Servicios de WSO2, Bonita y datos de prueba | ✅ Con DeepSeek **Pro** desde el principio | Lo mira con Claude si Pro no puede |
 | Encender el DEMO nuevo y apagar el viejo | Prepara | 🔴 Decide |
 
@@ -305,7 +311,8 @@ Se actualiza al cerrar cada requerimiento (pedido M5).
 | 026 | Borrador | | | | |
 | 027 | Borrador | | — | — | |
 | 028 | Borrador | | | | |
-| 029 | Borrador | | — | — | |
+| 029 | Listo para Pablo, en las esperas de 021 | | — | — | |
 | 030 | Borrador | | — | | |
 | 031 | Borrador | | — | | |
 | 032 | Borrador | | — | | |
+| 033 | Borrador | | | | |

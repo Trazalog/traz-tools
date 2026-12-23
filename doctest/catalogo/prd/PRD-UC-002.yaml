@@ -1,0 +1,45 @@
+id: PRD-UC-002
+modulo: PRD
+titulo: Dar de alta y editar una etapa productiva
+perfil: Responsable de Producción
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "abmEtapa(), guardarEtapa(), editarEtapa(), validarEtapa()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/abm_etapa/view_.php
+pantallas:
+  - "Configuraciones → Etapas productivas"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Existe un proceso productivo"
+produce:
+  - "Una etapa productiva disponible para crear lotes"
+flujo_principal:
+  - paso: "Entra a Configuraciones → Etapas productivas y hace clic en 'Agregar'"
+    resultado: "Se abre el alta con Nombre, Proceso Productivo, Tipo, Recipiente, Orden y Formulario"
+  - paso: "Completa los campos y guarda"
+    resultado: "Avisa que la etapa se agregó y aparece en la lista"
+  - paso: "Usa 'Editar' sobre la etapa, cambia el orden y guarda"
+    resultado: "Avisa 'Etapa editada exitosamente' y la lista muestra el valor nuevo"
+flujos_alternativos:
+  - nombre: "Faltan datos obligatorios"
+    pasos:
+      - paso: "Guarda sin completar el nombre"
+        resultado: "Avisa: 'Por favor complete los campos Obligatorios(*)...' y no guarda"
+  - nombre: "El nombre ya existe en ese proceso"
+    pasos:
+      - paso: "Carga un nombre que ya usa otra etapa del mismo proceso"
+        resultado: "Avisa: 'La etapa productiva ingresada ya se encuentra creada para este proceso!' y no guarda"
+validaciones:
+  - "Nombre, proceso, tipo, recipiente y orden son obligatorios; el formulario es opcional"
+  - "El nombre no se repite dentro del mismo proceso"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Dónde se dan de alta los procesos productivos? En el módulo no encontré una pantalla que los cree"
+  - "¿El orden tendría que validarse (que no se repita y que sea razonable)? Hoy acepta cualquier número"
+derivados: {}

@@ -1,0 +1,50 @@
+id: ALM-UC-026
+modulo: ALM
+titulo: Aprobar un pedido de materiales
+perfil: Responsable de Almacén
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-almacenes
+    path: models/Almtareas.php
+    detalle: "desplegarVista(), getContrato(): 'Aprueba pedido de Recursos Materiales'"
+  - repo: traz-comp-almacenes
+    path: views/proceso/tareas/pedido_materiales/view_aprueba_pedido.php
+pantallas:
+  - "Mis Tareas → Aprueba pedido de Recursos Materiales"
+precondiciones:
+  - "Sesión iniciada en Tools con perfil Responsable de Almacén"
+  - "Hay un pedido en estado Creada (ALM-UC-006)"
+produce:
+  - "Un pedido `Aprobado`, listo para entregar"
+depende_de:
+  - ALM-UC-006
+flujo_principal:
+  - paso: "Abre en su bandeja la tarea de aprobación"
+    resultado: "Muestra el pedido con descripción, cantidad y fecha, más el establecimiento y el depósito"
+  - paso: "Marca 'Aprobar'"
+    resultado: "Se habilita el botón 'Hecho'"
+  - paso: "Hace clic en 'Hecho'"
+    resultado: "Avisa 'Se aprobó el pedido N°: … correctamente!' y vuelve a la bandeja"
+  - paso: "Abre Pedido Materiales"
+    resultado: "El pedido figura Aprobado"
+flujos_alternativos:
+  - nombre: "Cambia el depósito"
+    pasos:
+      - paso: "Elige otro depósito antes de aprobar"
+        resultado: "El pedido se aprueba y queda dirigido al depósito nuevo"
+  - nombre: "Falta el depósito"
+    pasos:
+      - paso: "Intenta aprobar sin establecimiento o depósito"
+        resultado: "Avisa 'Campos Obligatorios Incompletos (*)'"
+validaciones:
+  - "Establecimiento y depósito son obligatorios para aprobar"
+  - "Aprobar no mueve stock"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Quién aprueba: el Responsable de Almacén o el jefe de quien pidió? Puse Responsable de Almacén y es un supuesto mío"
+derivados: {}
+notas:
+  - "La tarea la maneja Bonita."

@@ -1,0 +1,45 @@
+id: ALM-UC-032
+modulo: ALM
+titulo: Registrar los transportistas de un movimiento interno
+perfil: Responsable de Almacén
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-almacenes
+    path: controllers/Movimientointerno.php
+    detalle: "getTransportistasMovimiento(), guardarTransportistaMovimiento()"
+  - repo: traz-comp-almacenes
+    path: views/movimientosinternos/list.php
+  - repo: traz-comp-almacenes
+    path: views/depositos/modal_remito_salida.php
+pantallas:
+  - "Almacenes → Movimientos Internos → Imprimir"
+  - "Almacenes → Movimientos Internos → Transportistas"
+precondiciones:
+  - "Sesión iniciada en Tools con perfil Responsable de Almacén"
+  - "Hay un movimiento interno (ALM-UC-016)"
+produce:
+  - "Un movimiento con el registro de quién lo transportó"
+depende_de:
+  - ALM-UC-016
+flujo_principal:
+  - paso: "Abre el remito del movimiento"
+    resultado: "Muestra la sección Transportistas"
+  - paso: "Escribe el nombre y hace clic en 'Agregar'"
+    resultado: "Queda en la lista con la fecha y la hora"
+  - paso: "Usa 'Transportistas' en el listado"
+    resultado: "Muestra los que tiene registrados ese movimiento"
+flujos_alternativos:
+  - nombre: "Nombre vacío"
+    pasos:
+      - paso: "Hace clic en 'Agregar' sin escribir nada"
+        resultado: "No se guarda"
+validaciones:
+  - "Un movimiento puede tener varios transportistas, cada uno con su fecha y hora"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Se tiene que poder corregir o borrar un transportista mal cargado? Hoy no se puede"
+  - "¿Se puede agregar uno a un movimiento ya Recibido?"
+derivados: {}

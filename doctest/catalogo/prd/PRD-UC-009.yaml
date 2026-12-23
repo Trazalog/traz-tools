@@ -1,0 +1,39 @@
+id: PRD-UC-009
+modulo: PRD
+titulo: Iniciar un lote que estaba planificado
+perfil: Responsable de Producción
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "editar(), guardar(), lanzarPedidoEtapa()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/abm_editar.php
+pantallas:
+  - "Producción → Producción de Lotes → Gestionar → Iniciar Etapa"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Existe un lote planificado (PRD-UC-008), con su recipiente vacío"
+produce:
+  - "El mismo lote en estado `En Curso`"
+depende_de:
+  - PRD-UC-008
+flujo_principal:
+  - paso: "Usa 'Gestionar' sobre el lote planificado"
+    resultado: "Se abre con los datos que se habían cargado"
+  - paso: "Hace clic en 'Iniciar Etapa'"
+    resultado: "Avisa que se guardó y vuelve a la grilla"
+  - paso: "Busca el lote en la grilla"
+    resultado: "Figura En Curso, con el mismo ID Batch que tenía planificado"
+flujos_alternativos: []
+validaciones:
+  - "Al iniciar no se crea otro lote: conserva su número"
+  - "El recipiente pasa a estar ocupado"
+  - "Recién al iniciar el pedido de materiales llega a Almacenes"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Si entre la planificación y el inicio otro lote ocupó el recipiente, ¿corresponde el mismo aviso que en PRD-UC-011?"
+derivados: {}

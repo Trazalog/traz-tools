@@ -1,0 +1,44 @@
+id: PRD-UC-005
+modulo: PRD
+titulo: Crear, editar y borrar una fórmula
+perfil: Responsable de Producción
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Formula.php
+    detalle: "index(), setFormula(), modificarFormula(), deleteFormula()"
+  - repo: traz-prod-trazasoft
+    path: views/produccion/formulas/alta_formula.php
+pantallas:
+  - "Producción → Fórmulas"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay al menos dos artículos en el maestro (ALM-UC-002)"
+produce:
+  - "Una fórmula para pedir materiales 'Con Receta' (PRD-UC-014)"
+depende_de:
+  - ALM-UC-002
+flujo_principal:
+  - paso: "Entra a Fórmulas y hace clic en 'Nueva fórmula'"
+    resultado: "Se abre el alta con Descripción, U.M., Cantidad, Fecha, Aplicación, Archivo y los artículos"
+  - paso: "Completa los datos, agrega dos artículos con su cantidad y hace clic en 'Crear'"
+    resultado: "Avisa 'Fórmula creada correctamente.' y aparece en la lista"
+  - paso: "Usa 'Editar fórmula', cambia una cantidad y guarda"
+    resultado: "Avisa 'Fórmula editada correctamente.' y el detalle muestra el valor nuevo"
+  - paso: "Usa 'Eliminar fórmula' y confirma"
+    resultado: "Avisa 'Fórmula eliminada!' y sale de la lista"
+flujos_alternativos:
+  - nombre: "Tiene un solo artículo"
+    pasos:
+      - paso: "Intenta crearla con un artículo"
+        resultado: "Avisa: 'La fórmula debe contener al menos dos ingredientes.' y no guarda"
+validaciones:
+  - "Los campos con asterisco son obligatorios"
+  - "Una fórmula lleva dos artículos como mínimo"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Qué tiene que pasar al borrar una fórmula que ya se usó en un lote?"
+derivados: {}
