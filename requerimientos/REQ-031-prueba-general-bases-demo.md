@@ -13,7 +13,6 @@ bueno. **No** muda las bases ([REQ-032](REQ-032-demo-nuevo-en-contenedores.md)).
 | Origen | Tareas 5.1 a 5.4 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md) |
 | Repos | `traz-tools`, `traz-comp-notificaciones` y los que haya que corregir |
 | Riesgo | 🟡 Escribe en las bases de DEMO, que se comparten con el DEMO actual |
-| Esfuerzo 🔶 | 11 a 18 días, con un colchón de 4 a 8 para correcciones |
 | Casos de uso | Todos |
 
 ---
@@ -72,7 +71,7 @@ bueno. **No** muda las bases ([REQ-032](REQ-032-demo-nuevo-en-contenedores.md)).
 
 - Cada diferencia es una tarea: causa, corrección, comprobación en 5.6 y en 8.5, nueva versión de la imagen, despliegue.
 - **Después de cada tanda de correcciones se corre la batería completa**, no solo la prueba que fallaba.
-- Si las correcciones pasan de 8 días 🔶, se para y se revisa el plan con Rodolfo.
+- Si las correcciones se acumulan o una obliga a rehacer parte del plan, se para y se revisa el plan con Rodolfo.
 
 ### Paso 6 — Aislamiento entre empresas
 

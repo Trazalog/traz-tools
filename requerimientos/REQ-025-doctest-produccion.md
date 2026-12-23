@@ -16,7 +16,6 @@ DeepSeek y Rodolfo para validar los casos. **No** corrige errores del módulo ni
 | Se apoya en | [`doc/specs/PRD-modulo-produccion.md`](../doc/specs/PRD-modulo-produccion.md): cómo funciona el módulo. La sección 13 trae 15 situaciones de borde |
 | Repos | `traz-tools` (`doctest/`). En `traz-prod-trazasoft`, solo marcas `data-testid` |
 | Riesgo | 🟢 Pruebas. Escriben en empresas de prueba |
-| Esfuerzo 🔶 | 10 a 16 días, sin contar el tiempo de validación de Rodolfo |
 | Casos de uso | PRD-UC-001 a 032, escritos en borrador en `doctest/catalogo/prd/` |
 
 ---

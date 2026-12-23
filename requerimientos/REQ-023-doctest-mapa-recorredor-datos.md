@@ -15,7 +15,6 @@ aprobarlo. **No** escribe los casos de cada módulo ([REQ-025](REQ-025-doctest-p
 | Origen | Tareas 3.1, 3.2 y 3.5 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md) |
 | Repos | `traz-tools`, carpeta `doctest/` |
 | Riesgo | 🟢 Son pruebas. La carga de datos escribe en DEV y, más adelante, en DEMO: nunca en producción |
-| Esfuerzo 🔶 | 7 a 12 días |
 | Casos de uso | No agrega. Usa los que hay en `doctest/catalogo/` |
 
 ---

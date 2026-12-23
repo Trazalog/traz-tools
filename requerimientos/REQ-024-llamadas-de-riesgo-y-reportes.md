@@ -14,7 +14,6 @@ implementaciones DDPE, Residuos y SEIN. La forma de trabajar está en la
 | Origen | Tareas 1.5, 1.6, 1.8 y 1.9 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md) |
 | Repos | `traz-tools` y los submódulos de la tabla del paso 1 |
 | Riesgo | 🟡 Muchos cambios chicos. 🔴 en Formularios y en el ingreso |
-| Esfuerzo 🔶 | 15 a 24 días |
 | Casos de uso | Los existentes de cada módulo, más el recorredor |
 
 ---

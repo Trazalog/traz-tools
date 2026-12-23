@@ -14,7 +14,6 @@ plan con DeepSeek y Rodolfo para **decidir** con el resultado. **No** migra ning
 | Origen | Tarea 6.1 y sección 9.4 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md) |
 | Repos | `traz-tools` (`deploy/contenedores/`, `doc/`) |
 | Riesgo | 🟢 Todo en contenedores descartables, con copias |
-| Esfuerzo 🔶 | 2 a 4 días |
 | Casos de uso | Los que pasan por Bonita: pedidos de materiales, tareas y órdenes de trabajo |
 
 > Conviene usar DeepSeek **Pro**: es Bonita.
@@ -78,7 +77,7 @@ Contra los tres, en el orden A, B, C:
 
 ### Paso 4 — De paso: Tools en PostgreSQL 16
 
-- **Qué:** restaurar la copia de Tools en el 16 y anotar todo error o aviso. No se corrige: es para afinar los días de
+- **Qué:** restaurar la copia de Tools en el 16 y anotar todo error o aviso. No se corrige: es para preparar
   REQ-032. Correr DocTest de lectura y el recorredor contra esa base.
 - **Comprobación:** lista de objetos que fallan (funciones, extensiones, tipos), con cantidad.
 

@@ -14,7 +14,6 @@ La forma de trabajar está en la [guía de Pablo](GUIA-MIGRACION-PHP85-PABLO.md)
 | Origen | Tareas 4.1 a 4.4 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md); secciones 9.2 y 9.5 |
 | Repos | `traz-tools` (`deploy/`, `scripts/deploy/`, `doc/infra/`) |
 | Riesgo | 🟡 Servidor nuevo, que nadie usa. 🔴 Las reglas de red tocan el DEMO actual |
-| Esfuerzo 🔶 | 7 a 12 días |
 | Costo 🔶 | Unos US$ 49 por mes la máquina de 8 GB, más el disco. Lo aprueba Rodolfo |
 
 ---

@@ -14,7 +14,6 @@ ninguna pantalla. La forma de trabajar está en la [guía de Pablo](GUIA-MIGRACI
 | Origen | Pedido de Rodolfo del 2026-12-23. Tarea 3.7 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md) |
 | Repos | `traz-tools` (`_backend/api/`), `traz-comp-almacenes`, `traz-comp-bpm`, `traz-comp-notificaciones`, `traz-comp-tareasestandar`, `traz-prod-trazasoft`, `traz-comp-formularios`, `traz-comp-adm` |
 | Riesgo | 🔴 Núcleo: servicios de datos, Formularios e **ingreso al sistema**, con el sistema en producción |
-| Esfuerzo 🔶 | 19 a 31 días: Almacenes 10 a 15, módulos chicos 2 a 4, Formularios 3 a 5, Administración 4 a 7 |
 | Casos de uso | Los de Almacenes, Producción, Tareas y bandeja. No hacen falta nuevos |
 
 > Conviene usar DeepSeek **Pro**: son servicios de WSO2.

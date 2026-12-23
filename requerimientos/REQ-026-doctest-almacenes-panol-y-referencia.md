@@ -13,7 +13,6 @@ La forma de trabajar está en la [guía de Pablo](GUIA-MIGRACION-PHP85-PABLO.md)
 | Origen | Tareas 3.4 y 3.6 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md) |
 | Repos | `traz-tools` (`doctest/`). En los módulos, solo marcas `data-testid` |
 | Riesgo | 🟢 Pruebas. La corrida de referencia crea empresas y datos en DEMO, como hoy |
-| Esfuerzo 🔶 | 16 a 26 días, calculados con 34 casos nuevos: con 16 debería bajar. Se recalcula al validar. Sin contar el tiempo de validación de Rodolfo |
 | Casos de uso | 30 ya escritos sin prueba, y 16 nuevos en borrador |
 
 > **Va antes que Producción** (Rodolfo, 2026-12-23): Producción hoy no tiene clientes. Se hacen los pasos 1 a 3, después

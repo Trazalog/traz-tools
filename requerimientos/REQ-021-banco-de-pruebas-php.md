@@ -15,7 +15,6 @@ Rodolfo para aprobarlo. **No** corrige código de Tools: solo mide. Las correcci
 | Origen | Tareas 0.2 y 0.3 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md), validada por Rodolfo el 2026-12-23. El paso 4 adelanta parte de la 4.2 |
 | Repos | `traz-tools`. En los submódulos, solo un archivo de control (paso 6) |
 | Riesgo | 🟢 No cambia nada de lo que corre en DEMO ni en producción |
-| Esfuerzo 🔶 | 2,5 a 4 días |
 | Casos de uso | Ninguno: es una herramienta interna. Cada paso trae su comprobación |
 
 ---

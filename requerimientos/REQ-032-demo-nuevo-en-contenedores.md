@@ -13,7 +13,6 @@ en la [guía de Pablo](GUIA-MIGRACION-PHP85-PABLO.md).
 | Origen | Tareas 6.2 a 6.7 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md); secciones 8.5, 8.6 y 9.3 |
 | Repos | `traz-tools` (`deploy/`, `_backend/`, `doc/`) |
 | Riesgo | 🔴 Bases de datos y procesos. Se trabaja con **copias**: el DEMO viejo queda intacto hasta el final |
-| Esfuerzo 🔶 | 18 a 34 días |
 | Costo 🔶 | Máquina de 16 GB, unos US$ 98 por mes. El DEMO viejo se paga en paralelo hasta apagarlo |
 
 > Conviene usar DeepSeek **Pro** en los pasos 1 a 4.

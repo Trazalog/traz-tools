@@ -14,7 +14,6 @@ integrador: eso es [REQ-028](REQ-028-comparar-ei-y-mi.md). La forma de trabajar 
 | Origen | Tareas 2.1 y 2.3 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md) |
 | Repos | `traz-tools` (`scripts/`, `deploy/`, `doc/`) |
 | Riesgo | 🟢 En los servidores solo se mira. No se despliega nada |
-| Esfuerzo 🔶 | 3 a 5 días |
 | Casos de uso | Ninguno |
 
 ---
