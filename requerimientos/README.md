@@ -47,6 +47,21 @@ Cada requerimiento es un archivo `REQ-###-nombre-corto.md` en esta carpeta, más
 | [REQ-018](REQ-018-corte-dnato.md) | Corte de DNATO: el ingreso de Tools y la credencial de los agentes pasan a Administración; DNATO queda en desuso con la 3.5. Decisión del emisor en [ADR-020](../doc/adr/ADR-020-emisor-credencial-en-administracion.md) | Propuesta de REQ-016; pedido de Rodolfo del 2026-12-22 | **En construcción** — Etapas A y B en `traz-comp-adm` #24; faltan REQ-020 y la configuración por servidor |
 | [REQ-019](REQ-019-marca-por-dominio.md) | Marca por dominio: entrar por `app.pirkai.net` y ver logo, nombre y colores de Pirkai en Tools y en el ingreso; con el dominio de Trazalog nada cambia. Incluye las guías de infraestructura `doc/infra/pirkai-0*.md` | Pedido de Rodolfo del 2026-11-26 (backlog: "Acceso al sistema via Pirkai y logo") | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | [REQ-020](REQ-020-conocimiento-en-consola.md) | Conocimiento (Faustino y la curaduría) pasa de la consola de DNATO a la Consola de Administración. Junto con REQ-018 deja DNATO en desuso | Plan de Rodolfo del 2026-12-18 (etapa 3) y su pedido del 2026-12-22 | **Hecho — aprobado y terminado** (mergeado en `develop`); quedan los seguimientos de «Después» del requerimiento |
+| [REQ-021](REQ-021-banco-de-pruebas-php.md) | Banco de pruebas de PHP: comando que analiza el código en 5.6 y 8.5, control en cada propuesta de cambio y Tools prendido en las dos versiones | Plan de migración validado por Rodolfo el 2026-12-23 | **Listo para Pablo** |
+| [REQ-022](REQ-022-nucleo-php85.md) | Núcleo listo para PHP 8.5: framework de la comunidad, cargador de módulos, `wso2()` y errores de base | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
+| [REQ-023](REQ-023-doctest-mapa-recorredor-datos.md) | DocTest: mapa de cobertura, recorredor de pantallas y datos de prueba | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
+| [REQ-024](REQ-024-llamadas-de-riesgo-y-reportes.md) | Llamadas de riesgo por módulo, reportes y librerías en PHP 8.5 | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
+| [REQ-025](REQ-025-doctest-produccion.md) | DocTest de Producción: 31 casos propuestos | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador — faltan validar los casos |
+| [REQ-026](REQ-026-doctest-almacenes-panol-y-referencia.md) | DocTest de Almacenes, Pañol y las 30 pruebas que faltan; corrida de referencia en DEMO | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador — faltan validar los casos |
+| [REQ-027](REQ-027-paquete-micro-integrator.md) | Inventario del WSO2 EI 6.5 y paquete del Micro Integrator por ambiente | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador — se puede adelantar |
+| [REQ-028](REQ-028-comparar-ei-y-mi.md) | Comparar el EI con el Micro Integrator y pasar Tools | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
+| [REQ-029](REQ-029-prueba-bonita-postgresql16.md) | Prueba de Bonita 7.7 sobre PostgreSQL 16 | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador — conviene adelantarlo |
+| [REQ-030](REQ-030-servidor-nuevo-contenedores.md) | Servidor nuevo en Google con contenedores | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
+| [REQ-031](REQ-031-prueba-general-bases-demo.md) | Prueba general en el servidor nuevo con las bases de DEMO | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
+| [REQ-032](REQ-032-demo-nuevo-en-contenedores.md) | DEMO nuevo, con todo en contenedores | Plan de migración validado por Rodolfo el 2026-12-23 | Borrador |
+
+> **REQ-021 a REQ-032 son la migración a PHP 8.5, Micro Integrator y DEMO en contenedores.** Pablo empieza por la
+> [guía de la migración](GUIA-MIGRACION-PHP85-PABLO.md): orden, pedidos para DeepSeek, comprobaciones y avance.
 
 ## Módulo Administración (DNATO v3): de la especificación a los requerimientos
 

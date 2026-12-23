@@ -681,7 +681,7 @@ Costo: $0                     Costo: ~$15/mes                Costo: variable
 
 ## 10. Arquitectura de Infraestructura
 
-> ⚠️ **Desactualizado en lo de PHP, en revisión (nota del 2026-12-21).** (1) PHP 5.6 + CodeIgniter no es solo el backend de AssetPlanner: es todo el frontend (Tools, Dnato y AssetPlanner). (2) Las menciones a «PHP 8.2 LTS» y «PHP 8.2+» están desactualizadas: PHP no tiene versiones LTS y la 8.2 se queda sin soporte de seguridad el 31/12/2026 (php.net/supported-versions.php). El destino de versión es la decisión **IDR-004** y la cambia solo el PM; hay una propuesta nueva en preparación (`doc/v3/estrategia-migracion-php.md`, todavía sin aprobar ni unir). Hasta entonces, no se instala PHP 8.x en ningún ambiente por este documento.
+> ⚠️ **Desactualizado en lo de PHP, en revisión (nota del 2026-12-21).** (1) PHP 5.6 + CodeIgniter no es solo el backend de AssetPlanner: es todo el frontend (Tools, Dnato y AssetPlanner). (2) Las menciones a «PHP 8.2 LTS» y «PHP 8.2+» están desactualizadas: PHP no tiene versiones LTS y la 8.2 se queda sin soporte de seguridad el 31/12/2026 (php.net/supported-versions.php). **El destino es PHP 8.5**, según [ADR-021](../adr/ADR-021-php85-ci3-comunitario-y-contenedores.md) (2026-12-23), que reemplaza IDR-002 e IDR-004.
 
 ### 10.1 Estado Actual del Entorno
 
@@ -976,7 +976,7 @@ Más allá del sistema operativo, hay otras migraciones técnicas a considerar:
 - **Razón:** CentOS 7 está EOL y no soporta JDK 21 (requerido por WSO2 4.6.0).
 - **Consecuencia:** Plan de migración de OS necesario. Costo: $0 en licencias, esfuerzo de provisión + cutover.
 
-**IDR-002: Mantener arquitectura multi-VM (no contenedorizar aún)**
+**IDR-002: Mantener arquitectura multi-VM (no contenedorizar aún)** — ⚠️ *Reemplazada por ADR-021 (2026-12-23), salvo los servidores del conector MCP (ADR-011)*
 - **Decisión:** Continuar con VMs separadas para WSO2, App+Bonita, y PostgreSQL.
 - **Razón:** El equipo no tiene operación productiva con Docker/Kubernetes. Cambiar OS y stack a la vez aumenta el riesgo. La contenedorización se evalúa para v4.
 - **Consecuencia:** Más simple operacionalmente en 2026. Migración a contenedores diferida.
@@ -986,7 +986,7 @@ Más allá del sistema operativo, hay otras migraciones técnicas a considerar:
 - **Razón:** Sizing de 8 GB RAM permite correr WSO2 con holgura. No se justifica el costo de una VM separada.
 - **Consecuencia:** El MCP Gateway corre junto con el API Manager existente, simplificando operación.
 
-**IDR-004: PHP 5.6 se mantiene en v3, se difiere a v4**
+**IDR-004: PHP 5.6 se mantiene en v3, se difiere a v4** — ⚠️ *Reemplazada por ADR-021 (2026-12-23): destino PHP 8.5*
 - **Decisión:** No se migra PHP en el scope de v3. La VM de aplicación con PHP 5.6 + CodeIgniter mantiene su stack actual.
 - **Razón:** La VM de aplicación está aislada de la nueva superficie pública (el MCP Gateway). Migrar PHP a la par que el OS y WSO2 introduce cambios simultáneos que aumentan el riesgo del proyecto sin beneficio directo para v3. Se reduce el alcance para asegurar el éxito del MCP.
 - **Consecuencia:** El backend PHP queda accesible solo desde la red interna y desde el WSO2 Gateway. La migración a PHP 8.2 LTS se planifica para v4. (⚠️ Versión de destino desactualizada, en revisión: ver la nota al inicio de §10.)
