@@ -11,10 +11,10 @@ Característica: Los enlaces de los correos llevan al módulo
 
   Antecedentes:
     Dado Sin sesión iniciada
-    Y Casilla de correo descartable de DocTest para recibir los correos
+    Y Casilla de correo de DocTest (la misma que usa DNATO-UC-002) para recibir los correos
 
   Escenario: Camino principal
-    Cuando Se registra por el registro del módulo con una casilla descartable
+    Cuando Se registra por el registro del módulo con una casilla de correo de DocTest (Gmail)
     Entonces Llega el correo 'Activar cuenta en Trazalog.com', enviado por register@trazalog.com, y el enlace 'Activar mi cuenta' apunta a la dirección del módulo (traz-comp-adm/main/complete/token/...)
     Y cuando Abre el enlace del correo
     Entonces Se muestra 'Establecer Contraseña' del módulo, con el nombre y el correo de la cuenta
@@ -43,4 +43,4 @@ Característica: Los enlaces de los correos llevan al módulo
   #   - Una cuenta activada o una contraseña cambiada por el módulo sirve igual en DNATO
 
   # Datos de prueba:
-  #   casilla: casilla descartable del seed de DocTest (la misma que usa DNATO-UC-002)
+  #   casilla: casilla de correo de DocTest (la misma que usa DNATO-UC-002)

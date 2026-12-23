@@ -21,9 +21,9 @@ pantallas:
   - "Recuperar Contraseña del módulo → correo de recuperación → Restablecer Contraseña"
 precondiciones:
   - Sin sesión iniciada
-  - Casilla de correo descartable de DocTest para recibir los correos
+  - Casilla de correo de DocTest (la misma que usa DNATO-UC-002) para recibir los correos
 flujo_principal:
-  - paso: "Se registra por el registro del módulo con una casilla descartable"
+  - paso: "Se registra por el registro del módulo con una casilla de correo de DocTest (Gmail)"
     resultado: "Llega el correo 'Activar cuenta en Trazalog.com', enviado por register@trazalog.com, y el enlace 'Activar mi cuenta' apunta a la dirección del módulo (traz-comp-adm/main/complete/token/...)"
   - paso: "Abre el enlace del correo"
     resultado: "Se muestra 'Establecer Contraseña' del módulo, con el nombre y el correo de la cuenta"
@@ -51,7 +51,7 @@ validaciones:
   - "Todo enlace de cualquier correo del módulo apunta al módulo"
   - "Una cuenta activada o una contraseña cambiada por el módulo sirve igual en DNATO"
 datos_prueba:
-  casilla: "casilla descartable del seed de DocTest (la misma que usa DNATO-UC-002)"
+  casilla: "casilla de correo de DocTest (la misma que usa DNATO-UC-002)"
 dudas: []
 derivados:
   feature: features/adm/ADM-UC-013.los-enlaces-de-los-correos-llevan-al-modulo.feature
@@ -61,3 +61,4 @@ notas:
   - "Cubre CP-06 (junto con DNATO-UC-008 corrido contra la copia)."
   - "Los correos de DNATO salen por sendmail del servidor (Postfix, que envía al proveedor por un túnel cifrado; ver traz-comp-dnato/development/PASAJE_PRODUCCION.md §4). La copia no trae usuario ni contraseña de correo: usa la misma configuración del servidor."
   - "El aviso de 'Nuevo inicio de sesión' que manda checkLoginUser también se copia; si trae enlaces, apuntan al módulo."
+  - "El correo de activación se lee por IMAP con la casilla de DocTest configurada (`DOCTEST_MAIL_IMAP_*`), igual que DNATO-UC-002."
