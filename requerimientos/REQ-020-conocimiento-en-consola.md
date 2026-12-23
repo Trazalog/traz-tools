@@ -10,7 +10,7 @@ cubre el motor de los agentes (no cambia) ni la configuración de cada servidor 
 
 | Campo | Valor |
 |---|---|
-| Estado | **En construcción** — programado y probado en una rama aparte (`feature/req-020-conocimiento-en-consola` en `traz-comp-adm` y en `traz-tools`), propuestas en borrador. Falta la corrida de pruebas de Administración de Pablo |
+| Estado | **Hecho — aprobado y terminado** (mergeado en `develop`; quedan los seguimientos de «Después») |
 | Origen | Plan aprobado por Rodolfo el 2026-12-18 (etapa 3, `doc/historial/agente/analisis-impacto-union-develop-y-adm.md`) y su pedido del 2026-12-22: sin esto no se puede pasar a DEMO |
 | Decisiones | ADR-016 (permiso de la consola, sigue igual de contrato) y ADR-020 (el emisor pasa a Administración) |
 | Repos | `traz-comp-adm` (submódulo) y `traz-tools` (barra de Tools, puntero, documentos) |
@@ -104,6 +104,13 @@ En el catálogo quedaron **ADM-UC-350** (entrar según el rol) y **ADM-UC-351** 
    Pablo: 381 bien / 7 salteadas / 0 mal al 2026-12-18). La corre Pablo.
 
 Recién entonces se une `traz-comp-adm` a su `develop`, se actualiza el puntero y se une `traz-tools`.
+
+## Cierre (2026-12-23)
+
+- Batería de Administración sobre la rama, en local: **395 pruebas, 382 bien, 13 salteadas, 0 mal** (1,5 h, en serie). Las 13 salteadas son 7 de interfaz de la copia (REQ-016) y 6 de las nuevas de Conocimiento por faltar los usuarios en el `.env`; la séptima nueva («sin sesión lleva al ingreso») pasa.
+- La referencia del 18/12 (381/7/0) era anterior a REQ-018 y a las 7 pruebas nuevas; la referencia actualizada es 382/13/0.
+- Correcciones que hicieron falta: `traz-comp-adm` #25 (`Contexto` carga la configuración de Conocimiento también desde Tools) y #26 (modal de Planes con scroll, ADM-UC-051); `traz-tools` #752 (ADM-UC-010 usa `main/adduser`) y #753 (ADM-UC-013 lee el correo por IMAP; mail.tm quedó sin dominios).
+- Uniones: #25 y #26 al `develop` de `traz-comp-adm`; #752 y #753 al `develop` de `traz-tools`; puntero del submódulo en el `develop` del módulo. `traz-tools` #751 une REQ-020.
 
 ## Después
 
