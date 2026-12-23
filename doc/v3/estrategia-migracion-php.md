@@ -80,7 +80,7 @@ rompe: el inventario se regenera con los pasos del anexo 13.1.
 | Veredicto | ✅ **Destino** | ❌ Descartado | ❌ Descartado (se reabre según 5.5) |
 
 El esfuerzo de esta tabla es solo el de PHP, hasta producción inclusive. **Este plan, hasta el DEMO nuevo,
-suma 123 a 207 días** 🔶, con Micro Integrator, DocTest, bases y Bonita.
+suma 127 a 214 días** 🔶, con Micro Integrator, DocTest, bases y Bonita.
 
 **El plan de trabajo con su esfuerzo** está en la sección 8. **El camino de infraestructura**, en la
 sección 9. **Lo que el PM tiene que decidir**, en la sección 12.
@@ -135,7 +135,7 @@ flowchart LR
 |---|---|---|---|---|---|
 | Raíz de Tools + agente | 15 | 14 | 85 | 3 | 108 |
 | Almacenes | 27 | 27 | 60 | **534** | 63 |
-| Administración (`traz-comp-adm`) | 9 | 19 | 47 | **178** (excepción aprobada) | 72 |
+| Administración (`traz-comp-adm`) | 9 | 19 | 47 | **178** (excepción provisoria, se cierra en REQ-033) | 72 |
 | Formularios | 3 | 1 | 13 | 59 | 1 |
 | Pañol | 11 | 7 | 41 | 56 | 57 |
 | Mantenimiento (`traz-tools-man`) | 30 | 30 | 67 | **0** | 157 |
@@ -447,13 +447,13 @@ agentes trabajando en paralelo el calendario se acorta; el esfuerzo total no.
 | 2.4 | Comparador automático: las 627 consultas de lectura contra el EI y contra el MI, con la misma base. Corregir diferencias | 2.3 | 6 a 11 |
 | 2.5 | Tools en PHP 5.6 apuntando al MI: DocTest para las 514 operaciones que escriben y los procesos de Bonita | 2.4 | 2 a 3 |
 | 2.6 | Conectores aparte: Firebase y Tango | 2.3 | 1 a 3 |
-| **Etapa 3 — DocTest de los módulos comunes y Producción** (8.4) | | | **48 a 78** |
+| **Etapa 3 — DocTest de los módulos comunes y Producción** (8.4) | | | **52 a 85** |
 | 3.1 | Mapa de cobertura automático (pantalla por pantalla) y control en cada PR | 0.1 | 2 a 3 |
 | 3.2 | Recorredor: abre todas las pantallas de los módulos dentro del alcance y falla ante cualquier error de PHP, de WSO2 o del navegador | 0.1 | 2 a 4 |
 | 3.3 | Producción: 🔶 unos 31 casos nuevos con su prueba | 3.1 | 10 a 16 |
 | 3.4 | Completar Almacenes y Pañol (🔶 unos 34 casos nuevos) y las 30 pruebas que faltan para casos ya escritos | 3.1 | 15 a 24 |
 | 3.5 | Carga de datos de prueba: artículos, stock y producción | 3.1 | 3 a 5 |
-| 3.7 | Pasar a servicios las consultas directas en uso: Almacenes, módulos chicos y Formularios. Pedido por el PM el 2026-12-23 (REQ-033). Se hace antes de 3.6 | 3.3 y 3.4 | 15 a 24 |
+| 3.7 | Pasar a servicios las consultas directas en uso: Almacenes, módulos chicos, Formularios y, al final, Administración. Pedido por el PM el 2026-12-23 (REQ-033). Se hace antes de 3.6 | 3.3 y 3.4 | 19 a 31 |
 | 3.6 | Correr todo contra el DEMO actual y guardar el resultado como referencia | 3.2 a 3.5 y 3.7 | 1 a 2 |
 | **Etapa 4 — Servidor nuevo con contenedores** | | | **7 a 12** |
 | 4.1 | Máquina en Google con Rocky Linux 9 y Docker; proxy de entrada con los certificados | 0.1 | 2 a 3 |
@@ -473,10 +473,10 @@ agentes trabajando en paralelo el calendario se acorta; el esfuerzo total no.
 | 6.5 | Streaming Integrator (avisos y Tango) en contenedor | 6.2 | 1 a 3 |
 | 6.6 | DocTest completo otra vez, ahora con todo adentro; corregir lo que aparezca | 6.2 a 6.5 | 3 a 5 |
 | 6.7 | Encenderlo como DEMO: dominio, tareas programadas, respaldo diario y vigilancia. Escribir el segundo plan | 6.6 | 2 a 3 |
-| **Total** | | | **123 a 207** |
+| **Total** | | | **127 a 214** |
 
 **De dónde sale el total:** PHP y servidor 43 a 69 días, Micro Integrator 12 a 22, DocTest 33 a 54, consultas
-a servicios 15 a 24, bases y Bonita 20 a 38. Son **25 a 42 semanas de una persona**, o 🔶 **14 a 22 semanas de calendario** con las etapas
+a servicios 19 a 31, bases y Bonita 20 a 38. Son **26 a 43 semanas de una persona**, o 🔶 **15 a 23 semanas de calendario** con las etapas
 1, 2 y 3 en paralelo.
 
 ```mermaid

@@ -4,7 +4,7 @@
 
 Requerimiento para que las pantallas de Tools dejen de consultar la base desde PHP y pasen por los servicios de datos de
 WSO2, empezando por Almacenes, que concentra casi todo. Lo lee Pablo para armar el plan con DeepSeek y Rodolfo para
-aprobar el análisis de impacto. **No** cubre Administración, que tiene una excepción aprobada, ni cambia cómo funciona
+aprobar el análisis de impacto. Administración va al final, en un tramo propio. **No** cambia cómo funciona
 ninguna pantalla. La forma de trabajar está en la [guía de Pablo](GUIA-MIGRACION-PHP85-PABLO.md).
 
 | Campo | Valor |
@@ -12,9 +12,9 @@ ninguna pantalla. La forma de trabajar está en la [guía de Pablo](GUIA-MIGRACI
 | Estado | **Borrador** — se revisa al terminar REQ-025 |
 | Cuándo | Después de los pasos 1 a 3 de [REQ-026](REQ-026-doctest-almacenes-panol-y-referencia.md) y de [REQ-025](REQ-025-doctest-produccion.md), y **antes** de la corrida de referencia (REQ-026, pasos 4 y 5) |
 | Origen | Pedido de Rodolfo del 2026-12-23. Tarea 3.7 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md) |
-| Repos | `traz-tools` (`_backend/api/`), `traz-comp-almacenes`, `traz-comp-bpm`, `traz-comp-notificaciones`, `traz-comp-tareasestandar`, `traz-prod-trazasoft`, `traz-comp-formularios` |
-| Riesgo | 🔴 Núcleo: servicios de datos y Formularios, con el sistema en producción |
-| Esfuerzo 🔶 | 15 a 24 días: Almacenes 10 a 15, módulos chicos 2 a 4, Formularios 3 a 5 |
+| Repos | `traz-tools` (`_backend/api/`), `traz-comp-almacenes`, `traz-comp-bpm`, `traz-comp-notificaciones`, `traz-comp-tareasestandar`, `traz-prod-trazasoft`, `traz-comp-formularios`, `traz-comp-adm` |
+| Riesgo | 🔴 Núcleo: servicios de datos, Formularios e **ingreso al sistema**, con el sistema en producción |
+| Esfuerzo 🔶 | 19 a 31 días: Almacenes 10 a 15, módulos chicos 2 a 4, Formularios 3 a 5, Administración 4 a 7 |
 | Casos de uso | Los de Almacenes, Producción, Tareas y bandeja. No hacen falta nuevos |
 
 > Conviene usar DeepSeek **Pro**: son servicios de WSO2.
@@ -48,8 +48,9 @@ rara, y por eso el paso 1 lo vuelve a comprobar.
 | Raíz de Tools | `libraries/BPM.php`, `application/helpers/info_helper.php` (repetido en Pañol y en la bandeja), `models/Tablas-sacar.php` | Tramo 2: ver primero cuáles se usan |
 | Pañol | `models/Trazacomps.php`: componentes y estanterías, que solo figuran en un menú viejo | No se pasa, salvo que el mapa de REQ-023 muestre que se usa |
 | **Formularios** | `models/Forms.php`: 10 funciones | Tramo 3 |
+| **Administración** | Registración, ingreso, credencial de los agentes y rol de Conocimiento | Tramo 4, **recién cuando Pablo cierre sus correcciones** |
 
-**Quedan afuera:** Administración (excepción aprobada), los reportes de KoolReport (su conexión es parte de la librería),
+**Quedan afuera:** los reportes de KoolReport (su conexión es parte de la librería),
 Residuos, DDPE y SEIN.
 
 ### Lo que está en uso en Almacenes
@@ -144,15 +145,59 @@ Mismo método, con las funciones de la tabla. Comprobación: DocTest de Tareas, 
 - Lo usa casi todo el sistema. **Análisis aparte y cambio mínimo**, sin tocar lo que devuelve cada función.
 - **Comprobación:** los casos que usan formularios dinámicos: PAN-UC-009, PRD-UC-017 y los de Tareas.
 
-### Paso 6 — Código sin uso
+### Paso 6 — Tramo 4: Administración 🔴
+
+> 🛑 **No se empieza mientras Pablo siga corrigiendo** la unión de Administración con Conocimiento
+> (`feature/req-020-conocimiento-en-consola`). Arranca cuando se cumplan las tres:
+>
+> 1. Pablo avisa que terminó, y sus correcciones están en `develop` de `traz-comp-adm` y de `traz-tools`.
+> 2. La batería de Administración da igual que la última referencia, o mejor.
+> 3. Se vuelve a correr el paso 1: la lista de abajo es del 2026-12-23 y puede haber cambiado.
+>
+> Los otros tramos no esperan a este.
+
+**Por qué entra ahora.** Registración e ingreso se copiaron de Dnato con sus consultas directas por una excepción
+**provisoria** (2026-11-05, `doc/v3/administracion/ANALISIS_INICIAL.md`, C.1), para compararlas en paralelo. Dnato queda
+afuera, así que el motivo se termina. **Rodolfo decidió cerrarla el 2026-12-23.**
+
+| Orden | Qué | Dónde | Cuidado especial |
+|---|---|---|---|
+| 1 | Rol en Conocimiento | `Conocimiento_model::rolDe` | Es una sola lectura: sirve para probar el método |
+| 2 | Registración y alta de empresa | `Register.php`, `AltaEmpresa.php`, `Empresas.php`, `Tablas.php`, `Roles.php` y las funciones de `User_model` que usan | Una empresa a medio crear es peor que un error |
+| 3 | Ingreso, elegir empresa, recuperar y cambiar la clave | `User_model`, llamado desde `Main.php` y `Oauthlogin.php` | **Si falla, nadie entra a Tools** |
+| 4 | Credencial de los agentes | `OauthCode_model`, `OauthClient_model`, `Cli.php` | Cada código se usa **una sola vez**, aunque lleguen dos pedidos juntos |
+
+**Reglas propias de este tramo:**
+
+- **Taller previo con Rodolfo.** Es identidad: el análisis de impacto solo no alcanza.
+- **La clave guardada no sale por un servicio que otros puedan llamar.** Hoy PHP la lee de la base y la compara. En el
+  taller se define cómo se valida y quién puede llamar a ese servicio.
+- **Nada de claves, códigos ni enlaces de activación en los registros** de WSO2 ni de PHP.
+- **El camino viejo queda disponible** con un interruptor en la configuración hasta que Rodolfo dé por bueno el nuevo: volver
+  atrás no puede necesitar un despliegue, porque puede que no se pueda ni entrar.
+- **Si WSO2 no responde**, el ingreso muestra un aviso claro. Hoy el ingreso no depende de WSO2 para validar la clave: **eso
+  cambia y Rodolfo lo tiene que aceptar en el taller**.
+
+**Funciones sin uso:** en `User_model`, 22 de las 37 con consulta directa no tienen llamada encontrada. Van a la lista del
+paso 7.
+
+| Comprobación | Resultado esperado |
+|---|---|
+| Batería de Administración, en `doctest/`, en PHP 5.6 y 8.5 | Igual que antes del cambio |
+| Ingresar con clave mala, usuario suspendido, sin empresa y con varias empresas | El mismo mensaje y el mismo camino que antes |
+| Usar dos veces a la vez el mismo código de la credencial | Una anda y la otra se rechaza |
+| Apagar WSO2 en la máquina de Pablo e intentar ingresar | Aviso claro, sin página en blanco |
+| Volver al camino viejo con el interruptor | Se ingresa sin desplegar nada |
+
+### Paso 7 — Código sin uso
 
 - Lista de las funciones que nadie llama, módulo por módulo. **No se borra nada sin el OK de Rodolfo.** Si se aprueba, va en
   un commit aparte.
 
-### Paso 7 — Que no vuelva a pasar
+### Paso 8 — Que no vuelva a pasar
 
-- El control automático de cada propuesta avisa si aparece una consulta directa **nueva** fuera de Administración y de la
-  lista aprobada. **Comprobación:** una propuesta de prueba con una consulta nueva tiene que dar rojo.
+- El control automático de cada propuesta avisa si aparece una consulta directa **nueva** fuera de la lista aprobada.
+  Administración sigue en esa lista solo hasta cerrar el tramo 4. **Comprobación:** una propuesta de prueba con una consulta nueva tiene que dar rojo.
 
 ---
 
@@ -166,11 +211,11 @@ Mismo método, con las funciones de la tabla. Comprobación: DocTest de Tareas, 
 
 - No cambia pantallas ni reglas del negocio, salvo el aviso de error de la entrega si Rodolfo lo aprueba.
 - No resuelve el cierre parcial de un pedido (H-112): sigue como está hasta que Rodolfo decida.
-- No toca Administración.
+- No toca Administración hasta que Pablo cierre sus correcciones.
 
 ## Puertas de aprobación 🔴
 
-1. Análisis de impacto de cada tramo.
+1. Análisis de impacto de cada tramo, y **taller previo** en el de Administración.
 2. Filtrar por empresa las consultas por número (cierra H-036 y H-037): es lo correcto, y cambia una respuesta que hoy existe.
 3. Borrar código sin uso.
 4. Despliegue en producción.
@@ -189,7 +234,8 @@ que no molestan.
 
 ## Terminado cuando
 
-- [ ] `consultas-directas.mjs` da 0 en uso, fuera de Administración y de las excepciones aprobadas.
+- [ ] `consultas-directas.mjs` da 0 en uso, fuera de las excepciones aprobadas.
+- [ ] La excepción de Administración está cerrada y anotada en `ANALISIS_INICIAL.md`.
 - [ ] Cada función que lee dio `0 diferencias` y cada una que escribe pasó la prueba de falla.
 - [ ] DocTest da igual que antes, en 5.6 y en 8.5.
 - [ ] El control automático está andando.

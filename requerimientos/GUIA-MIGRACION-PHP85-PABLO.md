@@ -59,7 +59,7 @@ flowchart TD
 | 4 | [REQ-024](REQ-024-llamadas-de-riesgo-y-reportes.md) Llamadas de riesgo, reportes y librerías | 1.5, 1.6, 1.8, 1.9 | 15 a 24 | REQ-022 y REQ-023 |
 | 5 | [REQ-026](REQ-026-doctest-almacenes-panol-y-referencia.md) DocTest de Almacenes, Pañol y lo que falta; referencia | 3.4, 3.6 | 16 a 26 | REQ-023. Los pasos 4 y 5, REQ-033 |
 | 6 | [REQ-025](REQ-025-doctest-produccion.md) DocTest de Producción | 3.3 | 10 a 16 | REQ-023, y REQ-026 hasta el paso 3 |
-| 7 | [REQ-033](REQ-033-pasar-consultas-directas-a-servicios.md) Pasar a servicios las consultas directas a la base | 3.7 | 15 a 24 | REQ-025 |
+| 7 | [REQ-033](REQ-033-pasar-consultas-directas-a-servicios.md) Pasar a servicios las consultas directas a la base | 3.7 | 19 a 31 | REQ-025 |
 | 8 | [REQ-027](REQ-027-paquete-micro-integrator.md) Inventario del EI y paquete del MI | 2.1, 2.3 | 3 a 5 | — |
 | 9 | [REQ-028](REQ-028-comparar-ei-y-mi.md) Comparar EI y MI, y conectores | 2.4 a 2.6 | 9 a 17 | REQ-026 y REQ-027 |
 | 10 | [REQ-029](REQ-029-prueba-bonita-postgresql16.md) Prueba de Bonita sobre PostgreSQL 16 | 6.1 | 2 a 4 | — |
@@ -67,7 +67,7 @@ flowchart TD
 | 12 | [REQ-031](REQ-031-prueba-general-bases-demo.md) Prueba general con las bases de DEMO | 5.1 a 5.4 | 11 a 18 | REQ-026 y REQ-030 |
 | 13 | [REQ-032](REQ-032-demo-nuevo-en-contenedores.md) DEMO nuevo, todo en contenedores | 6.2 a 6.7 | 18 a 34 | REQ-029 y REQ-031 |
 
-- El orden es una propuesta. Con una sola persona suma **25 a 42 semanas** 🔶. Los que dicen «—» en la última
+- El orden es una propuesta. Con una sola persona suma **26 a 43 semanas** 🔶. Los que dicen «—» en la última
   columna no dependen de otro. **REQ-029 ya está adelantado:** se hace en los tiempos de espera de REQ-021.
   REQ-027 puede adelantarse si Rodolfo lo decide.
 - **Solo se trabaja el que figura «Listo para Pablo»** en el [índice](README.md). Los demás están en Borrador:
