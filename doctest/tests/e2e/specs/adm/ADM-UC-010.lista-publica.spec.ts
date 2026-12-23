@@ -81,7 +81,9 @@ test.describe('@adm @ADM-UC-010 Entrar sin sesión solo a las páginas públicas
     const pagina = await contexto.newPage();
     const login = new LoginAdmPage(pagina);
 
-    await pagina.goto(urlLoginAdm().replace(/main\/login$/, 'main/users'));
+    // REQ-018 copió main/users a Administración; se usa main/adduser, una
+    // pantalla de DNATO que sigue sin copiarse.
+    await pagina.goto(urlLoginAdm().replace(/main\/login$/, 'main/adduser'));
 
     await expect(login.noExiste).toBeVisible();
     await contexto.close();

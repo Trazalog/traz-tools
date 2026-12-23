@@ -41,7 +41,7 @@ flujos_alternativos:
         resultado: "Ve 'Esa página no existe.' y no se crea ninguna cuenta"
   - nombre: "Pantalla de DNATO que no se copió"
     pasos:
-      - paso: "Sin sesión, abre traz-comp-adm/main/users"
+      - paso: "Sin sesión, abre traz-comp-adm/main/adduser"
         resultado: "Ve 'Esa página no existe.'"
   - nombre: "Envío sin código de seguridad"
     pasos:
@@ -69,3 +69,4 @@ notas:
   - "Cubre CP-110 (en la copia) y CP-112."
   - "El comportamiento de cada página pública NO se prueba acá: lo prueban DNATO-UC-001 a 008 corridos contra la copia. Este caso solo prueba qué se puede abrir sin sesión y qué no."
   - "En DNATO, procesarRegistro, base64url_encode y base64url_decode son públicos por error (relevamiento §1.7). En la copia son privados."
+  - "REQ-018 copió main/users a Administración; este flujo usa main/adduser, que sigue sin copiarse."
