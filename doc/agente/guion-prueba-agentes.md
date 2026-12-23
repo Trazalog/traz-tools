@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-- 🧭 Es el **recorrido completo de los tres agentes**: Quirqui y Kuntur en Tools, y 🆕 Faustino y la curaduría en la **Consola de Trazalog** de Dnato. Es para que el PM los pruebe solo en su máquina, función por función, y vea cómo se pasan la información entre ellos.
+- 🧭 Es el **recorrido completo de los tres agentes**: Quirqui y Kuntur en Tools, y 🆕 Faustino y la curaduría en la **Consola de Trazalog**, que desde REQ-020 está en Administración (dentro de Tools). Es para que el PM los pruebe solo en su máquina, función por función, y vea cómo se pasan la información entre ellos.
 - 📝 En cada función (**F01**, **F02**, …) dice con qué usuario entrar, qué menú tocar, qué escribir y **qué tiene que aparecer**. Después de probarla, la aprobás o pedís cambios en la **planilla de opiniones**, que tiene los mismos números.
 - 🕐 Lleva unas **4 horas** y se puede hacer en varias veces: cada bloque (A a K) es una parada natural. El bloque C ahora es más largo: incluye la curadora editando las preguntas. **Hacé D y E antes que F59**: lo que se aprueba en E es lo que después citan Quirqui y Kuntur. **El bloque K va al final.**
 - 🚫 **No cubre** cómo se instalan el motor de los agentes ni el integrador de WSO2: eso está en [instalar-y-operar.md](instalar-y-operar.md). Tampoco cubre DEMO ni producción: todo pasa en tu máquina, contra la base de desarrollo.
@@ -21,9 +21,9 @@
 
 | Qué | Dónde |
 |---|---|
-| 🌐 Ingreso a Tools | `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/main/login` (la copia de Dnato de la prueba; tu copia principal de Dnato daba «Error de inicio de sesión en BPM», H-74) |
+| 🌐 Ingreso a Tools | `http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/traz-comp-adm/main/login` (🆕 desde REQ-018 el ingreso es el de Administración, dentro de Tools; antes era la copia de Dnato de la prueba; tu copia principal de Dnato daba «Error de inicio de sesión en BPM», H-74) |
 | 🌐 Tools de prueba | `http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/` |
-| 🌐 🆕 Consola de Trazalog | `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/consola` (la copia de Dnato con la consola, rama `develop`) |
+| 🌐 🆕 Consola de Trazalog | `http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/traz-comp-adm/conocimiento` (🆕 REQ-020: pasó de Dnato a Administración, dentro de Tools; también con el botón **🎓 Conocimiento** de la barra de Tools) |
 | 📝 Planilla de opiniones, **ronda 4** | **https://claude.ai/artifact/MnrnGVZMpAzGiskEeh8eP9** (hay que entrar con la cuenta de claude.ai que la publicó, o que te la compartan como Editor). El fuente está en [pruebas/planilla-opiniones.html](pruebas/planilla-opiniones.html). Las anteriores quedan como registro: [ronda 1](https://claude.ai/artifact/Ngo64wtGK3TB7jjUQoBKwA) · [ronda 2](https://claude.ai/artifact/XHB5dquPqkkhqvaxBeMU6v) · [ronda 3, vacía](https://claude.ai/artifact/C3Q4WCQw9fHqZHxJ1Ptboc) |
 | 📦 Archivos para subir | `/mnt/win/dev/git/traz-v35/traz-tools-agentes-prueba/scripts/dev/agentes-prueba/archivos/` |
 | 🐞 Lo que ya se encontró | [hallazgos.md](hallazgos.md): los H-n que cita este guion |
@@ -43,9 +43,9 @@
 5. ✅ **Revisá que esté listo**: entrá con el operario (`operario.minero@trazalog.local`). Abajo a la derecha tiene que estar el **botón redondo de Quirqui**. Si no está, lo más probable es que los agentes estén apagados: volvé al paso 1 (`todo.sh prender`) y recargá la página.
 6. 🔁 **Si ya estabas adentro desde antes de preparar la prueba, salí y volvé a entrar**: el menú y la empresa de AssetPlanner se cargan al ingresar.
 7. 🌐 🆕 **Para entrar a la Consola de Trazalog** (bloques D y E):
-   1. Abrí `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/consola`.
+   1. Abrí `http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/traz-comp-adm/conocimiento` (o el botón **🎓 Conocimiento** de la barra de Tools).
    2. Si no entraste antes, te pide correo y clave; al ingresar **vuelve sola a la consola**.
-   3. **Salir** te lleva a una página que no es de Trazalog (`http://localhost/`): es esperable. Volvé a escribir la dirección del paso 1.
+   3. **Salir** te lleva al ingreso de Administración. Volvé a escribir la dirección del paso 1.
    4. 💡 Usá una **ventana privada** para la consola y otra normal para Tools: así no se pisan los usuarios.
 8. 📁 Los archivos para subir en F53 están en `/mnt/win/dev/git/traz-v35/traz-tools-agentes-prueba/scripts/dev/agentes-prueba/archivos/`. En la ventana de **Elegir archivo**, apretá **Ctrl + L** y pegá esa ruta.
 
@@ -94,7 +94,7 @@ La clave de los usuarios nuevos es la misma para todos. **No va en este document
 |---|---|---|---|
 | 🐾 | **Quirqui** | Todos los usuarios de los clientes | En Tools, el **botón redondo abajo a la derecha**, en cualquier pantalla: abre una **franja a la derecha** que se puede agrandar con **⤢**. 🆕 Ya no hay menú **Agente Minero**: se entra solo por el botón |
 | 🦅 | **Kuntur** | Solo el administrador del cliente | En el mismo panel, la pestaña **Kuntur**: lo que propone queda en un bloque plegable, **«🦅 Lo que te propone Kuntur»** |
-| 🎩 | **Faustino** | 🆕 Los expertos **de Trazalog** | En la **Consola de Trazalog** de Dnato → **Entrevistas** |
+| 🎩 | **Faustino** | 🆕 Los expertos **de Trazalog** | En la **Consola de Trazalog** (🆕 en Administración, REQ-020) → **Entrevistas** |
 | 🧑‍🔧 | 🆕 **Curaduría** | 🆕 Los curadores de Trazalog | En la consola → **Curaduría** y **Feedback** |
 
 ## 5. Cómo se pasan la información
@@ -102,7 +102,7 @@ La clave de los usuarios nuevos es la misma para todos. **No va en este document
 ```mermaid
 flowchart LR
   K1["🦅 Kuntur entrevista<br/>a la empresa (C)"] -->|la industria| Q0["🐾 Quirqui trae solo<br/>conocimiento de esa industria (A, C)"]
-  subgraph CONSOLA["🖥️ Consola de Trazalog (Dnato)"]
+  subgraph CONSOLA["🖥️ Consola de Trazalog (Administración)"]
     F2["🎩 Ernesto cuenta a Faustino<br/>y sube documentos (D)"] --> V["🤝 Validación cruzada (E)"]
     V --> CU["🧑‍🔧 Carla aprueba<br/>en Curaduría (E)"]
     KA["🦅 Lo que Kuntur vio funcionar<br/>en un cliente"] --> CU
@@ -161,7 +161,7 @@ flowchart LR
 
 | F | Qué hacer | ✅ Qué tiene que aparecer | 🔍 Para opinar |
 |---|---|---|---|
-| F70 🆕 | 👤 `curadora.trazalog`, en la **consola de Trazalog** (`http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/consola`). Menú **Entrevista inicial** | Las **12 preguntas** en orden. Las 6 primeras tienen 🔒 (son del sistema): tienen **Editar**, pero no **Apagar**. Las de operadora dicen «solo si trabaja para una operadora». En «Última edición» dice **Por defecto** | ¿Se entiende qué hace cada pregunta y cuáles se pueden tocar? |
+| F70 🆕 | 👤 `curadora.trazalog`, en la **consola de Trazalog** (`http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/traz-comp-adm/conocimiento`). Menú **Entrevista inicial** | Las **12 preguntas** en orden. Las 6 primeras tienen 🔒 (son del sistema): tienen **Editar**, pero no **Apagar**. Las de operadora dicen «solo si trabaja para una operadora». En «Última edición» dice **Por defecto** | ¿Se entiende qué hace cada pregunta y cuáles se pueden tocar? |
 | F71 🆕 | Arriba, en **Pregunta nueva**: pregunta `¿Trabajan con permisos de trabajo firmados por la operadora?`, «para qué sirve» `Con esto, en los planes incluyo pedir el permiso.`, **Elige una opción**, tildá **Hay que contestarla sí o sí**, opciones (una por línea) `Sí, siempre`, `A veces`, `No` → **Agregar pregunta** | «Pregunta agregada…». Aparece **en el lugar 12, antes de «¿Hay algo más…?»**, que sigue cerrando la entrevista. «Última edición» dice tu nombre | ¿Te sirve que se sume al final? ¿Querés poder elegir otras industrias para cada pregunta? |
 | F72 🆕 | **Editar** en la pregunta 🔒 «¿En qué industria trabaja tu empresa?» | El formulario solo deja cambiar **el texto y el «para qué sirve»**. Abajo dice «🔒 Es del sistema…». **Cancelar** sin cambiar nada | |
 | F14 🆕 | **Salí** de la consola. Entrá con 👤 `admin.electrica@trazalog.local` | 🆕 **Tools queda de fondo, en gris y borroso**, y Kuntur aparece en una **ventana al centro que no se cierra** (ni con la tecla Esc ni haciendo clic afuera). **Kuntur se presenta**: «¡Hola, Laura! Soy Kuntur», qué hace, que te presenta a Quirqui, y que son unas preguntas cortas, una sola vez. Al tocar **Empecemos**, la ventana pasa a su **diseño propio de entrevista**, no el del chat: arriba, una banda azul **«Conozcamos tu empresa»** con Kuntur y una **barra de avance**; abajo, **«PREGUNTA 1 DE 13»**, la pregunta en letra grande y las opciones como **botones grandes**, con **Seguir** como botón principal. **No se ve ninguna conversación anterior** ni los botones del chat (A−, A+, 🔊, 📋). Si recargás a mitad de camino, dice **«Sigamos donde quedamos»** | ¿La presentación es buena para el primer contacto con un cliente? ¿Se entiende que Tools está atrás esperando? |
@@ -175,13 +175,13 @@ flowchart LR
 
 ### 🅳 Bloque D · El experto de Trazalog arma el conocimiento (30 minutos) 🆕
 
-> 🆕 **Rehecho (H-18).** Faustino ya no está en Tools: es una herramienta **de Trazalog**, en la **Consola de Trazalog** de Dnato. Entra un **experto de Trazalog**, no gente del cliente. Plan: [plan-faustino-consola-trazalog.md](plan-faustino-consola-trazalog.md).
+> 🆕 **Rehecho (H-18).** Faustino ya no está en Tools: es una herramienta **de Trazalog**, en la **Consola de Trazalog** (🆕 en Administración desde REQ-020; antes en Dnato). Entra un **experto de Trazalog**, no gente del cliente. Plan: [plan-faustino-consola-trazalog.md](plan-faustino-consola-trazalog.md).
 
 👤 `experto.trazalog@trazalog.local` (Ernesto Vidal, Experto Trazalog) · 🌐 la consola (§1, paso 7)
 
 | F | Qué hacer | ✅ Qué tiene que aparecer | 🔍 Para opinar |
 |---|---|---|---|
-| F20 🆕 | Abrí la consola (§1, paso 7) y entrá con el experto | Después de ingresar **vuelve sola a la consola**. Barra azul **Consola de Trazalog** con **Entrevistas · Documentos · Temas · Validación cruzada**, y a la derecha **Ernesto Vidal · Experto Trazalog** y **Salir**. Cuatro tarjetas que explican cada pantalla. **No** están Curaduría ni Feedback: son del curador | ¿Se entiende para qué es la consola? |
+| F20 🆕 | Abrí la consola (§1, paso 7) y entrá con el experto | Después de ingresar **vuelve sola a la consola**. Barra lateral **Conocimiento** con **Inicio · Entrevistas · Documentos · Temas · Validación cruzada**, abajo **Ernesto Vidal · Experto Trazalog**, y arriba **A− A+** y **Salir** (🆕 REQ-020, marco de la Consola de Administración). Cuatro tarjetas que explican cada pantalla. **No** están Curaduría ni Feedback: son del curador | ¿Se entiende para qué es la consola? |
 | F21 🆕 | **Temas**. Arriba, en **Industria**, elegí **Minería** | La lista de temas **en el orden en que Faustino los pregunta**, numerada, y cada uno dice **por qué está en ese lugar**. Casi todos dicen **«Importancia inicial del tema.»**. 🆕 Los que tienen preguntas que Quirqui o Kuntur no supieron contestar dicen **«Sube por preguntas que los agentes no supieron responder.»** (el orden se recalcula una vez por día; H-19) | ¿Te sirve ese criterio para ordenar? |
 | F52 🆕 | En **Tema nuevo**: nombre `Cambio de liners en molinos SAG`, de qué se trata `Cuándo y cómo se cambian los revestimientos del molino`, industria **Minería**, módulo **Mantenimiento**, tipo de equipo `molino`, situación `preventivo` → **Agregar tema**. Después tocá **⤒** en ese tema y al final **Liberar** | Aparece en la lista. **⤒** lo pasa **al primer lugar** de una (también están **↑** y **↓** para moverlo de a uno) y **queda fijo**: dice que lo moviste a mano. **Liberar** lo devuelve al lugar que propone el sistema. **Editar** y **Archivar** también andan; un archivado se ve tildando **Ver también los archivados**, y vuelve con **Volver a la agenda** | ¿Falta algún dato para describir un tema? |
 | F22 🆕 | **Entrevistas** → en el tema **Chancadoras**, **Empezar** | La pantalla sube sola al principio de la charla. 🆕 **Pantalla propia con Faustino protagonista**: a la izquierda, Faustino grande con su cara según el momento (saluda; **piensa** con la mano en el mentón mientras arma la pregunta; **habla** cuando la trae, con un sonido corto) y una frase suya debajo («Anotado 📝», «Me sirve mucho, sigamos»…). El **🔊** de su esquina apaga o prende los sonidos. A la derecha: el tema, una barra de **avance** («1 de unas 6 respuestas»), **círculos numerados** con cada pregunta, y la pregunta en un **globo** de Faustino. Mientras piensa, el globo dice «Pensando la próxima pregunta» con tres puntitos. Faustino abre con una primera pregunta concreta sobre el cambio de mantos o revestimientos. 🆕 Arriba a la derecha, **A−** y **A+** achican o agrandan la letra de toda la consola, y queda así la próxima vez | ¿La primera pregunta invita a contar? ¿Faustino y los sonidos acompañan o molestan? ¿Qué tamaño de letra te queda cómodo? |
@@ -359,7 +359,7 @@ Todo en la **terminal local**, con la **conexión segura (VPN) a desarrollo** le
    cd /mnt/win/dev/git/traz-v35/traz-comp-dnato-faustino && \
      git pull --ff-only
    ```
-   Para ver que anda, abrí `http://traz-comp.local/traz-v35/traz-comp-dnato-faustino/consola` en el navegador: tiene que pedir correo y clave.
+   Para ver que anda, abrí `http://traz-comp.local/traz-v35/traz-tools-agentes-prueba/traz-comp-adm/conocimiento` en el navegador: tiene que pedir correo y clave.
 4. **Dejar los datos como al empezar** (tarda unos minutos; la primera vez gasta unos centavos de OpenRouter). Si el motor está prendido, cortalo antes con Ctrl + C:
    ```
    cd /mnt/win/dev/git/traz-v35/traz-tools-agentes-prueba && \
@@ -404,7 +404,7 @@ Todo en la **terminal local**, con la **conexión segura (VPN) a desarrollo** le
 | **Faustino** | El que entrevista a los expertos de Trazalog para guardar lo que saben |
 | **Hecho** | Una frase concreta que Faustino saca de la charla con el experto («los mantos se miden cada 200 horas») |
 | **Curador** | 🆕 Alguien de Trazalog que aprueba lo que contaron los expertos, los documentos y lo aprendido en los clientes, para que lo usen Quirqui y Kuntur |
-| **Consola de Trazalog** | 🆕 Las pantallas de Dnato para la gente de Trazalog: Faustino, documentos, temas, validación cruzada, curaduría y feedback |
+| **Consola de Trazalog** | 🆕 Las pantallas de Administración (antes de Dnato, REQ-020) para la gente de Trazalog: Faustino, documentos, temas, validación cruzada, curaduría y feedback |
 | **Validación cruzada** | 🆕 Opcional: si hay más de un experto, otro opina sobre lo que contó uno (Coincido, Depende, No coincido, No sé de esto). El curador puede aprobar igual sin esa opinión, también lo propio |
 | **Conocimiento compartido** | Lo que saben los agentes para todas las empresas de una industria: las ayudas, los casos de uso y los hechos aprobados |
 | **Punto de pedido** | El stock mínimo de un artículo: debajo de eso hay que reponer |

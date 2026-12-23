@@ -86,6 +86,11 @@
 			<a class="nav-link" href="<?php echo html_escape($adm_contexto['url_consola']); ?>" data-testid="adm-tools-consola" title="Ir a la Consola">🔑 Consola</a>
 		</li>
 		<?php endif; ?>
+		<?php if ( ! empty($adm_contexto['conocimiento'])): ?>
+		<li class="nav-item">
+			<a class="nav-link" href="<?php echo html_escape($adm_contexto['url_conocimiento']); ?>" data-testid="adm-tools-conocimiento" title="Faustino y la curaduría (REQ-020)">🎓 Conocimiento</a>
+		</li>
+		<?php endif; ?>
 
 		<li class="dropdown user user-menu">
 			<a href="#" class="dropdown-toggle" data-toggle="dropdown" aria-expanded="false">

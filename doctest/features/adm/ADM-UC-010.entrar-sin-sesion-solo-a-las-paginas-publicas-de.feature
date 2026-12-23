@@ -1,5 +1,5 @@
 # ⚠️ Generado por generators/catalog-to-feature.ts — no editar a mano.
-# Fuente: catalogo/adm/ADM-UC-010.yaml (versión 1.0, validado 2026-11-20).
+# Fuente: catalogo/adm/ADM-UC-010.yaml (versión 1.1, validado 2026-11-20).
 # Si algo está mal, se corrige el caso y se regenera con `npm run features`.
 # Test que lo implementa: tests/e2e/specs/adm/ADM-UC-010.lista-publica.spec.ts
 

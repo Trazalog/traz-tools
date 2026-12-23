@@ -1,0 +1,65 @@
+id: ADM-UC-350
+modulo: ADM
+titulo: Entrar a Conocimiento según el rol en Trazalog
+perfil: Usuario
+estado: borrador
+version: "1.0"
+origen: delta-PR#751
+referencias_codigo:
+  - repo: traz-tools
+    path: requerimientos/REQ-020-conocimiento-en-consola.md
+    detalle: "requerimiento de la mudanza de Conocimiento de DNATO a Administración"
+  - repo: traz-comp-adm
+    path: controllers/Conocimiento.php
+    detalle: "pantallas, permiso por rol y pasamanos al motor de los agentes"
+  - repo: traz-comp-adm
+    path: views/conocimiento/_cabecera.php
+    detalle: "marco de las pantallas: barra lateral, barra de arriba y avisos"
+pantallas:
+  - "Conocimiento (dirección traz-comp-adm/conocimiento)"
+  - "Conocimiento → Entrevistas, Documentos, Temas, Validación cruzada"
+  - "Conocimiento → Curaduría, Conocimiento, Opiniones de los usuarios, Entrevista inicial (solo curador)"
+precondiciones:
+  - "Usuarios de prueba con membresía en la empresa de Trazalog: uno con el rol 'Experto Trazalog' y otro con 'Curador Trazalog'"
+  - "Un usuario de una empresa cliente, sin rol en Trazalog"
+  - "El motor de los agentes prendido"
+flujo_principal:
+  - paso: "La curadora entra a la dirección de Conocimiento"
+    resultado: "Ve el Inicio con las 8 tarjetas y la barra lateral con las 8 pantallas; abajo dice 'Curador Trazalog'"
+  - paso: "Abre cada una de las 8 pantallas"
+    resultado: "Cada una muestra su título y sus datos, sin carteles de error"
+flujos_alternativos:
+  - nombre: "Experto"
+    pasos:
+      - paso: "El experto entra a Conocimiento"
+        resultado: "La barra lateral muestra solo Entrevistas, Documentos, Temas y Validación cruzada; abajo dice 'Experto Trazalog'"
+      - paso: "Escribe la dirección de Curaduría"
+        resultado: "Ve 'No tenés acceso' y no ve nada de Curaduría"
+  - nombre: "Usuario de un cliente"
+    pasos:
+      - paso: "Un usuario de una empresa cliente entra a la dirección de Conocimiento"
+        resultado: "Ve 'No tenés acceso'"
+  - nombre: "Sin sesión"
+    pasos:
+      - paso: "Sin haber iniciado sesión, entra a la dirección de Conocimiento"
+        resultado: "Lo lleva a la pantalla de ingreso"
+  - nombre: "Envío sin el código de seguridad"
+    pasos:
+      - paso: "Con sesión de curadora, se manda un pedido al motor sin el código de seguridad de la página"
+        resultado: "Se rechaza (403) y no cambia nada"
+validaciones:
+  - "A Conocimiento entran solo expertos y curadores de Trazalog, y el súper usuario como curador"
+  - "Las pantallas del curador no se abren con el rol de experto, ni escribiendo la dirección"
+  - "El motor responde con el mismo permiso que las pantallas"
+  - "Todo envío lleva el código de seguridad de la página"
+datos_prueba:
+  experto: "DOCTEST_<ENTORNO>_CONOCIMIENTO_EXPERTO_USER / _PASS en doctest/.env"
+  curador: "DOCTEST_<ENTORNO>_CONOCIMIENTO_CURADOR_USER / _PASS en doctest/.env"
+  cliente: "DOCTEST_<ENTORNO>_CONOCIMIENTO_CLIENTE_USER / _PASS en doctest/.env"
+dudas:
+  - "¿El súper usuario sin rol en Trazalog entra como curador también en producción, o solo en DEV y DEMO? (decisión del 2026-12-18; confirmar al validar)"
+  - "Perfil: el catálogo no tiene «Experto/Curador de Trazalog»; se usa «Usuario» con el rol en las precondiciones. ¿Se agrega el perfil?"
+notas:
+  - "Prueba de navegador (se escribe antes de validar el caso, para la corrida de REQ-020): tests/e2e/specs/adm/ADM-UC-350-351.conocimiento.spec.ts"
+  - "Decisión de Rodolfo (2026-12-18): a Conocimiento entran expertos, curadores y súper usuarios."
+  - "En DEV los usuarios de prueba los siembra scripts/dev/agentes-prueba/preparar_prueba.py (experto.trazalog, curadora.trazalog y experto.minero)."
