@@ -22,7 +22,7 @@ DeepSeek y Rodolfo para validar los casos. **No** corrige errores del módulo ni
 
 ## Quién lo usa
 
-**Hoy el módulo no tiene clientes; los tuvo, y se usaba completo** (Rodolfo, 2026-12-23).
+**Hoy el módulo no tiene clientes; los tuvo, y usaban camiones, no consumibles y fórmulas** (Rodolfo, 2026-12-23).
 
 Responsable de Producción (arma etapas, planifica y cierra lotes), operario (carga avances), responsable de
 Almacén (entrega materiales) y administrador (establecimientos y depósitos) 🔶: los perfiles exactos se confirman
