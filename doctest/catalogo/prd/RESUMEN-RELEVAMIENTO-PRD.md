@@ -35,17 +35,17 @@ Pablo con [REQ-025](../../../requerimientos/REQ-025-doctest-produccion.md) y
 | Establecimientos y depósitos | Son los mismos que usa Almacenes | 006 se queda. Falta saber desde dónde se cargan los depósitos siguientes al primero |
 | Pedido de materiales de una etapa | Está bien que se apruebe solo | 014 lo da por correcto |
 
-**Sigue abierta, y es de Almacenes** (ALM-UC-028, H-112): al cerrar un pedido entregando menos de lo pedido, ¿tiene que
-quedar «Finalizado Ent. Parcial»? Hoy queda «Entregado».
+**ALM-UC-028 no se valida todavía** (cerrar un pedido entregando menos de lo pedido, H-112). Rodolfo pidió no cambiarlo:
+lo analiza Pablo a mano, en el paso 2 bis de REQ-026.
 
 ## Orden propuesto
 
 | Tanda | Casos | Tema |
 |---|---|---|
-| 1 | PRD-UC-001 a 004, 007 a 012 | Etapas, recipientes e inicio de un lote |
-| 2 | PRD-UC-013 a 019, 029 y 032 | Vida del lote, trazabilidad y anulación |
-| 3 | ALM-UC-026 a 034 | Almacenes |
-| 4 | PAN-UC-008 a 014 | Pañol |
+| 1 | ALM-UC-026 a 034, menos 028 | Almacenes |
+| 2 | PAN-UC-008 a 014 | Pañol |
+| 3 | PRD-UC-001 a 004, 007 a 012 | Etapas, recipientes e inicio de un lote |
+| 4 | PRD-UC-013 a 019, 029 y 032 | Vida del lote, trazabilidad y anulación |
 | 5 | PRD-UC-005, 006, 020 a 028, 030 y 031 | Fraccionamiento, camiones, no consumibles y reportes |
 
 Pablo puede empezar por la tanda 1 mientras se validan las demás.

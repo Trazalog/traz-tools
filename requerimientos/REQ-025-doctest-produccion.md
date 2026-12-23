@@ -10,6 +10,7 @@ DeepSeek y Rodolfo para validar los casos. **No** corrige errores del módulo ni
 
 | Campo | Valor |
 |---|---|
+| Cuándo | Después de los pasos 1 a 3 de [REQ-026](REQ-026-doctest-almacenes-panol-y-referencia.md) |
 | Estado | **Borrador** — los casos están escritos; falta que Rodolfo los valide (paso 1) |
 | Origen | Tarea 3.3 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md) |
 | Se apoya en | [`doc/specs/PRD-modulo-produccion.md`](../doc/specs/PRD-modulo-produccion.md): cómo funciona el módulo. La sección 13 trae 15 situaciones de borde |

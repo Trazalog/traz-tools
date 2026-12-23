@@ -41,7 +41,7 @@ validaciones:
 datos_prueba:
   empresa: EMPRESA_TEST_1
 dudas:
-  - "Es la misma pregunta que H-112: hoy el botón de entrega parcial deja el pedido 'Entregado' aunque quede saldo. ¿Tiene que quedar 'Finalizado Ent. Parcial'? Escribí el caso así, y es un supuesto mío"
+  - "Pendiente del análisis de Pablo (REQ-026, paso 2 bis; H-112): hoy el cierre con entrega parcial deja el pedido Entregado. El estado Finalizado Ent. Parcial que dice este caso es un supuesto, y no se cambia nada hasta que Rodolfo decida"
 derivados: {}
 notas:
   - "La tarea la maneja Bonita."

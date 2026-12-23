@@ -146,6 +146,19 @@ flowchart LR
 
 - **Tools es, sobre todo, una cáscara sobre WSO2.** El acceso directo a la base está concentrado en
   Almacenes (62 %) y Administración (21 %).
+- **Los 534 de Almacenes son líneas de código, y cerca de la mitad ya no se usa** (revisado el 2026-12-23 sobre `develop`).
+  Siguiendo la cadena pantalla → controlador → modelo, 52 de las 128 funciones con consulta directa siguen en uso: unas
+  280 líneas. El resto es código viejo que ninguna pantalla llama. Es un seguimiento por programa, con las operaciones
+  principales confirmadas a mano: el número es aproximado 🔶.
+
+  | En Almacenes | Operaciones |
+  |---|---|
+  | Ya van por servicio | Crear un pedido, ajustes de stock, movimientos internos, histórico, listado de stock, entrega detallada |
+  | Siguen directo a la base | Artículos (listar, crear, editar, dar de baja), recepción de materiales, **registrar una entrega**, listados de pedidos y de entregas, stock valorizado, punto de pedido |
+
+  Para artículos ya existen servicios de alta, edición y baja en `ALMDataService`, pero la pantalla no los llama. El
+  conector MCP usa servicios propios (`toolsALMAPI`): armarlos no cambió las pantallas. **No frena la migración a PHP 8.5**:
+  las consultas directas siguen andando y sacarlas es un trabajo aparte.
 - **Mantenimiento marca el modelo a seguir:** 30 controladores y ningún acceso a la base (ADR-014).
 - **Los agentes no dependen de PHP:** el motor es un servicio aparte en Python (ADR-A14). En Tools hay
   un módulo de 8 archivos que le habla por HTTP.
@@ -499,7 +512,7 @@ común y un 20 % de pruebas. Sirve para comparar módulos entre sí y dimensiona
 | Mantenimiento | 30 controladores, 30 modelos, 67 pantallas | 33 |
 | Residuos | 22 / 19 / 105 | 32 |
 | Producción (trazasoft) | 25 / 21 / 88 | 31 |
-| Almacenes | 27 / 27 / 60 (más sacar 534 accesos directos a la base) | 29 + 🔶 10 a 15 |
+| Almacenes | 27 / 27 / 60 (más pasar a servicios unas 280 líneas en uso, de 534) | 29 + 🔶 10 a 15, como techo |
 | Raíz de Tools y agente | 15 / 14 / 85 | 24 |
 | Administración | 9 / 19 / 47 | 16 |
 | Pañol | 11 / 7 / 41 | 13 |
@@ -591,7 +604,8 @@ el registro de accesos del EI queda sin pedidos durante una semana 🔶.
 
 1. **Primero ancho:** el recorredor (3.2) abre todas las pantallas del alcance y ataja la falla más probable,
    páginas que se cortan en PHP 8.
-2. **Después profundidad:** Producción → Pañol → Almacenes → lo que falta de Mantenimiento y Tareas.
+2. **Después profundidad:** Almacenes → Pañol → lo que falta de Mantenimiento y Tareas → Producción,
+   que hoy no tiene clientes (orden definido por el PM el 2026-12-23).
 3. **Los módulos de utilidad se cubren de paso:** los casos tienen que incluir por lo menos un formulario
    dinámico, una lectura de código QR, un calendario y una notificación. Sin eso, el supuesto "si anda lo
    común, anda la utilidad" queda sin comprobar.

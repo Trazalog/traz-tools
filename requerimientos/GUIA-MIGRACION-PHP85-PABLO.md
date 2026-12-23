@@ -39,9 +39,10 @@ flowchart TD
     R21["REQ-021<br/>Banco de pruebas"] --> R22["REQ-022<br/>Núcleo"]
     R22 --> R23["REQ-023<br/>Mapa, recorredor y datos"]
     R23 --> R24["REQ-024<br/>Llamadas de riesgo y reportes"]
-    R24 --> R25["REQ-025<br/>DocTest de Producción"]
-    R25 --> R26["REQ-026<br/>DocTest de Almacenes y Pañol,<br/>y corrida de referencia"]
-    R26 --> R27["REQ-027<br/>Paquete del Micro Integrator"]
+    R24 --> R26A["REQ-026, pasos 1 a 3<br/>DocTest de Almacenes y Pañol"]
+    R26A --> R25["REQ-025<br/>DocTest de Producción"]
+    R25 --> R26B["REQ-026, pasos 4 y 5<br/>Cobertura y corrida de referencia"]
+    R26B --> R27["REQ-027<br/>Paquete del Micro Integrator"]
     R27 --> R28["REQ-028<br/>Comparar EI contra MI"]
     R28 --> R29["REQ-029<br/>Prueba de Bonita y PostgreSQL 16"]
     R29 --> R30["REQ-030<br/>Servidor nuevo"]
@@ -55,8 +56,8 @@ flowchart TD
 | 2 | [REQ-022](REQ-022-nucleo-php85.md) Núcleo listo para PHP 8.5 | 1.1 a 1.4 | 6,5 a 9,5 | REQ-021 |
 | 3 | [REQ-023](REQ-023-doctest-mapa-recorredor-datos.md) Mapa de cobertura, recorredor y datos | 3.1, 3.2, 3.5 | 7 a 12 | REQ-022 |
 | 4 | [REQ-024](REQ-024-llamadas-de-riesgo-y-reportes.md) Llamadas de riesgo, reportes y librerías | 1.5, 1.6, 1.8, 1.9 | 15 a 24 | REQ-022 y REQ-023 |
-| 5 | [REQ-025](REQ-025-doctest-produccion.md) DocTest de Producción | 3.3 | 10 a 16 | REQ-023 |
-| 6 | [REQ-026](REQ-026-doctest-almacenes-panol-y-referencia.md) DocTest de Almacenes, Pañol y lo que falta; referencia | 3.4, 3.6 | 16 a 26 | REQ-025 |
+| 5 | [REQ-026](REQ-026-doctest-almacenes-panol-y-referencia.md) DocTest de Almacenes, Pañol y lo que falta; referencia | 3.4, 3.6 | 16 a 26 | REQ-023. Los pasos 4 y 5, REQ-025 |
+| 6 | [REQ-025](REQ-025-doctest-produccion.md) DocTest de Producción | 3.3 | 10 a 16 | REQ-023, y REQ-026 hasta el paso 3 |
 | 7 | [REQ-027](REQ-027-paquete-micro-integrator.md) Inventario del EI y paquete del MI | 2.1, 2.3 | 3 a 5 | — |
 | 8 | [REQ-028](REQ-028-comparar-ei-y-mi.md) Comparar EI y MI, y conectores | 2.4 a 2.6 | 9 a 17 | REQ-026 y REQ-027 |
 | 9 | [REQ-029](REQ-029-prueba-bonita-postgresql16.md) Prueba de Bonita sobre PostgreSQL 16 | 6.1 | 2 a 4 | — |
