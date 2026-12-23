@@ -30,7 +30,7 @@ Característica: Entrar sin sesión solo a las páginas públicas de identidad d
     Entonces Ve 'Esa página no existe.' y no se crea ninguna cuenta
 
   Escenario: Pantalla de DNATO que no se copió
-    Cuando Sin sesión, abre traz-comp-adm/main/users
+    Cuando Sin sesión, abre traz-comp-adm/main/adduser
     Entonces Ve 'Esa página no existe.'
 
   Escenario: Envío sin código de seguridad
