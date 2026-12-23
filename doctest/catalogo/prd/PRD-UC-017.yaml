@@ -1,7 +1,7 @@
 id: PRD-UC-017
 modulo: PRD
 titulo: Completar el formulario de calidad de un lote
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline

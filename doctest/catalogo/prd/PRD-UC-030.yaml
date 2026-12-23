@@ -1,7 +1,7 @@
 id: PRD-UC-030
 modulo: PRD
 titulo: Consultar los reportes de Producción
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline

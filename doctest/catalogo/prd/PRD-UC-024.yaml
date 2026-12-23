@@ -1,7 +1,7 @@
 id: PRD-UC-024
 modulo: PRD
 titulo: Recibir y descargar un camión
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline
@@ -39,6 +39,5 @@ validaciones:
 datos_prueba:
   empresa: EMPRESA_TEST_1
 dudas:
-  - "¿Los circuitos de camiones los usa algún cliente de Producción, o quedaron de otro proyecto? Si nadie los usa, este caso se descarta y la pantalla va a la lista de excepciones"
   - "El menú del módulo tiene 'Descarga camión' apuntando a la pantalla de Salida, y existe otra pantalla de descarga que parece vieja. ¿Cuál es la que se usa?"
 derivados: {}

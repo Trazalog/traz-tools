@@ -1,7 +1,7 @@
 id: PRD-UC-023
 modulo: PRD
 titulo: Cargar un camión y darle salida
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline
@@ -48,6 +48,5 @@ validaciones:
 datos_prueba:
   empresa: EMPRESA_TEST_1
 dudas:
-  - "¿Los circuitos de camiones los usa algún cliente de Producción, o quedaron de otro proyecto? Si nadie los usa, este caso se descarta y la pantalla va a la lista de excepciones"
   - "¿Para qué se usa 'Generar camión interno'?"
 derivados: {}

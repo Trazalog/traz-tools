@@ -1,7 +1,7 @@
 id: PRD-UC-001
 modulo: PRD
 titulo: Ver y filtrar la producción de lotes
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline
@@ -40,6 +40,5 @@ validaciones:
 datos_prueba:
   empresa: EMPRESA_TEST_1
 dudas:
-  - "¿Con qué perfil escribimos los casos de Producción? El alta de empresa crea 'Responsable de Producción' y 'Responsable de Lote', pero el vocabulario del catálogo no los tiene. Mientras tanto puse 'Usuario', como en Pañol. Propongo agregar 'Responsable de Producción'"
   - "¿El operario de lote ve esta pantalla, o solo la suya (PRD-UC-016)?"
 derivados: {}

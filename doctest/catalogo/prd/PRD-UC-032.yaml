@@ -1,7 +1,7 @@
 id: PRD-UC-032
 modulo: PRD
 titulo: Anular un lote
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline

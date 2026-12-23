@@ -1,7 +1,7 @@
 id: PRD-UC-011
 modulo: PRD
 titulo: Avisar cuando el recipiente está ocupado con otro artículo
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline

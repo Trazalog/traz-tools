@@ -1,7 +1,7 @@
 id: PRD-UC-012
 modulo: PRD
 titulo: Sumar cantidad a un lote que ya está en el recipiente
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline

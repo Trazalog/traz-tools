@@ -1,7 +1,7 @@
 id: PRD-UC-014
 modulo: PRD
 titulo: Pedir a Almacenes los materiales de una etapa
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline
@@ -44,7 +44,6 @@ validaciones:
 datos_prueba:
   empresa: EMPRESA_TEST_1
 dudas:
-  - "El pedido que nace de una etapa se aprueba solo, para todas las empresas. ¿Está bien así o alguna empresa tendría que aprobarlo a mano?"
   - "¿Se puede pedir más de lo que hay en stock? En Almacenes sí se puede (ALM-UC-006)"
 derivados: {}
 notas:

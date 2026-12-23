@@ -1,7 +1,7 @@
 id: PRD-UC-025
 modulo: PRD
 titulo: Consultar e imprimir los remitos emitidos
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline
@@ -38,6 +38,5 @@ validaciones:
 datos_prueba:
   empresa: EMPRESA_TEST_1
 dudas:
-  - "¿Los circuitos de camiones los usa algún cliente de Producción, o quedaron de otro proyecto? Si nadie los usa, este caso se descarta y la pantalla va a la lista de excepciones"
   - "La plantilla del remito tiene escritos a mano la dirección, el teléfono y el correo de un cliente. ¿Tienen que salir de la configuración de cada empresa, como en Almacenes?"
 derivados: {}

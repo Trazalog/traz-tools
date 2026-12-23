@@ -1,7 +1,7 @@
 id: PRD-UC-005
 modulo: PRD
 titulo: Crear, editar y borrar una fórmula
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline
@@ -40,6 +40,5 @@ validaciones:
 datos_prueba:
   empresa: EMPRESA_TEST_1
 dudas:
-  - "¿Hay algún cliente que use fórmulas? Si no, alcanza con este caso y se saca la receta de los demás"
   - "¿Qué tiene que pasar al borrar una fórmula que ya se usó en un lote?"
 derivados: {}

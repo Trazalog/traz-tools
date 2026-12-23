@@ -1,7 +1,7 @@
 id: PRD-UC-022
 modulo: PRD
 titulo: Registrar la entrada de un camión con materia prima
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline
@@ -40,5 +40,5 @@ validaciones:
 datos_prueba:
   empresa: EMPRESA_TEST_1
 dudas:
-  - "¿Los circuitos de camiones los usa algún cliente de Producción, o quedaron de otro proyecto? Si nadie los usa, este caso se descarta y la pantalla va a la lista de excepciones"
+  - "Si el bruto es menor o igual a la tara, la pantalla pone la tara como neto y no avisa. ¿Tiene que rechazarlo?"
 derivados: {}

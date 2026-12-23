@@ -1,7 +1,7 @@
 id: PRD-UC-029
 modulo: PRD
 titulo: Ver la trazabilidad de un lote
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline

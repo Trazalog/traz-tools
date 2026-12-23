@@ -26,17 +26,17 @@ Pablo con [REQ-025](../../../requerimientos/REQ-025-doctest-produccion.md) y
 2. Marcá tu decisión en cada caso y contestá sus preguntas.
 3. Tocá **Copiar** al final y pegale el texto a Claude, que lo aplica al catálogo.
 
-## Primero, siete respuestas que ahorran trabajo
+## Lo que ya contestó Rodolfo (2026-12-23)
 
-| # | Pregunta | Qué cambia |
+| Tema | Respuesta | Qué se hizo |
 |---|---|---|
-| 1 | ¿Se agrega el perfil «Responsable de Producción»? | Hoy casi todos los casos de Producción dicen «Usuario» |
-| 2 | ¿Alguien usa los **camiones**? | Si no, se descartan 022 a 025 |
-| 3 | ¿Alguien usa los **no consumibles**? | Si no, se descartan 026 a 028 |
-| 4 | ¿Alguien usa **fórmulas**? | Si no, se descarta 005 y la receta de 014 |
-| 5 | ¿Establecimientos y depósitos se cargan desde Producción o desde Administración? | Si es desde Administración, se descarta 006 |
-| 6 | ¿Está bien que el pedido de materiales de una etapa se apruebe solo? | Define 014 |
-| 7 | ¿Qué estado queda al cerrar un pedido con entrega parcial? (H-112) | Define ALM-UC-028 |
+| Perfil | Se agrega «Responsable de Producción». Ya lo crea el alta de empresa | 29 casos pasaron de «Usuario» a ese perfil |
+| Camiones, no consumibles y fórmulas | Se usaban. **Hoy el módulo Producción no tiene clientes** | Los casos se quedan |
+| Establecimientos y depósitos | Son los mismos que usa Almacenes | 006 se queda. Falta saber desde dónde se cargan los depósitos siguientes al primero |
+| Pedido de materiales de una etapa | Está bien que se apruebe solo | 014 lo da por correcto |
+
+**Sigue abierta, y es de Almacenes** (ALM-UC-028, H-112): al cerrar un pedido entregando menos de lo pedido, ¿tiene que
+quedar «Finalizado Ent. Parcial»? Hoy queda «Entregado».
 
 ## Orden propuesto
 

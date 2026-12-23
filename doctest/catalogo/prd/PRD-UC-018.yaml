@@ -1,7 +1,7 @@
 id: PRD-UC-018
 modulo: PRD
 titulo: Reportar la producción de un lote consumiendo todo
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline

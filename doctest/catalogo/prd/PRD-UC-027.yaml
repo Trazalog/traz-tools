@@ -1,7 +1,7 @@
 id: PRD-UC-027
 modulo: PRD
 titulo: Recibir y liberar no consumibles
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline
@@ -33,6 +33,10 @@ flujos_alternativos:
     pasos:
       - paso: "Escanea uno vacío"
         resultado: "Avisa 'El recipiente escaneado se encuentra vacío...'"
+  - nombre: "Está asociado a más de un lote"
+    pasos:
+      - paso: "Escanea uno con más de un lote"
+        resultado: "Avisa que tiene más de un lote y no lo agrega"
   - nombre: "El código no existe"
     pasos:
       - paso: "Escanea un código que no está cargado"
@@ -42,5 +46,5 @@ validaciones:
 datos_prueba:
   empresa: EMPRESA_TEST_1
 dudas:
-  - "¿Algún cliente usa hoy los No Consumibles (cajones, bins, envases que van y vuelven)? Si nadie los usa, este caso se descarta"
+  - "Si un no consumible está asociado a más de un lote, la pantalla lo rechaza y no lo libera. ¿Cómo se tiene que liberar en ese caso?"
 derivados: {}

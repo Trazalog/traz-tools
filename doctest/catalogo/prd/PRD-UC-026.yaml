@@ -1,7 +1,7 @@
 id: PRD-UC-026
 modulo: PRD
 titulo: Dar de alta no consumibles, de a uno o en cantidad
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline
@@ -48,7 +48,7 @@ validaciones:
 datos_prueba:
   empresa: EMPRESA_TEST_1
 dudas:
-  - "¿Algún cliente usa hoy los No Consumibles (cajones, bins, envases que van y vuelven)? Si nadie los usa, este caso se descarta"
+  - "Después del alta hay que habilitarlos uno por uno. ¿Es lo que se quiere también para el alta en cantidad?"
 derivados: {}
 notas:
   - "Este caso prueba de paso los códigos QR."

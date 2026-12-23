@@ -22,6 +22,8 @@ DeepSeek y Rodolfo para validar los casos. **No** corrige errores del módulo ni
 
 ## Quién lo usa
 
+**Hoy el módulo no tiene clientes; los tuvo, y se usaba completo** (Rodolfo, 2026-12-23).
+
 Responsable de Producción (arma etapas, planifica y cierra lotes), operario (carga avances), responsable de
 Almacén (entrega materiales) y administrador (establecimientos y depósitos) 🔶: los perfiles exactos se confirman
 en cada caso.
@@ -138,8 +140,8 @@ Son pruebas: se revierte el commit. Las marcas `data-testid` no cambian nada par
 
 | Duda | Para quién | Propuesta |
 |---|---|---|
-| ¿Los circuitos de camiones se usan en Producción, o eran de DDPE? | Rodolfo | Contestarlo antes de validar 022 a 025: si no se usan, se descartan |
-| ¿Hay algún cliente que use fórmulas? | Rodolfo | Dejar un solo caso (005) |
+| ¿Los camiones se usan en Producción, o eran de DDPE? | — | **Contestada el 2026-12-23:** se usaban en Producción. Los casos 022 a 025 se quedan |
+| ¿Hay algún cliente que use fórmulas? | — | **Contestada el 2026-12-23:** hoy ninguno, pero se usaban. El caso 005 se queda |
 
 ## Terminado cuando
 

@@ -1,7 +1,7 @@
 id: PRD-UC-003
 modulo: PRD
 titulo: Definir qué artículos entran, se producen y salen de una etapa
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline

@@ -1,7 +1,7 @@
 id: PRD-UC-028
 modulo: PRD
 titulo: Ver el recorrido de un no consumible e imprimir su QR
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline
@@ -33,5 +33,5 @@ validaciones:
 datos_prueba:
   empresa: EMPRESA_TEST_1
 dudas:
-  - "¿Algún cliente usa hoy los No Consumibles (cajones, bins, envases que van y vuelven)? Si nadie los usa, este caso se descarta"
+  - "¿El recorrido tiene que mostrar en qué lotes estuvo, además del tipo de movimiento y el lugar?"
 derivados: {}

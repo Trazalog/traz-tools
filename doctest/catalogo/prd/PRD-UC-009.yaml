@@ -1,7 +1,7 @@
 id: PRD-UC-009
 modulo: PRD
 titulo: Iniciar un lote que estaba planificado
-perfil: Usuario
+perfil: Responsable de Producción
 estado: borrador
 version: "0.9"
 origen: baseline

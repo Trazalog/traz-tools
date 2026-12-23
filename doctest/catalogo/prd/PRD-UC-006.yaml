@@ -27,10 +27,10 @@ flujo_principal:
 flujos_alternativos: []
 validaciones:
   - "La lista solo muestra establecimientos de la empresa de la sesión"
+  - "Los establecimientos y sus depósitos son los mismos que usa Almacenes"
 datos_prueba:
   empresa: EMPRESA_TEST_1
 dudas:
-  - "¿Los establecimientos y depósitos se administran hoy desde acá o desde el módulo Administración? Si es desde Administración, este caso se descarta"
   - "¿Se puede eliminar un establecimiento que tiene depósitos o recipientes?"
-  - "No encontré en el módulo una pantalla para crear depósitos: ¿desde dónde se crean?"
+  - "El alta de empresa crea el primer establecimiento con su depósito. ¿Desde qué pantalla se cargan los depósitos siguientes? No la encontré en Producción ni en Almacenes"
 derivados: {}
