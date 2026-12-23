@@ -19,6 +19,7 @@ Qué es: el mapa de la documentación de Tools: para cada pregunta, qué documen
 | Pruebas, migraciones y cómo trabajamos con Claude Code | [`v3/TRAZALOG_v3_CICD_STRATEGY.md`](v3/TRAZALOG_v3_CICD_STRATEGY.md) (su modelo de ramas, §2, quedó superado) |
 | Cómo se escribe un requerimiento y quién lo programa (Claude, DeepSeek, Pablo) | [`metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md`](metodologia/GUIA_REQUERIMIENTOS_CLAUDE_DEEPSEEK.md) y los requerimientos en [`../requerimientos/`](../requerimientos/) |
 | 🆕 **Levantar Tools con los agentes en mi máquina** | [`infra/levantar-tools-y-agentes-en-local.md`](infra/levantar-tools-y-agentes-en-local.md) |
+| 🆕 **Migración a PHP 8.5, Micro Integrator y contenedores** | El trabajo paso a paso: [guía de Pablo](../requerimientos/GUIA-MIGRACION-PHP85-PABLO.md) (REQ-021 a REQ-032). El porqué: [`v3/estrategia-migracion-php.md`](v3/estrategia-migracion-php.md) y [ADR-021](adr/ADR-021-php85-ci3-comunitario-y-contenedores.md) |
 | Una decisión de arquitectura y por qué se tomó | [`adr/`](adr/) (una por archivo) y, para los agentes, la tabla ADR-A1 a A14 de [`v3/AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md`](v3/AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md) |
 | Para qué sirven los agentes (Kuntur, Quirqui, Faustino) y para quién | [`v3/AGENTES_TRAZALOG_ARQUITECTURA_FUNCIONAL.md`](v3/AGENTES_TRAZALOG_ARQUITECTURA_FUNCIONAL.md) |
 | Cómo están construidos los agentes | [`v3/AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md`](v3/AGENTES_TRAZALOG_ARQUITECTURA_TECNICA.md) |
