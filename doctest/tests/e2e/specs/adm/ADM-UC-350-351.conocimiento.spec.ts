@@ -90,7 +90,7 @@ test.describe('@adm @ADM-UC-350 Entrar a Conocimiento según el rol en Trazalog'
       await expect(pagina.getByTestId(`adm-conocimiento-menu-${p}`)).toBeVisible();
     }
     // Sin Bootstrap: el dibujo es el de la hoja compartida del módulo.
-    expect(await pagina.evaluate(() => [...document.styleSheets].some((s) => (s.href ?? '').includes('bootstrap')))).toBe(false);
+    expect(await pagina.evaluate(() => Array.from(document.styleSheets).some((s) => (s.href ?? '').includes('bootstrap')))).toBe(false);
 
     for (const p of [...PANTALLAS_EXPERTO, ...PANTALLAS_CURADOR]) {
       await pagina.goto(url(p));
