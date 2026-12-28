@@ -428,11 +428,13 @@ sudo dnf install -y python3.12 git
 **Dónde:** SSH al servidor del motor. Con el mismo acceso a GitHub que usan los otros servidores (token o clave de despliegue).
 
 ```
-sudo useradd -r -m -d /opt/trazalog -s /bin/bash agente
+sudo useradd -r -m -d /opt/trazalog -s /bin/bash agente && sudo chmod 711 /opt/trazalog
 ```
 ```
 sudo -u agente git clone --branch v3.5 https://github.com/Trazalog/traz-tools.git /opt/trazalog/traz-tools
 ```
+
+El `chmod 711` hace falta: `useradd` crea la carpeta cerrada, y el paso 5.2.4 corre los scripts como el usuario `postgres`, que tiene que poder entrar (pasó en DEMO: `Permission denied` en `001-extensiones.sql`).
 
 El motor necesita el repositorio **completo**, no solo `agente/`: lee `prompts/`, `ayuda/` y `doctest/catalogo/`. No hacen falta los submódulos.
 
