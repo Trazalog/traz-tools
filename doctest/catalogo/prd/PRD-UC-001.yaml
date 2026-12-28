@@ -1,0 +1,44 @@
+id: PRD-UC-001
+modulo: PRD
+titulo: Ver y filtrar la producción de lotes
+perfil: Responsable de Producción
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "index(), filtrarEtapas()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/list.php
+pantallas:
+  - "Producción → Producción de Lotes"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay lotes en más de un estado"
+depende_de:
+  - PRD-UC-008
+  - PRD-UC-010
+flujo_principal:
+  - paso: "Entra a Producción → Producción de Lotes"
+    resultado: "Se muestran las etapas como botones y la grilla con Etapa, ID Batch, Lote, Producto, Cantidad, Establecimiento, Recipiente, OP, Fecha y Estado"
+  - paso: "Elige un proceso productivo"
+    resultado: "Los botones de etapa pasan a ser los de ese proceso, más el botón 'Todas'"
+  - paso: "Hace clic en una etapa"
+    resultado: "La grilla queda solo con los lotes de esa etapa"
+  - paso: "Marca 'Mostrar Batch Finalizados'"
+    resultado: "Se agregan los lotes finalizados, que de entrada están ocultos"
+flujos_alternativos:
+  - nombre: "El proceso no tiene etapas"
+    pasos:
+      - paso: "Elige un proceso productivo sin etapas"
+        resultado: "Avisa: 'El proceso productivo seleccionado no posee etapas'"
+validaciones:
+  - "De entrada la grilla muestra solo lotes En Curso y Planificados"
+  - "Los lotes anulados no se listan nunca"
+  - "Solo se ven etapas y lotes de la empresa de la sesión"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿El operario de lote ve esta pantalla, o solo la suya (PRD-UC-016)?"
+derivados: {}

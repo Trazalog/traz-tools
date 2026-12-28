@@ -1,0 +1,48 @@
+id: PAN-UC-008
+modulo: PAN
+titulo: Certificar una herramienta
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-pan
+    path: controllers/Herramienta.php
+    detalle: "getEntidadesCertificadoras(), guardarCertificacion(), listarCertificacionesHerramientaPaginadas()"
+  - repo: traz-comp-pan
+    path: views/herramienta/modals/modal_certificar.php
+pantallas:
+  - "Herramientas → Herramientas → acción Certificar"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Herramientas habilitado"
+  - "Hay una herramienta (PAN-UC-002)"
+  - "La empresa tiene entidades certificadoras cargadas"
+produce:
+  - "Una certificación con su vencimiento, que usan las alertas de PAN-UC-001"
+depende_de:
+  - PAN-UC-002
+flujo_principal:
+  - paso: "Usa 'Certificar' sobre una herramienta"
+    resultado: "Se abre 'Nueva Certificación' con Fecha y Hora, Vencimiento, Entidad Certificadora y Adjunto"
+  - paso: "Completa los datos, adjunta un archivo y acepta"
+    resultado: "Avisa 'Certificación guardada con éxito'"
+  - paso: "Abre 'Info' y la solapa Certificaciones"
+    resultado: "Aparece con sus datos y el adjunto se puede ver"
+flujos_alternativos:
+  - nombre: "Falta el vencimiento"
+    pasos:
+      - paso: "Acepta sin la fecha de vencimiento"
+        resultado: "Avisa 'Debe ingresar la fecha de vencimiento' y no guarda"
+  - nombre: "Falta la entidad"
+    pasos:
+      - paso: "Acepta sin elegir entidad"
+        resultado: "Avisa 'Debe seleccionar una entidad certificadora' y no guarda"
+validaciones:
+  - "Fecha, vencimiento y entidad son obligatorios; el adjunto es opcional"
+  - "Una certificación nueva no borra las anteriores"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿El vencimiento puede ser anterior a la fecha de certificación, para cargar certificaciones viejas? Hoy no se controla"
+  - "Al cargar una certificación vigente, ¿tiene que apagarse la alerta roja de la vencida?"
+derivados: {}

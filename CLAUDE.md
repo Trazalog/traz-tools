@@ -72,7 +72,7 @@ es lo mismo que delegar la decisión.
 El objetivo concreto: que desde todos los lados donde se cree un usuario se invoque siempre el mismo
 código.
 
-- **PHP**: PSR-12. **Código nuevo:** sin consultas directas a la base desde PHP — los datos van por WSO2. Existen excepciones heredadas o aprobadas (unos 865 usos de `$this->db->`, relevados el 2026-12-21: Almacenes ~537, `traz-comp-adm` ~178 por excepción aprobada por el PM para registración e ingreso, Formularios, Pañol y otros): no se copian como modelo.
+- **PHP**: PSR-12. **Código nuevo:** sin consultas directas a la base desde PHP — los datos van por WSO2. Existen excepciones heredadas o aprobadas (unos 865 usos de `$this->db->`, relevados el 2026-12-21: Almacenes ~537, `traz-comp-adm` ~178 por excepción **provisoria** para registración e ingreso, que se cierra en REQ-033, Formularios, Pañol y otros): no se copian como modelo.
 - **APIs**: URLs en kebab-case, JSON keys en snake_case.
 - **BD**: nombres de tablas y columnas en snake_case.
 - **Logging PHP**: `log_message('DEBUG', '#TRAZA | <MODULO> | <Clase> | <metodo>() ...')`.

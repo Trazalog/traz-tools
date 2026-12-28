@@ -1,0 +1,54 @@
+id: ALM-UC-027
+modulo: ALM
+titulo: Rechazar un pedido de materiales y comunicarlo
+perfil: Responsable de Almacén
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-almacenes
+    path: models/Almtareas.php
+    detalle: "getContrato(): aprobación y 'Comunica Rechazo'"
+  - repo: traz-comp-almacenes
+    path: views/proceso/tareas/pedido_materiales/view_aprueba_pedido.php
+  - repo: traz-comp-almacenes
+    path: views/proceso/tareas/pedido_materiales/view_comunica_rechazo.php
+pantallas:
+  - "Mis Tareas → Aprueba pedido de Recursos Materiales"
+  - "Mis Tareas → Comunica Rechazo"
+precondiciones:
+  - "Sesión iniciada en Tools con perfil Responsable de Almacén"
+  - "Hay un pedido en estado Creada (ALM-UC-006)"
+produce:
+  - "Un pedido `Rechazado`, con su motivo"
+depende_de:
+  - ALM-UC-006
+flujo_principal:
+  - paso: "Abre la tarea de aprobación y marca 'Rechazar'"
+    resultado: "Aparece el campo para el motivo"
+  - paso: "Escribe el motivo y hace clic en 'Hecho'"
+    resultado: "Avisa que se canceló el pedido y vuelve a la bandeja"
+  - paso: "Quien pidió abre la tarea 'Comunica Rechazo'"
+    resultado: "Ve el motivo y la pregunta de si quiere repetir el pedido"
+  - paso: "Elige 'No, Gracias' y termina"
+    resultado: "La tarea se cierra y el pedido queda Rechazado"
+flujos_alternativos:
+  - nombre: "No escribe el motivo"
+    pasos:
+      - paso: "Hace clic en 'Hecho' sin motivo"
+        resultado: "Avisa 'Completar Motivo de Rechazo' y no cierra la tarea"
+  - nombre: "Quiere repetir el pedido"
+    pasos:
+      - paso: "En 'Comunica Rechazo' elige 'Si', corrige y termina"
+        resultado: "El pedido vuelve a salir para aprobar"
+validaciones:
+  - "El motivo es obligatorio para rechazar"
+  - "Un pedido rechazado no descuenta del disponible"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Si repite el pedido rechazado, ¿es el mismo pedido corregido o uno nuevo con otro número?"
+  - "¿La tarea 'Comunica Rechazo' le llega a quien hizo el pedido? No lo pude confirmar desde el código"
+derivados: {}
+notas:
+  - "La tarea la maneja Bonita."

@@ -1,0 +1,50 @@
+id: PRD-UC-013
+modulo: PRD
+titulo: Asignar responsables y turno a un lote
+perfil: Responsable de Producción
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "getUsers(), getTurnosProd(), setUserLote(), getUserLote()"
+  - repo: traz-prod-trazasoft
+    path: views/etapa/list.php
+pantallas:
+  - "Producción → Producción de Lotes → Asignar responsable"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay un lote (PRD-UC-010)"
+  - "La empresa tiene usuarios y turnos de producción cargados"
+produce:
+  - "Un lote que el operario asignado ve en su pantalla (PRD-UC-016)"
+depende_de:
+  - PRD-UC-010
+flujo_principal:
+  - paso: "Usa 'Asignar responsable' sobre un lote"
+    resultado: "Se abre la ventana con Usuario, Turno y los responsables que ya tenga"
+  - paso: "Elige usuario y turno y lo agrega"
+    resultado: "Aparece en la tabla de la ventana"
+  - paso: "Hace clic en 'Asignar'"
+    resultado: "Avisa 'Responsables cargados correctamente.'"
+  - paso: "Vuelve a abrir la ventana"
+    resultado: "Se ve el responsable guardado con su turno"
+flujos_alternativos:
+  - nombre: "Falta el turno"
+    pasos:
+      - paso: "Intenta agregar solo el usuario"
+        resultado: "Avisa 'Complete usuario y turno.'"
+  - nombre: "No hay ninguno en la tabla"
+    pasos:
+      - paso: "Hace clic en 'Asignar' con la tabla vacía"
+        resultado: "Avisa 'Debe asignar un responsable.' y no guarda"
+validaciones:
+  - "Un lote puede tener varios responsables"
+  - "Lo que se guarda reemplaza a la lista anterior"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Se tiene que poder dejar un lote sin responsables? Hoy la pantalla obliga a tener al menos uno"
+  - "¿Dónde carga la empresa los turnos de producción?"
+derivados: {}

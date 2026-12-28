@@ -1,0 +1,43 @@
+id: PAN-UC-013
+modulo: PAN
+titulo: Consultar y filtrar los movimientos de herramientas
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-pan
+    path: controllers/Movimientoherramientas.php
+    detalle: "index(), listarMovimientosPaginados(), printVale()"
+  - repo: traz-comp-pan
+    path: views/movimientosherramientas/view_.php
+  - repo: traz-comp-pan
+    path: views/movimientosherramientas/list.php
+pantallas:
+  - "Herramientas → Movimientos Herramientas"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Herramientas habilitado"
+  - "Hay al menos una entrega y una recepción (PAN-UC-004 y PAN-UC-005)"
+depende_de:
+  - PAN-UC-004
+  - PAN-UC-005
+flujo_principal:
+  - paso: "Elige 'Entrega' en Tipo Movimiento y filtra"
+    resultado: "Quedan solo las entregas"
+  - paso: "Usa el buscador con el código de una herramienta"
+    resultado: "Quedan los vales que la incluyen"
+  - paso: "Usa 'Limpiar'"
+    resultado: "Vuelven todos los movimientos"
+  - paso: "Usa 'Exportar a Excel'"
+    resultado: "Se descarga el reporte de movimientos"
+flujos_alternativos: []
+validaciones:
+  - "Solo se ven movimientos de la empresa de la sesión"
+  - "Desde cada fila se reimprime el vale (PAN-UC-004)"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "La exportación, ¿tiene que incluir todas las páginas, como en la trazabilidad (PAN-UC-006), o solo lo que se ve?"
+derivados: {}
+notas:
+  - "Este caso reemplaza al propuesto 'volver a imprimir un vale', que ya está en PAN-UC-004."

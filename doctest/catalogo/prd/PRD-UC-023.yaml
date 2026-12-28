@@ -1,0 +1,52 @@
+id: PRD-UC-023
+modulo: PRD
+titulo: Cargar un camión y darle salida
+perfil: Responsable de Producción
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Camion.php
+    detalle: "cargarCamion(), finalizarCarga(), salidaCamion(), guardarSalida(), guardaRemito()"
+  - repo: traz-prod-trazasoft
+    path: views/camion/carga_camion.php
+  - repo: traz-prod-trazasoft
+    path: views/camion/salida_camion.php
+pantallas:
+  - "Logística → Carga camión"
+  - "Logística → Salida camión"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay un camión ingresado (PRD-UC-022)"
+  - "Hay lotes con stock, un cliente y una lista de precios"
+produce:
+  - "Un camión cargado, su remito y el stock descontado"
+depende_de:
+  - PRD-UC-022
+  - PRD-UC-018
+flujo_principal:
+  - paso: "Elige establecimiento y camión ingresado"
+    resultado: "Se completan fecha de ingreso, patente y conductor"
+  - paso: "Elige lote, cliente, lista de precios y cantidad, y hace clic en 'Cargar Camión'"
+    resultado: "El renglón queda en la tabla con su precio e importe"
+  - paso: "Hace clic en 'Finalizar'"
+    resultado: "Avisa 'El camión se cargó exitosamente!' y se arma el remito"
+  - paso: "Entra a 'Salida camión', busca la patente y guarda"
+    resultado: "El camión queda en tránsito si tiene destino"
+flujos_alternativos:
+  - nombre: "No cargó lotes"
+    pasos:
+      - paso: "Hace clic en 'Finalizar' sin renglones"
+        resultado: "Avisa 'No ha cargado ningun lote'"
+  - nombre: "Sale sin destino"
+    pasos:
+      - paso: "Guarda la salida sin elegir establecimiento de destino"
+        resultado: "Avisa 'El camión se pondrá en estado finalizado' y pide confirmar"
+validaciones:
+  - "Sin destino, el camión queda finalizado; con destino, queda en tránsito"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Para qué se usa 'Generar camión interno'?"
+derivados: {}

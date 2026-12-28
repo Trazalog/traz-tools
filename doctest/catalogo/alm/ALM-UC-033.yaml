@@ -1,0 +1,39 @@
+id: ALM-UC-033
+modulo: ALM
+titulo: Ver el remito de un movimiento interno escaneando su QR
+perfil: Usuario externo
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-almacenes
+    path: controllers/Movimientointerno.php
+    detalle: "vistaQrMovimiento()"
+  - repo: traz-comp-almacenes
+    path: views/movimientosinternos/vista_qr_movimiento.php
+pantallas:
+  - "Dirección pública del código QR del remito"
+precondiciones:
+  - "Hay un remito impreso con su QR (ALM-UC-021)"
+  - "No hay sesión iniciada en Tools"
+depende_de:
+  - ALM-UC-021
+flujo_principal:
+  - paso: "Escanea el QR del remito con el celular"
+    resultado: "Se abre el remito sin pedir usuario: empresa, cantidades enviada y recibida, descripción, depósito de origen y lote"
+  - paso: "Escribe un nombre en Transportistas y hace clic en 'Agregar'"
+    resultado: "Queda registrado con fecha y hora"
+  - paso: "Hace clic en 'Imprimir'"
+    resultado: "El remito se puede imprimir"
+flujos_alternativos: []
+validaciones:
+  - "Se abre sin iniciar sesión"
+  - "Muestra solo el movimiento de ese código"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Cualquiera que tenga la dirección puede ver el remito y agregar transportistas, y cambiando el número se piden otros. ¿Es lo que se quiere o hay que protegerlo? Es la misma pregunta que quedó abierta en PAN-UC-007"
+  - "Si el código no trae la empresa, se usa la empresa 1. ¿Está bien?"
+derivados: {}
+notas:
+  - "Este caso prueba de paso los códigos QR."

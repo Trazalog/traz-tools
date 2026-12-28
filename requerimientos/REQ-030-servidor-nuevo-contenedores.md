@@ -14,7 +14,6 @@ La forma de trabajar está en la [guía de Pablo](GUIA-MIGRACION-PHP85-PABLO.md)
 | Origen | Tareas 4.1 a 4.4 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md); secciones 9.2 y 9.5 |
 | Repos | `traz-tools` (`deploy/`, `scripts/deploy/`, `doc/infra/`) |
 | Riesgo | 🟡 Servidor nuevo, que nadie usa. 🔴 Las reglas de red tocan el DEMO actual |
-| Esfuerzo 🔶 | 7 a 12 días |
 | Costo 🔶 | Unos US$ 49 por mes la máquina de 8 GB, más el disco. Lo aprueba Rodolfo |
 
 ---
@@ -44,7 +43,8 @@ flowchart LR
 
 ### Paso 1 — La máquina 🔴
 
-- **Quién:** Rodolfo, en la consola de Google, con la guía que escribe Pablo: `doc/infra/servidor-nuevo-demo.md`,
+- **Quién:** Pablo, en la consola de Google, después del OK de Rodolfo. Si no tiene permiso en la consola 🔶, lo hace
+  Rodolfo. En los dos casos se sigue la guía que escribe Pablo: `doc/infra/servidor-nuevo-demo.md`,
   **un clic por renglón**, diciendo en qué pantalla.
 - **Qué:** Rocky Linux 9, 8 GB 🔶, región `us-east1`, misma red interna que DEMO, disco de datos aparte del de
   sistema, Docker y arranque automático. Entran solo los puertos 80 y 443; SSH, solo desde donde ya se usa hoy.
@@ -116,7 +116,7 @@ flowchart LR
 
 ### Paso 6 — Primera prueba
 
-- **Antes de entrar** 🔴: Rodolfo saca un respaldo de las bases de DEMO.
+- **Antes de entrar** 🔴: Pablo saca un respaldo de las bases de DEMO.
 - **Comprobación:** en `doctest/`, el recorredor contra el servidor nuevo da `0 pantallas con error` nuevas respecto de la
   referencia. La batería completa va en REQ-031.
 
@@ -141,7 +141,9 @@ flowchart LR
 
 Apagar la máquina nueva y quitar la regla de red. El DEMO actual sigue andando.
 
-## Datos que tiene que juntar Rodolfo antes
+## Datos que hay que juntar antes
+
+Los saca Pablo por SSH; la factura la da Rodolfo.
 
 Memoria, procesador y disco que usa hoy DEMO; carpetas de archivos subidos y su tamaño; `php -m` y `php -i` de DEMO;
 versión y puertos de cada base; factura mensual actual.

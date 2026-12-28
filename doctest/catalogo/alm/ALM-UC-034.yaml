@@ -1,0 +1,44 @@
+id: ALM-UC-034
+modulo: ALM
+titulo: No ver el almacén de otra empresa
+perfil: Responsable de Almacén
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-almacenes
+    path: controllers/Notapedido.php
+    detalle: "getNotaPedidoId()"
+  - repo: traz-comp-almacenes
+    path: controllers/Articulo.php
+    detalle: "getLotes()"
+  - repo: traz-comp-almacenes
+    path: controllers/Remito.php
+    detalle: "consultar()"
+pantallas:
+  - "Almacenes → Articulos"
+  - "Almacenes → Stock"
+  - "Almacenes → Pedido Materiales"
+precondiciones:
+  - "Hay dos empresas de prueba, cada una con artículos, stock y un pedido"
+  - "Sesión iniciada en la primera empresa"
+depende_de:
+  - ALM-UC-006
+  - ALM-UC-009
+flujo_principal:
+  - paso: "Recorre los listados de artículos, stock, pedidos, recepciones, entregas y movimientos"
+    resultado: "En ninguno aparece nada de la segunda empresa"
+  - paso: "Pide por su número un pedido de la segunda empresa"
+    resultado: "No devuelve sus datos"
+  - paso: "Pide por su número los lotes de un artículo de la segunda empresa"
+    resultado: "No devuelve sus datos"
+flujos_alternativos: []
+validaciones:
+  - "Una empresa no ve ni modifica datos de almacén de otra, tampoco cambiando el número en la dirección"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Confirmás que se escribe como lo correcto, aunque hoy falla? Son H-036 y H-037: la prueba quedaría marcada como error conocido hasta que se corrijan"
+derivados: {}
+notas:
+  - "Usa una segunda empresa además de EMPRESA_TEST_1."

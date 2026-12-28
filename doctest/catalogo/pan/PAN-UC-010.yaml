@@ -1,0 +1,53 @@
+id: PAN-UC-010
+modulo: PAN
+titulo: Entregar herramientas asociadas a una orden de trabajo
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-pan
+    path: controllers/Order.php
+    detalle: "configAsociarOt(), otsSinCerrar(), guardar()"
+  - repo: traz-comp-pan
+    path: models/Orders.php
+    detalle: "asociarOtAVale()"
+  - repo: traz-comp-pan
+    path: views/orders/view_.php
+pantallas:
+  - "Herramientas → Movimientos Herramientas → Nueva Entrega → Asociar a Orden de Trabajo"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Herramientas habilitado"
+  - "La empresa tiene activada la asociación a orden de trabajo"
+  - "Hay un mantenedor con una orden sin cerrar y una herramienta Activa"
+produce:
+  - "Un vale de entrega vinculado con la orden de trabajo"
+depende_de:
+  - PAN-UC-004
+flujo_principal:
+  - paso: "Abre 'Nueva Entrega' y elige pañol y herramientas"
+    resultado: "Aparece la sección 'Asociar a Orden de Trabajo', con la leyenda obligatoria u optativa"
+  - paso: "Indica el mantenedor y hace clic en 'Buscar OTs'"
+    resultado: "Se listan sus órdenes sin cerrar"
+  - paso: "Elige una orden y guarda"
+    resultado: "Avisa que el vale se agregó y ofrece imprimirlo"
+  - paso: "Abre la orden en Mantenimiento"
+    resultado: "La herramienta figura entre las usadas"
+flujos_alternativos:
+  - nombre: "Es obligatoria y no eligió orden"
+    pasos:
+      - paso: "Guarda sin elegir orden"
+        resultado: "Avisa 'Debe asociar una Orden de Trabajo para entregar' y no guarda"
+  - nombre: "La empresa no usa la asociación"
+    pasos:
+      - paso: "Abre 'Nueva Entrega' en una empresa sin esa configuración"
+        resultado: "La sección no aparece y la entrega funciona como en PAN-UC-004"
+validaciones:
+  - "La configuración es por empresa: no aplica, optativa u obligatoria"
+  - "Solo se ofrecen órdenes sin cerrar"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Hoy hay que escribir el número interno del mantenedor. ¿Se escribe el caso así, o esperamos a que se elija por nombre?"
+  - "Si el vale se guarda pero la asociación con la orden falla, hoy nadie se entera. ¿Tiene que avisar?"
+derivados: {}

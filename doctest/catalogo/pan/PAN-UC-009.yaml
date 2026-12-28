@@ -1,0 +1,48 @@
+id: PAN-UC-009
+modulo: PAN
+titulo: Completar un checklist de una herramienta y consultarlo
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-pan
+    path: controllers/Herramienta.php
+    detalle: "guardarChecklist(), verChecklist(), listarChecklistsHerramientaPaginados()"
+  - repo: traz-comp-pan
+    path: views/herramienta/modals/modal_checklist.php
+pantallas:
+  - "Herramientas → Herramientas → acción Checklist"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Herramientas habilitado"
+  - "Hay una herramienta (PAN-UC-002)"
+  - "La empresa tiene configurado el formulario de checklist de herramientas"
+produce:
+  - "Un checklist guardado en la historia de la herramienta"
+depende_de:
+  - PAN-UC-002
+flujo_principal:
+  - paso: "Usa 'Checklist' sobre una herramienta"
+    resultado: "Se abre 'Nuevo Checklist' con Fecha y Hora, Responsable y el formulario de la empresa"
+  - paso: "Completa el formulario y guarda"
+    resultado: "Avisa 'Checklist guardado exitosamente'"
+  - paso: "Abre 'Info' y la solapa Checklists"
+    resultado: "Aparece con su fecha y responsable"
+  - paso: "Usa 'Ver Formulario'"
+    resultado: "Muestra cada campo con el valor cargado"
+flujos_alternativos:
+  - nombre: "Faltan campos obligatorios"
+    pasos:
+      - paso: "Guarda sin completarlos"
+        resultado: "Avisa 'Por favor, complete los campos obligatorios del formulario dinámico'"
+validaciones:
+  - "El checklist queda a nombre del usuario que lo cargó"
+  - "Un checklist guardado no se modifica"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Qué tiene que pasar si la empresa no configuró el formulario de checklist: ocultar la acción o avisar?"
+  - "Si el checklist sale mal, ¿la herramienta se tiene que inhabilitar sola? Hoy no pasa nada"
+derivados: {}
+notas:
+  - "Este caso prueba de paso los formularios dinámicos."

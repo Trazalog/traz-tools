@@ -1,0 +1,50 @@
+id: PRD-UC-027
+modulo: PRD
+titulo: Recibir y liberar no consumibles
+perfil: Responsable de Producción
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Noconsumible.php
+    detalle: "recepcionNoConsumible(), consultarInfo(), liberarNoConsumible()"
+  - repo: traz-prod-trazasoft
+    path: views/NoConsumible/recepcionNoConsumible.php
+pantallas:
+  - "Producción → Recepción de No Consumibles"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Producción habilitado"
+  - "Hay un no consumible asociado a un lote (PRD-UC-018 y PRD-UC-026)"
+produce:
+  - "Un no consumible libre, en el depósito elegido"
+depende_de:
+  - PRD-UC-026
+  - PRD-UC-018
+flujo_principal:
+  - paso: "Elige establecimiento y depósito"
+    resultado: "Quedan elegidos"
+  - paso: "Escanea o escribe el código"
+    resultado: "Aparece en la tabla con Código, Descripción y Lote"
+  - paso: "Guarda"
+    resultado: "Avisa 'No consumibles liberados exitosamente!'"
+flujos_alternativos:
+  - nombre: "El código no está asociado a un lote"
+    pasos:
+      - paso: "Escanea uno vacío"
+        resultado: "Avisa 'El recipiente escaneado se encuentra vacío...'"
+  - nombre: "Está asociado a más de un lote"
+    pasos:
+      - paso: "Escanea uno con más de un lote"
+        resultado: "Avisa que tiene más de un lote y no lo agrega"
+  - nombre: "El código no existe"
+    pasos:
+      - paso: "Escanea un código que no está cargado"
+        resultado: "Avisa 'El recipiente escaneado no se encuentra cargado...'"
+validaciones:
+  - "Al liberarlo deja de estar asociado al lote y vuelve a estar disponible"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Si un no consumible está asociado a más de un lote, la pantalla lo rechaza y no lo libera. ¿Cómo se tiene que liberar en ese caso?"
+derivados: {}

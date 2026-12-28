@@ -1,0 +1,39 @@
+id: PAN-UC-011
+modulo: PAN
+titulo: Editar los datos de una herramienta
+perfil: Usuario
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-pan
+    path: controllers/Herramienta.php
+    detalle: "editar()"
+  - repo: traz-comp-pan
+    path: views/herramienta/modals/modal_editar.php
+pantallas:
+  - "Herramientas → Herramientas → acción Editar"
+precondiciones:
+  - "Sesión iniciada en Tools con el módulo Herramientas habilitado"
+  - "Hay una herramienta (PAN-UC-002)"
+depende_de:
+  - PAN-UC-002
+flujo_principal:
+  - paso: "Usa 'Editar' sobre una herramienta"
+    resultado: "Se abre con Código, Descripción, Modelo, Tipo y Marca cargados"
+  - paso: "Cambia la descripción, suma un tipo y guarda"
+    resultado: "Avisa 'Herramienta Editada Exitosamente' y la grilla muestra los datos nuevos"
+flujos_alternativos:
+  - nombre: "El código ya existe"
+    pasos:
+      - paso: "Pone el código de otra herramienta"
+        resultado: "Avisa 'El código de herramienta ingresado ya existe.' y no guarda"
+validaciones:
+  - "Editar no cambia el estado ni el pañol de la herramienta"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿Se tiene que poder cambiar el código después de creada? El QR impreso sigue abriendo la herramienta, pero mostraría el código viejo"
+derivados: {}
+notas:
+  - "Este caso no estaba en la propuesta original."

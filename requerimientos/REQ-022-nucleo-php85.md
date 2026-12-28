@@ -14,7 +14,6 @@ en los módulos ([REQ-024](REQ-024-llamadas-de-riesgo-y-reportes.md)). La forma 
 | Origen | Tareas 1.1 a 1.4 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md) |
 | Repos | `traz-tools`, `traz-comp-almacenes`, `traz-comp-pan`, `traz-prod-trazasoft`, `yudi-tools-almproc` |
 | Riesgo | 🔴 Lo usa **toda** pantalla. Cuatro cambios chicos, con aprobación previa, unidos de a uno |
-| Esfuerzo 🔶 | 6,5 a 9,5 días |
 | Casos de uso | Los de ingreso (ADM-UC-010 a 014) y la regresión completa |
 
 ---

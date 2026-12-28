@@ -9,12 +9,15 @@ La forma de trabajar está en la [guía de Pablo](GUIA-MIGRACION-PHP85-PABLO.md)
 
 | Campo | Valor |
 |---|---|
-| Estado | **Borrador** — faltan escribir y validar los casos nuevos (paso 2) |
+| Estado | **Borrador** — los casos nuevos están escritos; falta que Rodolfo los valide (paso 2) |
 | Origen | Tareas 3.4 y 3.6 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md) |
 | Repos | `traz-tools` (`doctest/`). En los módulos, solo marcas `data-testid` |
 | Riesgo | 🟢 Pruebas. La corrida de referencia crea empresas y datos en DEMO, como hoy |
-| Esfuerzo 🔶 | 16 a 26 días, sin contar el tiempo de validación de Rodolfo |
-| Casos de uso | 30 ya escritos sin prueba, y unos 34 nuevos |
+| Casos de uso | 30 ya escritos sin prueba, y 16 nuevos en borrador |
+
+> **Va antes que Producción** (Rodolfo, 2026-12-23): Producción hoy no tiene clientes. Se hacen los pasos 1 a 3, después
+> [REQ-025](REQ-025-doctest-produccion.md) y [REQ-033](REQ-033-pasar-consultas-directas-a-servicios.md) completos, y al
+> final los pasos 4 y 5.
 
 ---
 
@@ -37,19 +40,45 @@ Se empieza por acá: los casos ya están, falta la prueba.
 
 ### Paso 2 — Casos nuevos 🔴
 
-Propuesta 🔶. **Antes de escribir cada uno se mira en el mapa si la pantalla está en el menú**; si no, va a la lista
-de excepciones. Es muy probable que varios caigan.
+**Lo que ya había (revisado el 2026-12-23 en `develop`):**
 
-| Módulo | Casos propuestos |
+| Módulo | Casos escritos | Con prueba automática |
+|---|---|---|
+| Almacenes | 25: 22 validados, 2 en borrador y 1 obsoleto | 11 |
+| Pañol | 7: 6 validados y 1 en borrador | Ninguno |
+
+**Lo que se agregó, en borrador:** de los 34 propuestos quedaron **16**. El resto ya estaba cubierto o es de pantallas
+que no se abren desde ningún lado. El detalle y el orden de validación están en el
+[resumen del relevamiento](../doctest/catalogo/prd/RESUMEN-RELEVAMIENTO-PRD.md).
+
+| Módulo | Casos nuevos |
 |---|---|
-| **Pañol (9)** | Certificar una herramienta · completar y ver un checklist · salida asociada a una orden de trabajo · volver a imprimir un vale · administrar estanterías · entregar un componente y recibirlo · ubicar un componente en su estantería · reporte histórico de pañoles · una empresa no ve herramientas de otra |
-| **Almacenes — pedidos (8)** | Pedido especial · pedido extraordinario · editar un pedido antes de enviarlo · quitar un artículo · ver el estado de un pedido · aceptar o rechazar · pedido desde una orden de trabajo · entrega parcial y cierre |
-| **Almacenes — ingresos y salidas (5)** | Registrar un remito de compra · consultarlo · orden de insumo · consultarla · asignar transportista a un movimiento |
-| **Almacenes — stock (6)** | Filtrar por establecimiento, depósito y recipiente · lotes de un artículo · artículos vencidos · histórico y su exportación a Excel · informe de entregas · no aceptar un código repetido |
-| **Almacenes — configuración y otros (6)** | Depósitos y encargados · tablas del módulo · parámetros · ver un movimiento por su QR · guardar y retomar un pedido a medio cargar · una empresa no ve stock de otra |
+| **Almacenes (9)** | ALM-UC-026 aprobar un pedido · 027 rechazarlo y comunicarlo · 028 cerrarlo sin entregar todo · 029 ver cuánto se entregó · 030 consultar e imprimir una recepción · 031 consultar y reimprimir una entrega · 032 transportistas de un movimiento · 033 remito por QR sin ingresar · 034 una empresa no ve el almacén de otra |
+| **Pañol (7)** | PAN-UC-008 certificar · 009 checklist · 010 entrega asociada a una orden de trabajo · 011 editar · 012 eliminar · 013 consultar y filtrar movimientos · 014 una empresa no ve herramientas de otra |
 
-- Rodolfo valida en tandas de unos 10 con `npm run hoja:validacion`.
+- **Antes de hacer cada prueba**, Pablo mira en el mapa si la pantalla está en el menú y la recorre: los casos salieron
+  de leer el código.
+- Rodolfo valida con `npm run hoja:validacion -- alm` y `npm run hoja:validacion -- pan`, en `doctest/`.
 - **Comprobación:** `npm run validate:catalog` da 0 problemas.
+
+### Paso 2 bis — Análisis a mano: cerrar un pedido con entrega parcial 🔴
+
+- **Quién:** Pablo, a mano. **No se cambia nada del código** (Rodolfo, 2026-12-23).
+- **Qué pasa hoy:** se piden 10, se entregan 6 y se cierra con «Cerrar Tarea con Finalizado Parcial». El pedido queda
+  **Entregado**, y no «Finalizado Ent. Parcial» (H-112).
+- **Por qué, según el código:** `cerrarTareaParcial()` manda `completa=true`, y `getContrato()` en
+  `models/Almtareas.php` mira `completa` antes que `parcial`.
+- **Qué tiene que averiguar**, en DEMO, con una empresa de prueba:
+
+| # | Pregunta | Cómo |
+|---|---|---|
+| 1 | ¿Pasa como dice el hallazgo? | Hacer el circuito y anotar el estado, el saldo y qué queda en la bandeja |
+| 2 | ¿Es a propósito? | Mirar el historial de esa función y qué espera el proceso de Bonita |
+| 3 | ¿Qué efecto tiene en el stock? | Ver si lo no entregado deja de descontar del disponible |
+| 4 | ¿Quién usa ese estado? | Listados, informes, órdenes de trabajo y conector MCP |
+
+- **Entrega:** el resultado en H-112 del registro de hallazgos, con una recomendación. **Decide Rodolfo.**
+- Hasta entonces, ALM-UC-028 queda en borrador y sin prueba automática.
 
 ### Paso 3 — Una prueba por caso nuevo
 
@@ -66,7 +95,7 @@ notificación y un calendario** en uso.
 ### Paso 5 — Corrida de referencia contra el DEMO actual
 
 - **Antes, con Rodolfo:** DEMO tiene que tener desplegado **el mismo código** que se va a llevar al servidor nuevo
-  (con REQ-022 y REQ-024), todavía con PHP 5.6 y el EI. Así, después, lo único distinto es el servidor.
+  (con REQ-022, REQ-024 y REQ-033), todavía con PHP 5.6 y el EI. Así, después, lo único distinto es el servidor.
 - **Avisar** qué día se corre: crea empresas y mueve stock.
 - **Dónde:** terminal local, en `doctest/`.
 
@@ -92,9 +121,10 @@ notificación y un calendario** en uso.
 
 ## Puertas de aprobación 🔴
 
-1. Validación de los casos, por Rodolfo: unos 34 nuevos y 13 en borrador.
+1. Validación de los casos, por Rodolfo: 16 nuevos y 13 que ya estaban en borrador.
 2. **Errores conocidos:** los acepta Rodolfo **uno por uno**. La lista queda dentro de la referencia.
 3. Fecha de la corrida en DEMO.
+4. Qué se hace con el cierre parcial de un pedido, con el análisis del paso 2 bis.
 
 ## Vuelta atrás
 
@@ -104,11 +134,12 @@ Son pruebas: se revierte el commit.
 
 | Duda | Para quién | Propuesta |
 |---|---|---|
-| ¿Qué pantallas viejas de Almacenes ya nadie usa? | Rodolfo | Repasar juntos el mapa antes del paso 2: puede ahorrar varios días |
+| ¿Alguien usa alguna de las pantallas que quedaron afuera? | Rodolfo | Mirar «Lo que se dejó afuera» en el resumen del relevamiento |
 
 ## Terminado cuando
 
 - [ ] El mapa no muestra huecos en los 7 módulos.
 - [ ] DocTest completo da igual en 5.6 y en 8.5.
+- [ ] El análisis del cierre parcial está escrito y Rodolfo decidió.
 - [ ] La referencia está guardada, se corrió dos veces y los errores conocidos están aceptados.
 - [ ] Verificación M3 aprobada y tabla caso por caso en la propuesta.

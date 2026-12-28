@@ -1,0 +1,35 @@
+id: ALM-UC-031
+modulo: ALM
+titulo: Consultar y reimprimir una entrega de materiales
+perfil: Responsable de Almacén
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-comp-almacenes
+    path: controllers/new/Entrega_Material.php
+    detalle: "index(), detalle()"
+  - repo: traz-comp-almacenes
+    path: views/new/entregas_materiales/list.php
+pantallas:
+  - "Almacenes → Entrega Materiales → Consultar"
+  - "Almacenes → Entrega Materiales → Imprimir Entrega"
+precondiciones:
+  - "Sesión iniciada en Tools con perfil Responsable de Almacén"
+  - "Hay una entrega registrada (ALM-UC-010)"
+depende_de:
+  - ALM-UC-010
+flujo_principal:
+  - paso: "Usa 'Consultar' sobre una entrega"
+    resultado: "Muestra Entrega, Pedido, Orden de Trabajo, Comprobante, Fecha, Entregado a, Estado y el detalle por artículo, lote y depósito"
+  - paso: "Usa 'Imprimir Entrega'"
+    resultado: "Se abre el 'Comprobante de entrega' con su número, listo para imprimir"
+flujos_alternativos: []
+validaciones:
+  - "Se puede reimprimir todas las veces que haga falta"
+  - "Solo se ven entregas de la empresa de la sesión"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "¿El comprobante es lo que firma quien retira el material? Si es así, ¿tiene que llevar lugar para la firma y el nombre?"
+derivados: {}

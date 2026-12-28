@@ -1,0 +1,45 @@
+id: PRD-UC-015
+modulo: PRD
+titulo: Entregar los materiales de un lote y enlazar su origen
+perfil: Responsable de Almacén
+estado: borrador
+version: "0.9"
+origen: baseline
+referencias_codigo:
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Lote.php
+    detalle: "verificaEntregaMateriales(), trazabilidadBatch()"
+  - repo: traz-prod-trazasoft
+    path: controllers/general/Etapa.php
+    detalle: "editar(), validarPedidoMaterial()"
+pantallas:
+  - "Almacenes → Entrega Materiales"
+  - "Producción → Producción de Lotes → Gestionar"
+precondiciones:
+  - "Sesión iniciada en Tools con perfil Responsable de Almacén"
+  - "Hay un lote En Curso con su pedido pendiente (PRD-UC-014)"
+produce:
+  - "Un lote con materiales entregados, enlazado con el lote del que salió el material"
+depende_de:
+  - PRD-UC-014
+  - ALM-UC-010
+flujo_principal:
+  - paso: "Entrega el pedido del lote, eligiendo de qué lote sale el material (ALM-UC-010)"
+    resultado: "La entrega queda registrada y baja el stock"
+  - paso: "Vuelve a la grilla de lotes"
+    resultado: "El lote sigue En Curso y ya no ofrece 'Eliminar'"
+  - paso: "Abre la trazabilidad del lote (PRD-UC-029)"
+    resultado: "El lote del que salió el material figura como origen"
+flujos_alternativos:
+  - nombre: "El material vino de una compra"
+    pasos:
+      - paso: "Entrega material que entró por una recepción de proveedor"
+        resultado: "La entrega se registra igual y no agrega un origen de producción"
+validaciones:
+  - "Cada lote de producción entregado queda como origen del lote que lo recibe"
+  - "Un lote puede tener varios orígenes"
+datos_prueba:
+  empresa: EMPRESA_TEST_1
+dudas:
+  - "Cuando el material viene de una compra, ¿la trazabilidad tendría que mostrar el proveedor y su lote? Hoy no aparece"
+derivados: {}

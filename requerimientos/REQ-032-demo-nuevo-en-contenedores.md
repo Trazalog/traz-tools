@@ -13,7 +13,6 @@ en la [guía de Pablo](GUIA-MIGRACION-PHP85-PABLO.md).
 | Origen | Tareas 6.2 a 6.7 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md); secciones 8.5, 8.6 y 9.3 |
 | Repos | `traz-tools` (`deploy/`, `_backend/`, `doc/`) |
 | Riesgo | 🔴 Bases de datos y procesos. Se trabaja con **copias**: el DEMO viejo queda intacto hasta el final |
-| Esfuerzo 🔶 | 18 a 34 días |
 | Costo 🔶 | Máquina de 16 GB, unos US$ 98 por mes. El DEMO viejo se paga en paralelo hasta apagarlo |
 
 > Conviene usar DeepSeek **Pro** en los pasos 1 a 4.
@@ -95,12 +94,12 @@ en la [guía de Pablo](GUIA-MIGRACION-PHP85-PABLO.md).
 | Orden | Qué | Quién |
 |---|---|---|
 | 1 | Avisar a los usuarios de DEMO | Rodolfo |
-| 2 | Dejar el DEMO viejo sin uso y **apagar sus tareas programadas** | Rodolfo |
-| 3 | Copia final de las bases y de los archivos, en el mismo momento | Rodolfo con Pablo |
+| 2 | Dejar el DEMO viejo sin uso y **apagar sus tareas programadas** | Pablo, con el OK de Rodolfo |
+| 3 | Copia final de las bases y de los archivos, en el mismo momento | Pablo |
 | 4 | Comparar bases y correr el recorredor | Pablo |
-| 5 | Cambiar el dominio al servidor nuevo | Rodolfo |
-| 6 | Apuntar el conector MCP y el motor de agentes al DEMO nuevo | Rodolfo |
-| 7 | **Prender las tareas programadas** en el nuevo | Rodolfo |
+| 5 | Cambiar el dominio al servidor nuevo | Rodolfo decide y Pablo ejecuta 🔶 |
+| 6 | Apuntar el conector MCP y el motor de agentes al DEMO nuevo | Pablo |
+| 7 | **Prender las tareas programadas** en el nuevo | Pablo |
 | 8 | DocTest y una prueba a mano | Pablo |
 
 - **Hasta el renglón 5** se vuelve atrás sin perder nada. Después, lo cargado en el nuevo no está en el viejo.

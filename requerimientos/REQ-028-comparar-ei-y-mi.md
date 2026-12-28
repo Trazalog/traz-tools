@@ -14,7 +14,6 @@ servicios. **No** despliega en DEMO ni apaga el EI: eso llega con [REQ-031](REQ-
 | Origen | Tareas 2.4 a 2.6 de [`estrategia-migracion-php.md`](../doc/v3/estrategia-migracion-php.md) |
 | Repos | `traz-tools` |
 | Riesgo | 🔴 Puede haber que corregir servicios (`.dbs`) y APIs que usa producción |
-| Esfuerzo 🔶 | 9 a 17 días |
 | Casos de uso | Todos los de DocTest |
 
 > Conviene usar DeepSeek **Pro** en todo este requerimiento: es capa de servicios.
