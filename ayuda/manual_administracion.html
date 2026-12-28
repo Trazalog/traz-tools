@@ -9,7 +9,7 @@
 <!--
   Generado por doctest/generators/build-ayudas.ts — no editar a mano.
   Contenido: ayudas/src/adm/manual_administracion.html
-  Casos de uso que cubre: ADM-UC-001 a ADM-UC-292 (84 casos validados; ADM-UC-134 y ADM-UC-135 siguen en borrador)
+  Casos de uso que cubre: ADM-UC-001 a ADM-UC-292 y ADM-UC-350 a ADM-UC-351 (88 casos validados; ADM-UC-134 y ADM-UC-135 siguen en borrador)
   Versión 1.0
   (Sin fecha de generación a propósito: estampar el día hacía que regenerar el sitio produjera un
   diff en TODOS los manuales aunque el contenido fuera idéntico, y eso terminaba en conflictos de
@@ -57,6 +57,7 @@
       <a class="nav-item" href="#s16"><span class="nav-num">16</span> Consola: Planes, catálogo y menú global</a>
       <a class="nav-item" href="#s17"><span class="nav-num">17</span> Consola: Auditoría, uso y variables del sistema</a>
       <a class="nav-item" href="#s18"><span class="nav-num">18</span> Puesta a punto de la plataforma (para soporte e implementación)</a>
+      <a class="nav-item" href="#s19"><span class="nav-num">19</span> Consola: Conocimiento (Faustino y curaduría)</a>
     </div>
 
     <div class="nav-section">
@@ -91,7 +92,7 @@
       <section id="cover" class="section visible">
         <div class="cover-tag">📋 Instructivo de procedimientos</div>
         <div class="cover-title">Administración</div>
-        <div class="cover-sub">Cómo administrar tu empresa y la plataforma: usuarios, roles, planes, funcionalidades, menús, formularios, cargas masivas y auditoría.</div>
+        <div class="cover-sub">Cómo administrar tu empresa y la plataforma: usuarios, roles, planes, funcionalidades, menús, formularios, cargas masivas, auditoría y Conocimiento (Faustino y curaduría).</div>
         <div class="cover-meta">
           <div class="cover-pill"><strong>ADM.001</strong></div>
           <div class="cover-pill">Versión <strong>1.0</strong></div>
@@ -1258,6 +1259,55 @@
     <div class="alert-body">
       <div class="alert-label">Antes de encender el menú resuelto</div>
       <div class="alert-text">La variable <em>menu_resuelto_en_tools</em> arranca apagada (el menú de Tools es el de siempre). Se enciende recién cuando M-4 y M-3 corrieron en el ambiente y la comparación M-8 no tiene diferencias sin explicar. Si el servicio del menú no responde, Tools dibuja el menú de siempre como respaldo.</div>
+    </div>
+  </div>
+</section>
+
+<section id="s19" class="section">
+  <div class="section-header">
+    <div class="section-num">19</div>
+    <div class="section-meta">
+      <h2>Consola: Conocimiento (Faustino y curaduría)</h2>
+      <p>Las pantallas internas de Trazalog para expertos y curadores: quién entra, cómo se llega y qué se hace en Temas y Curaduría.</p>
+    </div>
+  </div>
+
+  <p class="intro-text">
+    <strong>Conocimiento</strong> es donde se prepara lo que Faustino y la curaduría le enseñan a los agentes.
+    Es un lugar de Trazalog, no de la empresa cliente. Entran los usuarios con rol
+    <strong>Experto Trazalog</strong> o <strong>Curador Trazalog</strong> en la empresa de Trazalog, y los
+    <strong>superusuarios</strong>, que entran como curadores. Un usuario de una empresa cliente ve
+    <strong>«No tenés acceso»</strong>.
+  </p>
+
+  <div class="steps">
+    <div class="step dark-accent">
+      <div class="step-num dark">1</div>
+      <div class="step-body">
+        <div class="step-title">Entrar</div>
+        <div class="step-desc">Desde la Consola, en el grupo <strong>Conocimiento</strong>, o desde el botón <strong>🎓 Conocimiento</strong> de la barra de Tools. El Inicio muestra las tarjetas y la barra lateral; abajo dice <strong>Experto Trazalog</strong> o <strong>Curador Trazalog</strong>.</div>
+      </div>
+    </div>
+    <div class="step dark-accent">
+      <div class="step-num dark">2</div>
+      <div class="step-body">
+        <div class="step-title">Pantallas del experto</div>
+        <div class="step-desc">Ve <strong>Entrevistas</strong>, <strong>Documentos</strong>, <strong>Temas</strong> y <strong>Validación cruzada</strong>. Si escribe la dirección de una pantalla del curador, ve «No tenés acceso».</div>
+      </div>
+    </div>
+    <div class="step dark-accent">
+      <div class="step-num dark">3</div>
+      <div class="step-body">
+        <div class="step-title">Pantallas del curador</div>
+        <div class="step-desc">Además de las cuatro anteriores, ve <strong>Curaduría</strong>, <strong>Conocimiento</strong>, <strong>Opiniones de los usuarios</strong> y <strong>Entrevista inicial</strong>.</div>
+      </div>
+    </div>
+    <div class="step dark-accent">
+      <div class="step-num dark">4</div>
+      <div class="step-body">
+        <div class="step-title">Temas y Curaduría</div>
+        <div class="step-desc">En <strong>Temas</strong> se agrega un tema con su Nombre y se archiva cuando deja de usarse; Faustino deja de preguntarlo. En <strong>Curaduría</strong> están las pestañas <strong>Entrevistas</strong>, <strong>Documentos</strong> y <strong>Aprendido en los clientes</strong>; lo que se aprueba vale para todos los clientes de esa industria y lo que se descarta queda solo para la empresa que lo contó. Los botones <strong>A−</strong> y <strong>A+</strong> cambian el tamaño de letra y lo recuerdan al cambiar de pantalla.</div>
+      </div>
     </div>
   </div>
 </section>
