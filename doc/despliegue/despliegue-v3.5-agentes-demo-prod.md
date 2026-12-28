@@ -388,11 +388,12 @@ mysql -u root -p -e "SELECT user, host FROM mysql.user WHERE user = '<usuario de
 
 El paquete con estos valores se arma recién en 5.8: **hasta ese momento `wso2mi` queda parado**.
 
-**7. Dominio y emisor (Administración de DEMO, D11).** **Dónde:** Cloud DNS (control 4.1, punto 1): crear el registro `A` `mcp-demo.cloudtrazalog.com` → la dirección pública del punto 3. **Dónde:** SSH a `mcp-demo`. Son cinco lugares, todos a mano:
+**7. Dominio y emisor (Administración de DEMO, D11).** **Dónde:** Cloud DNS (control 4.1, punto 1): crear el registro `A` `mcp-demo.cloudtrazalog.com` → la dirección pública del punto 3. **Dónde:** SSH a `mcp-demo`. Son seis lugares, todos a mano y con copia previa de cada archivo:
 
 | Qué | Dónde | Valor |
 |---|---|---|
-| `MCP_DOMAIN` y `MCP_RESOURCE_URL` | `~/git/traz-tools/deploy/gcp/.env` (`nano`) | `mcp-demo.cloudtrazalog.com` y `https://mcp-demo.cloudtrazalog.com/trazalog/mcp/1.0/mcp` |
+| `MCP_DOMAIN` | `/etc/caddy/gcp.env` | `mcp-demo.cloudtrazalog.com` |
+| `hostname` (línea 2) | `/opt/wso2/wso2am-4.6.0/repository/conf/deployment.toml` | `mcp-demo.cloudtrazalog.com` |
 | `-Dtrazalog.mcp.resource.url` y `-Dtrazalog.dnato.oauth.url` | Servicio del API Manager: `sudo systemctl edit --full wso2am` | La URL del recurso de arriba, y el emisor de Administración de DEMO (control 4.1) |
 | `https_endpoint` | `/opt/wso2/wso2am-4.6.0/repository/conf/deployment.toml` | `https://mcp-demo.cloudtrazalog.com` |
 | `[[apim.jwt.issuer]]` (nombre y JWKS) | El mismo `deployment.toml` | El emisor de Administración de DEMO y `<emisor>/.well-known/jwks.json` |
@@ -401,11 +402,19 @@ El paquete con estos valores se arma recién en 5.8: **hasta ese momento `wso2mi
 Después:
 
 ```
-sudo systemctl daemon-reload && sudo systemctl restart wso2am && \
-cd ~/git/traz-tools && sudo bash deploy/gcp/setup-reverse-proxy.sh
+sudo systemctl daemon-reload && sudo systemctl restart caddy wso2am
 ```
 
-El segundo comando vuelve a armar Caddy con el dominio nuevo y pide el certificado. **Verificar** (desde cualquier terminal), cuando el dominio ya resuelve:
+Caddy pide solo el certificado del dominio nuevo. ⚠️ **No correr `setup-reverse-proxy.sh` en el clon:** pisa `/etc/caddy/Caddyfile` con el del repositorio, y el del servidor tiene ajustes que ese no trae (`server/discover` y `tools/call`).
+
+**Después de cada reinicio del API Manager**, esperar unos 4 minutos y llamar a una herramienta sin credencial. Tiene que dar **401**. Si da **403** («No matching resource found»), el arranque cargó la fachada a medias: reiniciar `wso2am` otra vez (pasó en `mcp-trazalog` el 2026-12-28).
+
+```
+curl -s -o /dev/null -w "%{http_code}\n" -X POST https://mcp-demo.cloudtrazalog.com/trazalog/mcp/1.0/mcp \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"man_get_kpi_fallas","arguments":{"fec_inicio":"2026-01-01","fec_fin":"2026-01-02"}}}'
+```
+ **Verificar** (desde cualquier terminal), cuando el dominio ya resuelve:
 
 ```
 curl -s https://mcp-demo.cloudtrazalog.com/.well-known/oauth-protected-resource | python3 -m json.tool
