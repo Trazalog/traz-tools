@@ -497,6 +497,7 @@ AGENTE_MCP_MODO=apim
 AGENTE_MCP_URL=https://mcp-demo.cloudtrazalog.com/trazalog/mcp/1.0/mcp
 AGENTE_EMPRESA_TRAZALOG=<número de la empresa de Trazalog en DEMO; 9000 en desarrollo>
 AGENTE_ENTREVISTA_OBLIGATORIA_DESDE=0
+AGENTE_MODELO_EMBEDDINGS=nvidia/nemotron-3.5-embed-1b
 AGENTE_FUENTES_DIR=/opt/trazalog/traz-tools
 AGENTE_AVISOS_URL=
 AGENTE_DNATO_TOKEN_URL=
@@ -504,6 +505,8 @@ AGENTE_CLAVE_CREDENCIALES=
 AGENTE_WEB_URL=
 ```
 
+- `AGENTE_MODELO_EMBEDDINGS`: OpenRouter dio de baja la versión gratuita (`:free`), que es el valor de fábrica de la etiqueta `v3.5` (responde 404 y no se carga el conocimiento). Es el mismo modelo, pago.
+- `OPENROUTER_API_KEY`: empieza con `sk-or-v1-` y tiene 73 caracteres. El identificador de 64 caracteres que muestra la página de OpenRouter no sirve (401).
 - `AGENTE_MODELO` **no va**: vacía, el motor usa la lista de modelos pagos por tipo de tarea (`agente/modelos-ia.toml`).
 - Las tres variables vacías del final **apagan** los avisos, las tareas programadas y la búsqueda en internet. Se completan en el paso 5.11.
 - 🔎 Confirmar en DEMO el número de la empresa interna de Trazalog: es la de los expertos y curadores de la consola.
