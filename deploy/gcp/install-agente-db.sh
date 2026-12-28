@@ -46,7 +46,8 @@ if ! rpm -q pgdg-redhat-repo >/dev/null 2>&1; then
 fi
 dnf -qy module disable postgresql >/dev/null 2>&1 || true
 log "Instalando PostgreSQL $PGVER y pgvector..."
-dnf install -y "postgresql$PGVER-server" "pgvector_$PGVER"
+# contrib trae pgcrypto, que pide 001-extensiones.sql
+dnf install -y "postgresql$PGVER-server" "postgresql$PGVER-contrib" "pgvector_$PGVER"
 
 # ── Inicializar y arrancar ────────────────────────────────────────
 if [ ! -f "$PGDATA/PG_VERSION" ]; then
