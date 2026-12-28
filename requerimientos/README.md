@@ -24,6 +24,10 @@ Cada requerimiento es un archivo `REQ-###-nombre-corto.md` en esta carpeta, más
 > **REQ-018 pasa a ser prioridad** (Rodolfo, 2026-12-22): es requisito previo del pasaje de Tools a PHP 8.5.
 > La nota anterior (2026-12-16) lo dejaba afuera hasta unir el trabajo de los agentes, que ya se unió el 2026-12-21.
 > El pedido D de Administración cubre REQ-001 a REQ-017.
+>
+> **Estado al 2026-12-28:** la batería de Administración y REQ-020 están cerrados. Los 88 casos validados de
+> Administración tienen prueba declarada, `.feature` y ayuda. Lo que sigue: la Etapa D de REQ-018 y REQ-021, el
+> primero de la migración a PHP 8.5.
 
 | REQ | Qué | Origen | Estado |
 |---|---|---|---|
@@ -44,7 +48,7 @@ Cada requerimiento es un archivo `REQ-###-nombre-corto.md` en esta carpeta, más
 | [REQ-015](REQ-015-administracion-formularios.md) | Módulo Administración — Formularios de la empresa (los cambios a `traz-comp-formularios` van aparte). Entrega E11b de la especificación. Casos ADM-UC-250 a 255 | Especificación DNATO v3 y análisis de REQ-001 | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | [REQ-016](REQ-016-administracion-migracion-completa.md) | Módulo Administración — Migración completa. Entrega E12 de la especificación. Casos ADM-UC-270 a 272 | Especificación DNATO v3 y análisis de REQ-001 | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | [REQ-017](REQ-017-administracion-formularios-globales.md) | Formularios globales en Tools: los combos de tareas muestran los globales, el alta de empresa apunta a los globales en vez de copiarlos, y se pasan a globales solo los formularios que usa el alta. Casos ADM-UC-290 a 309 | Decisión de Rodolfo del 2026-11-10 sobre REQ-015 | **Hecho — aprobado y terminado** (mergeado en `develop`) |
-| [REQ-018](REQ-018-corte-dnato.md) | Corte de DNATO: el ingreso de Tools y la credencial de los agentes pasan a Administración; DNATO queda en desuso con la 3.5. Decisión del emisor en [ADR-020](../doc/adr/ADR-020-emisor-credencial-en-administracion.md) | Propuesta de REQ-016; pedido de Rodolfo del 2026-12-22 | **En construcción** — Etapas A y B en `traz-comp-adm` #24; faltan REQ-020 y la configuración por servidor |
+| [REQ-018](REQ-018-corte-dnato.md) | Corte de DNATO: el ingreso de Tools y la credencial de los agentes pasan a Administración; DNATO queda en desuso con la 3.5. Decisión del emisor en [ADR-020](../doc/adr/ADR-020-emisor-credencial-en-administracion.md) | Propuesta de REQ-016; pedido de Rodolfo del 2026-12-22 | **En construcción** — Etapas A y B (`traz-comp-adm` #24) y C (REQ-020) hechas. Falta la **Etapa D**: configuración por servidor y apagar DNATO, con orden de Rodolfo para DEMO y producción |
 | [REQ-019](REQ-019-marca-por-dominio.md) | Marca por dominio: entrar por `app.pirkai.net` y ver logo, nombre y colores de Pirkai en Tools y en el ingreso; con el dominio de Trazalog nada cambia. Incluye las guías de infraestructura `doc/infra/pirkai-0*.md` | Pedido de Rodolfo del 2026-11-26 (backlog: "Acceso al sistema via Pirkai y logo") | **Hecho — aprobado y terminado** (mergeado en `develop`) |
 | [REQ-020](REQ-020-conocimiento-en-consola.md) | Conocimiento (Faustino y la curaduría) pasa de la consola de DNATO a la Consola de Administración. Junto con REQ-018 deja DNATO en desuso | Plan de Rodolfo del 2026-12-18 (etapa 3) y su pedido del 2026-12-22 | **Hecho — aprobado y terminado** (mergeado en `develop`); quedan los seguimientos de «Después» del requerimiento |
 | [REQ-021](REQ-021-banco-de-pruebas-php.md) | Banco de pruebas de PHP: comando que analiza el código en 5.6 y 8.5, control en cada propuesta de cambio y Tools prendido en las dos versiones | Plan de migración validado por Rodolfo el 2026-12-23 | **Listo para Pablo** |

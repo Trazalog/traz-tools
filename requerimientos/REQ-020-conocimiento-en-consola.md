@@ -85,17 +85,15 @@ llamadas a la IA.
 
 ## Casos de prueba
 
-En el catálogo quedaron **ADM-UC-350** (entrar según el rol) y **ADM-UC-351** (trabajar en las pantallas), como **borradores** con sus dudas: los valida Rodolfo o Pablo. La prueba de navegador ya corre. Cubren estos puntos:
+**ADM-UC-350** (entrar según el rol) y **ADM-UC-351** (trabajar en las pantallas) quedaron **validados el 2026-12-28**. La prueba de navegador ya corre, los `.feature` se generaron desde el catálogo y su ayuda está en el manual de Administración, sección «Consola: Conocimiento (Faustino y curaduría)». Las dudas se resolvieron así: el súper usuario entra como curador también en producción; se mantiene el perfil «Usuario» con el rol en las precondiciones y no se agrega un perfil nuevo; ADM-UC-351 cubre Temas y Curaduría, y Documentos (subir un archivo) queda para otro caso.
 
-| Caso | Qué se verifica |
+| Punto | Dónde queda |
 |---|---|
-| ADM-UC-350 | El experto ve las 4 pantallas del experto y no las del curador |
-| ADM-UC-351 | El curador ve las 8 |
-| ADM-UC-352 | El súper usuario entra como curador y ve también el enlace a la Consola |
-| ADM-UC-353 | Un usuario de un cliente ve «No tenés acceso» y el motor responde 403 |
-| ADM-UC-354 | Un envío al motor sin el código de seguridad se rechaza |
-| ADM-UC-355 | Un tema se da de alta y se archiva desde Temas |
-| ADM-UC-356 | El botón 🎓 Conocimiento aparece en Tools solo para quien tiene acceso |
+| Pantallas del experto y del curador; usuario de un cliente; sin sesión | ADM-UC-350 |
+| Súper usuario como curador (también en producción) | ADM-UC-350 |
+| Envío al motor sin el código de seguridad | ADM-UC-350 |
+| Alta y archivo de un tema; pestañas de Curaduría; tamaño de letra | ADM-UC-351 |
+| Botón 🎓 Conocimiento en Tools | Pendiente de prueba automática específica |
 
 ## Condición para volver a `develop` (regla de Rodolfo del 2026-12-18)
 
@@ -115,5 +113,4 @@ Recién entonces se une `traz-comp-adm` a su `develop`, se actualiza el puntero 
 ## Después
 
 - Apagar la consola de DNATO: queda dentro de REQ-018, Etapa D.
-- Validar ADM-UC-350 y 351 y generar sus derivados (`npm run features`).
 - Cargar en `doctest/.env` de cada ambiente los usuarios `DOCTEST_<ENTORNO>_CONOCIMIENTO_{EXPERTO,CURADOR,CLIENTE}_{USER,PASS}`.

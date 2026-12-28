@@ -2,9 +2,10 @@ id: ADM-UC-351
 modulo: ADM
 titulo: Trabajar en las pantallas de Conocimiento
 perfil: Usuario
-estado: borrador
+estado: validado
 version: "1.0"
 origen: delta-PR#751
+fecha_validacion: 2026-12-28
 referencias_codigo:
   - repo: traz-tools
     path: requerimientos/REQ-020-conocimiento-en-consola.md
@@ -40,9 +41,12 @@ validaciones:
 datos_prueba:
   curador: "DOCTEST_<ENTORNO>_CONOCIMIENTO_CURADOR_USER / _PASS en doctest/.env"
   tema: "uno nuevo, con nombre 'DocTest REQ-020 <fecha y hora>', que la prueba deja archivado"
-dudas:
-  - "¿Alcanza con probar Temas y Curaduría, o hay que sumar Documentos (subir un archivo) aunque deje un documento pendiente en la base?"
-  - "Perfil: el catálogo no tiene «Experto/Curador de Trazalog»; se usa «Usuario» con el rol en las precondiciones. ¿Se agrega el perfil?"
+dudas: []
+derivados:
+  feature: features/adm/ADM-UC-351.trabajar-en-las-pantallas-de-conocimiento.feature
+  test_e2e: tests/e2e/specs/adm/ADM-UC-350-351.conocimiento.spec.ts
+  ayuda: ayudas/src/adm/manual_administracion.html#s19
 notas:
+  - "Validado 2026-12-28: cubre Temas y Curaduría; subir Documentos (deja un documento pendiente) queda para otro caso; se mantiene el perfil «Usuario» con el rol en las precondiciones y no se agrega un perfil nuevo."
   - "Prueba de navegador (se escribe antes de validar el caso, para la corrida de REQ-020): tests/e2e/specs/adm/ADM-UC-350-351.conocimiento.spec.ts"
   - "No se prueban las entrevistas con Faustino ni la aprobación: llaman a la IA y gastan créditos (regla del PM)."
