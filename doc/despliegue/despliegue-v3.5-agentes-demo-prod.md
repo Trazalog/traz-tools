@@ -12,6 +12,7 @@ Qué es: el procedimiento, paso a paso y en orden, para pasar lo que hoy está e
 
 - **Estado:** listo para usar en DEMO, 2026-12-22; **puesto al día el 2026-12-28** con la decisión D11 del PM: en este pase DEMO entra por Administración y no por Dnato (REQ-018), y Conocimiento (la consola de Faustino) se usa desde Administración (REQ-020). Incluye las respuestas del PM a D1-D5 (sección 3.1), el servidor nuevo `mcp-demo` (clon de `mcp-trazalog`, decisión del PM del 2026-12-22) y la consulta al equipo de los agentes sobre los avisos (sección 5.12). **Nada de esto se ejecutó todavía en DEMO ni en PRODUCCIÓN.**
 - **Base:** `origin/develop` del día del despliegue: desde el 2026-12-28 incluye además REQ-018 Etapas A y B (#750, `traz-comp-adm` #24), REQ-020 (#751, `traz-comp-adm` #25) y las correcciones #752 y #753. La versión anterior de este documento se escribió sobre `7582efbf` (#745), que ya tiene unidos los agentes (`develop-v3.5`), Administración (REQ-004 a REQ-019) y el Tablero igual a AssetPlanner (KPI-DISP-01). En Dnato, `origin/develop` en `d9e815c` (#62).
+- **Quién hace cada paso:** desde el 2026-12-28, Rodolfo hace todo lo de los agentes en `mcp-demo` y Pablo todo lo de Tools en `vm-demo-trazalog`. El reparto, los pases entre los dos y los pedidos para Claude Code y DeepSeek están en [`despliegue-v3.5-demo-reparto-y-pedidos.md`](despliegue-v3.5-demo-reparto-y-pedidos.md).
 - **Supuestos:** lo marcado con 🔎 **es un supuesto o una recomendación propia**, no un dato verificado. Se confirma antes de ejecutar; la sección 4 dice cómo.
 - **Convenciones:** cada paso dice **dónde** se ejecuta. Lo que va entre `<` y `>` se reemplaza por el valor real. Las contraseñas y claves **nunca** se escriben en el repositorio ni en este documento.
 
@@ -109,6 +110,7 @@ flowchart TD
 | **D3** | **¿La consola de Faustino llama al motor directo por la red interna?** | ✅ **Sí, en DEMO** | Desde el 2026-12-28 la consola está en Administración, dentro de Tools (REQ-020). Igual que el panel de Tools, con el cortafuegos del paso 5.2.1: solo `vm-demo-trazalog` llega al motor. En PRODUCCIÓN, esperar la ruta del API Manager que pide ADR-016 |
 | **D4** | **¿Avisos al celular de los agentes en este pase?** | ✅ **Sí: se prueban directo en DEMO** | Sección 5.12: primero los agentes publican en la campanita (5.12-A), después el push al celular (5.12-B): conector de Firebase en el EI 6.5 de DEMO, Streaming Integrator en `mcp-trazalog`, clave de Firebase sin rotar por ahora (D-83) |
 | **D5** | **REQ-016 paso 20 (plan «Completo» a todas las empresas)** | ✅ **Aprobado para DEMO** | Pablo lo corre en el paso 5.4 |
+| **D12** | **¿Se sigue usando la opción de menú `agente_minero`?** | ✅ **Sí, solo como interruptor** (decisión del PM, 2026-12-28) | El panel de los agentes aparece solo si el menú del usuario la tiene (`application/views/layout/Admin.php`), y el panel la esconde: el usuario ve el botón redondo y ningún ítem nuevo. La da de alta Pablo (4.5 y 5.10). Prender el agente por plan, sin opción de menú, queda para después |
 | **D11** | **¿En este pase DEMO entra por Administración o sigue por Dnato?** | ✅ **Por Administración** (decisión del PM, 2026-12-28) | Es la Etapa D de REQ-018 para DEMO. El ingreso, la salida, el cambio de clave y la credencial de los agentes los atiende Administración. Dnato no se despliega y queda como está para volver atrás. Pasos 4.7, 5.2.1 punto 7, 5.6, 5.7, 5.9 y 5.11 |
 
 ### 3.2 Antes de PRODUCCIÓN (no frenan DEMO)
@@ -168,7 +170,7 @@ diff <(git show origin/develop:application/config/constants.php | grep -oE "defi
 
 Las líneas que empiezan con `<` son constantes que el servidor no tiene. Se esperan, como mínimo: `ADM`, `AGE`, `REST_AGENTE`, `AGENTE_OAUTH_CLIENT_ID`, `AGENTE_DNATO_OAUTH`, `REST_MAN`, `MAN_DIAS_LANZAMIENTO`. Repetir en `/var/www/html/traz-comp-dnato`.
 
-### 4.5 La opción de menú del agente
+### 4.5 La opción de menú del agente (el interruptor del panel, D12)
 
 **Dónde:** desde una terminal con VPN, contra la base de **desarrollo** (`10.142.0.13`, base `tools_prod_t`), para copiar la fila tal cual está:
 
