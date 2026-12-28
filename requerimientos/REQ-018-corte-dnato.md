@@ -11,7 +11,7 @@ pantallas de Conocimiento (REQ-020, se describe acá solo como dependencia) ni e
 
 | Campo | Valor |
 |---|---|
-| Estado | **En construcción** — análisis aprobado por Rodolfo (unió #749 el 2026-12-22). Etapas A y B programadas: `traz-comp-adm` #24 y la propuesta de `traz-tools` que mueve el puntero. Faltan la Etapa C (REQ-020) y la D |
+| Estado | **En construcción** — análisis aprobado por Rodolfo (unió #749 el 2026-12-22). Etapas A y B programadas: `traz-comp-adm` #24 y la propuesta de `traz-tools` que mueve el puntero. Etapa C hecha con REQ-020 (unido el 2026-12-23). Falta la Etapa D |
 | Origen | Pedido de Rodolfo del 2026-12-22, por la sesión Architect: «hay que empezar a usar el módulo adm y deprecar dnato ahora mismo, sino no puedo hacer el pasaje». Cambia la nota del 2026-12-16 que dejaba REQ-018 afuera |
 | Decisión de arquitectura | Rodolfo, 2026-12-22: **el emisor de la credencial de los agentes se lleva a Administración tal cual funciona hoy** (opción 1 de 3; ver «Decisión del emisor») |
 | Repos | `traz-tools` (núcleo: `constants.php` por servidor) y `traz-comp-adm` (submódulo). `traz-comp-dnato` no se modifica: se deja de usar |
