@@ -727,7 +727,7 @@ Redirigir las direcciones viejas de Dnato al ingreso de Administración y apagar
 sh ~/git/traz-tools/scripts/deploy/deploymcp.sh v3.5
 ```
 
-Arma el paquete con los valores de `deploy/gcp/.env.car` (paso 5.2.1, punto 6), lo verifica, guarda el que estaba andando y reinicia el Micro Integrator. Al terminar **va a avisar que cambió la cantidad de operaciones** (de 25 a 36): eso obliga a republicar en el API Manager.
+Arma el paquete con los valores de `deploy/gcp/.env.car` (paso 5.2.1, punto 6), lo verifica, guarda el que estaba andando y reinicia el Micro Integrator. Al terminar **va a avisar que cambió la cantidad de operaciones** (de 25 a 41): eso obliga a republicar en el API Manager.
 
 **Republicar:** [`doc/mcp/publicar-y-operar.md`](../mcp/publicar-y-operar.md), Parte 2, pasos 2 a 6 (probar cada ruta nueva contra el Micro Integrator, subir `doc/api/trazalog-operaciones.yaml`, recrear la API, recrear el servidor MCP desde la API y suscribir la aplicación). Al API Manager se entra por túnel SSH (`deployment-gcp.md` §3.2).
 
