@@ -10,8 +10,9 @@ Qué es: el procedimiento, paso a paso y en orden, para pasar lo que hoy está e
 
 **Metadata**
 
-- **Estado:** listo para usar en DEMO, 2026-12-22. Incluye las respuestas del PM a D1-D5 (sección 3.1), el servidor nuevo `mcp-demo` (clon de `mcp-trazalog`, decisión del PM del 2026-12-22) y la consulta al equipo de los agentes sobre los avisos (sección 5.12). **Nada de esto se ejecutó todavía en DEMO ni en PRODUCCIÓN.**
-- **Base:** `origin/develop` en `7582efbf` (#745), que ya tiene unidos los agentes (`develop-v3.5`), Administración (REQ-004 a REQ-019) y el Tablero igual a AssetPlanner (KPI-DISP-01). En Dnato, `origin/develop` en `d9e815c` (#62).
+- **Estado:** listo para usar en DEMO, 2026-12-22; **puesto al día el 2026-12-28** con la decisión D11 del PM: en este pase DEMO entra por Administración y no por Dnato (REQ-018), y Conocimiento (la consola de Faustino) se usa desde Administración (REQ-020). Incluye las respuestas del PM a D1-D5 (sección 3.1), el servidor nuevo `mcp-demo` (clon de `mcp-trazalog`, decisión del PM del 2026-12-22) y la consulta al equipo de los agentes sobre los avisos (sección 5.12). **Nada de esto se ejecutó todavía en DEMO ni en PRODUCCIÓN.**
+- **Base:** `origin/develop` del día del despliegue: desde el 2026-12-28 incluye además REQ-018 Etapas A y B (#750, `traz-comp-adm` #24), REQ-020 (#751, `traz-comp-adm` #25) y las correcciones #752 y #753. La versión anterior de este documento se escribió sobre `7582efbf` (#745), que ya tiene unidos los agentes (`develop-v3.5`), Administración (REQ-004 a REQ-019) y el Tablero igual a AssetPlanner (KPI-DISP-01). En Dnato, `origin/develop` en `d9e815c` (#62).
+- **Quién hace cada paso:** desde el 2026-12-28, Rodolfo hace todo lo de los agentes en `mcp-demo` y Pablo todo lo de Tools en `vm-demo-trazalog`. El reparto, los pases entre los dos y los pedidos para Claude Code y DeepSeek están en [`despliegue-v3.5-demo-reparto-y-pedidos.md`](despliegue-v3.5-demo-reparto-y-pedidos.md).
 - **Supuestos:** lo marcado con 🔎 **es un supuesto o una recomendación propia**, no un dato verificado. Se confirma antes de ejecutar; la sección 4 dice cómo.
 - **Convenciones:** cada paso dice **dónde** se ejecuta. Lo que va entre `<` y `>` se reemplaza por el valor real. Las contraseñas y claves **nunca** se escriben en el repositorio ni en este documento.
 
@@ -47,7 +48,7 @@ flowchart LR
     CRON["Tareas programadas<br/>del motor"]
   end
   PHP -->|"panel de Quirqui y Kuntur"| MOT
-  PHP -->|"consola de Faustino (Dnato)"| MOT
+  PHP -->|"Conocimiento: consola de Faustino (Administración)"| MOT
   MOT --> PGV
   MOT -->|"pide datos con el permiso del usuario"| GW
   GW --> PG
@@ -64,14 +65,16 @@ flowchart LR
 | WSO2 de Tools (`ToolsAPIProject`): 11 servicios y APIs cambiados, 2 servicios y 1 API nuevos, 5 secuencias nuevas | Cambian | 🟠 Alto: es núcleo |
 | Puerta de entrada de DEMO (`mcp-demo`, nueva): la fachada pasa de **25 a 36 operaciones** | Nueva | 🟢 Bajo: es un servidor nuevo; `mcp-trazalog` no se toca |
 | PHP de Tools: `constants.php`, `config.php`, `menu_helper.php`, `BPM.php`, `REST.php`, `Admin.php`, `perfil.php`, Tablero; submódulo nuevo `traz-comp-adm` | Cambian | 🟠 Alto: es núcleo |
-| Dnato: token de máquina, consola de Faustino, ingreso por Bonita, marca por dominio | Cambian | 🟡 Medio: el login tiene que seguir andando |
+| **Ingreso de Tools y credencial de los agentes: pasan de Dnato a Administración** (REQ-018, ADR-020, D11) | Cambian | 🔴 Alto: es el ingreso de todos los usuarios. Se mitiga con las mismas claves de firma que Dnato y una vuelta atrás de una línea (sección 8) |
+| Conocimiento (consola de Faustino): pasa de Dnato a la Consola de Administración (REQ-020) | Cambia | 🟢 Bajo: solo la usan expertos y curadores de Trazalog |
+| Dnato | **No se despliega**: queda como está, sin uso, para volver atrás | 🟢 Bajo |
 | Conector de Firebase, Streaming Integrator y avisos al celular | Cambian / nuevo en DEMO | 🟡 Medio: el conector nunca se probó en el EI 6.5 y el puente nuevo **reemplaza** al envío de avisos de AssetPlanner (sección 5.12-B) |
 
 ---
 
 ## 2. La estrategia de bajo riesgo
 
-1. **Una etiqueta, no una rama.** Se etiqueta `develop` (`v3.5.0-rc1`) en `traz-tools` y en `traz-comp-dnato`, y **esa** etiqueta va a DEMO. Si hay que corregir algo, se hace `rc2` y se repite. Así lo que se probó en DEMO es exactamente lo que después va a PRODUCCIÓN.
+1. **Una etiqueta, no una rama.** Se etiqueta `develop` (`v3.5.0-rc1`) en `traz-tools` (Dnato no se despliega en este pase, D11), y **esa** etiqueta va a DEMO. Si hay que corregir algo, se hace `rc2` y se repite. Así lo que se probó en DEMO es exactamente lo que después va a PRODUCCIÓN.
 2. **Instalar apagado, prender después.** Todo se instala con los agentes **apagados**: sin la opción de menú asignada a nadie, sin tareas programadas, sin permisos de máquina. Primero se verifica que **lo de siempre sigue andando**; recién después se prende, primero para la empresa interna de Trazalog y después para la empresa de prueba.
 3. **Lo nuevo y aislado, antes.** El servidor del motor se puede armar **el día anterior**: no toca nada que ya ande.
 4. **Foto del disco antes de tocar cada servidor** y respaldo de las dos bases. Cada paso tiene su vuelta atrás escrita (sección 8).
@@ -104,9 +107,11 @@ flowchart TD
 |---|---|---|---|
 | **D1** | **¿Dónde corren el motor y su base en DEMO?** | ✅ **En un servidor nuevo, `mcp-demo`, clon de `mcp-trazalog`** (decisión del PM, 2026-12-22) | Todo lo de agentes de DEMO va ahí: puerta de entrada, motor, base nueva y Streaming Integrator. Se crea con 8 GB de memoria para que entre todo. No va en `vm-demo-trazalog` porque la base del motor necesita PostgreSQL 13+ con pgvector (el de DEMO es 11) y el motor Python 3.12 (CentOS 7.9 no lo tiene) |
 | **D2** | **¿La puerta de entrada lee los datos de la base de DEMO?** | ✅ Se resuelve al clonar (paso 5.2.1, punto 6) | El motor no lee la base de Tools directamente: pide los datos a la puerta de entrada, y esta los saca de la base que tiene configurada. El clon nace con la configuración de `mcp-trazalog`; el paso 5.2.1 la cambia a la de DEMO antes de usarlo |
-| **D3** | **¿La consola de Faustino (Dnato) llama al motor directo por la red interna?** | ✅ **Sí, en DEMO** | Igual que el panel de Tools, con el cortafuegos del paso 5.2.1: solo `vm-demo-trazalog` llega al motor. En PRODUCCIÓN, esperar la ruta del API Manager que pide ADR-016 |
+| **D3** | **¿La consola de Faustino llama al motor directo por la red interna?** | ✅ **Sí, en DEMO** | Desde el 2026-12-28 la consola está en Administración, dentro de Tools (REQ-020). Igual que el panel de Tools, con el cortafuegos del paso 5.2.1: solo `vm-demo-trazalog` llega al motor. En PRODUCCIÓN, esperar la ruta del API Manager que pide ADR-016 |
 | **D4** | **¿Avisos al celular de los agentes en este pase?** | ✅ **Sí: se prueban directo en DEMO** | Sección 5.12: primero los agentes publican en la campanita (5.12-A), después el push al celular (5.12-B): conector de Firebase en el EI 6.5 de DEMO, Streaming Integrator en `mcp-trazalog`, clave de Firebase sin rotar por ahora (D-83) |
 | **D5** | **REQ-016 paso 20 (plan «Completo» a todas las empresas)** | ✅ **Aprobado para DEMO** | Pablo lo corre en el paso 5.4 |
+| **D12** | **¿Se sigue usando la opción de menú `agente_minero`?** | ✅ **Sí, solo como interruptor** (decisión del PM, 2026-12-28) | El panel de los agentes aparece solo si el menú del usuario la tiene (`application/views/layout/Admin.php`), y el panel la esconde: el usuario ve el botón redondo y ningún ítem nuevo. La da de alta Pablo (4.5 y 5.10). Prender el agente por plan, sin opción de menú, queda para después |
+| **D11** | **¿En este pase DEMO entra por Administración o sigue por Dnato?** | ✅ **Por Administración** (decisión del PM, 2026-12-28) | Es la Etapa D de REQ-018 para DEMO. El ingreso, la salida, el cambio de clave y la credencial de los agentes los atiende Administración. Dnato no se despliega y queda como está para volver atrás. Pasos 4.7, 5.2.1 punto 7, 5.6, 5.7, 5.9 y 5.11 |
 
 ### 3.2 Antes de PRODUCCIÓN (no frenan DEMO)
 
@@ -127,11 +132,7 @@ Ninguno de estos pasos cambia nada. Si alguno no da lo esperado, se resuelve **a
 ### 4.1 Lo que necesita el servidor nuevo `mcp-demo`
 
 1. **El nombre en internet.** **Dónde:** el panel donde se administra el dominio `cloudtrazalog.com` 🔎. Tener a mano el acceso: en el paso 5.2.1 se crea el registro `mcp-demo.cloudtrazalog.com` apuntando a la dirección pública nueva.
-2. **El emisor de Dnato de DEMO**, que la puerta de entrada nueva tiene que validar. **Dónde:** SSH a `vm-demo-trazalog`:
-   ```
-   grep -n "DNATO_ISSUER" /var/www/html/traz-comp-dnato/.htaccess
-   ```
-   Anotar el valor (🔎 se espera `https://demo.cloudtrazalog.com/traz-comp-dnato/oauth`). Se usa en el paso 5.2.1, punto 7.
+2. **El emisor de Administración de DEMO**, que la puerta de entrada nueva tiene que validar. Es la dirección de Tools de DEMO más `traz-comp-adm/oauth` (control 4.7, punto 1). 🔎 Se espera `https://demo.cloudtrazalog.com/traz-tools/traz-comp-adm/oauth`. Se usa en los pasos 5.2.1 (punto 7) y 5.6.
 3. **Las contraseñas de las bases de DEMO** para la puerta de entrada: la de PostgreSQL (`postgres`, puerto 5434), la de MariaDB (base `asp2sim`) y la de Bonita de DEMO. Se cargan en el paso 5.2.1, punto 6. Sin ellas, el armado del paquete se niega a seguir (a propósito).
 
 ### 4.2 Qué tiene DEMO de Administración
@@ -169,7 +170,7 @@ diff <(git show origin/develop:application/config/constants.php | grep -oE "defi
 
 Las líneas que empiezan con `<` son constantes que el servidor no tiene. Se esperan, como mínimo: `ADM`, `AGE`, `REST_AGENTE`, `AGENTE_OAUTH_CLIENT_ID`, `AGENTE_DNATO_OAUTH`, `REST_MAN`, `MAN_DIAS_LANZAMIENTO`. Repetir en `/var/www/html/traz-comp-dnato`.
 
-### 4.5 La opción de menú del agente
+### 4.5 La opción de menú del agente (el interruptor del panel, D12)
 
 **Dónde:** desde una terminal con VPN, contra la base de **desarrollo** (`10.142.0.13`, base `tools_prod_t`), para copiar la fila tal cual está:
 
@@ -182,13 +183,38 @@ Anotar `texto`, `orden`, `url_icono`, `texto_onmouseover`, `tipo` y `publicacion
 
 ### 4.6 Etiquetar la versión
 
-**Dónde:** terminal local, en una copia de `traz-tools` y otra de `traz-comp-dnato`. Solo después de que el PM dé el visto bueno a `develop`:
+**Dónde:** terminal local, en una copia de `traz-tools`. Solo después de que el PM dé el visto bueno a `develop`:
 
 ```
 git fetch origin && git tag -a v3.5.0-rc1 origin/develop -m "Versión 3.5 candidata 1 para DEMO" && git push origin v3.5.0-rc1
 ```
 
-El mismo comando en las dos copias.
+Solo en `traz-tools`: Dnato no se despliega en este pase (D11).
+
+### 4.7 Ingreso por Administración: datos del servidor (D11)
+
+**Dónde:** SSH a `vm-demo-trazalog`. Todo solo lee.
+
+1. **La dirección de Tools de DEMO**:
+   ```
+   grep -n "base_url" /var/www/html/traz-tools/application/config/config.php
+   ```
+   🔎 Se espera `https://demo.cloudtrazalog.com/traz-tools/`. De ahí salen la dirección de Administración (`<Tools>traz-comp-adm/`), su ingreso (`<Tools>traz-comp-adm/main/login`) y su emisor (`<Tools>traz-comp-adm/oauth`). Anotar las tres.
+2. **Dónde están las claves con las que firma Dnato de DEMO.** Administración tiene que firmar con **las mismas**, así las credenciales salen iguales:
+   ```
+   grep -nE "JWT_PRIVATE_KEY_PATH|JWT_PUBLIC_KEY_PATH|DNATO_ISSUER" /var/www/html/traz-comp-dnato/.htaccess ; ls -l /var/www/html/traz-comp-dnato/application/config/keys/
+   ```
+   Anotar las dos rutas: las del `.htaccess` si están, o los archivos `jwt_private.pem` y `jwt_public.pem` de la carpeta `keys`. Si no aparecen en ninguno de los dos lugares, **se para** y se avisa al PM.
+3. **Que Apache puede leerlas** (cambiar `apache` por el usuario de Apache del servidor si es otro):
+   ```
+   sudo -u apache test -r <ruta de la clave privada> && echo puede-leer
+   ```
+   Tiene que decir `puede-leer`.
+4. **Qué valor tiene hoy `DNATO` en Tools**, para la vuelta atrás:
+   ```
+   grep -n "define('DNATO'" /var/www/html/traz-tools/application/config/constants.php
+   ```
+   Copiar la línea entera en las notas del despliegue.
 
 ---
 
@@ -198,7 +224,8 @@ Anotar en cada paso la hora de inicio y de fin: sirve para estimar la ventana de
 
 ### 5.1 Antes de arrancar la ventana
 
-- [ ] Lo del control 4.1 a mano: acceso al dominio, emisor de Dnato de DEMO y contraseñas de las bases de DEMO.
+- [ ] Lo del control 4.1 a mano: acceso al dominio, emisor de Administración de DEMO y contraseñas de las bases de DEMO.
+- [ ] Lo del control 4.7: dirección de Tools, rutas de las claves de firma y la línea de `DNATO` de hoy.
 - [ ] Los controles de la sección 4 dieron lo esperado.
 - [ ] Hay saldo en OpenRouter y una clave para DEMO.
 - [ ] Pablo está disponible para los scripts de Administración (paso 5.4) y la corrida de sus pruebas (paso 5.9).
@@ -361,15 +388,15 @@ mysql -u root -p -e "SELECT user, host FROM mysql.user WHERE user = '<usuario de
 
 El paquete con estos valores se arma recién en 5.8: **hasta ese momento `wso2mi` queda parado**.
 
-**7. Dominio y emisor (Dnato de DEMO).** **Dónde:** el panel del dominio: crear el registro `A` `mcp-demo.cloudtrazalog.com` → la dirección pública del punto 3. **Dónde:** SSH a `mcp-demo`. Son cinco lugares, todos a mano:
+**7. Dominio y emisor (Administración de DEMO, D11).** **Dónde:** el panel del dominio: crear el registro `A` `mcp-demo.cloudtrazalog.com` → la dirección pública del punto 3. **Dónde:** SSH a `mcp-demo`. Son cinco lugares, todos a mano:
 
 | Qué | Dónde | Valor |
 |---|---|---|
 | `MCP_DOMAIN` y `MCP_RESOURCE_URL` | `~/git/traz-tools/deploy/gcp/.env` (`nano`) | `mcp-demo.cloudtrazalog.com` y `https://mcp-demo.cloudtrazalog.com/trazalog/mcp/1.0/mcp` |
-| `-Dtrazalog.mcp.resource.url` y `-Dtrazalog.dnato.oauth.url` | Servicio del API Manager: `sudo systemctl edit --full wso2am` | La URL del recurso de arriba, y el emisor de Dnato de DEMO (control 4.1) |
+| `-Dtrazalog.mcp.resource.url` y `-Dtrazalog.dnato.oauth.url` | Servicio del API Manager: `sudo systemctl edit --full wso2am` | La URL del recurso de arriba, y el emisor de Administración de DEMO (control 4.1) |
 | `https_endpoint` | `/opt/wso2/wso2am-4.6.0/repository/conf/deployment.toml` | `https://mcp-demo.cloudtrazalog.com` |
-| `[[apim.jwt.issuer]]` (nombre y JWKS) | El mismo `deployment.toml` | El emisor de Dnato de DEMO y `<emisor>/.well-known/jwks.json` |
-| Gestor de claves «Dnato» | Portal de administración del API Manager (`https://localhost:9443/admin`, por túnel SSH, `deployment-gcp.md` §3.2) → Key Managers | Si su JWKS apunta a otro Dnato, cambiarlo al de DEMO |
+| `[[apim.jwt.issuer]]` (nombre y JWKS) | El mismo `deployment.toml` | El emisor de Administración de DEMO y `<emisor>/.well-known/jwks.json` |
+| Gestor de claves «Dnato» | Portal de administración del API Manager (`https://localhost:9443/admin`, por túnel SSH, `deployment-gcp.md` §3.2) → Key Managers | Cambiar su JWKS a `<emisor de Administración de DEMO>/.well-known/jwks.json`. El nombre «Dnato» se deja igual |
 
 Después:
 
@@ -386,7 +413,7 @@ curl -s https://mcp-demo.cloudtrazalog.com/.well-known/oauth-protected-resource 
 
 El campo `resource` tiene que decir `mcp-demo.cloudtrazalog.com`.
 
-> 🔎 La clave pública con la que el integrador valida los permisos viaja en el paquete (`dnato-public-key.pem` del registro, se arma en 5.8). Se supone que el Dnato de DEMO firma con la misma clave que la del repo; la prueba de 5.8 lo confirma. Si falla con «firma inválida», es esto.
+> 🔎 La clave pública con la que el integrador valida los permisos viaja en el paquete (`dnato-public-key.pem` del registro, se arma en 5.8). Administración firma con las mismas claves que el Dnato de DEMO (paso 5.6). Se supone que son las mismas que la del repo; la prueba de 5.8 lo confirma. Si falla con «firma inválida», es esto.
 
 #### 5.2.2 Python 3.12 y git
 
@@ -631,45 +658,52 @@ Reglas que valen para este paso:
 
 2. Marca por dominio: los ajustes de [`pirkai-04-configuracion-post-despliegue.md`](../infra/pirkai-04-configuracion-post-despliegue.md) (envolver `DNATO` con `marca_url_host()` y, si corresponde, detectar `https` en `config.php`). **Primero desplegar, después editar**: al revés, Tools deja de abrir.
 
+3. **Ingreso por Administración (D11).** Todo va en archivos de **Tools**, que `deploytools.sh` conserva. La configuración propia del módulo (`traz-comp-adm/config/`) no se toca: el despliegue la pisa, y el módulo toma estos valores de Tools.
+
+   En `/var/www/html/traz-tools/application/config/constants.php`:
+   - Cambiar la línea de `DNATO` para que apunte a Administración, conservando `marca_url_host()` si estaba (punto 2):
+     ```
+     define('DNATO', marca_url_host('<Tools de DEMO>traz-comp-adm/'));
+     ```
+   - Agregar al final:
+     ```
+     define('DS', '<Tools de DEMO>traz-comp-adm/main/login');
+     define('AGENTE_MOTOR_URL', 'http://<dirección-interna-de-mcp-demo>:8099');
+     ```
+     Y `define('AGENTE_EMPRESA_TRAZALOG', <número>);` con el número del paso 5.2.6, si no es 9000. Las dos últimas son las de la consola de Faustino (REQ-020).
+   - Si el archivo tiene `define('AGENTE_DNATO_OAUTH', ...)` con una dirección fija de Dnato, cambiarla por `<Tools de DEMO>traz-comp-adm/`. Si es el bloque del repositorio, que la calcula a partir de `DNATO`, no se toca. Es la que usa el panel de Quirqui y Kuntur para conectarse.
+
+   En `/var/www/html/traz-tools/.htaccess`, agregar al final, con las rutas del control 4.7:
+   ```
+   SetEnv JWT_PRIVATE_KEY_PATH <ruta de la clave privada>
+   SetEnv JWT_PUBLIC_KEY_PATH <ruta de la clave pública>
+   SetEnv DNATO_ISSUER <emisor de Administración de DEMO>
+   ```
+
 Verificar que no quedó un error de sintaxis:
 
 ```
 php -l /var/www/html/traz-tools/application/config/constants.php
 ```
 
-### 5.7 Dnato
-
-**Dónde:** SSH a `vm-demo-trazalog`, en `/var/www/html`.
+Y que Administración ya atiende el ingreso por OAuth: el `issuer` tiene que ser el emisor de Administración de DEMO y `grant_types_supported` tiene que incluir `client_credentials`:
 
 ```
-cd /var/www/html && sh traz-tools/scripts/deploy/deploytools.sh v3.5.0-rc1 traz-comp-dnato
+curl -s <Tools de DEMO>traz-comp-adm/oauth/.well-known/oauth-authorization-server | python3 -m json.tool
 ```
 
-1. Si el control 4.3 mostró que falta `oauth_clients`, aplicarla:
+### 5.7 Dnato: no se despliega (D11)
 
-   ```
-   sudo -u postgres /usr/pgsql-11/bin/psql -p 5434 -d trazalog_tools -v ON_ERROR_STOP=1 \
-     -f /var/www/html/traz-comp-dnato/doc/identity/migrations/002_create_seg_oauth_clients.sql
-   ```
+Dnato queda **como está**: no se le cambia nada, para poder volver atrás (sección 8). Lo único de este paso es la tabla de clientes de máquina, que usa Administración en el paso 5.11 y está en la misma base.
 
-2. `/var/www/html/traz-comp-dnato/application/config/constants.php`: agregar las constantes que listó el control 4.4 y la del motor (D3: en DEMO la consola llama al motor directo por la red interna):
+**Dónde:** SSH a `vm-demo-trazalog`. Si el control 4.3 mostró que falta `oauth_clients`, aplicarla:
 
-   ```
-   define('AGENTE_MOTOR_URL', 'http://<dirección-interna-de-mcp-demo>:8099');
-   ```
+```
+sudo -u postgres /usr/pgsql-11/bin/psql -p 5434 -d trazalog_tools -v ON_ERROR_STOP=1 \
+  -f /var/www/html/traz-comp-dnato/doc/identity/migrations/002_create_seg_oauth_clients.sql
+```
 
-   Y la constante `AGENTE_EMPRESA_TRAZALOG` con el mismo número del paso 5.2.6, si no es 9000.
-3. Marca por dominio: el ajuste de Dnato de [`pirkai-04`](../infra/pirkai-04-configuracion-post-despliegue.md) (`DNATO_OAUTH_ISSUER`), solo si corresponde según esa guía.
-4. `php -l` sobre el `constants.php` de Dnato.
-
-**Verificar:**
-
-- Entrar a `demo.cloudtrazalog.com` con un usuario cualquiera: el login de siempre tiene que andar.
-- Que Dnato sigue sirviendo el ingreso por OAuth (`grant_types_supported` tiene que incluir `client_credentials`):
-
-  ```
-  curl -s https://demo.cloudtrazalog.com/traz-comp-dnato/oauth/.well-known/oauth-authorization-server
-  ```
+Redirigir las direcciones viejas de Dnato al ingreso de Administración y apagar Dnato **no** se hace en este pase: va cuando DEMO esté estable, junto con PRODUCCIÓN (sección 9).
 
 ### 5.8 Puerta de entrada de DEMO (`mcp-demo`)
 
@@ -683,7 +717,7 @@ Arma el paquete con los valores de `deploy/gcp/.env.car` (paso 5.2.1, punto 6), 
 
 **Republicar:** [`doc/mcp/publicar-y-operar.md`](../mcp/publicar-y-operar.md), Parte 2, pasos 2 a 6 (probar cada ruta nueva contra el Micro Integrator, subir `doc/api/trazalog-operaciones.yaml`, recrear la API, recrear el servidor MCP desde la API y suscribir la aplicación). Al API Manager se entra por túnel SSH (`deployment-gcp.md` §3.2).
 
-**Verificar:** con un permiso emitido por el Dnato **de DEMO**, `validar-tools-e2e.py` ([`publicar-y-operar.md`](../mcp/publicar-y-operar.md), Parte 3 §1) contra `https://mcp-demo.cloudtrazalog.com`, y la prueba de aislamiento entre dos empresas (`deployment-gcp.md` §6.5). Las operaciones tienen que devolver datos **de DEMO**. Si devuelven 401 por firma, ver la nota 🔎 del paso 5.2.1, punto 7. `mcp-trazalog` y el conector de Claude.ai de siempre no cambian.
+**Verificar:** con un permiso emitido por Administración **de DEMO**, `validar-tools-e2e.py` ([`publicar-y-operar.md`](../mcp/publicar-y-operar.md), Parte 3 §1) contra `https://mcp-demo.cloudtrazalog.com`, y la prueba de aislamiento entre dos empresas (`deployment-gcp.md` §6.5). Las operaciones tienen que devolver datos **de DEMO**. Si devuelven 401 por firma, ver la nota 🔎 del paso 5.2.1, punto 7. `mcp-trazalog` y el conector de Claude.ai de siempre no cambian.
 
 ### 5.9 Verificar que lo de siempre sigue andando (agentes todavía apagados)
 
@@ -691,6 +725,8 @@ Arma el paquete con los valores de `deploy/gcp/.env.car` (paso 5.2.1, punto 6), 
 
 - [ ] Pablo: la corrida de pruebas de Administración contra DEMO, incluidas las cargas masivas `ADM-UC-230` a `234` que quedaron para DEMO.
 - [ ] Login, registración de empresa nueva, Tablero del Administrador (con la galería nueva de indicadores).
+- [ ] **Ingreso por Administración (D11):** sin sesión, abrir `<Tools de DEMO>dash` y una pantalla de Almacenes: las dos llevan a `traz-comp-adm/main/login`, y al entrar vuelven a Tools. Salir: termina en la página de salida. Desde el menú, «Cambiar clave» abre `perfil/password` y «Usuarios» abre `portal/usuarios`.
+- [ ] Entrar por el dominio de Pirkai: el ingreso de Administración muestra la marca de Pirkai (REQ-019).
 - [ ] Almacenes: pedido de materiales completo, con su caso de Bonita.
 - [ ] Tareas: crear pedido, planificar, ver hitos.
 - [ ] Mantenimiento: alta de un equipo con número de serie con letras; entrar a AssetPlanner y ver equipos.
@@ -734,7 +770,7 @@ Si algo falla, **se para** y se compara contra lo que había antes (regla de `CL
    ```
 
 5. **Probar** con el administrador de la empresa: salir y volver a entrar. Tiene que aparecer el botón redondo de Quirqui y, por ser administrador, la pestaña de Kuntur. Hacerles dos o tres preguntas de la [guía de prueba](../agente/guion-prueba-agentes.md) y verificar que las cifras coinciden con las pantallas. Si el panel dice «no disponible», el detalle está en `https://demo.cloudtrazalog.com/traz-tools/traz-comp-agente/agente/salud`.
-6. **Consola de Faustino** (D3): crear en la empresa interna de Trazalog los roles «Experto Trazalog» y «Curador Trazalog» desde la pantalla de roles, asignárselos a las personas que corresponda y entrar a la consola desde Dnato. No hay todavía un script que cree esos roles (sección 9).
+6. **Consola de Faustino** (D3): crear en la empresa interna de Trazalog los roles «Experto Trazalog» y «Curador Trazalog» desde la pantalla de roles, asignárselos a las personas que corresponda y entrar desde Tools con el botón 🎓, que abre Conocimiento en la Consola de Administración (REQ-020). No hay todavía un script que cree esos roles (sección 9).
 
 ### 5.11 Permisos de máquina y tareas programadas
 
@@ -750,16 +786,18 @@ Pueden ir el mismo día o los siguientes. Hacen que Kuntur siga las metas y avis
 
    ```
    AGENTE_CLAVE_CREDENCIALES=<la clave>
-   AGENTE_DNATO_TOKEN_URL=https://demo.cloudtrazalog.com/traz-comp-dnato/oauth/token
+   AGENTE_DNATO_TOKEN_URL=<emisor de Administración de DEMO>/token
    ```
 
    Y reiniciar: `sudo systemctl restart agente`.
 
-2. **Un cliente de máquina por empresa prendida.** **Dónde:** SSH a `vm-demo-trazalog`, en `/var/www/html/traz-comp-dnato`:
+2. **Un cliente de máquina por empresa prendida.** **Dónde:** SSH a `vm-demo-trazalog`, en `/var/www/html/traz-tools` (D11: lo hace Administración):
 
    ```
-   php index.php cli oauth_cliente_alta <empr_id> "Agentes de <nombre de la empresa>"
+   php index.php traz-comp-adm cli oauth_cliente_alta <empr_id> "Agentes de <nombre de la empresa>"
    ```
+
+   🔎 La forma de llamar al comando del módulo no se probó en DEMO. Si responde con un error de página, probar `php index.php traz-comp-adm/cli/oauth_cliente_alta <empr_id> "<nombre>"`.
 
    Imprime el `client_id` y el secreto **una sola vez**. **Dónde:** SSH al servidor del motor, en `/opt/trazalog/traz-tools`, cargarlo (pide el secreto por teclado):
 
@@ -1018,7 +1056,8 @@ Sirven para el «instalar apagado» y para reaccionar rápido si algo sale mal.
 | `kpi_objetivos.sql`, `kpi_metas_pedido_hito.sql`, `kpi_tablero_indicadores.sql` | Su `.rollback.sql`, en orden inverso | Historia, metas y la elección de indicadores |
 | Disparador del alta de empresa | Volver a aplicar el de `v2.8.1.4` o anterior | Nada |
 | AssetPlanner | `kpi-tablero-assetplanner.rollback.sql`. El número de serie como texto **no se revierte** (volver a número perdería los que tienen letras) | — |
-| Código de Tools, Dnato y WSO2 de Tools | `deploytools.sh` con la etiqueta anterior (hace `git reset --hard` y actualiza submódulos). **Ojo:** no borra lo que la versión anterior no tenía (`ADMDataService`, `NTFDataService`, `toolsNTFAPI` quedan; son nuevos y no molestan) | Nada |
+| **Ingreso por Administración (D11)** | En `constants.php` de Tools, volver a poner la línea de `DNATO` que se copió en el control 4.7 y sacar `DS`. En `.htaccess` de Tools, sacar las tres líneas `SetEnv` del paso 5.6. En `mcp-demo`, volver el emisor y el JWKS del paso 5.2.1 (punto 7) al Dnato de DEMO, y `AGENTE_DNATO_TOKEN_URL` a `https://demo.cloudtrazalog.com/traz-comp-dnato/oauth/token`. Dnato no se tocó: vuelve a atender solo | Las credenciales de los agentes emitidas por Administración dejan de valer por el cambio de emisor: los clientes, Claude incluido, se vuelven a conectar una vez 🔎 |
+| Código de Tools y WSO2 de Tools | `deploytools.sh` con la etiqueta anterior (hace `git reset --hard` y actualiza submódulos). **Ojo:** no borra lo que la versión anterior no tenía (`ADMDataService`, `NTFDataService`, `toolsNTFAPI` quedan; son nuevos y no molestan) | Nada |
 | Puerta de entrada | `deploymcp.sh` guarda el paquete anterior y, si algo falla, imprime el comando exacto para volver | Nada |
 | Todo un servidor | Restaurar la foto del disco del paso 5.3 | **Todo lo que pasó desde la foto**. Último recurso |
 | Una base | `pg_restore` del respaldo del paso 5.3 (o `mysql <` para AssetPlanner) | Lo mismo |
@@ -1041,6 +1080,9 @@ Sirven para el «instalar apagado» y para reaccionar rápido si algo sale mal.
 | Herramientas de Kuntur contra servicios **simulados** (ABM de Mantenimiento, Dnato v3, carga masiva) | `STATE.md`, «Deuda técnica»; H-93 | Nada; Kuntur lo dice en la tarjeta |
 | La cuota de IA no descuenta | Análisis de la unión, S-8 | Nada (D10) |
 | Revisión legal sin mandar | `doc/agente/revision-legal.md` | Clientes reales (D8) |
+| Redirigir las direcciones viejas de Dnato al ingreso de Administración y apagar Dnato | REQ-018, Etapa D | Nada en DEMO; se hace con DEMO estable y en PRODUCCIÓN, con fecha y aviso al cliente |
+| En DEV, el ingreso por OAuth falla con 401 al pedir las membresías de Bonita; le pasa igual a Dnato | REQ-018, hallazgo 1 | Si pasa en DEMO, el conector de Claude no puede entrar: revisarlo en el paso 5.8 |
+| Usuarios de prueba de Conocimiento en el `doctest/.env` de cada ambiente | REQ-020, «Después» | Las 6 pruebas de Conocimiento quedan salteadas en DEMO |
 
 ---
 

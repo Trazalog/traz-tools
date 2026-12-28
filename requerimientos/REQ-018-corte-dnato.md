@@ -157,6 +157,10 @@ vistas) y usan `issueConsola`. **DNATO no se puede apagar sin mudarlas.** 🆕 2
 
 En cada servidor (DEV, DEMO, producción), con orden de Rodolfo para DEMO y producción:
 
+> **DEMO (decisión de Rodolfo del 2026-12-28):** se hace en el despliegue de la 3.5, con los pasos de
+> [`despliegue-v3.5-agentes-demo-prod.md`](../doc/despliegue/despliegue-v3.5-agentes-demo-prod.md) (D11). Redirigir
+> las direcciones viejas y apagar DNATO quedan para cuando DEMO esté estable.
+
 | Qué | Dónde | Cambio |
 |---|---|---|
 | `DNATO` | `application/config/constants.php` del servidor | Dirección de Administración |
