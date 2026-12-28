@@ -457,7 +457,7 @@ Qué hace, en orden:
 1. Corta si ya hay otro PostgreSQL en el puerto 5432 (en ese caso, **parar y consultar**).
 2. Instala PostgreSQL 16 y pgvector desde el repositorio oficial de PostgreSQL, inicializa la base de datos y la deja arrancando sola, escuchando **solo dentro del servidor**.
 3. Crea la base `agente_minero` y le aplica los scripts `db/agente/001` a `042` en orden, parando en el primer error.
-4. Pide por teclado las contraseñas y crea `agente_orq` (motor) y `agente_cur` (curador). **Nunca** superusuarios: un superusuario se saltea el aislamiento entre empresas.
+4. Pide por teclado las contraseñas (cada una dos veces) y crea `agente_orq` (motor) y `agente_cur` (curador). **Nunca** superusuarios: un superusuario se saltea el aislamiento entre empresas.
 5. Habilita el ingreso con contraseña de esos dos usuarios desde el mismo servidor.
 6. Corre las dos pruebas de la base (estructura y aislamiento entre empresas).
 

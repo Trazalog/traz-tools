@@ -87,10 +87,14 @@ crear_usuario() {  # $1 usuario  $2 rol
   read -rsp "Contraseña para $1: " p1; echo
   read -rsp "Repetirla: " p2; echo
   [ -n "$p1" ] && [ "$p1" = "$p2" ] || die "Las contraseñas de $1 no coinciden o están vacías"
-  # La contraseña viaja como variable de psql, no en la línea de comandos
-  printf '%s' "$p1" | sudo -u postgres "$PGBIN/psql" -X -v ON_ERROR_STOP=1 -d "$DB" \
-    -v rol="$2" -v usr="$1" -c '\set pw `cat`' \
-    -c "CREATE ROLE :\"usr\" LOGIN PASSWORD :'pw'" -c "GRANT :\"rol\" TO :\"usr\""
+  # La contraseña viaja por el entorno, no en la línea de comandos. El SQL va por la
+  # entrada estándar porque psql no reemplaza variables en lo que recibe con -c.
+  AGENTE_PW="$p1" sudo --preserve-env=AGENTE_PW -u postgres "$PGBIN/psql" -X -q -1 \
+    -v ON_ERROR_STOP=1 -d "$DB" -v rol="$2" -v usr="$1" <<'SQL'
+\getenv pw AGENTE_PW
+CREATE ROLE :"usr" LOGIN PASSWORD :'pw';
+GRANT :"rol" TO :"usr";
+SQL
   log "Usuario $1 creado (rol $2)"
 }
 crear_usuario agente_orq agente_app
@@ -101,21 +105,20 @@ LINEA="host    $DB    agente_orq,agente_cur    127.0.0.1/32    scram-sha-256"
 if ! grep -qF "$LINEA" "$PGDATA/pg_hba.conf"; then
   cp -p "$PGDATA/pg_hba.conf" "$PGDATA/pg_hba.conf.antes-agente"
   # Va ANTES de las líneas existentes: pg_hba usa la primera que coincide
-  sed -i "0,/^\(local\|host\)/s//$LINEA\n&/" "$PGDATA/pg_hba.conf"
+  sed -i "0,/^\(local\|host\)/s##$LINEA\n&#" "$PGDATA/pg_hba.conf"
   systemctl reload "postgresql-$PGVER"
   log "pg_hba.conf: agregado el acceso de agente_orq y agente_cur (copia en pg_hba.conf.antes-agente)"
 fi
 
 # ── Pruebas de la base ────────────────────────────────────────────
-log "Corriendo las pruebas de la base como agente_orq..."
-read -rsp "Contraseña de agente_orq (para las pruebas): " PGPASSWORD; echo
-export PGPASSWORD
+# Como postgres: la de estructura lee el catálogo entero y la de aislamiento crea
+# particiones de prueba, y ella misma pasa a agente_app (SET ROLE) para sus controles.
+log "Corriendo las pruebas de la base..."
 for t in test-estructura test-aislamiento; do
-  "$PGBIN/psql" -X -h 127.0.0.1 -U agente_orq -d "$DB" -v ON_ERROR_STOP=1 -q \
-    -f "$REPO/db/agente/tests/$t.sql" >/dev/null || die "Falló $t.sql"
+  SALIDA=$(psql_pg -d "$DB" -f "$REPO/db/agente/tests/$t.sql" 2>&1) \
+    || { echo "$SALIDA" | grep -E "FALLA|ERROR"; die "Falló $t.sql"; }
   log "  $t ok"
 done
-unset PGPASSWORD
 
 log ""
 log "=== install-agente-db.sh COMPLETADO ==="
