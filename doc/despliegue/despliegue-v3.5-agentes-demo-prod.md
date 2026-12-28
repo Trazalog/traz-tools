@@ -388,12 +388,11 @@ mysql -u root -p -e "SELECT user, host FROM mysql.user WHERE user = '<usuario de
 
 El paquete con estos valores se arma recién en 5.8: **hasta ese momento `wso2mi` queda parado**.
 
-**7. Dominio y emisor (Administración de DEMO, D11).** **Dónde:** Cloud DNS (control 4.1, punto 1): crear el registro `A` `mcp-demo.cloudtrazalog.com` → la dirección pública del punto 3. **Dónde:** SSH a `mcp-demo`. Son seis lugares, todos a mano y con copia previa de cada archivo:
+**7. Dominio y emisor (Administración de DEMO, D11).** **Dónde:** Cloud DNS (control 4.1, punto 1): crear el registro `A` `mcp-demo.cloudtrazalog.com` → la dirección pública del punto 3. **Dónde:** SSH a `mcp-demo`. Son cinco lugares, todos a mano y con copia previa de cada archivo:
 
 | Qué | Dónde | Valor |
 |---|---|---|
 | `MCP_DOMAIN` | `/etc/caddy/gcp.env` | `mcp-demo.cloudtrazalog.com` |
-| `hostname` (línea 2) | `/opt/wso2/wso2am-4.6.0/repository/conf/deployment.toml` | `mcp-demo.cloudtrazalog.com` |
 | `-Dtrazalog.mcp.resource.url` y `-Dtrazalog.dnato.oauth.url` | Servicio del API Manager: `sudo systemctl edit --full wso2am` | `https://mcp-demo.cloudtrazalog.com/trazalog/mcp/1.0/mcp`, y el emisor de Administración de DEMO (control 4.1) |
 | `https_endpoint` | `/opt/wso2/wso2am-4.6.0/repository/conf/deployment.toml` | `https://mcp-demo.cloudtrazalog.com` |
 | `[[apim.jwt.issuer]]` (nombre y JWKS) | El mismo `deployment.toml` | El emisor de Administración de DEMO y `<emisor>/.well-known/jwks.json` |
@@ -405,7 +404,23 @@ Después:
 sudo systemctl daemon-reload && sudo systemctl restart caddy wso2am
 ```
 
-Caddy pide solo el certificado del dominio nuevo. ⚠️ **No correr `setup-reverse-proxy.sh` en el clon:** pisa `/etc/caddy/Caddyfile` con el del repositorio, y el del servidor tiene ajustes que ese no trae (`server/discover` y `tools/call`).
+Caddy pide solo el certificado del dominio nuevo. ⚠️ **No cambiar `hostname`** (línea 2 de `deployment.toml`): el Publisher y el DevPortal quedaron registrados con `mcp.cloudtrazalog.com` al clonar, y con otro nombre rechazan el ingreso (`callback.not.match`). No influye en el dominio público ni en el emisor.
+
+**Para entrar a las pantallas del API Manager de `mcp-demo`** hace falta el túnel y, además, un navegador que mande ese nombre al túnel; si no, la página redirige y se queda colgada. **Dónde:** terminal local, dos ventanas:
+
+```
+gcloud compute ssh mcp-demo --project=trazasuite-cloud --zone=us-east1-b \
+  --tunnel-through-iap -- -N -L 9443:localhost:9443
+```
+```
+google-chrome --user-data-dir=$HOME/.chrome-mcp-demo \
+  --host-resolver-rules="MAP mcp.cloudtrazalog.com 127.0.0.1" \
+  https://mcp.cloudtrazalog.com:9443/publisher
+```
+
+La barra va a decir `mcp.cloudtrazalog.com`, pero lo que se ve es `mcp-demo`: manda el túnel.
+
+⚠️ **No correr `setup-reverse-proxy.sh` en el clon:** pisa `/etc/caddy/Caddyfile` con el del repositorio, y el del servidor tiene ajustes que ese no trae (`server/discover` y `tools/call`).
 
 **Después de cada reinicio del API Manager**, esperar unos 4 minutos y llamar a una herramienta sin credencial. Tiene que dar **401**. Si da **403** («No matching resource found»), el arranque cargó la fachada a medias: reiniciar `wso2am` otra vez (pasó en `mcp-trazalog` el 2026-12-28).
 
