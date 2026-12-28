@@ -47,6 +47,27 @@ bueno. **No** muda las bases ([REQ-032](REQ-032-demo-nuevo-en-contenedores.md)).
   en verde también cuenta:** se explica o se corrige.
 - **Velocidad:** comparar el tiempo de las 20 pantallas más usadas. Ninguna puede tardar más del doble que en DEMO 🔶.
 
+### Paso 3b — Las pantallas después de la migración de Administración (REQ-016)
+
+Hay 7 pruebas de `ADM-UC-270` que hasta ahora se saltearon siempre: miran en pantalla lo que deja la migración
+de REQ-016 (plan «Completo» en el Portal, Inicio sin topes, Consola, auditoría y comparativa de planes). Necesitan
+que Tools apunte a una base **ya migrada**, y eso recién pasa acá. Decisión de Rodolfo del 2026-12-28: se
+ejecutan en este paso y tienen que dar verde. Las pruebas de base de REQ-016 ya pasaron sobre una copia.
+
+- **Antes:** las bases de DEMO que usa `demo-nuevo` tienen corrido el orden de migración de REQ-016
+  (`doc/v3/administracion/REQ-016-orden-ejecucion.md`, caso `ADM-UC-271`). Si no, se corre primero, con la
+  aprobación 🔴 de Rodolfo que pide ese documento.
+- **Dónde:** archivo `doctest/.env` de la máquina que corre la prueba (no se sube al repositorio). Se completan
+  `DOCTEST_MIGRACION_COPIA=1`, `DOCTEST_MIGRACION_HOST`, `DOCTEST_MIGRACION_USER`,
+  `DOCTEST_MIGRACION_PASSWORD`, `DOCTEST_MIGRACION_DATABASE` con la base de `demo-nuevo`,
+  `DOCTEST_MIGRACION_UI=1` y `DOCTEST_EMPRESA1_NOMBRE`.
+- **Ojo:** la prueba solo se conecta si el nombre de la base dice `copia`, `demo`, `test`, `local` o `staging`.
+  Es la protección contra producción: si la base de `demo-nuevo` se llama de otra forma, se avisa a Rodolfo y no
+  se toca la protección.
+- **Comando** (terminal local, en `doctest/`):
+  `node scripts/pw.mjs tests/e2e/specs/adm/ADM-UC-270-272.migracion-completa.spec.ts --project demo-nuevo`
+- **Verde es:** 0 salteadas y 0 en falla en ese archivo.
+
 ### Paso 4 — Lo que DocTest no puede mirar
 
 - **Quién:** Pablo prepara la planilla y hace la primera pasada; **Rodolfo hace la segunda**. En `doc/infra/revision-manual-demo-nuevo.md`,
@@ -106,6 +127,7 @@ Apagar los contenedores. Si la corrida dejó mal los datos de DEMO, se restaura 
 ## Terminado cuando
 
 - [ ] `0 diferencias` con la referencia, en **dos corridas completas seguidas**.
+- [ ] Las 7 pruebas de pantalla de `ADM-UC-270` en verde, sin salteadas (paso 3b).
 - [ ] La planilla de revisión manual está completa y firmada por Rodolfo.
 - [ ] No hay errores sin explicar en los registros.
 - [ ] Verificación M3 aprobada y tabla de evidencia en la propuesta.
