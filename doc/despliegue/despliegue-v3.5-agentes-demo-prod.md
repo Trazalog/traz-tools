@@ -394,10 +394,10 @@ El paquete con estos valores se arma recién en 5.8: **hasta ese momento `wso2mi
 |---|---|---|
 | `MCP_DOMAIN` | `/etc/caddy/gcp.env` | `mcp-demo.cloudtrazalog.com` |
 | `hostname` (línea 2) | `/opt/wso2/wso2am-4.6.0/repository/conf/deployment.toml` | `mcp-demo.cloudtrazalog.com` |
-| `-Dtrazalog.mcp.resource.url` y `-Dtrazalog.dnato.oauth.url` | Servicio del API Manager: `sudo systemctl edit --full wso2am` | La URL del recurso de arriba, y el emisor de Administración de DEMO (control 4.1) |
+| `-Dtrazalog.mcp.resource.url` y `-Dtrazalog.dnato.oauth.url` | Servicio del API Manager: `sudo systemctl edit --full wso2am` | `https://mcp-demo.cloudtrazalog.com/trazalog/mcp/1.0/mcp`, y el emisor de Administración de DEMO (control 4.1) |
 | `https_endpoint` | `/opt/wso2/wso2am-4.6.0/repository/conf/deployment.toml` | `https://mcp-demo.cloudtrazalog.com` |
 | `[[apim.jwt.issuer]]` (nombre y JWKS) | El mismo `deployment.toml` | El emisor de Administración de DEMO y `<emisor>/.well-known/jwks.json` |
-| Gestor de claves «Dnato» | Portal de administración del API Manager (`https://localhost:9443/admin`, por túnel SSH, `deployment-gcp.md` §3.2) → Key Managers | Cambiar su JWKS a `<emisor de Administración de DEMO>/.well-known/jwks.json`. El nombre «Dnato» se deja igual |
+| Gestor de claves «Dnato» | Portal de administración del API Manager (`https://localhost:9443/admin`, por túnel SSH, `deployment-gcp.md` §3.2) → Key Managers | Solo si existe uno con ese nombre (`deployment-gcp.md` §6 dice que en GCP no se registra): cambiar su JWKS a `<emisor de Administración de DEMO>/.well-known/jwks.json`. El nombre «Dnato» se deja igual |
 
 Después:
 
@@ -414,7 +414,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST https://mcp-demo.cloudtrazalog.
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"man_get_kpi_fallas","arguments":{"fec_inicio":"2026-01-01","fec_fin":"2026-01-02"}}}'
 ```
- **Verificar** (desde cualquier terminal), cuando el dominio ya resuelve:
+**Verificar** (desde cualquier terminal), cuando el dominio ya resuelve:
 
 ```
 curl -s https://mcp-demo.cloudtrazalog.com/.well-known/oauth-protected-resource | python3 -m json.tool
