@@ -24,7 +24,7 @@ PRODUCCIÓN.
 |---|---|---|---|
 | 4.1 | Acceso al dominio, contraseñas de las bases de DEMO | Rodolfo | Panel del dominio, gestor de contraseñas |
 | 4.2, 4.3, 4.4, 4.5, 4.7 | Controles que solo leen (4.5 con VPN contra desarrollo) | Pablo | `vm-demo-trazalog` |
-| 4.6 | Etiquetar `develop` como `v3.5.0-rc1` | Pablo, con el OK de Rodolfo | Terminal local |
+| 4.6 | Etiquetar `develop` como `v3.5` | ✅ Hecho el 2026-12-28 | Terminal local |
 | 5.2.1, puntos 1 a 4 | Copia del disco de `mcp-trazalog`, crear `mcp-demo` y el cortafuegos | Rodolfo | Cloud Shell |
 | 5.2.1, punto 6 (la parte de `vm-demo-trazalog`) | Que PostgreSQL y MariaDB de DEMO acepten a `mcp-demo` | Pablo | `vm-demo-trazalog` |
 | 5.2.1 (resto) a 5.2.7 | Armar `mcp-demo`: paquete apuntado a DEMO, dominio y emisor, base de los agentes, motor | Rodolfo | `mcp-demo` |
@@ -75,7 +75,7 @@ flowchart TD
 ## 3. Pedidos de Rodolfo — sesión de Claude Code
 
 **Antes de la primera tarea**, en `mcp-demo` (SSH), dejar el repositorio en la versión del despliegue:
-`cd ~/git/traz-tools && git fetch --tags origin && git checkout v3.5.0-rc1`. Abrir Claude Code parado en
+`cd ~/git/traz-tools && git fetch --tags origin && git checkout v3.5`. Abrir Claude Code parado en
 `~/git/traz-tools`.
 
 Los pasos 5.2.1, puntos 1 a 4, no corren en `mcp-demo`, porque todavía no existe: van en Cloud Shell (tarea R0).
@@ -84,7 +84,7 @@ Este bloque va **al principio de cada pedido**:
 
 ```text
 Vas a ejecutar conmigo una parte del despliegue de la 3.5 en DEMO. La fuente es
-doc/despliegue/despliegue-v3.5-agentes-demo-prod.md, en la etiqueta v3.5.0-rc1: leé completa la sección que te
+doc/despliegue/despliegue-v3.5-agentes-demo-prod.md, en la rama develop (lo que se despliega es la etiqueta v3.5): leé completa la sección que te
 indico, y la 8 (vuelta atrás) para saber cómo deshacer.
 Reglas:
 - Ejecutá vos lo que solo lee. Antes de cada comando que cambie algo (instalar, editar, copiar, reiniciar, crear),
@@ -168,13 +168,13 @@ si_avisos y si_puente y sus contraseñas: si no existen en las bases de DEMO, pa
 ## 4. Pedidos de Pablo — DeepSeek
 
 DeepSeek **no** entra a los servidores: guía, revisa y controla. Pablo ejecuta cada comando en el servidor y le pega la
-salida. DeepSeek trabaja con la copia local de `traz-tools` en la etiqueta `v3.5.0-rc1`, para leer el procedimiento.
+salida. DeepSeek trabaja con la copia local de `traz-tools` en `develop`, para leer el procedimiento: lo que se despliega es la etiqueta `v3.5`.
 
 Este bloque va **al principio de cada pedido**:
 
 ```text
 Leé y seguí doc/metodologia/REGLAS-PARA-AGENTES.md. Vas a acompañarme en una parte del despliegue de la 3.5 en DEMO.
-La fuente es doc/despliegue/despliegue-v3.5-agentes-demo-prod.md, en la etiqueta v3.5.0-rc1, y el reparto está en
+La fuente es doc/despliegue/despliegue-v3.5-agentes-demo-prod.md, en la rama develop (lo que se despliega es la etiqueta v3.5), y el reparto está en
 doc/despliegue/despliegue-v3.5-demo-reparto-y-pedidos.md. Leé completa la sección que te indico, y la 8 (vuelta atrás).
 Reglas:
 - Vos no entrás al servidor: yo ejecuto y te pego la salida. Dame los comandos de a uno, cada uno con la línea de qué
