@@ -95,7 +95,7 @@ Supuesto, sin verificar todavía: DeepSeek, Qwen y Kimi publican sus modelos par
 
 ## La búsqueda en el conocimiento (embeddings) no cambia acá
 
-Sigue con `AGENTE_MODELO_EMBEDDINGS` (hoy, el gratuito `nvidia/nemotron-3.5-embed-1b:free`). Cambiarlo **obliga a recargar todo el conocimiento**, porque los vectores de un modelo no sirven con otro. Queda como decisión aparte.
+Sigue con `AGENTE_MODELO_EMBEDDINGS` (hoy, `nvidia/nemotron-3.5-embed-1b`, pago: OpenRouter dio de baja la versión gratuita `:free` en diciembre de 2026; es el mismo modelo). Cambiarlo **obliga a recargar todo el conocimiento**, porque los vectores de un modelo no sirven con otro. Queda como decisión aparte.
 
 ## La revisión periódica
 

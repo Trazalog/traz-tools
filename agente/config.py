@@ -80,7 +80,7 @@ class Config:
     # cohere/embed-multilingual-v3.0 NO existe ahí, aunque el nombre suene
     # plausible -- verificado contra la API el 2026-09-03.
     modelo_embeddings: str = field(
-        default_factory=lambda: _env("AGENTE_MODELO_EMBEDDINGS", "nvidia/nemotron-3.5-embed-1b:free")
+        default_factory=lambda: _env("AGENTE_MODELO_EMBEDDINGS", "nvidia/nemotron-3.5-embed-1b")
     )
     # Tiene que coincidir con la dimension del DDL (vector(1024) en db/agente).
     dim_embeddings: int = field(default_factory=lambda: _env_int("AGENTE_DIM_EMBEDDINGS", 1024))

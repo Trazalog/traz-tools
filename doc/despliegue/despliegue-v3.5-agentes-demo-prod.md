@@ -43,7 +43,7 @@ flowchart LR
   end
   subgraph NUEVO["mcp-demo: no existe, se clona de mcp-trazalog"]
     GW["Puerta de entrada<br/>mcp-demo.cloudtrazalog.com"]
-    MOT["Motor de agentes<br/>(Python, puerto 8099)"]
+    MOT["Motor de agentes<br/>(Python, puerto 8098)"]
     PGV["Base del motor<br/>(PostgreSQL 16 + pgvector)"]
     CRON["Tareas programadas<br/>del motor"]
   end
@@ -74,7 +74,7 @@ flowchart LR
 
 ## 2. La estrategia de bajo riesgo
 
-1. **Una etiqueta, no una rama.** Se etiqueta `develop` (`v3.5.0-rc1`) en `traz-tools` (Dnato no se despliega en este pase, D11), y **esa** etiqueta va a DEMO. Si hay que corregir algo, se hace `rc2` y se repite. Así lo que se probó en DEMO es exactamente lo que después va a PRODUCCIÓN.
+1. **Una etiqueta, no una rama.** Se etiqueta `develop` (`v3.5`) en `traz-tools` (Dnato no se despliega en este pase, D11), y **esa** etiqueta va a DEMO. Si hay que corregir algo, se etiqueta la corrección (`v3.5.0.1`, `v3.5.0.2`…) y se repite. Así lo que se probó en DEMO es exactamente lo que después va a PRODUCCIÓN.
 2. **Instalar apagado, prender después.** Todo se instala con los agentes **apagados**: sin la opción de menú asignada a nadie, sin tareas programadas, sin permisos de máquina. Primero se verifica que **lo de siempre sigue andando**; recién después se prende, primero para la empresa interna de Trazalog y después para la empresa de prueba.
 3. **Lo nuevo y aislado, antes.** El servidor del motor se puede armar **el día anterior**: no toca nada que ya ande.
 4. **Foto del disco antes de tocar cada servidor** y respaldo de las dos bases. Cada paso tiene su vuelta atrás escrita (sección 8).
@@ -131,7 +131,7 @@ Ninguno de estos pasos cambia nada. Si alguno no da lo esperado, se resuelve **a
 
 ### 4.1 Lo que necesita el servidor nuevo `mcp-demo`
 
-1. **El nombre en internet.** **Dónde:** el panel donde se administra el dominio `cloudtrazalog.com` 🔎. Tener a mano el acceso: en el paso 5.2.1 se crea el registro `mcp-demo.cloudtrazalog.com` apuntando a la dirección pública nueva.
+1. **El nombre en internet.** **Dónde:** Google Cloud, proyecto `trazasuite-cloud`, Cloud DNS, zona `cloudtrazalog` (los servidores de nombres del dominio son los de Google: un registro cargado en otro panel no tiene efecto). Tener a mano el acceso: en el paso 5.2.1 se crea el registro `mcp-demo.cloudtrazalog.com` apuntando a la dirección pública nueva.
 2. **El emisor de Administración de DEMO**, que la puerta de entrada nueva tiene que validar. Es la dirección de Tools de DEMO más `traz-comp-adm/oauth` (control 4.7, punto 1). 🔎 Se espera `https://demo.cloudtrazalog.com/traz-tools/traz-comp-adm/oauth`. Se usa en los pasos 5.2.1 (punto 7) y 5.6.
 3. **Las contraseñas de las bases de DEMO** para la puerta de entrada: la de PostgreSQL (`postgres`, puerto 5434), la de MariaDB (base `asp2sim`) y la de Bonita de DEMO. Se cargan en el paso 5.2.1, punto 6. Sin ellas, el armado del paquete se niega a seguir (a propósito).
 
@@ -186,7 +186,7 @@ Anotar `texto`, `orden`, `url_icono`, `texto_onmouseover`, `tipo` y `publicacion
 **Dónde:** terminal local, en una copia de `traz-tools`. Solo después de que el PM dé el visto bueno a `develop`:
 
 ```
-git fetch origin && git tag -a v3.5.0-rc1 origin/develop -m "Versión 3.5 candidata 1 para DEMO" && git push origin v3.5.0-rc1
+git fetch origin && git tag -a v3.5 origin/develop -m "Versión 3.5" && git push origin v3.5
 ```
 
 Solo en `traz-tools`: Dnato no se despliega en este pase (D11).
@@ -338,12 +338,12 @@ La primera es la **dirección interna de `mcp-demo`** (se usa en 5.6, 5.7 y 5.12
   ```
   gcloud compute firewall-rules create allow-agente-desde-demo \
     --network=default --direction=INGRESS --action=ALLOW \
-    --rules=tcp:8099 --source-tags=vm-demo --target-tags=mcp-demo \
+    --rules=tcp:8098 --source-tags=vm-demo --target-tags=mcp-demo \
     --priority=900 --description="Motor de agentes: solo Tools y Dnato de DEMO"
   ```
 - Si la lista del punto 1 mostró otra regla que el clon necesite (por ejemplo, la del SSH por IAP, si apunta a `mcp-gateway`), crear una igual con `--target-tags=mcp-demo`.
 
-> ⚠️ **El motor no puede quedar abierto a internet.** Lee el permiso del usuario sin validar la firma (eso lo hace la puerta de entrada). Por eso el 8099 se abre solo desde `vm-demo-trazalog`, y Caddy **no** reenvía nada a ese puerto.
+> ⚠️ **El motor no puede quedar abierto a internet.** Lee el permiso del usuario sin validar la firma (eso lo hace la puerta de entrada). El motor va en el **8098** y no en el 8099 de desarrollo, porque en `mcp-demo` el 8099 lo usa el API Manager (`wss_endpoint`). Por eso el 8098 se abre solo desde `vm-demo-trazalog`, y Caddy **no** reenvía nada a ese puerto.
 
 **5. Primer ingreso: parar el integrador.** El clon nace con el paquete y la configuración de `mcp-trazalog`. Hasta el paso 5.8 no tiene que atender nada. **Dónde:** SSH a `mcp-demo` (`gcloud compute ssh mcp-demo --zone=us-east1-b --tunnel-through-iap`):
 
@@ -388,24 +388,48 @@ mysql -u root -p -e "SELECT user, host FROM mysql.user WHERE user = '<usuario de
 
 El paquete con estos valores se arma recién en 5.8: **hasta ese momento `wso2mi` queda parado**.
 
-**7. Dominio y emisor (Administración de DEMO, D11).** **Dónde:** el panel del dominio: crear el registro `A` `mcp-demo.cloudtrazalog.com` → la dirección pública del punto 3. **Dónde:** SSH a `mcp-demo`. Son cinco lugares, todos a mano:
+**7. Dominio y emisor (Administración de DEMO, D11).** **Dónde:** Cloud DNS (control 4.1, punto 1): crear el registro `A` `mcp-demo.cloudtrazalog.com` → la dirección pública del punto 3. **Dónde:** SSH a `mcp-demo`. Son cinco lugares, todos a mano y con copia previa de cada archivo:
 
 | Qué | Dónde | Valor |
 |---|---|---|
-| `MCP_DOMAIN` y `MCP_RESOURCE_URL` | `~/git/traz-tools/deploy/gcp/.env` (`nano`) | `mcp-demo.cloudtrazalog.com` y `https://mcp-demo.cloudtrazalog.com/trazalog/mcp/1.0/mcp` |
-| `-Dtrazalog.mcp.resource.url` y `-Dtrazalog.dnato.oauth.url` | Servicio del API Manager: `sudo systemctl edit --full wso2am` | La URL del recurso de arriba, y el emisor de Administración de DEMO (control 4.1) |
+| `MCP_DOMAIN` | `/etc/caddy/gcp.env` | `mcp-demo.cloudtrazalog.com` |
+| `-Dtrazalog.mcp.resource.url` y `-Dtrazalog.dnato.oauth.url` | Servicio del API Manager: `sudo systemctl edit --full wso2am` | `https://mcp-demo.cloudtrazalog.com/trazalog/mcp/1.0/mcp`, y el emisor de Administración de DEMO (control 4.1) |
 | `https_endpoint` | `/opt/wso2/wso2am-4.6.0/repository/conf/deployment.toml` | `https://mcp-demo.cloudtrazalog.com` |
 | `[[apim.jwt.issuer]]` (nombre y JWKS) | El mismo `deployment.toml` | El emisor de Administración de DEMO y `<emisor>/.well-known/jwks.json` |
-| Gestor de claves «Dnato» | Portal de administración del API Manager (`https://localhost:9443/admin`, por túnel SSH, `deployment-gcp.md` §3.2) → Key Managers | Cambiar su JWKS a `<emisor de Administración de DEMO>/.well-known/jwks.json`. El nombre «Dnato» se deja igual |
+| Gestor de claves «Dnato» | Portal de administración del API Manager (`https://localhost:9443/admin`, por túnel SSH, `deployment-gcp.md` §3.2) → Key Managers | Solo si existe uno con ese nombre (`deployment-gcp.md` §6 dice que en GCP no se registra): cambiar su JWKS a `<emisor de Administración de DEMO>/.well-known/jwks.json`. El nombre «Dnato» se deja igual |
 
 Después:
 
 ```
-sudo systemctl daemon-reload && sudo systemctl restart wso2am && \
-cd ~/git/traz-tools && sudo bash deploy/gcp/setup-reverse-proxy.sh
+sudo systemctl daemon-reload && sudo systemctl restart caddy wso2am
 ```
 
-El segundo comando vuelve a armar Caddy con el dominio nuevo y pide el certificado. **Verificar** (desde cualquier terminal), cuando el dominio ya resuelve:
+Caddy pide solo el certificado del dominio nuevo. ⚠️ **No cambiar `hostname`** (línea 2 de `deployment.toml`): el Publisher y el DevPortal quedaron registrados con `mcp.cloudtrazalog.com` al clonar, y con otro nombre rechazan el ingreso (`callback.not.match`). No influye en el dominio público ni en el emisor.
+
+**Para entrar a las pantallas del API Manager de `mcp-demo`** hace falta el túnel y, además, un navegador que mande ese nombre al túnel; si no, la página redirige y se queda colgada. **Dónde:** terminal local, dos ventanas:
+
+```
+gcloud compute ssh mcp-demo --project=trazasuite-cloud --zone=us-east1-b \
+  --tunnel-through-iap -- -N -L 9443:localhost:9443
+```
+```
+google-chrome --user-data-dir=$HOME/.chrome-mcp-demo \
+  --host-resolver-rules="MAP mcp.cloudtrazalog.com 127.0.0.1" \
+  https://mcp.cloudtrazalog.com:9443/publisher
+```
+
+La barra va a decir `mcp.cloudtrazalog.com`, pero lo que se ve es `mcp-demo`: manda el túnel.
+
+⚠️ **No correr `setup-reverse-proxy.sh` en el clon:** pisa `/etc/caddy/Caddyfile` con el del repositorio, y el del servidor tiene ajustes que ese no trae (`server/discover` y `tools/call`).
+
+**Después de cada reinicio del API Manager**, esperar unos 4 minutos y llamar a una herramienta sin credencial. Tiene que dar **401**. Si da **403** («No matching resource found»), el arranque cargó la fachada a medias: reiniciar `wso2am` otra vez (pasó en `mcp-trazalog` el 2026-12-28).
+
+```
+curl -s -o /dev/null -w "%{http_code}\n" -X POST https://mcp-demo.cloudtrazalog.com/trazalog/mcp/1.0/mcp \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"man_get_kpi_fallas","arguments":{"fec_inicio":"2026-01-01","fec_fin":"2026-01-02"}}}'
+```
+**Verificar** (desde cualquier terminal), cuando el dominio ya resuelve:
 
 ```
 curl -s https://mcp-demo.cloudtrazalog.com/.well-known/oauth-protected-resource | python3 -m json.tool
@@ -428,11 +452,13 @@ sudo dnf install -y python3.12 git
 **Dónde:** SSH al servidor del motor. Con el mismo acceso a GitHub que usan los otros servidores (token o clave de despliegue).
 
 ```
-sudo useradd -r -m -d /opt/trazalog -s /bin/bash agente
+sudo useradd -r -m -d /opt/trazalog -s /bin/bash agente && sudo chmod 711 /opt/trazalog
 ```
 ```
-sudo -u agente git clone --branch v3.5.0-rc1 https://github.com/Trazalog/traz-tools.git /opt/trazalog/traz-tools
+sudo -u agente git clone --branch v3.5 https://github.com/Trazalog/traz-tools.git /opt/trazalog/traz-tools
 ```
+
+El `chmod 711` hace falta: `useradd` crea la carpeta cerrada, y el paso 5.2.4 corre los scripts como el usuario `postgres`, que tiene que poder entrar (pasó en DEMO: `Permission denied` en `001-extensiones.sql`).
 
 El motor necesita el repositorio **completo**, no solo `agente/`: lee `prompts/`, `ayuda/` y `doctest/catalogo/`. No hacen falta los submódulos.
 
@@ -455,7 +481,7 @@ Qué hace, en orden:
 1. Corta si ya hay otro PostgreSQL en el puerto 5432 (en ese caso, **parar y consultar**).
 2. Instala PostgreSQL 16 y pgvector desde el repositorio oficial de PostgreSQL, inicializa la base de datos y la deja arrancando sola, escuchando **solo dentro del servidor**.
 3. Crea la base `agente_minero` y le aplica los scripts `db/agente/001` a `042` en orden, parando en el primer error.
-4. Pide por teclado las contraseñas y crea `agente_orq` (motor) y `agente_cur` (curador). **Nunca** superusuarios: un superusuario se saltea el aislamiento entre empresas.
+4. Pide por teclado las contraseñas (cada una dos veces) y crea `agente_orq` (motor) y `agente_cur` (curador). **Nunca** superusuarios: un superusuario se saltea el aislamiento entre empresas.
 5. Habilita el ingreso con contraseña de esos dos usuarios desde el mismo servidor.
 6. Corre las dos pruebas de la base (estructura y aislamiento entre empresas).
 
@@ -495,6 +521,7 @@ AGENTE_MCP_MODO=apim
 AGENTE_MCP_URL=https://mcp-demo.cloudtrazalog.com/trazalog/mcp/1.0/mcp
 AGENTE_EMPRESA_TRAZALOG=<número de la empresa de Trazalog en DEMO; 9000 en desarrollo>
 AGENTE_ENTREVISTA_OBLIGATORIA_DESDE=0
+AGENTE_MODELO_EMBEDDINGS=nvidia/nemotron-3.5-embed-1b
 AGENTE_FUENTES_DIR=/opt/trazalog/traz-tools
 AGENTE_AVISOS_URL=
 AGENTE_DNATO_TOKEN_URL=
@@ -502,6 +529,8 @@ AGENTE_CLAVE_CREDENCIALES=
 AGENTE_WEB_URL=
 ```
 
+- `AGENTE_MODELO_EMBEDDINGS`: OpenRouter dio de baja la versión gratuita (`:free`), que es el valor de fábrica de la etiqueta `v3.5` (responde 404 y no se carga el conocimiento). Es el mismo modelo, pago.
+- `OPENROUTER_API_KEY`: empieza con `sk-or-v1-` y tiene 73 caracteres. El identificador de 64 caracteres que muestra la página de OpenRouter no sirve (401).
 - `AGENTE_MODELO` **no va**: vacía, el motor usa la lista de modelos pagos por tipo de tarea (`agente/modelos-ia.toml`).
 - Las tres variables vacías del final **apagan** los avisos, las tareas programadas y la búsqueda en internet. Se completan en el paso 5.11.
 - 🔎 Confirmar en DEMO el número de la empresa interna de Trazalog: es la de los expertos y curadores de la consola.
@@ -520,7 +549,7 @@ Wants=network-online.target
 User=agente
 WorkingDirectory=/opt/trazalog/traz-tools
 EnvironmentFile=/etc/trazalog/agente.env
-ExecStart=/opt/trazalog/traz-tools/.venv-agente/bin/python -m uvicorn agente.api:app --host 0.0.0.0 --port 8099 --workers 1
+ExecStart=/opt/trazalog/traz-tools/.venv-agente/bin/python -m uvicorn agente.api:app --host 0.0.0.0 --port 8098 --workers 1
 Restart=on-failure
 RestartSec=5
 
@@ -537,7 +566,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now agente
 **Verificar**, en el mismo servidor:
 
 ```
-curl -s http://127.0.0.1:8099/salud | python3 -m json.tool
+curl -s http://127.0.0.1:8098/salud | python3 -m json.tool
 ```
 
 `problemas_config` y `prompt_bloques_sin_definir` tienen que estar **vacíos**, y `mcp_modo` en `apim`. Si algo falla: `sudo journalctl -u agente -n 50`.
@@ -551,7 +580,7 @@ sudo -u postgres /usr/pgsql-16/bin/psql -d agente_minero -c "SELECT tipo, count(
 Desde **`vm-demo-trazalog`** (SSH), comprobar que llega por la red interna:
 
 ```
-curl -s -o /dev/null -w "%{http_code}\n" http://<dirección-interna-de-mcp-demo>:8099/salud
+curl -s -o /dev/null -w "%{http_code}\n" http://<dirección-interna-de-mcp-demo>:8098/salud
 ```
 
 Tiene que decir `200`. **Si falla:** `sudo systemctl stop agente`. Nada más depende de él todavía.
@@ -635,7 +664,7 @@ Comprobar que el programador de eventos está prendido: `mysql -h <host-asset> -
 **Dónde:** SSH a `vm-demo-trazalog`, en `/var/www/html`.
 
 ```
-cd /var/www/html && sh traz-tools/scripts/deploy/deploytools.sh v3.5.0-rc1 traz-tools
+cd /var/www/html && sh traz-tools/scripts/deploy/deploytools.sh v3.5 traz-tools
 ```
 
 Ese único comando actualiza el código y los submódulos (incluido el nuevo `traz-comp-adm`) y copia al WSO2 de Tools los servicios de datos y las APIs. No despliega `data-sources/` ni el registro, y **vuelve a poner** la configuración propia del servidor. Si termina con errores, el log lo dice; no seguir.
@@ -653,7 +682,7 @@ Reglas que valen para este paso:
 1. `/var/www/html/traz-tools/application/config/constants.php` — agregar al final las constantes que listó el control 4.4, copiándolas de la versión del repo (`git -C /var/www/html/traz-tools show HEAD:application/config/constants.php`). Para el motor, en lugar de la línea del repo, poner la dirección real:
 
    ```
-   define('REST_AGENTE', 'http://<dirección-interna-de-mcp-demo>:8099');
+   define('REST_AGENTE', 'http://<dirección-interna-de-mcp-demo>:8098');
    ```
 
 2. Marca por dominio: los ajustes de [`pirkai-04-configuracion-post-despliegue.md`](../infra/pirkai-04-configuracion-post-despliegue.md) (envolver `DNATO` con `marca_url_host()` y, si corresponde, detectar `https` en `config.php`). **Primero desplegar, después editar**: al revés, Tools deja de abrir.
@@ -668,7 +697,7 @@ Reglas que valen para este paso:
    - Agregar al final:
      ```
      define('DS', '<Tools de DEMO>traz-comp-adm/main/login');
-     define('AGENTE_MOTOR_URL', 'http://<dirección-interna-de-mcp-demo>:8099');
+     define('AGENTE_MOTOR_URL', 'http://<dirección-interna-de-mcp-demo>:8098');
      ```
      Y `define('AGENTE_EMPRESA_TRAZALOG', <número>);` con el número del paso 5.2.6, si no es 9000. Las dos últimas son las de la consola de Faustino (REQ-020).
    - Si el archivo tiene `define('AGENTE_DNATO_OAUTH', ...)` con una dirección fija de Dnato, cambiarla por `<Tools de DEMO>traz-comp-adm/`. Si es el bloque del repositorio, que la calcula a partir de `DNATO`, no se toca. Es la que usa el panel de Quirqui y Kuntur para conectarse.
@@ -678,7 +707,9 @@ Reglas que valen para este paso:
    SetEnv JWT_PRIVATE_KEY_PATH <ruta de la clave privada>
    SetEnv JWT_PUBLIC_KEY_PATH <ruta de la clave pública>
    SetEnv DNATO_ISSUER <emisor de Administración de DEMO>
+   SetEnv JWT_AZP <Consumer Key de la aplicación TrazalogDnatoMCP-GCP de mcp-demo>
    ```
+   El `Consumer Key` lo pasa Rodolfo (DevPortal de `mcp-demo`, `Applications` → la aplicación → `Production Keys`). **No se copia el que tenga Dnato**: la aplicación de DEMO se creó de nuevo al publicar (5.8). Sin esta línea sale el valor de desarrollo, y con uno que no coincide el API Manager no encuentra la suscripción y rechaza las herramientas.
 
 Verificar que no quedó un error de sintaxis:
 
@@ -710,12 +741,12 @@ Redirigir las direcciones viejas de Dnato al ingreso de Administración y apagar
 **Dónde:** SSH a `mcp-demo`. Este paso es el que deja al clon trabajando sobre DEMO: arma el paquete con los valores del paso 5.2.1, punto 6.
 
 ```
-sh ~/git/traz-tools/scripts/deploy/deploymcp.sh v3.5.0-rc1
+sh ~/git/traz-tools/scripts/deploy/deploymcp.sh v3.5
 ```
 
-Arma el paquete con los valores de `deploy/gcp/.env.car` (paso 5.2.1, punto 6), lo verifica, guarda el que estaba andando y reinicia el Micro Integrator. Al terminar **va a avisar que cambió la cantidad de operaciones** (de 25 a 36): eso obliga a republicar en el API Manager.
+Arma el paquete con los valores de `deploy/gcp/.env.car` (paso 5.2.1, punto 6), lo verifica, guarda el que estaba andando y reinicia el Micro Integrator. Al terminar **va a avisar que cambió la cantidad de operaciones** (de 25 a 41): eso obliga a republicar en el API Manager.
 
-**Republicar:** [`doc/mcp/publicar-y-operar.md`](../mcp/publicar-y-operar.md), Parte 2, pasos 2 a 6 (probar cada ruta nueva contra el Micro Integrator, subir `doc/api/trazalog-operaciones.yaml`, recrear la API, recrear el servidor MCP desde la API y suscribir la aplicación). Al API Manager se entra por túnel SSH (`deployment-gcp.md` §3.2).
+**Republicar:** [`doc/mcp/publicar-y-operar.md`](../mcp/publicar-y-operar.md), Parte 2, pasos 2 a 6 (probar cada ruta nueva contra el Micro Integrator, subir `doc/api/trazalog-operaciones.yaml`, recrear la API, recrear el servidor MCP desde la API y suscribir la aplicación). Al API Manager se entra por túnel SSH (`deployment-gcp.md` §3.2). Dos avisos del ensayo en DEMO: `deploymcp.sh` necesita `JAVA_HOME` definido (`sudo systemctl show wso2am -p Environment` lo muestra), y antes de recrear la API hay que sacar la **suscripción** de la aplicación, no borrar la aplicación: si se borra, cambia el `Consumer Key` y hay que actualizar `JWT_AZP` (5.6).
 
 **Verificar:** con un permiso emitido por Administración **de DEMO**, `validar-tools-e2e.py` ([`publicar-y-operar.md`](../mcp/publicar-y-operar.md), Parte 3 §1) contra `https://mcp-demo.cloudtrazalog.com`, y la prueba de aislamiento entre dos empresas (`deployment-gcp.md` §6.5). Las operaciones tienen que devolver datos **de DEMO**. Si devuelven 401 por firma, ver la nota 🔎 del paso 5.2.1, punto 7. `mcp-trazalog` y el conector de Claude.ai de siempre no cambian.
 
@@ -989,13 +1020,13 @@ Solo si el control previo encontró `NotificacionesAssetSynch.siddhi`: sacarlo d
 
 - Corregir este documento con lo que salió distinto y con los tiempos de cada paso.
 - Dejar DEMO andando 🔎 una semana con uso real. Mirar todos los días el costo y los errores (consultas en `instalar-y-operar.md`, «Dónde mirar cuando algo salió mal», cambiando el servidor por el del motor).
-- Si hubo que corregir código: etiqueta `rc2` y se repiten los pasos que correspondan.
+- Si hubo que corregir código: etiqueta nueva de corrección (`v3.5.0.1`, `v3.5.0.2`…) y se repiten los pasos que correspondan.
 
 ---
 
 ## 6. Fase 2 — PRODUCCIÓN, en olas
 
-**Ambiente:** `cloudtrazalog.com`, servidor `vm-production-assetplanner-inst1` (`10.142.0.2`), PostgreSQL 11 en el puerto 5434, base `trazalog_tools`. Mismos pasos que DEMO, con la etiqueta **final** (`v3.5.0`) que pasó DEMO, separados en olas con días entre medio. 🔎 Ventanas fuera del horario de uso (los clientes de minería trabajan de lunes a sábado). Avisar a los clientes antes de la Ola 2.
+**Ambiente:** `cloudtrazalog.com`, servidor `vm-production-assetplanner-inst1` (`10.142.0.2`), PostgreSQL 11 en el puerto 5434, base `trazalog_tools`. Mismos pasos que DEMO, con la **misma etiqueta** que pasó DEMO (`v3.5` o su última corrección, `v3.5.0.x`), separados en olas con días entre medio. 🔎 Ventanas fuera del horario de uso (los clientes de minería trabajan de lunes a sábado). Avisar a los clientes antes de la Ola 2.
 
 | Ola | Qué incluye (pasos de DEMO) | Riesgo para los clientes | Vuelta atrás |
 |---|---|---|---|
@@ -1056,7 +1087,7 @@ Sirven para el «instalar apagado» y para reaccionar rápido si algo sale mal.
 | `kpi_objetivos.sql`, `kpi_metas_pedido_hito.sql`, `kpi_tablero_indicadores.sql` | Su `.rollback.sql`, en orden inverso | Historia, metas y la elección de indicadores |
 | Disparador del alta de empresa | Volver a aplicar el de `v2.8.1.4` o anterior | Nada |
 | AssetPlanner | `kpi-tablero-assetplanner.rollback.sql`. El número de serie como texto **no se revierte** (volver a número perdería los que tienen letras) | — |
-| **Ingreso por Administración (D11)** | En `constants.php` de Tools, volver a poner la línea de `DNATO` que se copió en el control 4.7 y sacar `DS`. En `.htaccess` de Tools, sacar las tres líneas `SetEnv` del paso 5.6. En `mcp-demo`, volver el emisor y el JWKS del paso 5.2.1 (punto 7) al Dnato de DEMO, y `AGENTE_DNATO_TOKEN_URL` a `https://demo.cloudtrazalog.com/traz-comp-dnato/oauth/token`. Dnato no se tocó: vuelve a atender solo | Las credenciales de los agentes emitidas por Administración dejan de valer por el cambio de emisor: los clientes, Claude incluido, se vuelven a conectar una vez 🔎 |
+| **Ingreso por Administración (D11)** | En `constants.php` de Tools, volver a poner la línea de `DNATO` que se copió en el control 4.7 y sacar `DS`. En `.htaccess` de Tools, sacar las cuatro líneas `SetEnv` del paso 5.6. En el `.htaccess` de Dnato, poner en `JWT_AZP` el `Consumer Key` nuevo de `mcp-demo`: el que tenía era de una aplicación que ya no existe. En `mcp-demo`, volver el emisor y el JWKS del paso 5.2.1 (punto 7) al Dnato de DEMO, y `AGENTE_DNATO_TOKEN_URL` a `https://demo.cloudtrazalog.com/traz-comp-dnato/oauth/token`. Dnato no se tocó: vuelve a atender solo | Las credenciales de los agentes emitidas por Administración dejan de valer por el cambio de emisor: los clientes, Claude incluido, se vuelven a conectar una vez 🔎 |
 | Código de Tools y WSO2 de Tools | `deploytools.sh` con la etiqueta anterior (hace `git reset --hard` y actualiza submódulos). **Ojo:** no borra lo que la versión anterior no tenía (`ADMDataService`, `NTFDataService`, `toolsNTFAPI` quedan; son nuevos y no molestan) | Nada |
 | Puerta de entrada | `deploymcp.sh` guarda el paquete anterior y, si algo falla, imprime el comando exacto para volver | Nada |
 | Todo un servidor | Restaurar la foto del disco del paso 5.3 | **Todo lo que pasó desde la foto**. Último recurso |
