@@ -26,10 +26,10 @@ PRODUCCIÓN.
 | 4.2, 4.3, 4.4, 4.5, 4.7 | Controles que solo leen (4.5 con VPN contra desarrollo) | Pablo | `vm-demo-trazalog` |
 | 4.6 | Etiquetar `develop` como `v3.5` | ✅ Hecho el 2026-12-28 | Terminal local |
 | 5.2.1, puntos 1 a 4 | Copia del disco de `mcp-trazalog`, crear `mcp-demo` y el cortafuegos | Rodolfo | Cloud Shell |
-| 5.2.1, punto 6 (la parte de `vm-demo-trazalog`) | Que PostgreSQL y MariaDB de DEMO acepten a `mcp-demo` | Pablo | `vm-demo-trazalog` |
-| 5.2.1 (resto) a 5.2.7 | Armar `mcp-demo`: paquete apuntado a DEMO, dominio y emisor, base de los agentes, motor | Rodolfo | `mcp-demo` |
+| 5.2.1, punto 6 (la parte de `vm-demo-trazalog`) | Que PostgreSQL y MariaDB de DEMO acepten a `mcp-demo` | ✅ No hizo falta: ya lo aceptan (probado el 2026-12-28) | `vm-demo-trazalog` |
+| 5.2.1 (resto) a 5.2.7 | Armar `mcp-demo`: paquete apuntado a DEMO, dominio y emisor, base de los agentes, motor | ✅ Hecho el 2026-12-28 (Rodolfo) | `mcp-demo` |
 | 5.3 a 5.7 | Fotos y respaldos, bases de Tools y AssetPlanner, código de Tools y WSO2, ingreso por Administración | Pablo | `vm-demo-trazalog` y Cloud Shell |
-| 5.8 | Puerta de entrada de DEMO | Rodolfo | `mcp-demo` |
+| 5.8 | Puerta de entrada de DEMO | ✅ Publicada el 2026-12-29 con 41 herramientas. Falta probarla con una credencial de Administración, después del pase 3 (Rodolfo) | `mcp-demo` |
 | 5.9 | Que lo de siempre ande, con los agentes apagados, y sus pruebas contra DEMO | Pablo | Navegador y DocTest |
 | 5.10, puntos 1 a 4 y 6 | Interruptor del agente (opción de menú escondida), asignarlo, plan de Kuntur, roles de Conocimiento | Pablo | Base de Tools de DEMO |
 | 5.10, punto 5 | Probar Quirqui y Kuntur | Rodolfo | Navegador |
@@ -65,8 +65,8 @@ flowchart TD
 
 | Pase | De | A | Qué se pasa | Por dónde |
 |---|---|---|---|---|
-| 1 | Rodolfo | Pablo | Dirección interna de `mcp-demo` | Chat |
-| 2 | Pablo | Rodolfo | Dirección de Tools de DEMO (4.7) y número de la empresa interna de Trazalog en DEMO | Chat |
+| 1 | Rodolfo | Pablo | Dirección interna de `mcp-demo`, puerto del motor (8098) y `Consumer Key` para `JWT_AZP` (5.6) | Chat |
+| 2 | Pablo | Rodolfo | ✅ Ya no hace falta: se obtuvo el 2026-12-28 | — |
 | 3 | Pablo | Rodolfo | Que 5.4 y 5.6 terminaron y el `curl` de Administración del paso 5.6 dio bien | Chat |
 | 4 | Pablo | Rodolfo | Que 5.9 dio verde | Chat |
 | 5 | Pablo | Rodolfo | Que el interruptor está asignado a la empresa de Trazalog y a la de prueba | Chat |
@@ -122,7 +122,7 @@ traz-comp-adm/oauth (decisión D11): pedímela antes de editar.
 ```text
 <bloque común>
 Tarea: secciones 5.2.2 a 5.2.7 (Python y git, código, base de los agentes, motor, su configuración y su servicio). En
-la configuración del motor (5.2.6), AGENTE_EMPRESA_TRAZALOG es el número que me pasa Pablo: pedímelo. Dejá vacías las
+la configuración del motor (5.2.6), AGENTE_EMPRESA_TRAZALOG es el número de la empresa interna de Trazalog en DEMO: 9000. Dejá vacías las
 tres variables que el documento dice que van vacías. Al final, el control de salud del 5.2.7 tiene que dar 200.
 ```
 
@@ -130,7 +130,7 @@ tres variables que el documento dice que van vacías. Al final, el control de sa
 
 ```text
 <bloque común>
-Tarea: sección 5.8 (armar el paquete con deploymcp.sh, republicar en el API Manager y verificar). Pablo ya me confirmó
+Tarea: solo la verificación de la sección 5.8: el paquete ya está instalado y publicado. Pablo ya me confirmó
 que Administración emite credenciales en DEMO. Para la verificación, el permiso lo emite Administración de DEMO, no
 Dnato. Si da 401 por firma, mirá la nota 🔎 de 5.2.1 punto 7. Si da 401 al pedir las membresías de Bonita, es el
 hallazgo de la sección 9: pará y avisame.
@@ -192,13 +192,13 @@ Reglas:
 ```text
 <bloque común>
 Tarea: los controles 4.2, 4.3, 4.4, 4.5 y 4.7, que solo leen (4.5 va con VPN contra la base de desarrollo, para
-copiar la fila del interruptor del agente). Después, de 5.2.1 punto 6, solo la parte de vm-demo-trazalog: que
-PostgreSQL y MariaDB de DEMO acepten a mcp-demo, con la dirección interna que me pasó Rodolfo. Al final armá el resumen
-para Rodolfo: dirección de Tools de DEMO, número de la empresa interna de Trazalog en DEMO, y si los controles dieron
-lo esperado.
+copiar la fila del interruptor del agente). Los permisos de las bases para mcp-demo ya están: no se tocan. Sumá un
+control: que vm-demo-trazalog pueda bajar de GitHub el módulo traz-comp-adm, que es un repositorio privado (git
+ls-remote contra su dirección de .gitmodules, con el usuario que corre deploytools.sh). Al final armá el resumen para
+Rodolfo: si los controles dieron lo esperado.
 ```
 
-**P1 — Etiquetar la versión (con el OK de Rodolfo).**
+**P1 — Etiquetar la versión.** ✅ Hecho el 2026-12-28: no se corre.
 
 ```text
 <bloque común>
@@ -212,7 +212,8 @@ de origin/develop.
 <bloque común>
 Tarea: secciones 5.3, 5.4, 5.5, 5.6 y 5.7, en ese orden. En 5.4 los 23 scripts de Administración van con su
 procedimiento (doc/v3/administracion/REQ-016-orden-ejecucion.md), y el paso 20 ya está aprobado (D5). En 5.6, la
-configuración a mano va DESPUÉS de deploytools.sh, nunca antes, y la dirección del motor es la que me pasó Rodolfo.
+configuración a mano va DESPUÉS de deploytools.sh, nunca antes. La dirección del motor, su puerto (8098) y el valor de
+JWT_AZP son los que me pasó Rodolfo.
 Dnato no se despliega (D11). Cuando termine el curl de Administración de 5.6 con el issuer correcto, armame el aviso
 para Rodolfo (pase 3).
 ```

@@ -416,6 +416,14 @@ apictl add env prod --apim https://localhost:9443 && \
 apictl login prod -u admin
 ```
 
+**Antes, sacar la suscripción.** Con una aplicación suscripta, el MCP Server no se puede borrar (`409`,
+`active subscriptions exist` en `wso2carbon.log`) y el script aborta en el paso 2 sin borrar nada.
+🌐 **DevPortal** → `Applications` → la aplicación → `Subscriptions` → borrar la de `Trazalog MCP`. **No
+borrar la aplicación**: con ella se pierde el `Consumer Key`, que es el `JWT_AZP` de quien emite las
+credenciales. Se vuelve a suscribir en el paso 6.
+
+El script guarda los respaldos en `/root`: se corre con un usuario que pueda escribir ahí.
+
 Después, siempre dos corridas — la primera sólo muestra el plan y no toca nada:
 
 ```bash
@@ -532,6 +540,7 @@ sigue sin aparecer, desconectar y reconectar el conector.
 [ ] 1  deploymcp.sh cerro en DESPLIEGUE OK
 [ ] 2  curl directo al MI: 503 en cada ruta nueva
 [ ] 3  OpenAPI subida en API definition + Save
+[ ] 4  Suscripcion quitada en el DevPortal (la aplicacion NO se borra)
 [ ] 4  API recreada; conteo de la revision desplegada = conteo de la OpenAPI
 [ ] 5  MCP Server creado desde la API, ofreciendo TODAS las operaciones
 [ ] 5  mismo Name / Context / Version que antes

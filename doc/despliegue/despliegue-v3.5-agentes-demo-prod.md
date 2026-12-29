@@ -707,7 +707,9 @@ Reglas que valen para este paso:
    SetEnv JWT_PRIVATE_KEY_PATH <ruta de la clave privada>
    SetEnv JWT_PUBLIC_KEY_PATH <ruta de la clave pública>
    SetEnv DNATO_ISSUER <emisor de Administración de DEMO>
+   SetEnv JWT_AZP <Consumer Key de la aplicación TrazalogDnatoMCP-GCP de mcp-demo>
    ```
+   El `Consumer Key` lo pasa Rodolfo (DevPortal de `mcp-demo`, `Applications` → la aplicación → `Production Keys`). **No se copia el que tenga Dnato**: la aplicación de DEMO se creó de nuevo al publicar (5.8). Sin esta línea sale el valor de desarrollo, y con uno que no coincide el API Manager no encuentra la suscripción y rechaza las herramientas.
 
 Verificar que no quedó un error de sintaxis:
 
@@ -744,7 +746,7 @@ sh ~/git/traz-tools/scripts/deploy/deploymcp.sh v3.5
 
 Arma el paquete con los valores de `deploy/gcp/.env.car` (paso 5.2.1, punto 6), lo verifica, guarda el que estaba andando y reinicia el Micro Integrator. Al terminar **va a avisar que cambió la cantidad de operaciones** (de 25 a 41): eso obliga a republicar en el API Manager.
 
-**Republicar:** [`doc/mcp/publicar-y-operar.md`](../mcp/publicar-y-operar.md), Parte 2, pasos 2 a 6 (probar cada ruta nueva contra el Micro Integrator, subir `doc/api/trazalog-operaciones.yaml`, recrear la API, recrear el servidor MCP desde la API y suscribir la aplicación). Al API Manager se entra por túnel SSH (`deployment-gcp.md` §3.2).
+**Republicar:** [`doc/mcp/publicar-y-operar.md`](../mcp/publicar-y-operar.md), Parte 2, pasos 2 a 6 (probar cada ruta nueva contra el Micro Integrator, subir `doc/api/trazalog-operaciones.yaml`, recrear la API, recrear el servidor MCP desde la API y suscribir la aplicación). Al API Manager se entra por túnel SSH (`deployment-gcp.md` §3.2). Dos avisos del ensayo en DEMO: `deploymcp.sh` necesita `JAVA_HOME` definido (`sudo systemctl show wso2am -p Environment` lo muestra), y antes de recrear la API hay que sacar la **suscripción** de la aplicación, no borrar la aplicación: si se borra, cambia el `Consumer Key` y hay que actualizar `JWT_AZP` (5.6).
 
 **Verificar:** con un permiso emitido por Administración **de DEMO**, `validar-tools-e2e.py` ([`publicar-y-operar.md`](../mcp/publicar-y-operar.md), Parte 3 §1) contra `https://mcp-demo.cloudtrazalog.com`, y la prueba de aislamiento entre dos empresas (`deployment-gcp.md` §6.5). Las operaciones tienen que devolver datos **de DEMO**. Si devuelven 401 por firma, ver la nota 🔎 del paso 5.2.1, punto 7. `mcp-trazalog` y el conector de Claude.ai de siempre no cambian.
 
@@ -1085,7 +1087,7 @@ Sirven para el «instalar apagado» y para reaccionar rápido si algo sale mal.
 | `kpi_objetivos.sql`, `kpi_metas_pedido_hito.sql`, `kpi_tablero_indicadores.sql` | Su `.rollback.sql`, en orden inverso | Historia, metas y la elección de indicadores |
 | Disparador del alta de empresa | Volver a aplicar el de `v2.8.1.4` o anterior | Nada |
 | AssetPlanner | `kpi-tablero-assetplanner.rollback.sql`. El número de serie como texto **no se revierte** (volver a número perdería los que tienen letras) | — |
-| **Ingreso por Administración (D11)** | En `constants.php` de Tools, volver a poner la línea de `DNATO` que se copió en el control 4.7 y sacar `DS`. En `.htaccess` de Tools, sacar las tres líneas `SetEnv` del paso 5.6. En `mcp-demo`, volver el emisor y el JWKS del paso 5.2.1 (punto 7) al Dnato de DEMO, y `AGENTE_DNATO_TOKEN_URL` a `https://demo.cloudtrazalog.com/traz-comp-dnato/oauth/token`. Dnato no se tocó: vuelve a atender solo | Las credenciales de los agentes emitidas por Administración dejan de valer por el cambio de emisor: los clientes, Claude incluido, se vuelven a conectar una vez 🔎 |
+| **Ingreso por Administración (D11)** | En `constants.php` de Tools, volver a poner la línea de `DNATO` que se copió en el control 4.7 y sacar `DS`. En `.htaccess` de Tools, sacar las cuatro líneas `SetEnv` del paso 5.6. En el `.htaccess` de Dnato, poner en `JWT_AZP` el `Consumer Key` nuevo de `mcp-demo`: el que tenía era de una aplicación que ya no existe. En `mcp-demo`, volver el emisor y el JWKS del paso 5.2.1 (punto 7) al Dnato de DEMO, y `AGENTE_DNATO_TOKEN_URL` a `https://demo.cloudtrazalog.com/traz-comp-dnato/oauth/token`. Dnato no se tocó: vuelve a atender solo | Las credenciales de los agentes emitidas por Administración dejan de valer por el cambio de emisor: los clientes, Claude incluido, se vuelven a conectar una vez 🔎 |
 | Código de Tools y WSO2 de Tools | `deploytools.sh` con la etiqueta anterior (hace `git reset --hard` y actualiza submódulos). **Ojo:** no borra lo que la versión anterior no tenía (`ADMDataService`, `NTFDataService`, `toolsNTFAPI` quedan; son nuevos y no molestan) | Nada |
 | Puerta de entrada | `deploymcp.sh` guarda el paquete anterior y, si algo falla, imprime el comando exacto para volver | Nada |
 | Todo un servidor | Restaurar la foto del disco del paso 5.3 | **Todo lo que pasó desde la foto**. Último recurso |
